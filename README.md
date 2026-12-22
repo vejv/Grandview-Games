@@ -1,0 +1,19 @@
+# Grandview Games
+
+A 16-bit style neighborhood game for up to 4 players: ride a bike, fish the lake, trade the catch at the Market.
+
+Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this folder as it is.
+
+| File | What it does |
+| --- | --- |
+| `game.js` | The game. Fish, gear, prices, levels and riders are tables at the top. |
+| `store.js` | Everything that talks to Firebase: signing in, saves, who is online. |
+| `firebase-config.js` | Which Firebase project to use. Public by design. |
+| `database.rules.json` | Who can read and write what. Paste into Firebase > Realtime Database > Rules after changing it. |
+| `data.js`, `img/` | Generated sprites, ride mask and pictures. |
+
+## Saves
+
+A player signs in with a name and 4-digit PIN, which become a Firebase Email/Password account (the address is made up and never mailed). Each account can read and write only its own `players/<uid>` record. `turn` goes up each time a player starts on a device, and the rules refuse saves from an older turn, so a forgotten tab can't overwrite newer progress.
+
+A forgotten PIN can't be looked up. To rescue a save, have the player make a new name, then in the Firebase console copy the old record's `coins`, `xp`, `lvl`, `owned`, `equip` and `log` into the new record.

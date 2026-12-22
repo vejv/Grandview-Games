@@ -1,0 +1,116 @@
+// Everything that talks to Firebase: signing in, saved players, and who is online.
+// The game only uses Store and Net, so moving to another host means replacing this file alone.
+const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-';
+const box = (k, v) => { try { return v === undefined ? JSON.parse(localStorage.getItem(k)) : v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)) } catch { return null } };
+let fb = null, A = null, D = null;                       // sdk functions, auth, database
+
+const Store = {
+  ready: false, error: '', uid: null, onChange() {}, onStatus() {}, onKick() {},
+  _busy: false, _next: null, _out: null, _off: null,
+
+  async start() {
+    try {
+      const [app, auth, db] = await Promise.all(['app', 'auth', 'database'].map(m => import(SDK + m + '.js')));
+      fb = { ...auth, ...db };
+      const a = app.initializeApp(firebaseConfig);
+      // each tab signs in by itself, and a reload keeps it signed in
+      A = fb.initializeAuth(a, { persistence: fb.browserSessionPersistence }); D = fb.getDatabase(a);
+      await A.authStateReady(); this.uid = A.currentUser?.uid || null;
+      Net.start(); this.ready = true;
+    } catch { this.error = 'Can\'t connect right now. Check the connection, then reload the page.' }
+    this.onChange();
+  },
+
+  // A player signs in with a name and PIN. Firebase wants an email and password, so both are made from those;
+  // the address is only a label and nothing is ever sent to it.
+  async _keys(name, pin) {
+    const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('grandview:' + name.normalize('NFKC').toLowerCase()));
+    return [Array.from(new Uint8Array(d).slice(0, 16), b => b.toString(16).padStart(2, '0')).join('') + '@' + firebaseConfig.authDomain, 'gg-' + pin];
+  },
+  async signIn(name, pin, isNew) {
+    await this._out;
+    const [mail, pass] = await this._keys(name, pin);
+    try { this.uid = (await fb[isNew ? 'createUserWithEmailAndPassword' : 'signInWithEmailAndPassword'](A, mail, pass)).user.uid }
+    catch (e) {
+      const c = e?.code || '';
+      throw new Error(c === 'auth/email-already-in-use' ? 'Someone already plays as ' + name + '. Pick another name, or go back and sign in.'
+        : /invalid-credential|wrong-password|user-not-found/.test(c) ? 'That name and PIN don\'t match. Try again.'
+        : c === 'auth/too-many-requests' ? 'Too many tries. Wait a few minutes and try again.'
+        : 'Can\'t connect right now. Check the connection and try again.');
+    }
+    return this.uid;
+  },
+  // finishes saving first, then signs out
+  signOut() { return this._out = (async () => { await this.flush(4000); this._off?.(); this._off = this._live = null; this._next = null; this.uid = null; this.onStatus(''); await fb.signOut(A).catch(() => {}) })() },
+
+  async load(id) {
+    const s = await Promise.race([fb.get(fb.ref(D, 'players/' + id)), new Promise((_, no) => setTimeout(() => no(new Error('offline')), 10000))]);
+    const d = s.val(), kept = box('gg-save-' + id);
+    // this device closed before its last save went through, and nobody has played since
+    return kept && d && kept.sess === d.sess && kept.turn === d.turn && kept.seen > d.seen ? kept : d;
+  },
+  // stop this device when the same player starts on another one
+  watch(id, sess) { this._off?.(); this._mine = sess; this._off = fb.onValue(fb.ref(D, 'players/' + id + '/sess'), s => { this._live = s.val(); this._check() }, () => {}) },
+  _check() { if (this._off && !this._busy && this._live && this._live !== this._mine) this.onKick() },
+
+  // one write at a time; a newer save replaces one still waiting. A copy stays on this device until Firebase has it.
+  // resolves false only when the rules refused it
+  save(id, data) { data = JSON.parse(JSON.stringify(data)); this._next = [id, data]; box('gg-save-' + id, data); return this._pump() },
+  drop() { if (this._next) box('gg-save-' + this._next[0], null); this._next = null },
+  async flush(ms) { const end = Date.now() + ms; while ((this._busy || this._next) && Date.now() < end) await new Promise(r => setTimeout(r, 50)) },
+  async _pump() {
+    if (this._busy || !this._next) return;
+    this._busy = true;
+    const [id, data] = this._next; this._next = null;
+    // offline, Firebase holds the write and sends it when the connection is back
+    const wait = setTimeout(() => this.onStatus('Not saved yet. Waiting for the connection…'), 4000);
+    let ok = true;
+    try { await fb.set(fb.ref(D, 'players/' + id), data) } catch { ok = false }
+    clearTimeout(wait); this._busy = false;
+    if (ok) { this.onStatus(''); if (!this._next) box('gg-save-' + id, null) }
+    if (this._next) { const later = await this._pump(); return ok && later }
+    this._check();
+    return ok;
+  }
+};
+
+const Net = {
+  on: false, _all: {}, _key: null, _sent: null, _at: 0, _off: null,
+  start() {
+    fb.onValue(fb.ref(D, '.info/connected'), s => { this.on = s.val() === true; this._sent = null; this._hooked = false });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this._clear() });
+  },
+  // who else is out; resolves once the first answer is in
+  listen() {
+    this._off?.(); this._all = {};
+    return Promise.race([new Promise(ok => { this._off = fb.onValue(fb.ref(D, 'online'), s => { this._all = s.val() || {}; ok() }, ok) }), new Promise(r => setTimeout(r, 5000))]);
+  },
+  // share where I am and what I'm doing, about 8 times a second, sending only what changed
+  share(state, now) {
+    if (!this.on || !Store.uid || document.hidden || now - this._at < 120) return;
+    const { id, ...s } = state, at = 'online/' + id + '/' + this._key, diff = {};
+    for (const k in s) if (!this._sent || this._sent[k] !== s[k]) diff[k] = s[k];
+    if (!Object.keys(diff).length) return;
+    const ref = fb.ref(D, at);
+    if (!this._hooked) { this._hooked = true; fb.onDisconnect(ref).remove().catch(() => {}) }
+    (this._sent ? fb.update(ref, diff) : fb.set(ref, s)).catch(() => { this._sent = null });
+    this._mine = ref; this._sent = s; this._at = now;
+  },
+  _clear() { if (this._mine && this._sent) fb.remove(this._mine).catch(() => {}); this._sent = null },
+  begin(key) { this._clear(); this._key = key; this._hooked = false },
+  quit() { this._clear(); this._off?.(); this._off = null; this._all = {} },
+  // other players, checked before use because the rules only check sizes and types
+  others() {
+    const n = (v, a, b) => Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : a, out = [];
+    for (const [id, tabs] of Object.entries(this._all)) {
+      if (id === Store.uid) continue;
+      const g = Object.values(tabs || {}).filter(t => t && t.n != null).sort((a, b) => b.j - a.j)[0];
+      if (!g) continue;
+      out.push({ peer: id, id, name: String(g.n).slice(0, 14) || 'Player', av: Object.hasOwn(AVATARS, g.a) ? g.a : 'blue',
+        x: n(g.x, 0, 1287), y: n(g.y, 0, 1222), dir: ['up', 'down'].includes(g.d) ? g.d : 'side', flip: !!g.f, mv: !!g.m, lv: n(g.l, 1, 99) | 0,
+        scene: g.s === 'lake' ? 'lake' : 'ride', st: String(g.st ?? 'idle'), cast: n(g.c, 0, 1), hold: !!g.h, bend: n(g.b, 0, 1), pole: n(g.p, 0, 3) | 0,
+        joined: n(g.j, 0, 1e15), fish: Object.hasOwn(FISH, g.fi) ? g.fi : null, lb: n(g.lb, 0, 99), nc: n(g.nc, 0, 1e9) });
+    }
+    return out;
+  }
+};
