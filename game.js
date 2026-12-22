@@ -185,7 +185,7 @@ async function enter(id, d, err, resume) {
   toast(P.bucket.length ? 'Welcome back, ' + P.name + '!' : 'Ride to the lake and catch some fish, ' + P.name + '!', 4500);
   return true;
 }
-function leave(msg) { if (P) remember(); Net.quit(); Store.signOut(); P = null; pid = sess = null; titleScreen(); if (msg) panel.querySelector('.win')?.prepend(el('p', { cls: 'err' }, msg)) }
+function leave(msg, cls = 'err') { if (P) remember(); Net.quit(); Store.signOut(); P = null; pid = sess = null; titleScreen(); if (msg) panel.querySelector('.win')?.prepend(el('p', { cls }, msg)) }
 Store.onChange = () => { if (scene === 'title' && loaded === pics.length) titleScreen() };
 // the same player started somewhere else: stop here, so two devices can't overwrite each other
 Store.onKick = () => { if (P) { Store.drop(); leave('You started playing on another device, so this one stopped. Your progress is safe there.') } };
@@ -249,11 +249,20 @@ async function invite() {
   try { if (navigator.share && touch) await navigator.share({ title: 'Grandview Games', url }); else { await navigator.clipboard.writeText(url); toast('Link copied. Send it to a friend.') } }
   catch (e) { if (e?.name !== 'AbortError') toast(url, 8000) }
 }
+// a web page can't close itself, so quitting saves, signs out and says it's safe to close
+async function quitGame(e) {
+  const b = e.currentTarget, who = sess; let refused = false;
+  b.disabled = true; b.textContent = 'Saving…'; save().then(ok => { refused = ok === false }); await Store.flush(4000);
+  if (!P || sess !== who) return;
+  if (refused) leave('This device couldn\'t save your latest progress. Sign in again to check it.');
+  else if (Store._busy || Store._next) leave('You\'re offline. Your latest progress is kept on this device and saves the next time you sign in here.');
+  else leave('Your progress is saved. You can close this page, or pick a player to ride again.', 'done');
+}
 function menuScreen() {
   const os = playing();
   show('menu', el('div', { cls: 'win' }, el('h2', {}, 'Menu'), el('p', {}, os.length ? 'Out riding with you: ' + os.map(o => `${o.name} (level ${o.lv})`).join(', ') : Net.on ? 'Nobody else is out riding right now. Up to 4 can play together.' : 'You\'re offline. Other players show up when the connection is back.'),
     el('p', { cls: 'soft' }, 'Ride with the arrow keys or WASD, or drag anywhere with a finger. Space is the red button. At the lake, hold to cast, press when the bobber goes under, then hold to reel and let go before the line snaps.'),
-    el('div', { cls: 'rowb' }, el('button', { on: hide }, 'Keep playing'), el('button', { cls: 'alt', on: e => { sound = !sound; e.currentTarget.textContent = sound ? 'Sound: on' : 'Sound: off' } }, sound ? 'Sound: on' : 'Sound: off'), el('button', { cls: 'alt', on: invite }, 'Invite'), el('button', { cls: 'alt', on: () => { save(); leave() } }, 'Switch player'))));
+    el('div', { cls: 'rowb' }, el('button', { on: hide }, 'Keep playing'), el('button', { cls: 'alt', on: e => { sound = !sound; e.currentTarget.textContent = sound ? 'Sound: on' : 'Sound: off' } }, sound ? 'Sound: on' : 'Sound: off'), el('button', { cls: 'alt', on: invite }, 'Invite'), el('button', { cls: 'alt', on: quitGame }, 'Save and quit'))));
 }
 
 // ---------- controls ----------

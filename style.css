@@ -83,3 +83,4 @@ form{display:grid;gap:18px}
 @media(max-width:480px){.it{grid-template-columns:52px minmax(0,1fr)}.it canvas{width:52px;height:39px}.it button,.it .on{grid-column:1/-1}.win{padding:16px 14px 20px}}
 @media(max-height:560px){#mini{width:104px;height:98px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.done { color: #9be38a }
