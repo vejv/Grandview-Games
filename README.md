@@ -7,6 +7,7 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | File | What it does |
 | --- | --- |
 | `game.js` | The game. Fish, gear, prices, levels and riders are tables at the top. |
+| `fight.js` | The rules of the fight with a hooked fish, kept apart from drawing so they can be simulated. |
 | `store.js` | Everything that talks to Firebase: signing in, saves, who is online. |
 | `firebase-config.js` | Which Firebase project to use. Public by design. |
 | `database.rules.json` | Who can read and write what. Paste into Firebase > Realtime Database > Rules after changing it. |
