@@ -14,6 +14,12 @@ const Fight = {
     const ok = this.inStep(f, lean) || f.late < f.gear.react; f.cool = .24;
     f.ten += (ok ? 7 : 19) * f.ratio; f.dist -= f.gear.yank * (ok ? 1 : .35) / (.9 + .68 * f.ratio); return true;     // heavy fish come in slower
   },
+  // lures are reeled in without a break instead of yanked, worth about two yanks a second
+  reel(f, lean, dt) {
+    if (f.end) return;
+    const ok = this.inStep(f, lean) || f.late < f.gear.react, k = 2.1 * dt;
+    f.ten += (ok ? 7 : 19) * f.ratio * k; f.dist -= f.gear.yank * k * (ok ? 1 : .35) / (.9 + .68 * f.ratio);
+  },
   // returns 'turn' when the fish changes direction; f.end is set when it's over: land, snap, line or hook
   step(f, lean, dt, rnd = Math.random) {
     let ev = ''; f.cool -= dt; f.sideT -= dt;
