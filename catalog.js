@@ -1,30 +1,34 @@
 // The fish, bait, lures and tackle boxes. Change numbers here; nothing else needs to know.
 
-// lvl: level needed to hook it. rare: how common (10 very common, 5 common, 2 less common). len: inches. lb: weight range. pay: coins per pound
+// lvl: level needed to hook it. rare: how common (10 very common, 5 common, 2 less common). len: inches. lb: weight range. coin: what a middling one is worth
 // str: how wildly it fights. deep: how far out it lives, 0 the dock to 1 the far bank. bait: what it takes, live bait first
 window.FISH = {
-  bluegill:   { name: 'Bluegill',          lvl: 1, rare: 10, len: [5, 9],   lb: [.1, .5],  pay: 34, str: .45, deep: .1,  bait: 'bait0 crawler cricket waxworm jig bait1' },
-  bass:       { name: 'Largemouth Bass',   lvl: 2, rare: 10, len: [10, 18], lb: [.5, 3],   pay: 12, str: 1.05, deep: .4, bait: 'crawler minnow leech shiner pworm bait2 sbait frog' },
-  greensun:   { name: 'Green Sunfish',     lvl: 1, rare: 10, len: [4, 8],   lb: [.1, .4],  pay: 36, str: .4,  deep: .1,  bait: 'bait0 cricket waxworm jig bait1' },
-  catfish:    { name: 'Channel Catfish',   lvl: 3, rare: 10, len: [12, 24], lb: [1, 6],    pay: 8,  str: 1.3, deep: .5,  bait: 'crawler liver bait3' },
-  crappie:    { name: 'Black Crappie',     lvl: 2, rare: 10, len: [8, 12],  lb: [.25, 1],  pay: 22, str: .6,  deep: .35, bait: 'minnow waxworm jig tube' },
-  redear:     { name: 'Redear Sunfish',    lvl: 1, rare: 10, len: [6, 10],  lb: [.2, .8],  pay: 24, str: .5,  deep: .2,  bait: 'bait0 crawler cricket jig' },
-  carp:       { name: 'Common Carp',       lvl: 4, rare: 10, len: [15, 30], lb: [2, 12],   pay: 5,  str: 1.5, deep: .45, bait: 'corn bait0 boilie' },
-  yellowbull: { name: 'Yellow Bullhead',   lvl: 3, rare: 5,  len: [8, 12],  lb: [.25, 1],  pay: 24, str: .7,  deep: .35, bait: 'crawler liver scent' },
-  brownbull:  { name: 'Brown Bullhead',    lvl: 3, rare: 5,  len: [8, 14],  lb: [.25, 1.5], pay: 20, str: .75, deep: .4, bait: 'crawler bait0 liver scent' },
-  pumpkin:    { name: 'Pumpkinseed',       lvl: 1, rare: 5,  len: [4, 7],   lb: [.1, .3],  pay: 60, str: .5,  deep: .15, bait: 'bait0 cricket waxworm jig' },
-  whitecrap:  { name: 'White Crappie',     lvl: 2, rare: 5,  len: [8, 12],  lb: [.25, 1],  pay: 26, str: .6,  deep: .4,  bait: 'minnow waxworm tube jig' },
-  perch:      { name: 'Yellow Perch',      lvl: 2, rare: 5,  len: [6, 12],  lb: [.1, .75], pay: 34, str: .6,  deep: .45, bait: 'minnow crawler waxworm jig bait1' },
-  drum:       { name: 'Freshwater Drum',   lvl: 5, rare: 2,  len: [10, 20], lb: [.5, 4],   pay: 18, str: 1.2, deep: .6,  bait: 'crawler minnow craw bait2 jig' },
-  warmouth:   { name: 'Warmouth',          lvl: 3, rare: 2,  len: [5, 9],   lb: [.1, .5],  pay: 70, str: .6,  deep: .2,  bait: 'bait0 cricket minnow jig bait1' },
-  hybrid:     { name: 'Hybrid Sunfish',    lvl: 3, rare: 2,  len: [5, 9],   lb: [.1, .5],  pay: 70, str: .65, deep: .2,  bait: 'bait0 cricket jig' },
-  walleye:    { name: 'Walleye',           lvl: 6, rare: 2,  len: [14, 24], lb: [1, 5],    pay: 20, str: 1.3, deep: .75, bait: 'minnow crawler leech bait2 swim jig' },
-  pike:       { name: 'Northern Pike',     lvl: 7, rare: 2,  len: [18, 30], lb: [1, 8],    pay: 17, str: 1.75, deep: .5, bait: 'shiner spoon sbait swim' },
-  smallmouth: { name: 'Smallmouth Bass',   lvl: 5, rare: 2,  len: [10, 18], lb: [.5, 3],   pay: 26, str: 1.45, deep: .6, bait: 'minnow craw crawler tube clawbait jerk' },
-  whitebass:  { name: 'White Bass',        lvl: 4, rare: 2,  len: [10, 15], lb: [.5, 2],   pay: 28, str: 1.1, deep: .65, bait: 'minnow crawler spoon bait1 jig' },
+  bluegill:   { name: 'Bluegill',          lvl: 1, rare: 10, len: [5, 9],   lb: [.1, .5],  coin: 3, str: .45, deep: .1,  bait: 'bait0 crawler cricket waxworm jig bait1' },
+  bass:       { name: 'Largemouth Bass',   lvl: 2, rare: 10, len: [10, 18], lb: [.5, 3],   coin: 8, str: 1.05, deep: .4, bait: 'crawler minnow leech shiner pworm bait2 sbait frog' },
+  greensun:   { name: 'Green Sunfish',     lvl: 1, rare: 10, len: [4, 8],   lb: [.1, .4],  coin: 3, str: .4,  deep: .1,  bait: 'bait0 cricket waxworm jig bait1' },
+  catfish:    { name: 'Channel Catfish',   lvl: 3, rare: 10, len: [12, 24], lb: [1, 6],    coin: 11,  str: 1.3, deep: .5,  bait: 'crawler liver bait3' },
+  crappie:    { name: 'Black Crappie',     lvl: 2, rare: 10, len: [8, 12],  lb: [.25, 1],  coin: 6, str: .6,  deep: .35, bait: 'minnow waxworm jig tube' },
+  redear:     { name: 'Redear Sunfish',    lvl: 1, rare: 10, len: [6, 10],  lb: [.2, .8],  coin: 4, str: .5,  deep: .2,  bait: 'bait0 crawler cricket jig' },
+  carp:       { name: 'Common Carp',       lvl: 4, rare: 10, len: [15, 30], lb: [2, 12],   coin: 12,  str: 1.5, deep: .45, bait: 'corn bait0 boilie' },
+  yellowbull: { name: 'Yellow Bullhead',   lvl: 3, rare: 5,  len: [8, 12],  lb: [.25, 1],  coin: 10, str: .7,  deep: .35, bait: 'crawler liver scent' },
+  brownbull:  { name: 'Brown Bullhead',    lvl: 3, rare: 5,  len: [8, 14],  lb: [.25, 1.5], coin: 10, str: .75, deep: .4, bait: 'crawler bait0 liver scent' },
+  pumpkin:    { name: 'Pumpkinseed',       lvl: 1, rare: 5,  len: [4, 7],   lb: [.1, .3],  coin: 6, str: .5,  deep: .15, bait: 'bait0 cricket waxworm jig' },
+  whitecrap:  { name: 'White Crappie',     lvl: 2, rare: 5,  len: [8, 12],  lb: [.25, 1],  coin: 8, str: .6,  deep: .4,  bait: 'minnow waxworm tube jig' },
+  perch:      { name: 'Yellow Perch',      lvl: 2, rare: 5,  len: [6, 12],  lb: [.1, .75], coin: 8, str: .6,  deep: .45, bait: 'minnow crawler waxworm jig bait1' },
+  drum:       { name: 'Freshwater Drum',   lvl: 5, rare: 2,  len: [10, 20], lb: [.5, 4],   coin: 22, str: 1.2, deep: .6,  bait: 'crawler minnow craw bait2 jig' },
+  warmouth:   { name: 'Warmouth',          lvl: 3, rare: 2,  len: [5, 9],   lb: [.1, .5],  coin: 15, str: .6,  deep: .2,  bait: 'bait0 cricket minnow jig bait1' },
+  hybrid:     { name: 'Hybrid Sunfish',    lvl: 3, rare: 2,  len: [5, 9],   lb: [.1, .5],  coin: 15, str: .65, deep: .2,  bait: 'bait0 cricket jig' },
+  walleye:    { name: 'Walleye',           lvl: 6, rare: 2,  len: [14, 24], lb: [1, 5],    coin: 36, str: 1.3, deep: .75, bait: 'minnow crawler leech bait2 swim jig' },
+  pike:       { name: 'Northern Pike',     lvl: 7, rare: 2,  len: [18, 30], lb: [1, 8],    coin: 45, str: 1.75, deep: .5, bait: 'shiner spoon sbait swim' },
+  smallmouth: { name: 'Smallmouth Bass',   lvl: 5, rare: 2,  len: [10, 18], lb: [.5, 3],   coin: 30, str: 1.45, deep: .6, bait: 'minnow craw crawler tube clawbait jerk' },
+  whitebass:  { name: 'White Bass',        lvl: 4, rare: 2,  len: [10, 15], lb: [.5, 2],   coin: 20, str: 1.1, deep: .65, bait: 'minnow crawler spoon bait1 jig' },
   // not on the Indiana list: the lake's own legend. Its two lures are set under takes, below
-  legend:     { name: 'Old Grandview',     lvl: 10, rare: .1, len: [30, 38], lb: [12, 24], pay: 40, str: 2.05, deep: .85, bait: '' }
+  legend:     { name: 'Old Grandview',     lvl: 10, rare: .1, len: [30, 38], lb: [12, 24], coin: 500, str: 2.05, deep: .85, bait: '' }
 };
+// what a fish brings at the Market: its kind sets the price, its size within that kind moves it from .6 to 1.5 times, and a trophy gets a quarter more on top
+const worth = ({ k, lb }) => { const f = FISH[k], q = Math.min(1, Math.max(0, (lb - f.lb[0]) / (f.lb[1] - f.lb[0]))); return Math.max(1, Math.round(f.coin * (.6 + .9 * q) * (q >= .9 ? 1.25 : 1))) };
+// XP to go from level l to the next: quick at first, then every level takes a good deal longer than the one before
+const NEED = [40, 100, 280, 640, 1400, 2300, 3300, 4500, 6000], need = l => NEED[l - 1] || 6000 + 1800 * (l - 9);
 const COMMON = f => f.rare >= 10 ? 'Very common' : f.rare >= 5 ? 'Common' : f.rare >= 2 ? 'Less common' : 'Legendary';
 // how long a fish of that weight is
 const inches = (k, lb) => { const f = FISH[k], q = Math.max(0, (lb - f.lb[0]) / (f.lb[1] - f.lb[0])); return Math.round((f.len[0] + (f.len[1] - f.len[0]) * q ** .6) * 2) / 2 };
@@ -33,40 +37,40 @@ const inches = (k, lb) => { const f = FISH[k], q = Math.max(0, (lb - f.lb[0]) / 
 // spd: how soon fish go for it. hook: how well it holds. takes: extra fish beyond what the fish table says
 const BAITS = [
   { id: 'bait0',    name: 'Red Worms',        cost: 0,    lvl: 1, spd: 1,    hook: 0,   about: 'Your basic bait. Always free here.' },
-  { id: 'crawler',  name: 'Nightcrawlers',    cost: 30,   lvl: 1, spd: 1.1,  hook: .05, about: 'Big worms that nearly everything eats.' },
-  { id: 'cricket',  name: 'Crickets',         cost: 35,   lvl: 1, spd: 1.3,  hook: .05, about: 'Sunfish can\'t leave them alone.' },
-  { id: 'waxworm',  name: 'Waxworms',         cost: 45,   lvl: 2, spd: 1.25, hook: .1,  about: 'Small and soft, for sunfish, crappie and perch.' },
-  { id: 'minnow',   name: 'Minnows',          cost: 70,   lvl: 2, spd: 1.2,  hook: .1,  about: 'Crappie, perch, and anything with teeth.' },
-  { id: 'liver',    name: 'Liver and Cut Bait', cost: 80, lvl: 3, spd: 1.2,  hook: .1,  about: 'The smell brings catfish and bullheads.' },
-  { id: 'corn',     name: 'Sweet Corn',       cost: 90,   lvl: 4, spd: 1.2,  hook: .15, about: 'Carp love it. Dough balls are in here too.' },
-  { id: 'leech',    name: 'Leeches',          cost: 130,  lvl: 4, spd: 1.25, hook: .2,  about: 'Wriggly, for bass and walleye.' },
-  { id: 'craw',     name: 'Crayfish',         cost: 170,  lvl: 5, spd: 1.2,  hook: .2,  about: 'What smallmouth and drum eat all day.' },
-  { id: 'bait3',    name: 'Stink Bait',       cost: 190,  lvl: 4, spd: 1.4,  hook: .3,  about: 'Catfish dough. It smells awful, and it works.' },
-  { id: 'boilie',   name: 'Corn Boilies',     cost: 220,  lvl: 5, spd: 1.4,  hook: .3,  about: 'Corn-flavored balls made for carp.' },
-  { id: 'shiner',   name: 'Large Shiners',    cost: 300,  lvl: 7, spd: 1.2,  hook: .3,  about: 'A big meal for a pike or a big bass.' },
+  { id: 'crawler',  name: 'Nightcrawlers',    cost: 15,   lvl: 1, spd: 1.1,  hook: .05, about: 'Big worms that nearly everything eats.' },
+  { id: 'cricket',  name: 'Crickets',         cost: 15,   lvl: 1, spd: 1.3,  hook: .05, about: 'Sunfish can\'t leave them alone.' },
+  { id: 'waxworm',  name: 'Waxworms',         cost: 20,   lvl: 2, spd: 1.25, hook: .1,  about: 'Small and soft, for sunfish, crappie and perch.' },
+  { id: 'minnow',   name: 'Minnows',          cost: 30,   lvl: 2, spd: 1.2,  hook: .1,  about: 'Crappie, perch, and anything with teeth.' },
+  { id: 'liver',    name: 'Liver and Cut Bait', cost: 35,   lvl: 3, spd: 1.2,  hook: .1,  about: 'The smell brings catfish and bullheads.' },
+  { id: 'corn',     name: 'Sweet Corn',       cost: 40,   lvl: 4, spd: 1.2,  hook: .15, about: 'Carp love it. Dough balls are in here too.' },
+  { id: 'leech',    name: 'Leeches',          cost: 50,   lvl: 4, spd: 1.25, hook: .2,  about: 'Wriggly, for bass and walleye.' },
+  { id: 'craw',     name: 'Crayfish',         cost: 70,   lvl: 5, spd: 1.2,  hook: .2,  about: 'What smallmouth and drum eat all day.' },
+  { id: 'bait3',    name: 'Stink Bait',       cost: 60,   lvl: 4, spd: 1.4,  hook: .3,  about: 'Catfish dough. It smells awful, and it works.' },
+  { id: 'boilie',   name: 'Corn Boilies',     cost: 75,   lvl: 5, spd: 1.4,  hook: .3,  about: 'Corn-flavored balls made for carp.' },
+  { id: 'shiner',   name: 'Large Shiners',    cost: 110,  lvl: 7, spd: 1.2,  hook: .3,  about: 'A big meal for a pike or a big bass.' },
 
-  { id: 'jig',      name: 'Tiny Jig and Grub', cost: 50,  lvl: 1, spd: 1,    hook: .1,  lure: 'jig', about: 'A little of everything goes for it.' },
-  { id: 'bait1',    name: 'Inline Spinner',   cost: 70,   lvl: 2, spd: 1.05, hook: .15, lure: 'spinner', about: 'Its flash draws sunfish, perch and white bass.' },
-  { id: 'scent',    name: 'Scented Soft Bait', cost: 90,  lvl: 3, spd: 1.1,  hook: .15, lure: 'soft bait', about: 'A smelly soft plastic for bullheads.' },
-  { id: 'tube',     name: 'Tube Jig',         cost: 110,  lvl: 3, spd: 1.1,  hook: .2,  lure: 'tube jig', about: 'For both kinds of crappie, and smallmouth.' },
-  { id: 'pworm',    name: 'Plastic Worm',     cost: 140,  lvl: 3, spd: 1.15, hook: .2,  lure: 'plastic worm', slip: 1, about: 'The classic largemouth lure. It rarely snags.' },
-  { id: 'sbait',    name: 'Spinnerbait',      cost: 200,  lvl: 4, spd: 1.2,  hook: .25, lure: 'spinnerbait', about: 'Flash and a skirt, for largemouth and pike.' },
-  { id: 'bait2',    name: 'Crankbait',        cost: 260,  lvl: 4, spd: 1.2,  hook: .3,  lure: 'crankbait', takes: { legend: .08 }, about: 'Dives and wobbles like a hurt minnow.' },
-  { id: 'spoon',    name: 'Spoon',            cost: 240,  lvl: 5, spd: 1.2,  hook: .25, lure: 'spoon', about: 'Flutters and flashes for pike and white bass.' },
-  { id: 'frog',     name: 'Topwater Frog',    cost: 280,  lvl: 5, spd: 1.35, hook: .3,  lure: 'frog', top: 1, slip: 1, about: 'Hops over weeds, so it rarely snags. Largemouth blow up on it.' },
-  { id: 'clawbait', name: 'Crawfish Lure',    cost: 300,  lvl: 5, spd: 1.3,  hook: .3,  lure: 'crawfish lure', about: 'A fake crayfish for smallmouth.' },
-  { id: 'jerk',     name: 'Jerkbait',         cost: 360,  lvl: 6, spd: 1.4,  hook: .35, lure: 'jerkbait', about: 'Darts side to side. Smallmouth chase it down.' },
-  { id: 'swim',     name: 'Swimbait',         cost: 420,  lvl: 7, spd: 1.35, hook: .4,  lure: 'swimbait', about: 'Swims like a real fish, for walleye and pike.' },
-  { id: 'bait4',    name: 'Golden Lure',      cost: 1200, lvl: 9, spd: 1.45, hook: .5,  lure: 'golden lure', big: 1.2, takes: { bass: 8, smallmouth: 3, walleye: 3, pike: 3, legend: 1.2 }, about: 'They say Old Grandview only looks at gold.' }
+  { id: 'jig',      name: 'Tiny Jig and Grub', cost: 25,   lvl: 1, spd: 1,    hook: .1,  lure: 'jig', about: 'A little of everything goes for it.' },
+  { id: 'bait1',    name: 'Inline Spinner',   cost: 35,   lvl: 2, spd: 1.05, hook: .15, lure: 'spinner', about: 'Its flash draws sunfish, perch and white bass.' },
+  { id: 'scent',    name: 'Scented Soft Bait', cost: 40,   lvl: 3, spd: 1.1,  hook: .15, lure: 'soft bait', about: 'A smelly soft plastic for bullheads.' },
+  { id: 'tube',     name: 'Tube Jig',         cost: 50,   lvl: 3, spd: 1.1,  hook: .2,  lure: 'tube jig', about: 'For both kinds of crappie, and smallmouth.' },
+  { id: 'pworm',    name: 'Plastic Worm',     cost: 70,   lvl: 3, spd: 1.15, hook: .2,  lure: 'plastic worm', slip: 1, about: 'The classic largemouth lure. It rarely snags.' },
+  { id: 'sbait',    name: 'Spinnerbait',      cost: 80,   lvl: 4, spd: 1.2,  hook: .25, lure: 'spinnerbait', about: 'Flash and a skirt, for largemouth and pike.' },
+  { id: 'bait2',    name: 'Crankbait',        cost: 100,  lvl: 4, spd: 1.2,  hook: .3,  lure: 'crankbait', takes: { legend: .08 }, about: 'Dives and wobbles like a hurt minnow.' },
+  { id: 'spoon',    name: 'Spoon',            cost: 100,  lvl: 5, spd: 1.2,  hook: .25, lure: 'spoon', about: 'Flutters and flashes for pike and white bass.' },
+  { id: 'frog',     name: 'Topwater Frog',    cost: 120,  lvl: 5, spd: 1.35, hook: .3,  lure: 'frog', top: 1, slip: 1, about: 'Hops over weeds, so it rarely snags. Largemouth blow up on it.' },
+  { id: 'clawbait', name: 'Crawfish Lure',    cost: 120,  lvl: 5, spd: 1.3,  hook: .3,  lure: 'crawfish lure', about: 'A fake crayfish for smallmouth.' },
+  { id: 'jerk',     name: 'Jerkbait',         cost: 150,  lvl: 6, spd: 1.4,  hook: .35, lure: 'jerkbait', about: 'Darts side to side. Smallmouth chase it down.' },
+  { id: 'swim',     name: 'Swimbait',         cost: 180,  lvl: 7, spd: 1.35, hook: .4,  lure: 'swimbait', about: 'Swims like a real fish, for walleye and pike.' },
+  { id: 'bait4',    name: 'Golden Lure',      cost: 750,  lvl: 9, spd: 1.45, hook: .5,  lure: 'golden lure', big: 1.2, takes: { bass: 8, smallmouth: 3, walleye: 3, pike: 3, legend: 1.2 }, about: 'They say Old Grandview only looks at gold.' }
 ];
 for (const b of BAITS) b.takes = { ...Object.fromEntries(Object.entries(FISH).filter(([, f]) => f.bait.split(' ').includes(b.id)).map(([k, f]) => [k, f.rare])), ...b.takes };
 
 // holds: how many kinds of bait and lures go to the lake with you. The rest wait at the Market
 const BOXES = [
   { id: 'box0', name: 'Basic Tackle Box', cost: 0,    lvl: 1, holds: 3,  w: 62, about: 'One small tray. Everyone starts with it.' },
-  { id: 'box1', name: 'Two-Tray Box',     cost: 120,  lvl: 2, holds: 6,  w: 70, hue: 190, about: 'Room for live bait and a few lures.' },
-  { id: 'box2', name: 'Angler\'s Box',    cost: 450,  lvl: 5, holds: 10, w: 78, hue: 95, about: 'Fold-out trays for a bigger collection.' },
-  { id: 'box3', name: 'Pro Tackle Station', cost: 1300, lvl: 8, holds: 16, w: 88, hue: 265, about: 'The most anyone carries on this lake.' }
+  { id: 'box1', name: 'Two-Tray Box',     cost: 150,  lvl: 2, holds: 6,  w: 70, hue: 190, about: 'Room for live bait and a few lures.' },
+  { id: 'box2', name: 'Angler\'s Box',    cost: 600,  lvl: 5, holds: 10, w: 78, hue: 95, about: 'Fold-out trays for a bigger collection.' },
+  { id: 'box3', name: 'Pro Tackle Station', cost: 1700, lvl: 8, holds: 16, w: 88, hue: 265, about: 'The most anyone carries on this lake.' }
 ];
 
 // small pictures, one letter a pixel; game.js adds the dark outline
@@ -103,23 +107,23 @@ const KINDS = { panfish: 'bluegill greensun redear pumpkin hybrid warmouth', blu
 const SOFT = ['jig', 'tube', 'pworm', 'scent', 'clawbait', 'swim'];
 const RODS = [
   { id: 'pole0', name: 'Basic Pole',                 cost: 0,    lvl: 1, hold: 1.2, react: .55, cast: .55, c: '#8a5a2c', about: 'What everyone starts with. Big fish will snap it.' },
-  { id: 'micro', name: 'Shakespeare Micro Series',   cost: 45,   lvl: 1, hold: 1.5, react: .64, cast: .6,  c: '#c9ced9', spec: '5\'6" to 6\'6", Ultra Light',  best: 'bluegill crappie perch', about: 'Light and quick, for small fish.' },
-  { id: 'pole1', name: 'Berkley Cherrywood HD',      cost: 90,   lvl: 2, hold: 2.5, react: .66, cast: .7,  c: '#a8402f', spec: '6\'6", Medium Light',        best: 'panfish crappie bass', about: 'A step up for a bit of everything.' },
-  { id: 'ugly',  name: 'Ugly Stik GX2',              cost: 180,  lvl: 3, hold: 4,   react: .7,  cast: .76, c: '#3a3d49', spec: '6\'6", Medium',              best: 'bass catfish general', about: 'Hard to break and good at most things.' },
-  { id: 'pole2', name: 'Bass Pro Tourney Special',   cost: 320,  lvl: 4, hold: 5,   react: .75, cast: .85, c: '#2f9e57', spec: '6\'6" to 7\', Medium',       best: 'bass catfish', about: 'Backbone for bass and catfish.' },
-  { id: 'tatxt', name: 'Daiwa Tatula XT',            cost: 650,  lvl: 6, hold: 7,   react: .82, cast: .92, c: '#5a7dff', spec: '7\', Medium',                best: 'bass walleye general', about: 'A long caster that handles anything.' },
-  { id: 'slx',   name: 'Shimano SLX',                cost: 900,  lvl: 7, hold: 8.5, react: .86, cast: .96, c: '#36c5d8', spec: '7\', Medium',                best: 'bass walleye', about: 'Strong and quick, for bass and walleye.' },
-  { id: 'pole3', name: 'St. Croix Bass X',           cost: 1200, lvl: 8, hold: 10,  react: .92, cast: 1,   c: '#ff4d6d', spec: '6\'8" to 7\'1", Medium',     best: 'bass', soft: 1, about: 'The best rod on the lake.' }
+  { id: 'micro', name: 'Shakespeare Micro Series',   cost: 40,   lvl: 1, hold: 1.5, react: .64, cast: .6,  c: '#c9ced9', spec: '5\'6" to 6\'6", Ultra Light',  best: 'bluegill crappie perch', about: 'Light and quick, for small fish.' },
+  { id: 'pole1', name: 'Berkley Cherrywood HD',      cost: 110,  lvl: 2, hold: 2.5, react: .66, cast: .7,  c: '#a8402f', spec: '6\'6", Medium Light',        best: 'panfish crappie bass', about: 'A step up for a bit of everything.' },
+  { id: 'ugly',  name: 'Ugly Stik GX2',              cost: 280,  lvl: 3, hold: 4,   react: .7,  cast: .76, c: '#3a3d49', spec: '6\'6", Medium',              best: 'bass catfish general', about: 'Hard to break and good at most things.' },
+  { id: 'pole2', name: 'Bass Pro Tourney Special',   cost: 550,  lvl: 4, hold: 5,   react: .75, cast: .85, c: '#2f9e57', spec: '6\'6" to 7\', Medium',       best: 'bass catfish', about: 'Backbone for bass and catfish.' },
+  { id: 'tatxt', name: 'Daiwa Tatula XT',            cost: 1200, lvl: 6, hold: 7,   react: .82, cast: .92, c: '#5a7dff', spec: '7\', Medium',                best: 'bass walleye general', about: 'A long caster that handles anything.' },
+  { id: 'slx',   name: 'Shimano SLX',                cost: 1900, lvl: 7, hold: 8.5, react: .86, cast: .96, c: '#36c5d8', spec: '7\', Medium',                best: 'bass walleye', about: 'Strong and quick, for bass and walleye.' },
+  { id: 'pole3', name: 'St. Croix Bass X',           cost: 3000, lvl: 8, hold: 10,  react: .92, cast: 1,   c: '#ff4d6d', spec: '6\'8" to 7\'1", Medium',     best: 'bass', soft: 1, about: 'The best rod on the lake.' }
 ];
 const REELS = [
   { id: 'reel0', name: 'Basic Reel',         cost: 0,    lvl: 1, hold: .8,  yank: 2.4, c: '#8b8f9c', about: 'What everyone starts with. Slow and steady.' },
-  { id: 'fx',    name: 'Shimano FX',         cost: 45,   lvl: 1, hold: 1.2, yank: 2.8, c: '#4b5162', spec: 'Size 2500, 6 to 12 lb line',        best: 'bass bluegill crappie', about: 'A smooth first upgrade.' },
-  { id: 'reel1', name: 'Okuma Aria',         cost: 80,   lvl: 2, hold: 2.4, yank: 3.1, c: '#3fae5a', spec: 'Size 3000, 8 to 15 lb line',        best: 'bass catfish carp', about: 'A bigger reel that takes heavier line.' },
-  { id: 'presid', name: 'Pflueger President', cost: 170, lvl: 3, hold: 2.5, yank: 3.5, c: '#1f2a4a', spec: 'Size 25 (2500), 6 to 12 lb line',   best: 'bass crappie panfish', about: 'Smooth and quick.' },
-  { id: 'regal', name: 'Daiwa Regal LT',     cost: 220,  lvl: 4, hold: 2.8, yank: 3.7, c: '#c8a24a', spec: 'Size 2500, 6 to 12 lb line',        best: 'bass perch crappie', about: 'Light, and a little faster again.' },
-  { id: 'reel2', name: 'Shimano Sedona',     cost: 290,  lvl: 5, hold: 3.2, yank: 4,   c: '#5a7dff', spec: 'Size 2500, 6 to 12 lb line',        best: 'bass walleye general', about: 'Good at everything.' },
-  { id: 'tatmq', name: 'Daiwa Tatula MQ LT', cost: 850,  lvl: 7, hold: 5,   yank: 4.8, c: '#2b2e38', spec: 'Size 2500, 6 to 12 lb line',        best: 'bass', soft: 1, about: 'Made for finesse fishing with small lures.' },
-  { id: 'reel3', name: 'Shimano Stradic FM', cost: 950,  lvl: 8, hold: 6,   yank: 5,   c: '#dfe5f0', spec: 'Size 2500 or C3000, 6 to 15 lb line', best: 'bass walleye general', about: 'The best reel on the lake.' }
+  { id: 'fx',    name: 'Shimano FX',         cost: 40,   lvl: 1, hold: 1.2, yank: 2.8, c: '#4b5162', spec: 'Size 2500, 6 to 12 lb line',        best: 'bass bluegill crappie', about: 'A smooth first upgrade.' },
+  { id: 'reel1', name: 'Okuma Aria',         cost: 100,  lvl: 2, hold: 2.4, yank: 3.1, c: '#3fae5a', spec: 'Size 3000, 8 to 15 lb line',        best: 'bass catfish carp', about: 'A bigger reel that takes heavier line.' },
+  { id: 'presid', name: 'Pflueger President', cost: 240,  lvl: 3, hold: 2.5, yank: 3.5, c: '#1f2a4a', spec: 'Size 25 (2500), 6 to 12 lb line',   best: 'bass crappie panfish', about: 'Smooth and quick.' },
+  { id: 'regal', name: 'Daiwa Regal LT',     cost: 400,  lvl: 4, hold: 2.8, yank: 3.7, c: '#c8a24a', spec: 'Size 2500, 6 to 12 lb line',        best: 'bass perch crappie', about: 'Light, and a little faster again.' },
+  { id: 'reel2', name: 'Shimano Sedona',     cost: 650,  lvl: 5, hold: 3.2, yank: 4,   c: '#5a7dff', spec: 'Size 2500, 6 to 12 lb line',        best: 'bass walleye general', about: 'Good at everything.' },
+  { id: 'tatmq', name: 'Daiwa Tatula MQ LT', cost: 1700, lvl: 7, hold: 5,   yank: 4.8, c: '#2b2e38', spec: 'Size 2500, 6 to 12 lb line',        best: 'bass', soft: 1, about: 'Made for finesse fishing with small lures.' },
+  { id: 'reel3', name: 'Shimano Stradic FM', cost: 2400, lvl: 8, hold: 6,   yank: 5,   c: '#dfe5f0', spec: 'Size 2500 or C3000, 6 to 15 lb line', best: 'bass walleye general', about: 'The best reel on the lake.' }
 ];
 for (const g of [...RODS, ...REELS]) g.fish = (g.best || '').split(' ').flatMap(k => (KINDS[k] || '').split(' ')).filter(Boolean);
 // how much stronger a rod or reel is against this fish, on this bait

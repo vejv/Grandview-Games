@@ -21,12 +21,11 @@ const GEAR = {
   bait: { tab: 'Live bait', items: BAITS },
   box: { tab: 'Tackle box', items: BOXES },
   extra: { tab: 'Accessories', items: [
-    { id: 'cooler', name: 'Cooler',         cost: 60,  lvl: 1, art: 'graybox', about: 'Carry 10 fish instead of 5.' },
-    { id: 'tires',  name: 'Fast Tires',     cost: 120, lvl: 2, c: '#20c4d6', about: 'Ride 35% faster.' },
-    { id: 'bobber', name: 'Lucky Bobber',   cost: 150, lvl: 3, art: 'bob', about: '+0.7 s to yank when a fish bites.' },
-    { id: 'gloves', name: 'Fishing Gloves', cost: 380, lvl: 5, c: '#e8a04a', about: 'Reaction +0.20 s, and the line calms down faster.' }] }
+    { id: 'cooler', name: 'Cooler',         cost: 80,  lvl: 1, art: 'graybox', about: 'Carry 10 fish instead of 5.' },
+    { id: 'tires',  name: 'Fast Tires',     cost: 180, lvl: 2, c: '#20c4d6', about: 'Ride 35% faster.' },
+    { id: 'bobber', name: 'Lucky Bobber',   cost: 260, lvl: 3, art: 'bob', about: '+0.7 s to yank when a fish bites.' },
+    { id: 'gloves', name: 'Fishing Gloves', cost: 700, lvl: 5, c: '#e8a04a', about: 'Reaction +0.20 s, and the line calms down faster.' }] }
 };
-const need = l => Math.round(50 * l ** 1.35);           // xp to go from level l to l+1
 // HOME is the Market: where riders start, turn in fish and shop
 const HOME = [396, 123], RIDE = 118, ZOOM = 2, MAPW = 1287, MAPH = 1222;
 // ==========================================================================================
@@ -248,7 +247,7 @@ const boardLose = (why, f) => onBoard(b => { Board.lose(b, why, f); saveBoard() 
 // ---------- HUD ----------
 function hud() {
   if (!P) return;
-  drawFace($('face'), P.av, 'face0'); setText($('hName'), P.name); setText($('hLvl'), 'Level ' + P.lvl); $('xp').firstChild.style.width = P.xp / need(P.lvl) * 100 + '%'; $('xp').setAttribute('aria-label', `Level ${P.lvl}, ${P.xp} of ${need(P.lvl)} experience`);
+  drawFace($('face'), P.av, 'face0'); setText($('hName'), P.name); setText($('hLvl'), 'Level ' + P.lvl); $('xp').firstChild.style.width = Math.min(100, P.xp / need(P.lvl) * 100) + '%'; $('xp').setAttribute('aria-label', `Level ${P.lvl}, ${P.xp} of ${need(P.lvl)} experience`);
   setText($('hCoins'), P.coins + ' coins'); setText($('hBucket'), `Fish ${P.bucket.length}/${cap()}`);
 }
 function mini() {
@@ -260,7 +259,6 @@ function mini() {
 }
 
 // ---------- the Market: turn in fish, shop ----------
-const worth = f => Math.max(3, Math.round(f.lb * FISH[f.k].pay));
 let tab = 'sell';
 // the Leader Board tab
 const GLYPH = { up: ['...#...', '..###..', '.#####.', '...#...', '...#...', '...#...'], star: ['...#...', '..###..', '#######', '.#####.', '.##.##.', '##...##'], cup: ['#.###.#', '#.###.#', '.#####.', '...#...', '...#...', '.#####.'], sun: ['#..#..#', '..###..', '#######', '#######', '..###..', '#..#..#'], moon: ['..###..', '.##....', '##.....', '##.....', '.##...#', '..####.'] };
