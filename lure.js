@@ -8,7 +8,7 @@ const Lure = {
     return { ...f, d: Math.min(.97, Math.max(.12, f.deep + (rnd() - .5) * .5)), x: rnd() * 2 - 1, v, age: 0, want: 0, on: false, shy: 0 };
   },
   swim(school, dt) {
-    for (const f of school) { f.age += dt; f.shy = Math.max(0, f.shy - dt); if (!f.on) { f.x += f.v * dt; if (Math.abs(f.x) > 1) f.v = -Math.sign(f.x) * Math.abs(f.v) } }
+    for (const f of school) { f.age += dt; f.shy = Math.max(0, f.shy - dt); if (!f.on) { f.x += f.v * dt; const q = f.x - (f.home ?? 0); if (Math.abs(q) > (f.home == null ? 1 : .22)) f.v = -Math.sign(q) * Math.abs(f.v) } }     // home: it stays by a log, weeds or a tree
   },
   cast(l, d) { Object.assign(l, { ld: d, lx: 0, still: 0, was: 0, twitch: 0, chase: null }) },
   // yank: the reel's power. spd: how tempting the lure is. returns 'follow', 'lost', 'strike' or 'in' when something happens
