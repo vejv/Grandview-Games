@@ -14,7 +14,7 @@ const BOARDS = [
 // fun awards, all time. The most wins, or the least when low is set
 const AWARDS = [
   { id: 'small', n: 'The Minnow Award', how: 'Smallest fish caught', low: 1, f: v => v.toFixed(2) + ' lb' }, { id: 'away', n: 'The One That Got Away', how: 'Biggest fish that escaped', f: v => v.toFixed(2) + ' lb' },
-  { id: 'luck', n: 'Lucky Catch', how: 'Landed a fish too big for their gear', f: v => v.toFixed(1) + ' times too big' }, { id: 'snap', n: 'Bird\'s Nest Award', how: 'Most snapped lines', f: v => v + (v === 1 ? ' line' : ' lines') },
+  { id: 'luck', n: 'Lucky Catch', how: 'Landed a fish too big for their gear', f: v => v.toFixed(1) + ' times too big' }, { id: 'tree', n: 'Tree Hugger', how: 'Most bait lost in trees', f: v => v + (v === 1 ? ' time' : ' times') }, { id: 'snap', n: 'Bird\'s Nest Award', how: 'Most snapped and snagged lines', f: v => v + (v === 1 ? ' line' : ' lines') },
   { id: 'stole', n: 'Bait Bandit', how: 'Most bait stolen by fish', f: v => v + (v === 1 ? ' time' : ' times') }, { id: 'trips', n: 'Hooked on Fishing', how: 'Most fishing sessions', f: v => v + (v === 1 ? ' session' : ' sessions') },
   { id: 'skunk', n: 'Skunked Award', how: 'Most sessions fishing with no catch', f: v => v + (v === 1 ? ' session' : ' sessions') }, { id: 'rookie', n: 'The Rookie Award', how: 'Most points by a player in their first week', f: v => v + ' points' }
 ];
@@ -80,8 +80,9 @@ const top = (q, of) => Math.max(0, ...Object.entries(q.f).filter(([k]) => !of ||
 
 // a cast. The first one of a session makes it count as a fishing session
 function cast(b, now) { roll(b, now); if (!b.o.c++) { add(b, 'trips'); return true } }
-// a fish got away. why: snap, hook, line or bait
+// something was lost. why: snap, hook, line or bait when a fish got away, snag or tree when the line caught
 function lose(b, why, f) {
+  if (why === 'tree') return add(b, 'tree'); if (why === 'snag') return add(b, 'snap');
   b.dry++; if (why === 'snap') add(b, 'snap'); if (why === 'bait') add(b, 'stole');
   if (f && f.lb > (b.x.away?.v || 0)) b.x.away = { v: f.lb, k: f.k };
 }

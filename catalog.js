@@ -32,7 +32,7 @@ const inches = (k, lb) => { const f = FISH[k], q = Math.max(0, (lb - f.lb[0]) / 
 // lure: what the screen calls it, and it's cast and reeled in. Without one it sits under a bobber
 // spd: how soon fish go for it. hook: how well it holds. takes: extra fish beyond what the fish table says
 const BAITS = [
-  { id: 'bait0',    name: 'Red Worms',        cost: 0,    lvl: 1, spd: 1,    hook: 0,   about: 'Your basic bait. You never run out.' },
+  { id: 'bait0',    name: 'Red Worms',        cost: 0,    lvl: 1, spd: 1,    hook: 0,   about: 'Your basic bait. Always free here.' },
   { id: 'crawler',  name: 'Nightcrawlers',    cost: 30,   lvl: 1, spd: 1.1,  hook: .05, about: 'Big worms that nearly everything eats.' },
   { id: 'cricket',  name: 'Crickets',         cost: 35,   lvl: 1, spd: 1.3,  hook: .05, about: 'Sunfish can\'t leave them alone.' },
   { id: 'waxworm',  name: 'Waxworms',         cost: 45,   lvl: 2, spd: 1.25, hook: .1,  about: 'Small and soft, for sunfish, crappie and perch.' },
@@ -49,11 +49,11 @@ const BAITS = [
   { id: 'bait1',    name: 'Inline Spinner',   cost: 70,   lvl: 2, spd: 1.05, hook: .15, lure: 'spinner', about: 'Its flash draws sunfish, perch and white bass.' },
   { id: 'scent',    name: 'Scented Soft Bait', cost: 90,  lvl: 3, spd: 1.1,  hook: .15, lure: 'soft bait', about: 'A smelly soft plastic for bullheads.' },
   { id: 'tube',     name: 'Tube Jig',         cost: 110,  lvl: 3, spd: 1.1,  hook: .2,  lure: 'tube jig', about: 'For both kinds of crappie, and smallmouth.' },
-  { id: 'pworm',    name: 'Plastic Worm',     cost: 140,  lvl: 3, spd: 1.15, hook: .2,  lure: 'plastic worm', about: 'The classic largemouth lure.' },
+  { id: 'pworm',    name: 'Plastic Worm',     cost: 140,  lvl: 3, spd: 1.15, hook: .2,  lure: 'plastic worm', slip: 1, about: 'The classic largemouth lure. It rarely snags.' },
   { id: 'sbait',    name: 'Spinnerbait',      cost: 200,  lvl: 4, spd: 1.2,  hook: .25, lure: 'spinnerbait', about: 'Flash and a skirt, for largemouth and pike.' },
   { id: 'bait2',    name: 'Crankbait',        cost: 260,  lvl: 4, spd: 1.2,  hook: .3,  lure: 'crankbait', takes: { legend: .08 }, about: 'Dives and wobbles like a hurt minnow.' },
   { id: 'spoon',    name: 'Spoon',            cost: 240,  lvl: 5, spd: 1.2,  hook: .25, lure: 'spoon', about: 'Flutters and flashes for pike and white bass.' },
-  { id: 'frog',     name: 'Topwater Frog',    cost: 280,  lvl: 5, spd: 1.35, hook: .3,  lure: 'frog', top: 1, about: 'Hops along the top. Largemouth blow up on it.' },
+  { id: 'frog',     name: 'Topwater Frog',    cost: 280,  lvl: 5, spd: 1.35, hook: .3,  lure: 'frog', top: 1, slip: 1, about: 'Hops over weeds, so it rarely snags. Largemouth blow up on it.' },
   { id: 'clawbait', name: 'Crawfish Lure',    cost: 300,  lvl: 5, spd: 1.3,  hook: .3,  lure: 'crawfish lure', about: 'A fake crayfish for smallmouth.' },
   { id: 'jerk',     name: 'Jerkbait',         cost: 360,  lvl: 6, spd: 1.4,  hook: .35, lure: 'jerkbait', about: 'Darts side to side. Smallmouth chase it down.' },
   { id: 'swim',     name: 'Swimbait',         cost: 420,  lvl: 7, spd: 1.35, hook: .4,  lure: 'swimbait', about: 'Swims like a real fish, for walleye and pike.' },

@@ -10,6 +10,8 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | `catalog.js` | The fish, rods, reels, bait, lures and tackle boxes: sizes, how common, prices, levels, which bait each fish takes, and which fish each rod and reel suits. |
 | `fight.js` | The rules of the fight with a hooked fish, kept apart from drawing so they can be simulated. |
 | `lure.js` | Lure fishing: fish that swim in the lake, notice a moving lure, follow and strike. |
+| `bank.js` | The bank and what is in the water: where logs, weeds and trees are, and how often they snag a line. |
+| `walk.js`, `cover-art.js` | Where the walking and cover pictures sit in `img/walk.webp` and `img/cover.webp`. |
 | `board.js` | Leader Board: points, time periods, fun awards and achievements. |
 | `store.js` | Everything that talks to Firebase: signing in, saves, who is online. |
 | `firebase-config.js` | Which Firebase project to use. Public by design. |
