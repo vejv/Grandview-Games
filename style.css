@@ -69,9 +69,13 @@ form{display:grid;gap:18px}
 .avs button[aria-pressed=true]{background:var(--sun);box-shadow:0 0 0 4px #fff,0 0 0 8px var(--red)}
 .avs canvas{width:100%;max-width:92px;image-rendering:pixelated}
 @media(max-width:480px){.avs{grid-template-columns:repeat(2,minmax(0,1fr))}.avs canvas{max-width:62px}#mini{width:100px;height:95px}#xp{width:104px}#hName{max-width:110px}#face{width:48px;height:48px}#hint{bottom:128px;width:max-content}#pad{left:24px;justify-content:space-between}#bAct{margin-left:auto}#toasts{top:178px}#right button{white-space:nowrap;padding:4px 8px}#right div{gap:10px}}
-.tabs{display:flex;gap:12px;overflow-x:auto;padding:4px 4px 8px}
-.tabs button{flex:none;background:#3b6fc4;color:#fff;box-shadow:0 0 0 4px var(--ink)}
+.tabs{display:grid;gap:12px;padding:4px 4px 8px}
+.trow{display:flex;gap:12px}
+.trow.many{display:grid;grid-template-columns:repeat(6,auto)}
+@media(max-width:700px){.trow.many{grid-template-columns:repeat(3,auto)}}
+.tabs button{flex:1;min-width:0;padding-left:6px;padding-right:6px;white-space:nowrap;background:#3b6fc4;color:#fff;box-shadow:0 0 0 4px var(--ink)}
 .tabs button[aria-selected=true]{background:var(--cream);color:var(--ink)}
+@media(max-width:480px){.tabs,.trow{gap:10px}.tabs button{font-size:clamp(13px,4.1vw,17px);padding-left:2px;padding-right:2px}}
 .items{display:grid;gap:12px}
 .it{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:14px;align-items:center;background:#12346e;padding:10px 14px 10px 10px}
 .it canvas{width:64px;height:48px;image-rendering:pixelated}
