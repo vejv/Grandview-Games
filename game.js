@@ -6,7 +6,7 @@ const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.t
 
 // ================= game tables: change these to rebalance or add things =================
 // avatars: add a row and an img/<id>.webp sheet with the same layout
-window.AVATARS = { jagger: { name: 'Jagger', c: '#ff5a5f' }, cj: { name: 'CJ', c: '#5cb0ff' }, gold: { name: 'Gold', c: '#ffd23e' }, purple: { name: 'Purple', c: '#c98aff' } };
+window.AVATARS = { jagger: { name: 'Jagger', c: '#ff5a5f' }, cj: { name: 'CJ', c: '#5cb0ff' }, cole: { name: 'Cole', c: '#ffd23e' }, purple: { name: 'Purple', c: '#c98aff' } };
 // lvl: level needed to hook it. rare: how often. lb: weight range. pay: coins per pound. str: how hard it pulls. deep: how far out it lives
 window.FISH = {
   bluegill:  { name: 'Bluegill',         art: 'bluegill', lvl: 1,  rare: 10, lb: [.3, 1.3], pay: 12, str: .45, deep: .1 },
@@ -46,7 +46,7 @@ const need = l => Math.round(50 * l ** 1.35);           // xp to go from level l
 const HOME = [396, 123], RIDE = 118, ZOOM = 2, MAPW = 1287, MAPH = 1222;
 // ==========================================================================================
 
-const riderOf = av => Object.hasOwn(AVATARS, av) ? av : av === 'blue' ? 'cj' : 'jagger';   // CJ took over from the blue stand-in
+const riderOf = window.riderOf = av => Object.hasOwn(AVATARS, av) ? av : { blue: 'cj', gold: 'cole' }[av] || 'jagger';   // saves made with the stand-ins they replaced
 const has = id => P.owned.includes(id);
 const eq = k => GEAR[k].items.find(i => i.id === P.equip[k]) || GEAR[k].items[0];
 const cap = () => has('cooler') ? 10 : 5;
