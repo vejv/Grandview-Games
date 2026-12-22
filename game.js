@@ -7,7 +7,7 @@ const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.t
 // ================= game tables: change these to rebalance or add things =================
 // avatars: add a row and an img/<id>.webp sheet with the same layout
 window.AVATARS = { jagger: { name: 'Jagger', c: '#ff5a5f' }, cj: { name: 'CJ', c: '#5cb0ff' }, cole: { name: 'Cole', c: '#ffd23e' }, purple: { name: 'Purple', c: '#c98aff' } };
-// lvl: level needed to hook it. rare: how often. lb: weight range. pay: coins per pound. str: how hard it pulls. deep: how far out it lives
+// lvl: level needed to hook it. rare: how often. lb: weight range. pay: coins per pound. str: how wildly it fights. deep: how far out it lives
 window.FISH = {
   bluegill:  { name: 'Bluegill',         art: 'bluegill', lvl: 1,  rare: 10, lb: [.3, 1.3], pay: 12, str: .45, deep: .1 },
   greensun:  { name: 'Green Sunfish',    art: 'greensun', lvl: 1,  rare: 8,  lb: [.2, 1.1], pay: 14, str: .4,  deep: .1 },
@@ -18,28 +18,34 @@ window.FISH = {
   carp:      { name: 'Grass Carp',       art: 'carp',     lvl: 8,  rare: 3,  lb: [5, 30],   pay: 7,  str: 1.65, deep: .7 },
   legend:    { name: 'Old Grandview',    art: 'legend',   lvl: 10, rare: .8, lb: [12, 24],  pay: 40, str: 2.05, deep: .85 }
 };
+// hold: lb of fish the line is made for (pole and reel add up). react: seconds to follow a fish that turns.
+// yank: ft of line per yank. cast: how far out. spd: how soon fish bite. hook: chance to keep a fish that shakes the hook
+const ATTR = {
+  hold: { n: 'Strength', max: 18, f: v => '+' + v + ' lb' }, react: { n: 'Reaction', max: .9, f: v => v.toFixed(2) + ' s' }, cast: { n: 'Casting', max: 1, f: v => Math.round(12 + v * 32) + ' ft' },
+  yank: { n: 'Yank power', max: 4.8, f: v => v + ' ft' }, spd: { n: 'Quick bites', max: 1.6, f: v => Math.round(v * 100) + '%' }, hook: { n: 'Hook hold', max: .5, f: v => Math.round(v * 100) + '%' }
+};
 const GEAR = {
   pole: { tab: 'Poles', items: [
-    { id: 'pole0', name: 'Basic Pole',      cost: 0,   lvl: 1, str: 1,    cast: .55, c: '#8a5a2c', about: 'Gets the job done.' },
-    { id: 'pole1', name: 'Fiberglass Pole', cost: 90,  lvl: 2, str: 1.35, cast: .7,  c: '#3fae5a', about: 'Stronger line. Casts farther.' },
-    { id: 'pole2', name: 'Graphite Pole',   cost: 320, lvl: 4, str: 1.8,  cast: .85, c: '#5a7dff', about: 'Holds a big bass or catfish.' },
-    { id: 'pole3', name: 'Tournament Pole', cost: 950, lvl: 7, str: 2.4,  cast: 1,   c: '#ff4d6d', about: 'Reaches the deepest water.' }] },
+    { id: 'pole0', name: 'Basic Pole',      cost: 0,   lvl: 1, hold: 3, react: 0.55, cast: .55, c: '#8a5a2c', about: 'Fine for pan fish. Big ones will snap it.' },
+    { id: 'pole1', name: 'Fiberglass Pole', cost: 90,  lvl: 2, hold: 6, react: 0.65, cast: .7,  c: '#3fae5a', about: 'Twice the strength, and it casts farther.' },
+    { id: 'pole2', name: 'Graphite Pole',   cost: 320, lvl: 4, hold: 10, react: 0.75, cast: .85, c: '#5a7dff', about: 'Holds a big bass or catfish.' },
+    { id: 'pole3', name: 'Tournament Pole', cost: 950, lvl: 7, hold: 18, react: 0.9, cast: 1,   c: '#ff4d6d', about: 'Reaches the deepest water.' }] },
   reel: { tab: 'Reels', items: [
-    { id: 'reel0', name: 'Basic Reel',    cost: 0,   lvl: 1, spd: 6,    c: '#8b8f9c', about: 'Slow and steady.' },
-    { id: 'reel1', name: 'Spinning Reel', cost: 80,  lvl: 2, spd: 8,    c: '#3fae5a', about: 'Brings fish in a third faster.' },
-    { id: 'reel2', name: 'Baitcaster',    cost: 290, lvl: 4, spd: 10.5, c: '#5a7dff', about: 'Fast enough for long casts.' },
-    { id: 'reel3', name: 'Pro Reel',      cost: 850, lvl: 7, spd: 13,   c: '#ff4d6d', about: 'Twice as fast as the basic reel.' }] },
+    { id: 'reel0', name: 'Basic Reel',    cost: 0,   lvl: 1, yank: 2.4, hold: 1, c: '#8b8f9c', about: 'Slow and steady.' },
+    { id: 'reel1', name: 'Spinning Reel', cost: 80,  lvl: 2, yank: 3.1, hold: 3, c: '#3fae5a', about: 'More line in with every yank.' },
+    { id: 'reel2', name: 'Baitcaster',    cost: 290, lvl: 4, yank: 3.9, hold: 5, c: '#5a7dff', about: 'Muscle for bass and catfish.' },
+    { id: 'reel3', name: 'Pro Reel',      cost: 850, lvl: 7, yank: 4.8, hold: 9, c: '#ff4d6d', about: 'Twice the pull of the basic reel.' }] },
   bait: { tab: 'Bait and lures', items: [
-    { id: 'bait0', name: 'Basic Worms', cost: 0,    lvl: 1, spd: 1,    likes: [], c: '#d9826b', about: 'You never run out. Pan fish love them.' },
-    { id: 'bait1', name: 'Spinner',     cost: 70,   lvl: 2, spd: 1.25, likes: ['pumpkin', 'crappie'], c: '#d8dde8', about: 'Quicker bites. More pumpkinseed and crappie.' },
-    { id: 'bait2', name: 'Crankbait',   cost: 260,  lvl: 4, spd: 1.4,  likes: ['bass'], art: 'lure', about: 'Bass can\'t leave it alone.' },
-    { id: 'bait3', name: 'Stink Bait',  cost: 400,  lvl: 6, spd: 1.4,  likes: ['catfish', 'carp'], c: '#7a6a2c', about: 'Smells awful. Catfish and carp come running.' },
-    { id: 'bait4', name: 'Golden Lure', cost: 1200, lvl: 9, spd: 1.6,  likes: ['legend', 'bass'], c: '#ffd23e', about: 'They say Old Grandview only looks at gold.' }] },
+    { id: 'bait0', name: 'Basic Worms', cost: 0,    lvl: 1, spd: 1, hook: 0, likes: [], c: '#d9826b', about: 'You never run out. Pan fish love them.' },
+    { id: 'bait1', name: 'Spinner',     cost: 70,   lvl: 2, spd: 1.25, hook: 0.15, likes: ['pumpkin', 'crappie'], c: '#d8dde8', about: 'Quicker bites. More pumpkinseed and crappie.' },
+    { id: 'bait2', name: 'Crankbait',   cost: 260,  lvl: 4, spd: 1.4, hook: 0.3, likes: ['bass'], art: 'lure', about: 'Bass can\'t leave it alone.' },
+    { id: 'bait3', name: 'Stink Bait',  cost: 400,  lvl: 6, spd: 1.4, hook: 0.3, likes: ['catfish', 'carp'], c: '#7a6a2c', about: 'Smells awful. Catfish and carp come running.' },
+    { id: 'bait4', name: 'Golden Lure', cost: 1200, lvl: 9, spd: 1.6, hook: 0.5, likes: ['legend', 'bass'], c: '#ffd23e', about: 'They say Old Grandview only looks at gold.' }] },
   extra: { tab: 'Accessories', items: [
     { id: 'cooler', name: 'Cooler',         cost: 60,  lvl: 1, art: 'graybox', about: 'Carry 10 fish instead of 5.' },
     { id: 'tires',  name: 'Fast Tires',     cost: 120, lvl: 2, c: '#20c4d6', about: 'Ride 35% faster.' },
-    { id: 'bobber', name: 'Lucky Bobber',   cost: 150, lvl: 3, art: 'bob', about: 'More time to hook a bite.' },
-    { id: 'gloves', name: 'Fishing Gloves', cost: 380, lvl: 5, c: '#e8a04a', about: 'Line tension drops faster when you let go.' }] }
+    { id: 'bobber', name: 'Lucky Bobber',   cost: 150, lvl: 3, art: 'bob', about: '+0.7 s to yank when a fish bites.' },
+    { id: 'gloves', name: 'Fishing Gloves', cost: 380, lvl: 5, c: '#e8a04a', about: 'Reaction +0.20 s, and the line calms down faster.' }] }
 };
 const need = l => Math.round(50 * l ** 1.35);           // xp to go from level l to l+1
 // HOME is the Market: where riders start, turn in fish and shop
@@ -49,6 +55,8 @@ const HOME = [396, 123], RIDE = 118, ZOOM = 2, MAPW = 1287, MAPH = 1222;
 const riderOf = window.riderOf = av => Object.hasOwn(AVATARS, av) ? av : { blue: 'cj', gold: 'cole' }[av] || 'jagger';   // saves made with the stand-ins they replaced
 const has = id => P.owned.includes(id);
 const eq = k => GEAR[k].items.find(i => i.id === P.equip[k]) || GEAR[k].items[0];
+// everything the gear adds up to
+const setup = () => ({ hold: eq('pole').hold + eq('reel').hold, react: eq('pole').react + (has('gloves') ? .2 : 0), yank: eq('reel').yank, hook: eq('bait').hook, calm: has('gloves') ? .35 : 0 });
 const cap = () => has('cooler') ? 10 : 5;
 const freshPlayer = name => ({ name, av: 'jagger', coins: 0, xp: 0, lvl: 1, owned: ['pole0', 'reel0', 'bait0'], equip: { pole: 'pole0', reel: 'reel0', bait: 'bait0' }, bucket: [], log: {}, sess: '', turn: 0, made: Date.now(), seen: Date.now() });
 
@@ -126,7 +134,7 @@ let slow = false;
 const known = () => (box('gg-known') || []).filter(k => typeof k?.name === 'string');   // players who have signed in on this device
 function remember() { const k = { name: P.name, av: P.av, lvl: P.lvl, coins: P.coins }; box('gg-known', [k, ...known().filter(o => o.name.toLowerCase() !== k.name.toLowerCase())].slice(0, 6)) }
 function titleScreen() {
-  scene = 'title'; $('hud').hidden = $('pad').hidden = true; setText($('hint'), '');
+  scene = 'title'; $('hud').hidden = $('pad').hidden = $('bBack').hidden = true; setText($('hint'), '');
   const win = el('div', { cls: 'win' });
   if (Store.error) win.append(el('p', { cls: 'err' }, Store.error), el('button', { on: () => location.reload() }, 'Reload'));
   else if (!Store.ready) win.append(el('p', {}, slow ? 'Still connecting. Check your connection if this doesn\'t finish.' : 'Connecting…'));
@@ -222,6 +230,17 @@ function icon(kind, it) {
   else { px(20, 8, 24, 34, '#141224'); px(12, 20, 12, 14, '#141224'); px(22, 10, 20, 24, it.c); px(14, 22, 9, 9, it.c); px(22, 34, 20, 6, '#fff3d6'); for (const i of [27, 32, 37]) px(i, 10, 2, 9, '#141224') }
   return c;
 }
+// attribute bars. was: what the player uses now, to show what a purchase changes
+function bars(it, was) {
+  return el('div', { cls: 'bars' }, ...Object.entries(ATTR).filter(([k]) => it[k] != null).map(([k, a]) => {
+    const d = was ? it[k] - was[k] : 0, up = Math.abs(d) < 1e-6 ? '' : d > 0 ? 'up' : 'down', pct = v => Math.max(3, v / a.max * 100) + '%', base = el('i'), diff = el('u', { cls: up });
+    base.style.width = pct(up === 'up' ? was[k] : it[k]); diff.style.width = pct(up ? Math.max(it[k], was[k]) : it[k]);
+    return el('div', {}, el('span', {}, a.n), el('div', { cls: 'bar', 'aria-hidden': 'true' }, diff, base), el('span', { cls: up }, a.f(it[k]) + (up === 'up' ? ' ▲' : up ? ' ▼' : '')));
+  }));
+}
+const ABOUT = {
+  pole: 'Strength is the size of fish your line can fight. Reaction is how long you have to follow a fish when it turns.',
+  reel: 'Yank power is how much line each yank brings in. Reel strength adds to your pole\'s.', bait: 'Quick bites means less waiting. Hook hold keeps big fish from shaking loose.' };
 function homeScreen() {
   const tabs = { sell: 'Turn in fish', ...Object.fromEntries(Object.entries(GEAR).map(([k, v]) => [k, v.tab])) }, items = el('div', { cls: 'items' });
   if (tab === 'sell') {
@@ -231,11 +250,11 @@ function homeScreen() {
       const sum = P.bucket.reduce((a, f) => a + worth(f), 0);
       items.append(el('button', { on: () => { P.coins += sum; P.bucket = []; tune([784, 988, 1175, 1568], .07); toast('+' + sum + ' coins'); save(); hud(); homeScreen() } }, `Turn in ${P.bucket.length} fish for ${sum} coins`));
     }
-  } else items.append(...GEAR[tab].items.map(it => {
+  } else items.append(...(ABOUT[tab] ? [el('p', { cls: 'soft' }, ABOUT[tab] + (tab === 'bait' ? '' : ` Right now your pole and reel hold ${setup().hold} lb.`))] : []), ...GEAR[tab].items.map(it => {
     const own = has(it.id), on = own && (tab === 'extra' || P.equip[tab] === it.id), lock = P.lvl < it.lvl;
     const b = on ? el('span', { cls: 'on' }, tab === 'extra' ? 'Yours' : 'Using') : own ? el('button', { cls: 'alt', on: () => { P.equip[tab] = it.id; tone(660); save(); homeScreen() } }, 'Use')
       : el('button', { disabled: lock || P.coins < it.cost, on: () => { if (P.coins < it.cost || has(it.id)) return; P.coins -= it.cost; P.owned.push(it.id); if (tab !== 'extra') P.equip[tab] = it.id; tune([523, 784, 1047]); toast(it.name + ' is yours!'); save(); hud(); homeScreen() } }, lock ? 'Level ' + it.lvl : it.cost + ' coins');
-    return el('div', { cls: 'it' + (lock && !own ? ' locked' : '') }, icon(tab, it), el('div', {}, el('b', {}, it.name), el('p', {}, it.about)), b);
+    return el('div', { cls: 'it' + (lock && !own ? ' locked' : '') }, icon(tab, it), el('div', {}, el('b', {}, it.name), el('p', {}, it.about), tab !== 'extra' && bars(it, on ? null : eq(tab))), b);
   }));
   show('home', el('div', { cls: 'win wide' }, el('div', { cls: 'rowb' }, el('h2', { cls: 'grow' }, 'Market'), el('span', { cls: 'money' }, P.coins + ' coins')),
     el('div', { cls: 'tabs', role: 'tablist' }, ...Object.entries(tabs).map(([k, n]) => el('button', { role: 'tab', 'aria-selected': k === tab, on: () => { tab = k; homeScreen() } }, n))), items,
@@ -263,29 +282,34 @@ async function quitGame(e) {
 function menuScreen() {
   const os = playing();
   show('menu', el('div', { cls: 'win' }, el('h2', {}, 'Menu'), el('p', {}, os.length ? 'Out riding with you: ' + os.map(o => `${o.name} (level ${o.lv})`).join(', ') : Net.on ? 'Nobody else is out riding right now. Up to 4 can play together.' : 'You\'re offline. Other players show up when the connection is back.'),
-    el('p', { cls: 'soft' }, 'Ride with the arrow keys or WASD, or drag anywhere with a finger. Space is the red button. At the lake, hold to cast, press when the bobber goes under, then hold to reel and let go before the line snaps.'),
+    el('p', { cls: 'soft' }, 'Ride with the arrow keys or WASD, or drag anywhere with a finger. Space is the red button. At the lake, hold Cast and let go to throw. When the bobber goes under, press Yank. Then lean Left or Right the same way the fish swims, and keep yanking to bring it in. Lean the wrong way or yank too fast and the line snaps.'),
     el('div', { cls: 'rowb' }, el('button', { on: hide }, 'Keep playing'), el('button', { cls: 'alt', on: e => { sound = !sound; e.currentTarget.textContent = sound ? 'Sound: on' : 'Sound: off' } }, sound ? 'Sound: on' : 'Sound: off'), el('button', { cls: 'alt', on: invite }, 'Invite'), el('button', { cls: 'alt', on: quitGame }, 'Save and quit'))));
 }
 
 // ---------- controls ----------
-const keys = new Set(); let stick = null, held = false;
+const keys = new Set(); let stick = null, held = false, leanB = 0;            // leanB: the Left or Right button being held
 const KEY = { ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r' };
-function stopInput() { keys.clear(); stick = null; $('stick').hidden = true; if (held) release() }
+const lean = () => leanB || (keys.has('l') ? -1 : 0) + (keys.has('r') ? 1 : 0);
+function stopInput() { keys.clear(); leanB = 0; stick = null; $('stick').hidden = true; if (held) release() }
 addEventListener('keydown', e => {
   if (scene === 'title') return;
   if (panelKind) { if (e.key === 'Escape') { panelKind === 'catch' ? keep() : hide() } else if (panelKind === 'catch' && (e.code === 'Space' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); keep() } return }
   if (KEY[e.code]) { keys.add(KEY[e.code]); e.preventDefault() }
-  else if (e.code === 'Space' || e.code === 'Enter') { if (e.target.tagName === 'BUTTON' && e.target.id !== 'bAct') return; e.preventDefault(); if (!e.repeat) press() }
+  else if (e.code === 'Space' || e.code === 'Enter') { if (e.target.tagName === 'BUTTON' && !['bAct', 'bLeft', 'bRight'].includes(e.target.id)) return; e.preventDefault(); if (!e.repeat) press() }
   else if (e.key === 'Escape') scene === 'lake' ? leaveLake() : menuScreen();
 });
 addEventListener('keyup', e => { if (KEY[e.code]) keys.delete(KEY[e.code]); if (e.code === 'Space' || e.code === 'Enter') release() });
 addEventListener('blur', stopInput);
 document.addEventListener('visibilitychange', () => document.hidden && stopInput());
-cv.addEventListener('pointerdown', e => { if (!P || panelKind) return; cv.focus({ preventScroll: true }); if (scene === 'lake') { cv.setPointerCapture(e.pointerId); return press() } stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; cv.setPointerCapture(e.pointerId); const s = $('stick'); s.hidden = false; s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px'; s.firstChild.style.transform = '' });
+cv.addEventListener('pointerdown', e => { if (!P || panelKind) return; cv.focus({ preventScroll: true }); if (scene === 'lake') return; stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; cv.setPointerCapture(e.pointerId); const s = $('stick'); s.hidden = false; s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px'; s.firstChild.style.transform = '' });
 cv.addEventListener('pointermove', e => { if (stick?.id !== e.pointerId) return; let dx = e.clientX - stick.x, dy = e.clientY - stick.y; const m = Math.hypot(dx, dy), k = m > 45 ? 45 / m : 1; stick.dx = m > 10 ? dx / m : 0; stick.dy = m > 10 ? dy / m : 0; $('stick').firstChild.style.transform = `translate(${dx * k}px,${dy * k}px)` });
-for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, e => { if (stick?.id === e.pointerId) { stick = null; $('stick').hidden = true } if (scene === 'lake') release() });
+for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, e => { if (stick?.id === e.pointerId) { stick = null; $('stick').hidden = true } });
 $('bAct').addEventListener('pointerdown', e => { e.preventDefault(); $('bAct').setPointerCapture(e.pointerId); press() });
 for (const t of ['pointerup', 'pointercancel']) $('bAct').addEventListener(t, release);
+for (const [id, d] of [['bLeft', -1], ['bRight', 1]]) {
+  $(id).addEventListener('pointerdown', e => { e.preventDefault(); $(id).setPointerCapture(e.pointerId); leanB = d });
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $(id).addEventListener(t, () => { if (leanB === d) leanB = 0 });
+}
 $('bBack').addEventListener('click', () => leaveLake());
 $('bLog').addEventListener('click', () => logScreen()); $('bMenu').addEventListener('click', () => menuScreen());
 document.addEventListener('contextmenu', e => { if (e.target.tagName !== 'INPUT') e.preventDefault() });
@@ -359,14 +383,17 @@ function drawRide(dt) {
 }
 
 // ---------- fishing ----------
-const F = { st: 'idle', t: 0, pow: 0, cast: 0, ten: 0, dist: 0, full: 0, run: false, runT: 0, slack: 0, fish: null, dips: [], biteAt: 0, dip: 0, splash: [] };
+const F = { st: 'idle', t: 0, pow: 0, cast: 0, ten: 0, dist: 0, full: 0, fx: 0, side: 0, run: false, again: 0, pull: 0, fish: null, dips: [], biteAt: 0, dip: 0, splash: [] };
 function fishPress() {
   if (F.st === 'idle') { if (P.bucket.length >= cap()) { toast('Your bucket is full. Ride to the Market to turn in your fish.'); return tone(180, .2) } F.st = 'charge'; F.t = 0 }
   else if (F.st === 'wait') { if (F.dip > 0) { toast('Too soon! It was only a nibble.'); tone(200, .2) } F.st = 'idle' }
   else if (F.st === 'bite') {
-    const f = F.fish = pickFish(), k = FISH[f.k]; Object.assign(F, { st: 'fight', t: 0, ten: 30, dist: 12 + F.cast * 32, run: false, runT: .9, slack: 0, force: k.str * (.75 + .5 * f.size) }); F.full = F.dist; tune([440, 660]); splash(1.2);
-  }
+    const f = F.fish = pickFish(); Fight.start(F, { lb: f.lb, str: FISH[f.k].str }, setup(), F.cast);
+    Object.assign(F, { st: 'fight', t: 0, again: .5, run: false, pull: 0 }); tune([440, 660]); splash(1.2);
+  } else if (F.st === 'fight') yank();
 }
+function yank() { if (Fight.yank(F, lean())) { F.pull = .16; F.again = .5; tone(300 + F.ten * 5, .09, .06, 'sawtooth', 0, 180) } }
+const LOST = { snap: 'Snap! The line broke. Lean the way the fish swims, and ease off when the bar turns red.', hook: 'It shook the hook and got away.', line: 'It took all your line and got away.' };
 function fishRelease() { if (F.st === 'charge') { F.pow = charge(); F.cast = Math.max(.08, F.pow * eq('pole').cast); F.st = 'cast'; F.t = 0; tone(300, .25, .06, 'sawtooth', 0, 900) } }
 const charge = () => 1 - Math.abs((F.t / .85) % 2 - 1);
 function pickFish() {
@@ -375,7 +402,7 @@ function pickFish() {
   const size = clamp(Math.random() ** 1.9 * .85 + F.cast * .15, 0, 1), [a, z] = FISH[k].lb; return { k, size, lb: Math.round((a + (z - a) * size) * 100) / 100 };
 }
 function splash(k = 1) { F.splash.push({ t: 0, k }); tone(520, .25, .05, 'sawtooth', 0, 90) }
-function fail(msg) { F.st = 'idle'; F.fish = null; toast(msg, 3200); tune([330, 262, 196], .12, 'triangle') }
+function fail(msg) { F.st = 'idle'; F.fish = null; toast(msg, 4600); tune([330, 262, 196], .12, 'triangle') }
 function fishStep(dt) {
   F.t += dt; for (const s of F.splash) s.t += dt; F.splash = F.splash.filter(s => s.t < .5);
   if (F.st === 'cast' && F.t > .95) {
@@ -385,20 +412,17 @@ function fishStep(dt) {
     if (F.t > F.biteAt) { F.st = 'bite'; F.t = 0; splash(1); tune([988, 988], .1) }
   } else if (F.st === 'bite') { if (F.t > (has('bobber') ? 1.9 : 1.2)) fail('It took the bait and left. Press as soon as the bobber goes under.') }
   else if (F.st === 'fight') {
-    F.runT -= dt; if (F.runT <= 0) { F.run = !F.run; F.runT = F.run ? rnd(.7, 1.6) : rnd(1.1, 2.3); if (F.run) { splash(1); tone(160, .15, .06) } }
-    const f = F.force;
-    if (held) { F.ten += (20 + f * (F.run ? 58 : 16)) / eq('pole').str * dt; F.dist -= eq('reel').spd * (F.run ? .35 : 1) * dt; if (F.t % .16 < dt) tone(700 + F.ten * 5, .03, .025) }
-    else { F.ten -= (has('gloves') ? 68 : 48) * dt; if (F.run) F.dist = Math.min(F.full + 8, F.dist + f * 5 * dt) }
-    F.ten = clamp(F.ten, 0, 100); F.slack = F.ten <= 0 ? F.slack + dt : 0;
-    if (F.ten >= 100) fail('Snap! The line broke. Let go when the bar turns red.');
-    else if (F.slack > 1.8) fail('The line went slack and it shook the hook.');
-    else if (F.dist <= 0) land();
+    if (held && (F.again -= dt) <= 0) yank();             // holding the button yanks slowly by itself
+    F.pull = Math.max(0, F.pull - dt);
+    if (Fight.step(F, lean(), dt) === 'turn') { splash(.6 + .5 * F.ratio); tone(160, .15, .06) }
+    F.run = !Fight.inStep(F, lean()); if (F.run && F.late > F.gear.react && F.t % .22 < dt) tone(880, .05, .04);
+    if (F.end === 'land') land(); else if (F.end) fail(LOST[F.end] + (F.ratio > 1 ? ` It was ${F.fish.lb.toFixed(1)} lb and your gear holds ${F.gear.hold} lb.` : ''));
   }
 }
 let caught = null;
 function land() {
   const f = F.fish, k = FISH[f.k], old = P.log[f.k], best = !old || f.lb > old.best, xp = 10 * k.lvl + Math.round(f.lb * 5);
-  F.st = 'yay'; F.t = 0; splash(1.4); held = false; tune([523, 659, 784, 1047]);
+  F.st = 'yay'; F.t = 0; splash(1.4); held = false; leanB = 0; tune([523, 659, 784, 1047]);
   P.bucket.push({ k: f.k, lb: f.lb }); P.log[f.k] = { n: (old?.n || 0) + 1, best: best ? f.lb : old.best }; catches++; lastFish = f; gainXp(xp); save(); hud(); caught = f;
   setTimeout(() => {
     if (caught !== f || scene !== 'lake') return;
@@ -413,27 +437,33 @@ function angler(av, x, y, st, t, o) {                    // st: idle charge cast
   const [fr, fps] = POSE[st] || POSE.idle, i = Math.floor(t * fps), n = fr[st === 'cast' ? Math.min(i, fr.length - 1) : i % fr.length], f = pose(av, n), hz = lake.hz;
   if (st === 'yay') { spr(g, av, n, x, y); if (o.fish) { const k = FISH[o.fish]; thing(g, k.art, x, y - 200 - Math.abs(Math.sin(T * 5)) * 8, 66 + 74 * clamp(o.lb / 16, 0, 1)) } }
   else {
-    const hx = x - f.a[0] + f.h[0], hy = y - f.a[1] + f.h[1], ux = f.t[0] - f.h[0], uy = f.t[1] - f.h[1], L = Math.hypot(ux, uy), k = 1.25 * 86 / L, b = o.bend || 0;
-    const mx = hx + ux * k * .6, my = hy + uy * k * .6, tx = hx + ux * k + b * 26, ty = hy + uy * k + b * 34;
-    const wy = lerp(lake.shore - 46, hz + 26, o.cast), wx = x + 52 + 60 * o.cast * (VW > 700 ? 1.6 : .7) + (st === 'run' || st === 'hold' ? Math.sin(T * (st === 'run' ? 7 : 2.4)) * (st === 'run' ? 24 : 8) : 0), sz = lerp(1, .5, o.cast);
+    const hx = x + (o.lean || 0) * 6 - f.a[0] + f.h[0], hy = y - f.a[1] + f.h[1], ux = f.t[0] - f.h[0], uy = f.t[1] - f.h[1], L = Math.hypot(ux, uy), k = 1.25 * 86 / L, b = o.bend || 0;
+    const mx = hx + ux * k * .6, my = hy + uy * k * .6, tx = hx + ux * k + b * 26 + (o.lean || 0) * 34, ty = hy + uy * k + b * 34 - (o.pull ? 22 : 0);
+    const wy = lerp(lake.shore - 46, hz + 26, o.cast), wx = x + 52 + 60 * o.cast * (VW > 700 ? 1.6 : .7) + (st === 'run' || st === 'hold' ? (o.fx || 0) * (VW > 700 ? 150 : 92) + Math.sin(T * 7) * 5 : 0), sz = lerp(1, .5, o.cast);
     let bx = tx, by = ty + 26;                           // bobber hangs from the tip until cast
     const fly = st === 'cast' ? clamp((t - .38) / .55, 0, 1) : ['wait', 'bite', 'hold', 'run'].includes(st) ? 1 : 0;
     if (fly) { bx = lerp(tx, wx, fly); by = lerp(ty, wy, fly) - Math.sin(fly * Math.PI) * 110 }
     const under = st === 'bite' || st === 'hold' || st === 'run';
     if (fly === 1) { g.strokeStyle = '#cfe9ff99'; g.lineWidth = 2; for (const q of [0, .5]) { const r = ((T * .8 + q) % 1); g.globalAlpha = 1 - r; g.beginPath(); g.ellipse(bx, by, 8 + r * 26 * sz * (under ? 1.6 : 1), 3 + r * 8 * sz, 0, 0, 7); g.stroke() } g.globalAlpha = 1 }
+    if (o.shadow && (st === 'hold' || st === 'run')) {   // the fish under the water, as big as it really is
+      const L = (20 + 34 * Math.min(1, o.shadow / 14)) * lerp(1.15, .6, o.cast), d = o.side < 0 ? -1 : 1, w = Math.sin(T * 14) * L * .16, fy = by + 10;
+      g.fillStyle = '#021831cc'; g.beginPath(); g.ellipse(bx, fy, L, L * .36, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(bx - d * L * .8, fy); g.lineTo(bx - d * L * 1.5, fy - L * .36 + w); g.lineTo(bx - d * L * 1.5, fy + L * .36 + w); g.fill();
+    }
     if (!under) thing(g, 'bob', bx, by - (fly === 1 ? 4 : 0) + (o.dip ? 7 : fly === 1 ? Math.sin(T * 3) * 1.5 : 0), 20 * (fly ? lerp(1, sz, fly) : .8));
     for (const s of o.splash || []) { const w = 90 * s.k * sz; thing(g, s.t < .14 ? 'sp3' : s.t < .32 ? 'sp1' : 'sp2', bx, by - w * .3, w) }
     g.strokeStyle = '#f4f8ffcc'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(tx, ty); g.quadraticCurveTo((tx + bx) / 2, Math.max(ty, by) * .5 + Math.min(ty, by) * .5 + (st === 'wait' ? 26 : 0), bx, by - 6); g.stroke();
-    spr(g, av, n, x, y);
+    spr(g, av, n, x + (o.lean || 0) * 6, y);
     for (const [c, w] of [['#141224', 7], [GEAR.pole.items[o.pole]?.c || '#8a5a2c', 3]]) { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(hx, hy); g.quadraticCurveTo(mx, my, tx, ty); g.stroke() }
     if (st === 'bite') { const p = Math.floor(T * 10) % 2; text('!!', x, y - 176, 54 + p * 6, '#ff3b30') }
   }
   text(o.name, x, y + 26, 18, o.col);
 }
 const lake = { hz: 190, shore: 420 };
+const out = () => F.st === 'fight' ? F.cast * clamp(F.dist / F.full, 0, 1) : F.cast;   // how far out the line is
 const rip = Array.from({ length: 90 }, () => [Math.random(), Math.random(), rnd(.4, 1.6), Math.random()]), deep = [[.2, .5, .03], [.7, .3, -.02], [.5, .75, .025]];
 function drawLake(dt) {
-  const hz = lake.hz = Math.round(VH * .36), up = VH > 700 ? 130 : 0, sh = lake.shore = VH - 118 - up, bw = 1440, W = sh - hz;
+  const hz = lake.hz = Math.round(VH * .36), up = Math.round((($('pad').offsetHeight || 80) + (VH > 700 ? 34 : 12)) * VH / innerHeight),   // room for the buttons
+    sh = lake.shore = VH - 118 - up, bw = 1440, W = sh - hz;
   g.fillStyle = '#4a90e2'; g.fillRect(0, 0, VW, hz); const ox = Math.round((VW - bw) / 2);
   g.drawImage(IMG.back, ox, hz - 224, bw, 224);
   ['#0d5c99', '#0a5390', '#084b86', '#07437a', '#063b6d', '#053461'].forEach((c, i, a) => { g.fillStyle = c; g.fillRect(0, hz + Math.floor(W * (i / a.length) ** 1.3), VW, W) });
@@ -446,17 +476,20 @@ function drawLake(dt) {
   // everyone fishing here, side by side in the same order on every screen
   const mine = { me: 1, j: joined, id: pid }, all = [mine, ...playing().filter(o => o.scene === 'lake').map(o => ({ o, j: o.joined, id: o.id }))].sort((a, b) => a.j - b.j || (a.id < b.id ? -1 : 1)).slice(0, 4), y = VH - 46 - up, room = VW > 700 ? VW - 190 : VW;
   all.forEach((q, i) => { const s = q.me ? me : smooth(q.o, dt), x = room * (i + .5) / all.length - 16 + (all.length === 1 && VW > 700 ? 60 : 0); s.sx = s.sx == null ? x : lerp(s.sx, x, Math.min(1, dt * 6)) });
-  for (const q of all) if (!q.me) { const o = q.o, s = seen.get(o.peer); if (s.st !== o.st) { s.st = o.st; s.t0 = T } let st = o.st === 'fight' ? (o.bend > .72 ? 'run' : 'hold') : o.st; if (s.yay > T) st = 'yay'; else if (st === 'yay') st = 'idle'; angler(o.av, s.sx, y, st, T - s.t0, { cast: o.cast, bend: o.bend, pole: o.pole, name: o.name, col: AVATARS[o.av].c, fish: o.fish, lb: o.lb }) }
+  for (const q of all) if (!q.me) { const o = q.o, s = seen.get(o.peer); if (s.st !== o.st) { s.st = o.st; s.t0 = T } let st = o.st === 'fight' ? (o.bend > .72 ? 'run' : 'hold') : o.st; if (s.yay > T) st = 'yay'; else if (st === 'yay') st = 'idle'; angler(o.av, s.sx, y, st, T - s.t0, { cast: o.cast, bend: o.bend, fx: o.fx, pole: o.pole, name: o.name, col: AVATARS[o.av].c, fish: o.fish, lb: o.lb }) }
   thing(g, has('cooler') ? 'graybox' : 'box', Math.max(38, me.sx - 84), y - 22, 70);
   const st = F.st === 'fight' ? (F.run ? 'run' : 'hold') : F.st;
-  angler(P.av, me.sx, y, st, F.t, { cast: F.cast, bend: F.st === 'fight' ? .3 + F.ten / 140 : 0, pole: GEAR.pole.items.indexOf(eq('pole')), name: P.name, col: '#fff3d6', fish: lastFish?.k, lb: lastFish?.lb, dip: F.dip > 0, splash: F.splash });
+  angler(P.av, me.sx, y, st, F.t, { cast: out(), bend: F.st === 'fight' ? .3 + F.ten / 140 : 0, fx: F.fx, side: F.side, lean: F.st === 'fight' ? lean() : 0, pull: F.pull > 0, shadow: F.st === 'fight' ? F.fish.lb : 0, pole: GEAR.pole.items.indexOf(eq('pole')), name: P.name, col: '#fff3d6', fish: lastFish?.k, lb: lastFish?.lb, dip: F.dip > 0, splash: F.splash });
   // power and tension bars, over the water
-  const w = Math.min(360, VW - 60), bx = (VW - w) / 2, by = hz + 24;
+  const w = Math.min(360, VW - 60), bx = (VW - w) / 2, by = hz + (VH > 700 ? 22 : -74);   // phones have room over the water, wide screens over the trees
   if (lakeHint) text(lakeHint, VW / 2, by + 20, 20);
   if (F.st === 'charge') { boxy(bx, by, w, 24, '#061431'); g.fillStyle = '#ffd23e'; g.fillRect(bx, by, w * charge(), 24); text('Let go to cast', VW / 2, by + 50, 20) }
   if (F.st === 'fight') {
     boxy(bx, by, w, 24, '#061431'); g.fillStyle = '#7a1020'; g.fillRect(bx + w * .8, by, w * .2, 24); g.fillStyle = F.ten > 80 ? '#ff3b30' : F.ten > 55 ? '#ffb02e' : '#4fd04a'; g.fillRect(bx, by, w * F.ten / 100, 24);
-    text(F.ten > 80 ? 'Let go!' : F.run ? 'It\'s running! Ease off' : F.ten < 12 ? 'Reel!' : 'Hold to reel', VW / 2, by + 50, 22, F.ten > 80 ? '#ff8a80' : '#fff3d6'); text(Math.ceil(F.dist) + ' ft', VW / 2, by + 74, 18, '#bfe2ff');
+    const bad = F.run, way = F.side < 0 ? 'left' : 'right';
+    text(F.ten > 80 ? 'It\'s about to snap!' : bad ? `Go ${way}!` : F.side ? 'Good! Keep yanking' : 'It\'s tired. Yank!', VW / 2, by + 50, 24, F.ten > 80 || (bad && F.late > F.gear.react) ? '#ff8a80' : bad ? '#ffd23e' : '#a6f0a0');
+    text(Math.ceil(F.dist) + ' ft. ' + (F.ratio > 1.25 ? 'Way too big for your gear!' : F.ratio > .95 ? 'A big one for your gear' : F.ratio > .6 ? 'A good fish' : 'A small one'), VW / 2, by + 74, 18, '#bfe2ff');
+    if (bad && T % .3 < .2) { const ax = VW / 2 + F.side * (w / 2 - 14), ay = by + 43; g.beginPath(); g.moveTo(ax + F.side * 16, ay); g.lineTo(ax - F.side * 8, ay - 12); g.lineTo(ax - F.side * 8, ay + 12); g.closePath(); g.lineWidth = 8; g.strokeStyle = '#141224'; g.stroke(); g.fillStyle = '#ffd23e'; g.fill() }
   }
 }
 
@@ -472,7 +505,7 @@ function frame(ms) {
   if (scene === 'ride') { ride(dt); drawRide(dt) } else { fishStep(dt); drawLake(dt) }
   if (scene === 'ride') me.sx = null;
   if ((slowT += dt) > .12) { slowT = 0; mini(); prompt(); crowd() }
-  Net.share({ id: pid, n: P.name, a: P.av, l: P.lvl, j: joined, x: Math.round(me.x * 10) / 10, y: Math.round(me.y * 10) / 10, d: me.dir, f: me.flip, m: me.mv, s: scene, st: F.st, c: Math.round(F.cast * 100) / 100, h: held,
+  Net.share({ id: pid, n: P.name, a: P.av, l: P.lvl, j: joined, x: Math.round(me.x * 10) / 10, y: Math.round(me.y * 10) / 10, d: me.dir, f: me.flip, m: me.mv, s: scene, st: F.st, c: Math.round(out() * 50) / 50, h: held, fx: F.st === 'fight' ? Math.round(F.fx * 10) / 10 : 0,
     b: F.st === 'fight' ? Math.round((F.run ? .75 : .3 + F.ten / 300) * 100) / 100 : 0, p: GEAR.pole.items.indexOf(eq('pole')), nc: catches, fi: lastFish?.k ?? null, lb: lastFish?.lb ?? 0 }, ms);
 }
 function crowd() {                                       // five at once: the last one in steps out
@@ -484,8 +517,11 @@ function prompt() {
   const n = scene === 'ride' ? near() : '', st = F.st;
   let act = 'Go', hint = '';
   if (scene === 'ride') { act = n === 'home' ? 'Go in' : n === 'lake' ? 'Fish' : ''; hint = n === 'home' ? touch ? '' : 'Press Space to turn in fish and shop' : n === 'lake' ? touch ? '' : 'Press Space to fish here' : '' }
-  else { act = st === 'idle' ? 'Cast' : st === 'charge' ? 'Let go' : st === 'wait' ? 'Pull in' : st === 'bite' ? 'Hook!' : st === 'fight' ? 'Reel' : '…'; hint = st === 'idle' ? 'Hold ' + (touch ? 'the red button' : 'Space') + ' to cast, let go to throw' : st === 'wait' ? 'Wait for the bobber to go under…' : '' }
-  $('bAct').hidden = !act; setText($('bAct'), act || 'Go'); $('bBack').hidden = scene !== 'lake'; lakeHint = scene === 'lake' && !panelKind ? hint : ''; setText($('hint'), panelKind || scene === 'lake' ? '' : hint); $('pad').hidden = !!panelKind;
+  else { act = st === 'idle' ? 'Cast' : st === 'charge' ? 'Let go' : 'Yank'; hint = st === 'idle' ? 'Hold ' + (touch ? 'Cast' : 'Space') + ', let go to throw' : st === 'wait' ? 'Yank when the bobber goes under' : st === 'bite' ? 'Yank!' : '' }
+  const lk = scene === 'lake', fight = lk && st === 'fight'; $('pad').className = lk ? 'lake' : ''; $('bLeft').hidden = $('bRight').hidden = !lk;
+  for (const [id, d] of [['bLeft', -1], ['bRight', 1]]) $(id).className = !fight ? 'dim' : F.side === d ? lean() === d ? 'good' : 'go' : '';
+  $('bAct').classList.toggle('go', lk && st === 'bite');
+  $('bAct').hidden = !act; setText($('bAct'), act || 'Go'); $('bBack').hidden = !lk || !!panelKind; lakeHint = scene === 'lake' && !panelKind ? hint : ''; setText($('hint'), panelKind || scene === 'lake' ? '' : hint); $('pad').hidden = !!panelKind;
 }
 
 // ---------- start, and carry on after a reload ----------
