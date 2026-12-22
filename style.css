@@ -109,3 +109,16 @@ h3{margin:4px 0 -4px;font-size:22px;font-weight:400;color:var(--sun)}
 @media(max-height:560px){#bBox{top:168px}}
 @media(max-width:480px){#hud{gap:8px}#hMoney{flex-wrap:wrap;gap:0 9px;font-size:16px}}
 @media(max-width:480px){#bBack{top:124px}#bBox{top:178px}#toasts{top:232px}}
+/* Leader Board and achievements */
+select{min-height:50px;width:100%;padding:4px 10px;font:inherit;font-size:22px;background:#061431;color:#fff;border:4px solid var(--cream);border-radius:0}
+.picks{display:grid;grid-template-columns:3fr 2fr;gap:12px}
+.rank{display:grid;grid-template-columns:34px 44px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:start;padding:6px 12px;background:#12346e;color:#fff;box-shadow:none;line-height:1.1}
+.rank canvas{width:44px;height:44px;background:#5fa8ec;image-rendering:pixelated}
+.rank .n{width:32px;line-height:32px;text-align:center;background:#061431}.rank .n1{background:#ffd23e;color:#141224}.rank .n2{background:#c4c9d6;color:#141224}.rank .n3{background:#c98d58;color:#141224}
+.rank small{display:block;font-size:17px;color:#9fbdf0}.rank.me{box-shadow:inset 0 0 0 3px var(--sun)}
+.award{display:flex;justify-content:space-between;gap:14px;background:#12346e;padding:8px 14px;line-height:1.15}.award b{font-size:20px}.award .won{text-align:end}.award .won b{color:var(--sun)}.award p{font-size:17px}
+dl{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}dl div{background:#12346e;padding:8px 12px;line-height:1.15}dt{font-size:17px;color:#9fbdf0}dd{margin:0;font-size:21px}
+.medals{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:10px}
+.medal{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center;background:#12346e;padding:8px 12px;line-height:1.15}.medal canvas{image-rendering:pixelated}.medal b{font-size:21px}.medal p{font-size:17px}.medal.locked{background:#0f2a59;opacity:.8}
+#panel.profile .rowb>canvas{width:48px;height:48px;background:#5fa8ec;image-rendering:pixelated}
+@media(max-width:480px){.picks{gap:8px}select{font-size:19px;padding:4px 6px}.rank{gap:8px;padding:6px 8px}.rank .money{font-size:19px}dl{grid-template-columns:1fr 1fr}dd{font-size:19px}}
