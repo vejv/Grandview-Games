@@ -21,7 +21,7 @@ const Lure = {
     const near = f => Math.hypot((f.x - l.lx) * .8, (f.d - l.ld) * 1.7), c = l.chase;
     if (!c && reel) {                                      // only a moving lure gets noticed
       const f = school.filter(f => !f.shy && f.age > .4 && near(f) < .1 + .09 * spd).sort((a, b) => near(a) - near(b))[0];
-      if (f) { l.chase = f; f.on = true; f.want = .1; ev = 'follow' }
+      if (f) { l.chase = f; f.on = true; f.want = .1 + Math.max(0, .3 - l.ld) * 3; ev = 'follow' }
     } else if (c) {
       const tx = l.lx, td = l.ld + .06, k = Math.min(1, dt * 2.6); c.v = Math.abs(c.v) * (tx < c.x ? -1 : 1); c.x += (tx - c.x) * k; c.d += (td - c.d) * k;
       c.want += (reel ? .13 * spd : l.still < .5 ? .1 : -.7) * dt + (jig ? .17 : 0);     // a wiggle or a short pause tempts it, a dead lure doesn't

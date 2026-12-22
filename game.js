@@ -29,11 +29,11 @@ const GEAR = {
 // HOME is the first Market, where riders start. Each place has its own, listed under market below
 const HOME = [396, 123], RIDE = 118, ZOOM = 2, MAPW = 1287, MAPH = 1222;
 // The places to ride, all drawn at the same size. ways: ride within r of x,y and you come out at to, in place go. bank: the water's edge, where a bike can stop to fish.
-// lvl: the level it opens at. market: where to stop to go in; the stand is drawn just right of it. solid: the stand is out in the open, so bikes go around it
+// lvl: the level it opens at. rare: how many times as many of the less common fish live there. market: where to stop to go in; the stand is drawn just right of it. solid: the stand is out in the open, so bikes go around it
 const PLACES = [
   { map: 'map', market: HOME, runs: MASK_RUNS, bank: BANK, fish: [700, 822], sign: [712, 772], water: 'Lake', back: 'back', ways: [{ x: 6, y: 366, r: 17, go: 1, to: [985, 44], dir: 'down', label: 'Nana\'s Pond', at: [34, 340] }],
     deep: ['#0d5c99', '#0a5390', '#084b86', '#07437a', '#063b6d', '#053461'], glint: '#3f8fce' },
-  { map: 'pondmap', market: [334, 316], solid: 1, runs: POND_RUNS, bank: POND_BANK, fish: [896, 520], sign: [800, 560], water: 'Nana\'s Pond', lvl: 3, back: 'pondback', ways: [{ x: 990, y: 6, r: 22, go: 0, to: [44, 366], dir: 'side', label: 'Grandview', at: [985, 60] }, { x: 24, y: 1204, r: 24, go: 0, to: [44, 366], dir: 'side', label: 'Grandview', at: [66, 1150] }],
+  { map: 'pondmap', market: [334, 316], solid: 1, runs: POND_RUNS, bank: POND_BANK, fish: [896, 520], sign: [800, 560], water: 'Nana\'s Pond', lvl: 3, rare: 2.5, back: 'pondback', ways: [{ x: 990, y: 6, r: 22, go: 0, to: [44, 366], dir: 'side', label: 'Grandview', at: [985, 60] }, { x: 24, y: 1204, r: 24, go: 0, to: [44, 366], dir: 'side', label: 'Grandview', at: [66, 1150] }],
     deep: ['#256b5c', '#1d5f55', '#17534e', '#124746', '#0e3b3d', '#0a3034'], glint: '#5fa890' }
 ];
 // ==========================================================================================
@@ -398,7 +398,7 @@ async function quitGame(e) {
 function menuScreen() {
   const os = playing();
   show('menu', el('div', { cls: 'win' }, el('h2', {}, 'Menu'), el('p', {}, os.length ? 'Out riding with you: ' + os.map(o => `${o.name} (level ${o.lv})`).join(', ') : Net.on ? 'Nobody else is out riding right now. Up to 4 can play together.' : 'You\'re offline. Other players show up when the connection is back.'),
-    el('p', { cls: 'soft' }, 'Ride with the arrow keys or WASD, or drag anywhere with a finger. Space is the red button. The road out the west side leads to Nana\'s Pond, deep in the woods, where there\'s a second Market. It opens at level 3. At the water, walk along the bank with Left and Right. Hold Cast and let go to throw. The longer you hold, the farther it goes. Fish like logs, weeds and trees, but your line can catch on them. A snag costs you the bait, and the more often you cast into them, the more it happens. With live bait, press Yank when the bobber goes under. With a lure, hold Reel to bring it in, steer it past the fish with Left and Right, and press Yank when one strikes. Your tackle box holds the bait and lures you can switch between at the lake. Once a fish is on, lean Left or Right the same way the fish swims, and keep yanking or reeling to bring it in. Lean the wrong way or pull too hard and the line snaps.'),
+    el('p', { cls: 'soft' }, 'Ride with the arrow keys or WASD, or drag anywhere with a finger. Space is the red button. The road out the west side leads to Nana\'s Pond, deep in the woods, where there\'s a second Market. It opens at level 3, and rare fish are easier to find there. At the water, walk along the bank with Left and Right. Hold Cast and let go to throw. The longer you hold, the farther it goes, and the bigger the fish. Fish like logs, weeds and trees, but your line can catch on them. A snag costs you the bait, and the more often you cast into them, the more it happens. With live bait, press Yank when the bobber goes under. With a lure, hold Reel to bring it in, steer it past the fish with Left and Right, and press Yank when one strikes. Your tackle box holds the bait and lures you can switch between at the lake. Once a fish is on, lean Left or Right the same way the fish swims, and keep yanking or reeling to bring it in. Lean the wrong way or pull too hard and the line snaps.'),
     el('div', { cls: 'rowb' }, el('button', { on: hide }, 'Keep playing'), el('button', { cls: 'alt', on: e => { sound = !sound; e.currentTarget.textContent = sound ? 'Sound: on' : 'Sound: off' } }, sound ? 'Sound: on' : 'Sound: off'), el('button', { cls: 'alt', on: invite }, 'Invite'), el('button', { cls: 'alt', on: quitGame }, 'Save and quit'))));
 }
 
@@ -557,10 +557,12 @@ const charge = () => Math.min(1, F.t / 1.4);           // the longer it's held, 
 // which fish turns up depends on what's on the line. at: how far out, or nothing to pick for the whole lake
 function pickFish(at, more = 0) {
   const b = eq('bait'); let pool = Object.entries(b.takes).filter(([k]) => FISH[k].lvl <= P.lvl); if (!pool.length) pool = [['bluegill', 1]];
-  pool = pool.map(([k, n]) => [k, n * (at === null ? 1 : Math.max(.06, 1 - Math.abs(F.cast - FISH[k].deep) * 1.15))]);
+  pool = pool.map(([k, n]) => [k, n * rarer(FISH[k], place().rare || 1) * (at === null ? 1 : around(FISH[k], F.cast))]);
   let r = Math.random() * pool.reduce((a, p) => a + p[1], 0), k = pool[0][0]; for (const p of pool) { r -= p[1]; if (r <= 0) { k = p[0]; break } }
-  const size = clamp((Math.random() ** 1.9 * .85 + (at === null ? .1 : F.cast * .15) + more) * (b.big || 1), 0, 1), [a, z] = FISH[k].lb; return { k, size, lb: Math.round((a + (z - a) * size) * 100) / 100, deep: FISH[k].deep };
+  return sized({ k, deep: FISH[k].deep }, at === null ? FISH[k].deep : F.cast, more);
 }
+// give a fish the size that lives that far out
+function sized(f, d, more = 0) { const [a, z] = FISH[f.k].lb; f.size = sizeAt(d, more, eq('bait').big); f.lb = Math.round((a + (z - a) * f.size) * 100) / 100; return f }
 // how many fish out there want this bait: bait for common fish gets more company and quicker bites
 const plenty = () => Object.entries(eq('bait').takes).reduce((a, [k, n]) => a + (FISH[k].lvl <= P.lvl ? n : 0), 0);
 // the fish that can be seen while a lure is on the line
@@ -569,8 +571,8 @@ function stock(dt) {
   if (F.bait !== eq('bait').id + P.lvl) { F.bait = eq('bait').id + P.lvl; F.school = [] }
   const x = me.wx - lake.cam, near = Bank.COVER.map(c => ({ c, x: (c.x - lake.cam - mid(x, c.d)) / reach(c.d) })).filter(q => Math.abs(q.x) < 1.1);
   while (F.school.length < clamp(Math.round(2 + plenty() / 8), 2, 6) + Math.min(2, near.length)) {
-    const q = Math.random() < .7 && near[Math.random() * near.length | 0], f = Lure.add(() => pickFish(null, q ? .12 : 0));                          // most fish like to hide by something, and the bigger ones do
-    if (q) { f.d = clamp(q.c.d + rnd(-.08, .08), .12, .97); f.x = f.home = clamp(q.x + rnd(-.3, .3), -1, 1) } F.school.push(f);
+    const q = Math.random() < .7 && near[Math.random() * near.length | 0], f = Lure.add(() => pickFish(null));                          // most fish like to hide by something, and the bigger ones do
+    if (q) { f.d = clamp(q.c.d + rnd(-.08, .08), .12, .97); f.x = f.home = clamp(q.x + rnd(-.3, .3), -1, 1) } sized(f, f.d, q ? .12 : 0); F.school.push(f);
   }
   Lure.swim(F.school, dt);
 }
@@ -743,7 +745,7 @@ function prompt() {
   else {
     const lure = luring();
     act = st === 'idle' || st === 'cast' || st === 'snag' ? 'Cast' : st === 'charge' ? 'Let go' : lure && st !== 'bite' ? 'Reel' : 'Yank';
-    hint = st === 'snag' ? 'Snagged!' : st === 'idle' ? !packed().length ? 'No bait left. Ride to the Market' : F.walked ? `Hold ${touch ? 'Cast' : 'Space'}. Longer goes farther` : 'Walk with Left and Right, then cast' : st === 'wait' ? 'Yank when the bobber goes under' : st === 'bite' ? lure ? 'Strike! Yank!' : 'Yank!'
+    hint = st === 'snag' ? 'Snagged!' : st === 'idle' ? !packed().length ? 'No bait left. Ride to the Market' : F.walked ? `Hold ${touch ? 'Cast' : 'Space'}. Bigger fish are farther out` : 'Walk with Left and Right, then cast' : st === 'wait' ? 'Yank when the bobber goes under' : st === 'bite' ? lure ? 'Strike! Yank!' : 'Yank!'
       : st === 'lure' ? F.chase ? held ? 'It\'s following! Wiggle left and right' : 'Don\'t stop! Keep reeling' : held ? 'Steer it past a fish' : `Hold ${touch ? 'Reel' : 'Space'} to reel in your ${eq('bait').lure}` : '';
   }
   const lk = scene === 'lake', fight = lk && st === 'fight'; $('pad').className = lk ? 'lake' : ''; $('bLeft').hidden = $('bRight').hidden = !lk;
@@ -771,6 +773,6 @@ async function start() {
   } catch {}
   Net.quit(); Store.signOut();
 }
-window.GG = { me, F, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, goTo, gainXp, FISH, open, playing };   // for testing in the console
+window.GG = { me, F, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, goTo, gainXp, fishPress, FISH, open, playing };   // for testing in the console
 start();
 }

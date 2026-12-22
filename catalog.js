@@ -4,12 +4,12 @@
 // str: how wildly it fights. deep: how far out it lives, 0 the dock to 1 the far bank. bait: what it takes, live bait first
 window.FISH = {
   bluegill:   { name: 'Bluegill',          lvl: 1, rare: 10, len: [5, 9],   lb: [.1, .5],  coin: 3, str: .45, deep: .1,  bait: 'bait0 crawler cricket waxworm jig bait1' },
-  bass:       { name: 'Largemouth Bass',   lvl: 2, rare: 10, len: [10, 18], lb: [.5, 3],   coin: 8, str: 1.05, deep: .4, bait: 'crawler minnow leech shiner pworm bait2 sbait frog' },
+  bass:       { name: 'Largemouth Bass',   lvl: 2, rare: 10, len: [10, 18], lb: [.5, 3],   coin: 8, str: 1.05, deep: .5, bait: 'crawler minnow leech shiner pworm bait2 sbait frog' },
   greensun:   { name: 'Green Sunfish',     lvl: 1, rare: 10, len: [4, 8],   lb: [.1, .4],  coin: 3, str: .4,  deep: .1,  bait: 'bait0 cricket waxworm jig bait1' },
-  catfish:    { name: 'Channel Catfish',   lvl: 3, rare: 10, len: [12, 24], lb: [1, 6],    coin: 11,  str: 1.3, deep: .5,  bait: 'crawler liver bait3' },
+  catfish:    { name: 'Channel Catfish',   lvl: 3, rare: 10, len: [12, 24], lb: [1, 6],    coin: 11,  str: 1.3, deep: .6,  bait: 'crawler liver bait3' },
   crappie:    { name: 'Black Crappie',     lvl: 2, rare: 10, len: [8, 12],  lb: [.25, 1],  coin: 6, str: .6,  deep: .35, bait: 'minnow waxworm jig tube' },
   redear:     { name: 'Redear Sunfish',    lvl: 1, rare: 10, len: [6, 10],  lb: [.2, .8],  coin: 4, str: .5,  deep: .2,  bait: 'bait0 crawler cricket jig' },
-  carp:       { name: 'Common Carp',       lvl: 4, rare: 10, len: [15, 30], lb: [2, 12],   coin: 12,  str: 1.5, deep: .45, bait: 'corn bait0 boilie' },
+  carp:       { name: 'Common Carp',       lvl: 4, rare: 10, len: [15, 30], lb: [2, 12],   coin: 12,  str: 1.5, deep: .6, bait: 'corn bait0 boilie' },
   yellowbull: { name: 'Yellow Bullhead',   lvl: 3, rare: 5,  len: [8, 12],  lb: [.25, 1],  coin: 10, str: .7,  deep: .35, bait: 'crawler liver scent' },
   brownbull:  { name: 'Brown Bullhead',    lvl: 3, rare: 5,  len: [8, 14],  lb: [.25, 1.5], coin: 10, str: .75, deep: .4, bait: 'crawler bait0 liver scent' },
   pumpkin:    { name: 'Pumpkinseed',       lvl: 1, rare: 5,  len: [4, 7],   lb: [.1, .3],  coin: 6, str: .5,  deep: .15, bait: 'bait0 cricket waxworm jig' },
@@ -19,12 +19,18 @@ window.FISH = {
   warmouth:   { name: 'Warmouth',          lvl: 3, rare: 2,  len: [5, 9],   lb: [.1, .5],  coin: 15, str: .6,  deep: .2,  bait: 'bait0 cricket minnow jig bait1' },
   hybrid:     { name: 'Hybrid Sunfish',    lvl: 3, rare: 2,  len: [5, 9],   lb: [.1, .5],  coin: 15, str: .65, deep: .2,  bait: 'bait0 cricket jig' },
   walleye:    { name: 'Walleye',           lvl: 6, rare: 2,  len: [14, 24], lb: [1, 5],    coin: 36, str: 1.3, deep: .75, bait: 'minnow crawler leech bait2 swim jig' },
-  pike:       { name: 'Northern Pike',     lvl: 7, rare: 2,  len: [18, 30], lb: [1, 8],    coin: 45, str: 1.75, deep: .5, bait: 'shiner spoon sbait swim' },
+  pike:       { name: 'Northern Pike',     lvl: 7, rare: 2,  len: [18, 30], lb: [1, 8],    coin: 45, str: 1.75, deep: .75, bait: 'shiner spoon sbait swim' },
   smallmouth: { name: 'Smallmouth Bass',   lvl: 5, rare: 2,  len: [10, 18], lb: [.5, 3],   coin: 30, str: 1.45, deep: .6, bait: 'minnow craw crawler tube clawbait jerk' },
   whitebass:  { name: 'White Bass',        lvl: 4, rare: 2,  len: [10, 15], lb: [.5, 2],   coin: 20, str: 1.1, deep: .65, bait: 'minnow crawler spoon bait1 jig' },
   // not on the Indiana list: the lake's own legend. Its two lures are set under takes, below
   legend:     { name: 'Old Grandview',     lvl: 10, rare: .1, len: [30, 38], lb: [12, 24], coin: 500, str: 2.05, deep: .85, bait: '' }
 };
+// how far out decides the size: small ones stay by the bank, big ones keep to deep water. d: 0 the bank to 1 the far side. Returns 0 to 1, small to big for its kind
+const sizeAt = (d, more = 0, big = 1) => Math.min(1, Math.max(0, (.02 + .42 * d + Math.random() ** 1.9 * (.28 + .26 * d) + more) * big));
+// how likely a kind is to be where the line is
+const around = (f, d) => Math.max(.04, 1 - Math.abs(d - f.deep) * 1.35);
+// some waters hold more of the less common fish: times is how many times as many
+const rarer = (f, times) => f.rare <= 2 ? times : 1;
 // what a fish brings at the Market: its kind sets the price, its size within that kind moves it from .6 to 1.5 times, and a trophy gets a quarter more on top
 const worth = ({ k, lb }) => { const f = FISH[k], q = Math.min(1, Math.max(0, (lb - f.lb[0]) / (f.lb[1] - f.lb[0]))); return Math.max(1, Math.round(f.coin * (.6 + .9 * q) * (q >= .9 ? 1.25 : 1))) };
 // XP to go from level l to the next: quick at first, then every level takes a good deal longer than the one before
