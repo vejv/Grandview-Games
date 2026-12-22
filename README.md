@@ -6,17 +6,20 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 
 | File | What it does |
 | --- | --- |
-| `game.js` | The game. Fish, gear, prices, levels and riders are tables at the top. |
+| `game.js` | The game. Poles, reels, accessories and riders are tables at the top. |
+| `catalog.js` | The fish, bait, lures and tackle boxes: sizes, how common, prices, levels, and which bait each fish takes. |
 | `fight.js` | The rules of the fight with a hooked fish, kept apart from drawing so they can be simulated. |
 | `lure.js` | Lure fishing: fish that swim in the lake, notice a moving lure, follow and strike. |
 | `store.js` | Everything that talks to Firebase: signing in, saves, who is online. |
 | `firebase-config.js` | Which Firebase project to use. Public by design. |
 | `database.rules.json` | Who can read and write what. Paste into Firebase > Realtime Database > Rules after changing it. |
-| `data.js`, `riders.js`, `img/` | Generated sprites, ride mask and pictures. `riders.js` holds the frames of riders with their own art. |
+| `data.js`, `riders.js`, `fishart.js`, `img/` | Generated sprites, ride mask and pictures. `riders.js` holds the frames of riders with their own art. |
 
 When a file changes, raise the `?v=` numbers in `index.html` so phones pick up the new version together.
 
 ## Saves
+
+What's packed in the tackle box is saved as `equip.t0`, `equip.t1` and so on, and the box itself as `equip.box`. Keep the ids in `catalog.js` when renaming things, because saves refer to them.
 
 A player signs in with a name and 4-digit PIN, which become a Firebase Email/Password account (the address is made up and never mailed). Each account can read and write only its own `players/<uid>` record. `turn` goes up each time a player starts on a device, and the rules refuse saves from an older turn, so a forgotten tab can't overwrite newer progress.
 
