@@ -6,7 +6,7 @@ const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.t
 
 // ================= game tables: change these to rebalance or add things =================
 // avatars: add a row and an img/<id>.webp sheet with the same layout
-window.AVATARS = { jagger: { name: 'Jagger', c: '#ff5a5f' }, blue: { name: 'Blue', c: '#5cb0ff' }, gold: { name: 'Gold', c: '#ffd23e' }, purple: { name: 'Purple', c: '#c98aff' } };
+window.AVATARS = { jagger: { name: 'Jagger', c: '#ff5a5f' }, cj: { name: 'CJ', c: '#5cb0ff' }, gold: { name: 'Gold', c: '#ffd23e' }, purple: { name: 'Purple', c: '#c98aff' } };
 // lvl: level needed to hook it. rare: how often. lb: weight range. pay: coins per pound. str: how hard it pulls. deep: how far out it lives
 window.FISH = {
   bluegill:  { name: 'Bluegill',         art: 'bluegill', lvl: 1,  rare: 10, lb: [.3, 1.3], pay: 12, str: .45, deep: .1 },
@@ -46,6 +46,7 @@ const need = l => Math.round(50 * l ** 1.35);           // xp to go from level l
 const HOME = [396, 123], RIDE = 118, ZOOM = 2, MAPW = 1287, MAPH = 1222;
 // ==========================================================================================
 
+const riderOf = av => Object.hasOwn(AVATARS, av) ? av : av === 'blue' ? 'cj' : 'jagger';   // CJ took over from the blue stand-in
 const has = id => P.owned.includes(id);
 const eq = k => GEAR[k].items.find(i => i.id === P.equip[k]) || GEAR[k].items[0];
 const cap = () => has('cooler') ? 10 : 5;
@@ -66,8 +67,9 @@ const mask = new Uint8Array(MASK_W * MASK_H);
 { let i = 0, v = 0; for (const r of MASK_RUNS) { if (v) mask.fill(1, i, i + r); i += r; v ^= 1 } }
 const open = (x, y) => mask[(y >> 1) * MASK_W + (x >> 1)] === 1;
 
+const pose = (av, name) => (ART[av] || SPR)[name];      // a rider's own frames, or the shared ones
 function spr(ctx, av, name, x, y, o = {}) {              // draw a figure standing at x,y
-  const f = SPR[name], [sx, sy, w, h] = f.r, k = o.k || 1;
+  const f = pose(av, name), [sx, sy, w, h] = f.r, k = o.k || 1;
   ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(o.flip ? -k : k, k);
   ctx.drawImage(IMG[av], sx, sy, w, h, -f.a[0], -f.a[1], w, h); ctx.restore();
 }
@@ -117,7 +119,7 @@ let panelKind = '';
 function show(kind, ...kids) { const top = panelKind === kind ? panel.scrollTop : 0; panelKind = kind; panel.className = kind; panel.replaceChildren(...kids); panel.scrollTop = top; stopInput() }
 function hide() { panelKind = ''; panel.replaceChildren(); panel.className = ''; cv.focus({ preventScroll: true }) }
 function faceCanvas(av, name = 'face0') { const c = el('canvas', { width: 60, height: 60 }); drawFace(c, av, name); return c }
-function drawFace(c, av, name) { const x = c.getContext('2d'), [sx, sy, w] = SPR[name].r; x.imageSmoothingEnabled = false; x.clearRect(0, 0, 60, 60); x.drawImage(IMG[av], sx + 4, sy, w - 8, w - 8, 0, 0, 60, 60) }
+function drawFace(c, av, name) { const x = c.getContext('2d'), [sx, sy, w] = pose(av, name).r; x.imageSmoothingEnabled = false; x.clearRect(0, 0, 60, 60); x.drawImage(IMG[av], sx + 4, sy, w - 8, w - 8, 0, 0, 60, 60) }
 
 // ---------- signing in ----------
 let slow = false;
@@ -131,7 +133,7 @@ function titleScreen() {
   else {
     const list = known();
     if (list.length) win.append(el('h2', {}, 'Who\'s playing?'), el('div', { cls: 'list' }, ...list.map(p =>
-      el('button', { cls: 'pl', on: () => signInScreen(p.name) }, faceCanvas(AVATARS[p.av] ? p.av : 'blue'), el('span', {}, p.name, el('small', {}, `Level ${p.lvl | 0}, ${p.coins | 0} coins`))))));
+      el('button', { cls: 'pl', on: () => signInScreen(p.name) }, faceCanvas(riderOf(p.av)), el('span', {}, p.name, el('small', {}, `Level ${p.lvl | 0}, ${p.coins | 0} coins`))))));
     else win.append(el('p', {}, 'Pick a name and a PIN. Your level, coins and gear are saved under that name, on any phone or computer.'));
     win.append(el('div', { cls: 'rowb' }, el('button', { on: newScreen }, 'New player'), el('button', { cls: 'alt', on: () => signInScreen('') }, list.length ? 'Someone else' : 'I\'ve played before')));
   }
@@ -163,7 +165,7 @@ function nameForm(isNew, known) {
 }
 const signInScreen = name => nameForm(false, name), newScreen = () => nameForm(true);
 function avatarScreen(id, d) {
-  let pick = AVATARS[d.av] ? d.av : 'jagger'; const err = el('p', { cls: 'err', role: 'alert' });
+  let pick = riderOf(d.av); const err = el('p', { cls: 'err', role: 'alert' });
   const row = el('div', { cls: 'avs' }, ...Object.entries(AVATARS).map(([a, v]) => {
     const c = el('canvas', { width: 76, height: 194 }), x = c.getContext('2d'); spr(x, a, 'stand', 38, 192);
     return el('button', { type: 'button', 'aria-pressed': a === pick, on: ev => { pick = a; for (const b of row.children) b.setAttribute('aria-pressed', b === ev.currentTarget) } }, c, el('b', {}, v.name));
@@ -176,7 +178,7 @@ const playing = () => { const m = new Map(); for (const o of Net.others()) if (o
 async function enter(id, d, err, resume) {
   pid = id;
   if (playing().length >= 4) { err.textContent = 'Four players are already out riding. Try again when someone leaves.'; pid = null; return false }
-  P = Object.assign(freshPlayer(d.name), JSON.parse(JSON.stringify(d))); P.equip = Object.assign(freshPlayer('').equip, d.equip);
+  P = Object.assign(freshPlayer(d.name), JSON.parse(JSON.stringify(d))); P.equip = Object.assign(freshPlayer('').equip, d.equip); P.av = riderOf(P.av);
   sess = P.sess = resume || uid(); if (!resume) P.turn = (P.turn || 0) + 1;   // the rules let only the newest turn save
   joined = Date.now(); Net.begin(sess);
   const mine = sess; Promise.resolve(save()).then(() => { if (sess === mine) Store.watch(id, mine) }); remember();
@@ -408,7 +410,7 @@ function keep() { caught = null; F.st = 'idle'; F.fish = null; hide(); if (P.buc
 // how each state looks: [frames, frames per second]
 const POSE = { idle: [['idle', 'idle', 'idle2'], 1.2], charge: [['charge'], 1], cast: [['cast', 'after'], 2.6], wait: [['wait', 'wait', 'idle2'], .9], bite: [['bite'], 1], hold: [['reel1', 'reel2', 'reel3', 'reel2'], 6], run: [['pull1', 'pull2', 'pull3'], 4], yay: [['yay1', 'yay2'], 3] };
 function angler(av, x, y, st, t, o) {                    // st: idle charge cast wait bite hold run yay
-  const [fr, fps] = POSE[st] || POSE.idle, i = Math.floor(t * fps), n = fr[st === 'cast' ? Math.min(i, fr.length - 1) : i % fr.length], f = SPR[n], hz = lake.hz;
+  const [fr, fps] = POSE[st] || POSE.idle, i = Math.floor(t * fps), n = fr[st === 'cast' ? Math.min(i, fr.length - 1) : i % fr.length], f = pose(av, n), hz = lake.hz;
   if (st === 'yay') { spr(g, av, n, x, y); if (o.fish) { const k = FISH[o.fish]; thing(g, k.art, x, y - 200 - Math.abs(Math.sin(T * 5)) * 8, 66 + 74 * clamp(o.lb / 16, 0, 1)) } }
   else {
     const hx = x - f.a[0] + f.h[0], hy = y - f.a[1] + f.h[1], ux = f.t[0] - f.h[0], uy = f.t[1] - f.h[1], L = Math.hypot(ux, uy), k = 1.25 * 86 / L, b = o.bend || 0;
