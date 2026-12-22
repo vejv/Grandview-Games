@@ -10,6 +10,7 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | `catalog.js` | The fish, rods, reels, bait, lures and tackle boxes: sizes, how common, prices, levels, which bait each fish takes, and which fish each rod and reel suits. |
 | `fight.js` | The rules of the fight with a hooked fish, kept apart from drawing so they can be simulated. |
 | `lure.js` | Lure fishing: fish that swim in the lake, notice a moving lure, follow and strike. |
+| `board.js` | Leader Board: points, time periods, fun awards and achievements. |
 | `store.js` | Everything that talks to Firebase: signing in, saves, who is online. |
 | `firebase-config.js` | Which Firebase project to use. Public by design. |
 | `database.rules.json` | Who can read and write what. Paste into Firebase > Realtime Database > Rules after changing it. |
@@ -24,3 +25,8 @@ What's packed in the tackle box is saved as `equip.t0`, `equip.t1` and so on, an
 A player signs in with a name and 4-digit PIN, which become a Firebase Email/Password account (the address is made up and never mailed). Each account can read and write only its own `players/<uid>` record. `turn` goes up each time a player starts on a device, and the rules refuse saves from an older turn, so a forgotten tab can't overwrite newer progress.
 
 A forgotten PIN can't be looked up. To rescue a save, have the player make a new name, then in the Firebase console copy the old record's `coins`, `xp`, `lvl`, `owned`, `equip` and `log` into the new record.
+
+## Leader Board
+`board.js` holds the points, time periods, awards and achievements, and can be tested without a browser. Each player has one record at `board/<uid>` that everyone signed in can read and only its owner can change. The fish log in a player's save stays the source of truth, so a missing or damaged record is filled in from it at sign-in.
+
+To keep a player off everyone else's Leader Board, such as one used for testing, set `board/<uid>/test` to `true` in Firebase > Realtime Database > Data. Players can't change it themselves. Remove it to rank them again.

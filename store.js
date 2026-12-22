@@ -71,6 +71,17 @@ const Store = {
     if (this._next) { const later = await this._pump(); return ok && later }
     this._check();
     return ok;
+  },
+
+  // Leader Board records: everyone's can be read, each player writes only their own. A copy waits on this device, like a save
+  async board() {
+    const s = await Promise.race([fb.get(fb.ref(D, 'board')), new Promise((_, no) => setTimeout(() => no(new Error('offline')), 10000))]), all = s.val() || {}, kept = this.uid && box('gg-board-' + this.uid), mine = all[this.uid];
+    if (kept && (!mine || kept.s === mine.s && kept.up > mine.up)) all[this.uid] = { ...kept, ...(mine?.test ? { test: true } : {}) };
+    return all;
+  },
+  async saveBoard(id, data) {
+    data = JSON.parse(JSON.stringify(data)); box('gg-board-' + id, data);
+    try { await fb.set(fb.ref(D, 'board/' + id), data); if (box('gg-board-' + id)?.up === data.up) box('gg-board-' + id, null); return true } catch { return false }
   }
 };
 

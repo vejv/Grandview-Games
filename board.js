@@ -1,0 +1,126 @@
+// Leader Board, points and achievements. No drawing and no Firebase here, so the rules can be tested on their own.
+// Each player has one public record at board/<uid>. It holds a block of totals for each time period:
+//   a all time, y year, e season, m month, w week, d day, o this session. Block: { i: which one, n: fish, w: lb, p: points, c: casts, f: { fish: best lb } }
+const Board = (() => {
+const SUN = ['bluegill', 'greensun', 'redear', 'pumpkin', 'hybrid', 'warmouth'], BASS = ['bass', 'smallmouth'], CATS = ['catfish', 'yellowbull', 'brownbull'], CRAP = ['crappie', 'whitecrap'];
+const COMPLETE = 19;                                     // kinds on the Indiana list. The legendary fish isn't needed
+const POINTS = { fish: 5, kind: 15, best: 20, day: 25, month: 50, record: 50, all: 100 };
+const PERIODS = { d: 'Today', w: 'This week', m: 'This month', e: 'This season', y: 'This year', a: 'All time' };
+const BOARDS = [
+  { id: 'points', n: 'Points', by: 'p' }, { id: 'big', n: 'Biggest fish', by: 'lb' }, { id: 'long', n: 'Longest fish', by: 'in' }, { id: 'most', n: 'Most fish', by: 'n' }, { id: 'kinds', n: 'Most kinds of fish', by: 'k' }, { id: 'weight', n: 'Total weight', by: 'w' },
+  { id: 'bass', n: 'Biggest bass', by: 'lb', of: BASS }, { id: 'lbass', n: 'Longest bass', by: 'in', of: BASS }, { id: 'gill', n: 'Biggest bluegill', by: 'lb', of: ['bluegill'] }, { id: 'crap', n: 'Biggest crappie', by: 'lb', of: CRAP },
+  { id: 'cat', n: 'Biggest catfish', by: 'lb', of: CATS }, { id: 'lcat', n: 'Longest catfish', by: 'in', of: CATS }, { id: 'carp', n: 'Biggest carp', by: 'lb', of: ['carp'] }, { id: 'sun', n: 'Biggest sunfish', by: 'lb', of: SUN }, { id: 'pan', n: 'Biggest panfish', by: 'lb', of: [...SUN, ...CRAP, 'perch'] }
+];
+// fun awards, all time. The most wins, or the least when low is set
+const AWARDS = [
+  { id: 'small', n: 'The Minnow Award', how: 'Smallest fish caught', low: 1, f: v => v.toFixed(2) + ' lb' }, { id: 'away', n: 'The One That Got Away', how: 'Biggest fish that escaped', f: v => v.toFixed(2) + ' lb' },
+  { id: 'luck', n: 'Lucky Catch', how: 'Landed a fish too big for their gear', f: v => v.toFixed(1) + ' times too big' }, { id: 'snap', n: 'Bird\'s Nest Award', how: 'Most snapped lines', f: v => v + (v === 1 ? ' line' : ' lines') },
+  { id: 'stole', n: 'Bait Bandit', how: 'Most bait stolen by fish', f: v => v + (v === 1 ? ' time' : ' times') }, { id: 'trips', n: 'Hooked on Fishing', how: 'Most fishing sessions', f: v => v + (v === 1 ? ' session' : ' sessions') },
+  { id: 'skunk', n: 'Skunked Award', how: 'Most sessions fishing with no catch', f: v => v + (v === 1 ? ' session' : ' sessions') }, { id: 'rookie', n: 'The Rookie Award', how: 'Most points by a player in their first week', f: v => v + ' points' }
+];
+const kinds = b => Object.keys(b.a.f).filter(k => k !== 'legend').length;
+// c: what just happened. at: [so far, goal], shown until it's earned
+const MEDALS = [
+  { id: 'first', n: 'First Catch', how: 'Catch your first fish', c: '#c98d58', art: 'fish', at: b => [b.a.n, 1] },
+  { id: 'five', n: 'Five-Fish Challenge', how: 'Catch 5 fish in one session', c: '#c98d58', art: '5', at: b => [b.o.n, 5] },
+  { id: 'ten', n: 'Ten-Fish Challenge', how: 'Catch 10 fish in one session', c: '#c4c9d6', art: '10', at: b => [b.o.n, 10] },
+  { id: 'slam', n: 'Grand Slam', how: 'Catch 3 kinds of fish in one session', c: '#c4c9d6', art: 'x3', at: b => [Object.keys(b.o.f).length, 3] },
+  { id: 'super', n: 'Super Slam', how: 'Catch 5 kinds of fish in one session', c: '#ffd23e', art: 'x5', at: b => [Object.keys(b.o.f).length, 5] },
+  { id: 'best', n: 'Personal Best', how: 'Beat your own record for a kind of fish', c: '#c4c9d6', art: 'up', if: (b, c) => c.best },
+  { id: 'trophy', n: 'Trophy Hunter', how: 'Catch a fish at 90% or more of the biggest its kind gets', c: '#ffd23e', art: 'cup', if: (b, c) => c.k && c.lb >= FISH[c.k].lb[1] * .9 },
+  { id: 'back', n: 'Comeback Kid', how: 'Catch a fish after losing 5 in a row', c: '#c98d58', art: 'star', if: (b, c) => c.dry >= 5 },
+  { id: 'early', n: 'Early Bird', how: 'Catch a fish between 4 and 7 AM, Indiana time', c: '#ffd23e', art: 'sun', if: (b, c) => c.k && c.hour >= 4 && c.hour < 7 },
+  { id: 'owl', n: 'Night Owl', how: 'Catch a fish after sunset in Indiana', c: '#8f7bff', art: 'moon', if: (b, c) => c.k && (c.hour < 4 || c.hour >= SUNSET[c.month - 1]) },
+  { id: 'master', n: 'Species Master', how: 'Catch 10 kinds of fish', c: '#c4c9d6', art: '10', at: b => [kinds(b), 10] },
+  { id: 'collect', n: 'Species Collector', how: 'Catch all 19 Indiana fish', c: '#ffd23e', art: '19', at: b => [kinds(b), COMPLETE] },
+  { id: 'century', n: 'Century Club', how: 'Catch 100 fish', c: '#ffd23e', art: '100', at: b => [b.a.n, 100] }
+];
+const SUNSET = [17.75, 18.4, 19.8, 20.3, 20.8, 21.25, 21.2, 20.7, 19.8, 19.1, 17.5, 17.3];      // by month, on the Indiana clock
+
+// everyone's day starts at the same moment, midnight on the Indiana clock
+const clock = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Indiana/Indianapolis', hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' });
+function when(t) {
+  const q = {}; for (const p of clock.formatToParts(t)) q[p.type] = +p.value;
+  const { year: y, month: m, day: d } = q, two = n => String(n).padStart(2, '0'), day = new Date(Date.UTC(y, m - 1, d)), mon = new Date(day - (day.getUTCDay() + 6) % 7 * 864e5);
+  return { hour: q.hour + q.minute / 60, month: m, id: { a: 'all', y: '' + y, e: (m === 12 ? y + 1 : y) + '-' + ['winter', 'spring', 'summer', 'fall'][(m % 12) / 3 | 0], m: y + '-' + two(m), w: mon.toISOString().slice(0, 10), d: y + '-' + two(m) + '-' + two(d) } };
+}
+const block = i => ({ i, n: 0, w: 0, p: 0, c: 0, f: {} });
+// starts a new block wherever the day, week or other period has moved on
+function roll(b, now) { const { id } = when(now); for (const k in id) if (b[k]?.i !== id[k]) b[k] = block(id[k]); return b }
+
+// a record from the database, checked before use because its owner's device wrote it. now: drop totals from periods that are over
+function clean(r, now) {
+  if (!r || typeof r !== 'object' || typeof r.n !== 'string' && !r.test) return null;                    // a player can be marked as a test before they have a record
+  const num = (v, max = 1e9) => Number.isFinite(v) ? Math.min(max, Math.max(0, v)) : 0, only = (o, ok, f) => Object.fromEntries(Object.entries(o || {}).filter(([k]) => ok(k)).map(([k, v]) => [k, f(v, k)])), fish = k => Object.hasOwn(FISH, k);
+  const b = { n: String(r.n || '').slice(0, 14) || 'Player', av: String(r.av), lv: num(r.lv, 999) || 1, j: num(r.j, 1e15), up: num(r.up, 1e15), s: String(r.s || ''), dry: num(r.dry), v: fish(r.v) ? r.v : '' };
+  if (r.test) b.test = true;
+  for (const k of ['a', 'y', 'e', 'm', 'w', 'd', 'o']) { const q = r[k]; b[k] = q ? { i: String(q.i), n: num(q.n), w: num(q.w), p: num(q.p), c: num(q.c), ...(q.t ? { t: 1 } : {}), f: only(q.f, fish, (v, f) => v <= FISH[f].lb[1] + .005 ? num(v) : 0) } : block('') }
+  b.x = only(r.x, k => AWARDS.some(a => a.id === k), v => ({ v: num(v?.v), ...(fish(v?.k) ? { k: v.k } : {}) }));
+  b.g = only(r.g, k => MEDALS.some(m => m.id === k), v => num(v, 1e15)); b.b = only(r.b, k => BAITS.some(i => i.id === k), v => num(v));
+  b.r = Object.values(r.r || {}).filter(c => c && fish(c.k)).slice(0, 6).map(c => ({ k: c.k, lb: num(c.lb, FISH[c.k].lb[1]), b: BAITS.some(i => i.id === c.b) ? c.b : 'bait0', t: num(c.t, 1e15) }));
+  return roll(b, now);
+}
+// starts a session. log is the fish log in the player's save, which is never lost, so anything missing here is filled in from it
+function join(old, p, sess, log, now) {
+  const b = old || clean({ n: p.name, j: p.made || now }, now); Object.assign(b, { n: p.name, av: p.av, lv: p.lvl, s: sess, j: b.j || p.made || now });
+  if (b.o.i !== sess) { if (b.o.c && !b.o.n) add(b, 'skunk'); b.o = block(sess) }
+  let n = 0;
+  for (const [k, r] of Object.entries(log)) {
+    if (!Object.hasOwn(FISH, k)) continue; n += r.n;
+    if (!Object.hasOwn(b.a.f, k)) { const ok = r.best <= FISH[k].lb[1]; b.a.f[k] = ok ? r.best : 0; b.a.w += ok ? r.best : 0; b.a.p += POINTS.kind }     // fish could be bigger once, and those would be records nobody can beat
+  }
+  if (n > b.a.n) { b.a.p += (n - b.a.n) * POINTS.fish; b.a.n = n }
+  b.v = favorite(log);
+  medals(b, {}, now); return b;
+}
+const favorite = o => Object.entries(o).sort((x, y) => (y[1].n ?? y[1]) - (x[1].n ?? x[1]))[0]?.[0] || '';
+const add = (b, id, n = 1) => { b.x[id] = { v: (b.x[id]?.v || 0) + n } };
+function medals(b, c, now) { const got = MEDALS.filter(m => !b.g[m.id] && (m.at ? m.at(b)[0] >= m.at(b)[1] : m.if(b, c))); for (const m of got) b.g[m.id] = now; return got }
+const top = (q, of) => Math.max(0, ...Object.entries(q.f).filter(([k]) => !of || of.includes(k)).map(([, v]) => v));
+
+// a cast. The first one of a session makes it count as a fishing session
+function cast(b, now) { roll(b, now); if (!b.o.c++) { add(b, 'trips'); return true } }
+// a fish got away. why: snap, hook, line or bait
+function lose(b, why, f) {
+  b.dry++; if (why === 'snap') add(b, 'snap'); if (why === 'bait') add(b, 'stole');
+  if (f && f.lb > (b.x.away?.v || 0)) b.x.away = { v: f.lb, k: f.k };
+}
+// a catch: { k, lb, bait, hold }. rest: everyone else's records. Returns the points it earned and any new achievements
+function land(b, c, rest, log, now) {
+  roll(b, now);
+  const { hour, month } = when(now), all = b.a.f, was = Object.hasOwn(all, c.k) ? all[c.k] : null, best = was > 0 && c.lb > was, done = kinds(b), pts = [['Fish caught', POINTS.fish]], most = (k, of) => Math.max(0, ...rest.map(r => top(r[k], of)));
+  if (was === null) pts.push(['New kind of fish', POINTS.kind]); if (best) pts.push(['Personal best', POINTS.best]);
+  if (!b.d.t && c.lb > Math.max(top(b.d), most('d'))) { b.d.t = 1; pts.push(['Biggest fish of the day', POINTS.day]) }
+  if (!b.m.t && c.lb > Math.max(top(b.m), most('m'))) { b.m.t = 1; pts.push(['Biggest fish of the month', POINTS.month]) }
+  const held = most('a', [c.k]); if (held && c.lb > held && !(was >= held)) pts.push([FISH[c.k].name + ' lake record', POINTS.record]);
+  for (const k of ['a', 'y', 'e', 'm', 'w', 'd', 'o']) { const q = b[k]; q.n++; q.w = Math.round((q.w + c.lb) * 100) / 100; q.f[c.k] = Math.max(q.f[c.k] || 0, c.lb) }
+  if (done < COMPLETE && kinds(b) >= COMPLETE) pts.push(['Every Indiana fish', POINTS.all]);
+  const sum = pts.reduce((a, p) => a + p[1], 0); for (const k of ['a', 'y', 'e', 'm', 'w', 'd', 'o']) b[k].p += sum;
+  if (!b.x.small || c.lb < b.x.small.v) b.x.small = { v: c.lb, k: c.k };
+  const luck = Math.round(c.lb / c.hold * 10) / 10; if (luck > 1 && luck > (b.x.luck?.v || 0)) b.x.luck = { v: luck, k: c.k };
+  b.b[c.bait] = (b.b[c.bait] || 0) + 1; b.r = [{ k: c.k, lb: c.lb, b: c.bait, t: now }, ...b.r].slice(0, 6); b.v = favorite(log);
+  const got = medals(b, { ...c, best, hour, month, dry: b.dry }, now); b.dry = 0;
+  return { pts, sum, got };
+}
+// the standings: [{ id, r, v, k }], best first. mine: this player's id. A test player is only listed on their own screen
+function rank(all, id, per, mine) {
+  const q = BOARDS.find(b => b.id === id), rows = [];
+  for (const [uid, r] of Object.entries(all)) {
+    if (r.test && uid !== mine) continue;
+    const b = r[per]; let v = 0, k = '';
+    if (q.by === 'lb' || q.by === 'in') for (const [f, lb] of Object.entries(b.f)) { const s = lb > 0 && (!q.of || q.of.includes(f)) ? q.by === 'in' ? inches(f, lb) : lb : 0; if (s > v) { v = s; k = f } }
+    else v = q.by === 'k' ? Object.keys(b.f).length : b[q.by];
+    if (v > 0) rows.push({ id: uid, r, v, k });
+  }
+  return rows.sort((x, y) => y.v - x.v || x.r.j - y.r.j);
+}
+function holders(all, mine, now) {
+  return AWARDS.map(a => {
+    let win = null;
+    for (const [uid, r] of Object.entries(all)) { if (r.test && uid !== mine) continue; const s = a.id === 'rookie' ? now - r.j < 7 * 864e5 && r.a.p ? { v: r.a.p } : null : r.x[a.id]; if (s?.v && (!win || (a.low ? s.v < win.v : s.v > win.v))) win = { ...s, id: uid, r } }
+    return { ...a, win };
+  });
+}
+return { POINTS, PERIODS, BOARDS, AWARDS, MEDALS, COMPLETE, when, clean, join, cast, lose, land, rank, holders, top, favorite, kinds };
+})();
+if (typeof module !== 'undefined') module.exports = Board;

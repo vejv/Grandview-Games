@@ -206,18 +206,44 @@ async function enter(id, d, err, resume) {
   pid = id;
   if (playing().length >= 4) { err.textContent = 'Four players are already out riding. Try again when someone leaves.'; pid = null; return false }
   P = Object.assign(freshPlayer(d.name), JSON.parse(JSON.stringify(d))); P.equip = Object.assign(freshPlayer('').equip, d.equip); P.av = riderOf(P.av); fixPack();
-  sess = P.sess = resume || uid(); if (!resume) P.turn = (P.turn || 0) + 1;   // the rules let only the newest turn save
+  const log = JSON.parse(JSON.stringify(P.log)); sess = P.sess = resume || uid(); if (!resume) P.turn = (P.turn || 0) + 1;   // the rules let only the newest turn save
   joined = Date.now(); Net.begin(sess);
-  const mine = sess; Promise.resolve(save()).then(() => { if (sess === mine) Store.watch(id, mine) }); remember();
+  const mine = sess; Promise.resolve(save()).then(() => { if (sess === mine) { Store.watch(id, mine); joinBoard(log) } }); remember();
   Object.assign(me, { x: HOME[0], y: HOME[1], dir: 'down', mv: false }); catches = 0; lastFish = null; F.st = 'idle';
   scene = 'ride'; $('hud').hidden = $('pad').hidden = false; hide(); hud(); tune([392, 523, 659, 784]);
   toast(P.bucket.length ? 'Welcome back, ' + P.name + '!' : 'Ride to the lake and catch some fish, ' + P.name + '!', 4500);
   return true;
 }
-function leave(msg, cls = 'err') { if (P) remember(); Net.quit(); Store.signOut(); P = null; pid = sess = null; titleScreen(); if (msg) panel.querySelector('.win')?.prepend(el('p', { cls }, msg)) }
+function leave(msg, cls = 'err') { if (P) remember(); Net.quit(); Store.signOut(); P = null; pid = sess = null; LB.me = null; LB.log = null; LB.wait = []; titleScreen(); if (msg) panel.querySelector('.win')?.prepend(el('p', { cls }, msg)) }
 Store.onChange = () => { if (scene === 'title' && loaded === pics.length) titleScreen() };
 // the same player started somewhere else: stop here, so two devices can't overwrite each other
 Store.onKick = () => { if (P) { Store.drop(); leave('You started playing on another device, so this one stopped. Your progress is safe there.') } };
+
+// ---------- Leader Board ----------
+// me: this player's record. all: everyone's, as last read. wait: what happened before the record was here
+const LB = { me: null, all: {}, at: 0, log: null, wait: [], busy: null, cat: 'points', per: 'a', err: false };
+function readBoard() {
+  return LB.busy ??= Store.board().then(all => {
+    LB.all = Object.fromEntries(Object.entries(all).map(([id, r]) => [id, Board.clean(r, Date.now())]).filter(([, r]) => r)); LB.at = Date.now(); LB.err = false; if (LB.me) LB.all[pid] = LB.me; return true;
+  }).catch(() => { LB.err = true; return false }).finally(() => { LB.busy = null });
+}
+async function joinBoard(log) {
+  const who = sess; LB.log = log; if (!await readBoard() || sess !== who || LB.me) return;
+  const was = LB.all[pid]?.g || {}; LB.me = LB.all[pid] = Board.join(LB.all[pid], P, sess, log, Date.now()); saveBoard();
+  const got = Board.MEDALS.filter(m => LB.me.g[m.id] && !was[m.id]); if (got.length) toast('Achievement: ' + list(got.map(m => m.n), 2) + '!', 5000);
+  for (const f of LB.wait.splice(0)) f(LB.me);
+}
+function saveBoard() { LB.me.up = Date.now(); LB.me.lv = P.lvl; return Store.saveBoard(pid, LB.me) }
+// do something to this player's record, now or as soon as it's here
+function onBoard(f) { if (LB.me) f(LB.me); else { LB.wait.push(f); if (LB.log && !LB.busy) joinBoard(LB.log) } }
+function boardCatch(f) {
+  const c = { k: f.k, lb: f.lb, bait: P.equip.bait, hold: setup(f.k).hold }, log = P.log, now = Date.now();
+  onBoard(b => {
+    f.won = Board.land(b, c, Object.entries(LB.all).filter(([id, r]) => id !== pid && !r.test).map(([, r]) => Board.clean(r, now)), log, now); saveBoard();
+    for (const m of f.won.got) toast('Achievement: ' + m.n + '!', 5000); if (f.won.got.length) tune([659, 784, 988, 1319], .08); if (Date.now() - LB.at > 60000) readBoard();
+  });
+}
+const boardLose = (why, f) => onBoard(b => { Board.lose(b, why, f); saveBoard() });
 
 // ---------- HUD ----------
 function hud() {
@@ -236,6 +262,39 @@ function mini() {
 // ---------- the Market: turn in fish, shop ----------
 const worth = f => Math.max(3, Math.round(f.lb * FISH[f.k].pay));
 let tab = 'sell';
+// the Leader Board tab
+const GLYPH = { up: ['...#...', '..###..', '.#####.', '...#...', '...#...', '...#...'], star: ['...#...', '..###..', '#######', '.#####.', '.##.##.', '##...##'], cup: ['#.###.#', '#.###.#', '.#####.', '...#...', '...#...', '.#####.'], sun: ['#..#..#', '..###..', '#######', '#######', '..###..', '#..#..#'], moon: ['..###..', '.##....', '##.....', '##.....', '.##...#', '..####.'] };
+function medal(m, got) {
+  const c = el('canvas', { width: 64, height: 60, 'aria-hidden': 'true' }), x = c.getContext('2d'), p = (X, Y, w, h, k) => { x.fillStyle = k; x.fillRect(X, Y, w, h) }, disc = (R, k) => { for (let y = -R; y < R; y += 2) { const w = Math.round(Math.sqrt(R * R - (y + 1) ** 2) / 2) * 2; p(32 - w, 36 + y, w * 2, 2, k) } };
+  p(16, 0, 14, 22, '#141224'); p(34, 0, 14, 22, '#141224'); p(18, 0, 10, 20, got ? '#dd1322' : '#3a4a70'); p(36, 0, 10, 20, got ? '#3b6fc4' : '#3a4a70'); disc(24, '#141224'); disc(22, got ? m.c : '#33456f'); disc(17, got ? '#141224' : '#22325a'); disc(16, got ? m.c : '#2a3b66');
+  if (m.art === 'fish') { if (!got) x.globalAlpha = .35; thing(x, 'bluegill', 32, 37, 28) } else if (GLYPH[m.art]) GLYPH[m.art].forEach((r, Y) => [...r].forEach((ch, X) => ch === '#' && p(21 + X * 3, 27 + Y * 3, 3, 3, got ? '#141224' : '#5b6f9f')));
+  else { x.font = `400 ${m.art.length > 2 ? 21 : 26}px 'Jersey 20','Trebuchet MS',sans-serif`; x.textAlign = 'center'; x.fillStyle = got ? '#141224' : '#5b6f9f'; x.fillText(m.art, 32, m.art.length > 2 ? 43 : 45) }
+  return c;
+}
+const face = r => faceCanvas(riderOf(r.av)), day = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+const SCORE = { p: v => v + ' points', lb: v => v.toFixed(2) + ' lb', in: v => v + ' in', n: v => v + ' fish', k: v => v + (v === 1 ? ' kind' : ' kinds'), w: v => v.toFixed(1) + ' lb' };
+const pick = (label, opts, on, go) => { const s = el('select', { 'aria-label': label }, ...opts.map(([v, n]) => el('option', { value: v, selected: v === on }, n))); s.addEventListener('change', () => go(s.value)); return s };
+function boardRows() {
+  if (Date.now() - LB.at > 15000 && !LB.busy && !LB.err) readBoard().then(() => { if (panelKind === 'home' && tab === 'board') homeScreen() });
+  if (LB.err) { LB.err = false; return [el('p', {}, 'The Leader Board can\'t be reached right now. Your catches still count.'), el('button', { cls: 'alt', on: homeScreen }, 'Try again')] }
+  if (!LB.at) return [el('p', {}, 'Loading the Leader Board…')];
+  const all = Object.fromEntries(Object.entries(LB.all).map(([id, r]) => [id, id === pid ? r : Board.clean(r, Date.now())])), q = Board.BOARDS.find(b => b.id === LB.cat), rows = Board.rank(all, LB.cat, LB.per, pid), P0 = Board.POINTS, at = rows.findIndex(r => r.id === pid), again = () => { tone(520); homeScreen() };
+  const line = (r, i) => el('button', { cls: 'rank' + (r.id === pid ? ' me' : ''), on: () => profileScreen(r.r) }, el('span', { cls: 'n n' + (i + 1) }, i + 1), face(r.r), el('span', { cls: 'who' }, r.r.n, el('small', {}, r.r.test ? 'Test player, only you see this' : r.k ? FISH[r.k].name : 'Level ' + r.r.lv)), el('span', { cls: 'money' }, SCORE[q.by](r.v)));
+  return [el('div', { cls: 'picks' }, pick('Leader board', Board.BOARDS.map(b => [b.id, b.n]), LB.cat, v => { LB.cat = v; again() }), pick('Time period', Object.entries(Board.PERIODS), LB.per, v => { LB.per = v; again() })),
+    ...(rows.length ? rows.slice(0, 10).map(line) : [el('p', {}, LB.per === 'a' ? 'Nobody is on this board yet. Catch one and take first place.' : 'Nothing caught yet. Catch one and take first place.')]), at > 9 && line(rows[at], at),
+    el('p', { cls: 'soft' }, 'Tap a player to see their achievements.'),
+    el('h3', {}, 'Fun awards, all time'), ...Board.holders(all, pid, Date.now()).map(a => el('div', { cls: 'award' }, el('div', {}, el('b', {}, a.n), el('p', { cls: 'soft' }, a.how)), el('div', { cls: 'won' }, ...(a.win ? [el('b', {}, a.win.r.n), el('p', { cls: 'soft' }, a.f(a.win.v) + (a.win.k ? ', ' + FISH[a.win.k].name : ''))] : [el('p', { cls: 'soft' }, 'Nobody yet')])))),
+    el('h3', {}, 'How to earn points'), el('p', { cls: 'soft' }, `Any fish ${P0.fish}. A kind you've never caught ${P0.kind}. Beating your own record ${P0.best}. Taking the lead for biggest fish of the day ${P0.day} (once a day) or of the month ${P0.month} (once a month). Beating someone else's record for a kind of fish ${P0.record}. Catching all ${Board.COMPLETE} Indiana fish ${P0.all}. Days start at midnight, Indiana time.`)].filter(Boolean);
+}
+// a player's totals, achievements and latest catches
+function profile(r) {
+  const big = Object.entries(r.a.f).sort((x, y) => y[1] - x[1])[0], long = Object.entries(r.a.f).filter(f => f[1]).map(([k, lb]) => [k, inches(k, lb)]).sort((x, y) => y[1] - x[1])[0], fav = Board.favorite(r.b), n = Object.keys(r.g).length;
+  const stats = [['Fish caught', r.a.n], ['Kinds of fish', Object.keys(r.a.f).length + ' of ' + Object.keys(FISH).length], ['Biggest fish', big?.[1] ? `${big[1].toFixed(2)} lb ${FISH[big[0]].name}` : 'None yet'], ['Longest fish', long ? `${long[1]} in ${FISH[long[0]].name}` : 'None yet'], ['Total weight', r.a.w.toFixed(1) + ' lb'], ['Points', r.a.p], ['Fishing sessions', r.x.trips?.v || 0], ['Favorite fish', r.v ? FISH[r.v].name : 'None yet'], ['Favorite bait', fav ? BAITS.find(b => b.id === fav).name : 'None yet']];
+  return [el('dl', {}, ...stats.map(([k, v]) => el('div', {}, el('dt', {}, k), el('dd', {}, v)))), el('h3', {}, `Achievements: ${n} of ${Board.MEDALS.length}`),
+    el('div', { cls: 'medals' }, ...Board.MEDALS.map(m => { const t = r.g[m.id], at = !t && m.at?.(r); return el('div', { cls: 'medal' + (t ? '' : ' locked') }, medal(m, t), el('div', {}, el('b', {}, m.n), el('p', { cls: 'soft' }, m.how), el('p', { cls: 'soft' }, t ? 'Earned ' + day(t) : at ? `${Math.min(...at)} of ${at[1]}` : 'Not yet'))) })),
+    r.r.length && el('h3', {}, 'Latest catches'), ...r.r.map(c => el('div', { cls: 'it slim' }, icon('fish', c.k), el('div', {}, el('b', {}, FISH[c.k].name), el('p', { cls: 'soft' }, `${BAITS.find(b => b.id === c.b).name}, ${day(c.t)}`)), el('span', { cls: 'on' }, `${inches(c.k, c.lb)} in, ${c.lb.toFixed(2)} lb`)))].filter(Boolean);
+}
+function profileScreen(r) { tone(660); show('profile', el('div', { cls: 'win wide' }, el('div', { cls: 'rowb' }, face(r), el('h2', { cls: 'grow' }, r.n), el('span', { cls: 'money' }, 'Level ' + r.lv)), el('div', { cls: 'items' }, ...profile(r)), el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: homeScreen }, 'Back to the Leader Board')))) }
 function icon(kind, it) {
   const c = el('canvas', { width: 64, height: 48 }), x = c.getContext('2d'); x.imageSmoothingEnabled = false;
   const px = (X, Y, w, h, col) => { x.fillStyle = col; x.fillRect(X, Y, w, h) };
@@ -280,7 +339,7 @@ function tackleScreen() {
     el('p', { cls: 'soft' }, shelf().length ? `${shelf().length} more on your shelf. Swap them at the Market.` : 'Buy more bait and lures at the Market.'), el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: hide }, 'Back to fishing'))));
 }
 function homeScreen() {
-  const tabs = { sell: 'Turn in fish', pole: 'Poles', reel: 'Reels', live: 'Live bait', lures: 'Lures', box: 'Tackle box', extra: 'Accessories' }, kind = tab === 'live' || tab === 'lures' ? 'bait' : tab, items = el('div', { cls: 'items' });
+  const tabs = { sell: 'Turn in fish', board: 'Leader Board', medals: 'Achievements', pole: 'Poles', reel: 'Reels', live: 'Live bait', lures: 'Lures', box: 'Tackle box', extra: 'Accessories' }, kind = tab === 'live' || tab === 'lures' ? 'bait' : tab, items = el('div', { cls: 'items' });
   if (tab === 'sell') {
     if (!P.bucket.length) items.append(el('p', {}, 'Your bucket is empty. Ride to the lake, catch some fish and bring them here.'));
     else {
@@ -288,7 +347,9 @@ function homeScreen() {
       const sum = P.bucket.reduce((a, f) => a + worth(f), 0);
       items.append(el('button', { on: () => { P.coins += sum; P.bucket = []; tune([784, 988, 1175, 1568], .07); toast('+' + sum + ' coins'); save(); hud(); homeScreen() } }, `Turn in ${P.bucket.length} fish for ${sum} coins`));
     }
-  } else items.append(...(ABOUT[tab] ? [el('p', { cls: 'soft' }, ABOUT[tab] + (tab !== 'pole' && tab !== 'reel' ? '' : ` Right now your pole and reel hold ${setup().hold} lb.`))] : []), ...(tab === 'box' ? boxRows() : []), ...GEAR[kind].items.filter(it => kind !== 'bait' || !!it.lure === (tab === 'lures')).map(it => {
+  } else if (tab === 'board') items.append(...boardRows().flat());
+  else if (tab === 'medals') items.append(...(LB.me ? profile(LB.me) : [el('p', {}, 'Loading your achievements…')]));
+  else items.append(...(ABOUT[tab] ? [el('p', { cls: 'soft' }, ABOUT[tab] + (tab !== 'pole' && tab !== 'reel' ? '' : ` Right now your pole and reel hold ${setup().hold} lb.`))] : []), ...(tab === 'box' ? boxRows() : []), ...GEAR[kind].items.filter(it => kind !== 'bait' || !!it.lure === (tab === 'lures')).map(it => {
     const own = has(it.id), on = own && (kind === 'extra' || P.equip[kind] === it.id), lock = P.lvl < it.lvl, small = kind === 'box' && it.holds < eq('box').holds;
     const buy = () => {
       if (P.coins < it.cost || has(it.id)) return; P.coins -= it.cost; P.owned.push(it.id); let msg = it.name + ' is yours!';
@@ -403,6 +464,8 @@ function stall(x, y) {                                    // the Market stand, i
   p(-42, -4, 84, 7, '#14122455'); p(-37, -56, 7, 56, '#141224'); p(30, -56, 7, 56, '#141224'); p(-35, -56, 3, 54, '#c98d58'); p(32, -56, 3, 54, '#c98d58');
   p(-30, -50, 60, 26, '#3f2410'); p(-39, -28, 78, 28, '#141224'); p(-36, -25, 72, 5, '#d9a26a'); p(-36, -20, 72, 17, '#a5673a'); for (const i of [-18, 0, 18]) p(i - 1, -20, 2, 17, '#6d4020');
   p(-46, -76, 92, 26, '#141224'); for (let i = 0; i < 8; i++) { const c = i % 2 ? '#fff3d6' : '#dd1322'; p(-43 + i * 10.75, -73, 10.75, 16, c); p(-42 + i * 10.75, -57, 8.75, 5, c) }
+  // the Leader Board post beside it
+  p(54, -30, 5, 30, '#141224'); p(77, -30, 5, 30, '#141224'); p(47, -62, 42, 36, '#141224'); p(50, -59, 36, 30, '#a5673a'); p(53, -56, 30, 24, '#fff3d6'); p(53, -56, 30, 6, '#dd1322'); [['#ffd23e', 20], ['#aeb6c8', 14], ['#c98d58', 9]].forEach(([c, w], i) => { p(56, -48 + i * 5, 3, 3, c); p(61, -48 + i * 5, w, 3, '#3f2410') });
   thing(g, 'bluegill', x - 18, y - 33, 24); thing(g, 'pumpkin', x + 14, y - 33, 24);
 }
 let cam = null;
@@ -445,7 +508,7 @@ function fishPress() {
 const luring = () => !!eq('bait').lure;
 function yank() { if (Fight.yank(F, lean())) { F.pull = .16; F.again = .5; tone(300 + F.ten * 5, .09, .06, 'sawtooth', 0, 180) } }
 const LOST = { snap: 'Snap! The line broke. Lean the way the fish swims, and ease off when the bar turns red.', hook: 'It shook the hook and got away.', line: 'It took all your line and got away.' };
-function fishRelease() { if (F.st === 'charge') { F.pow = charge(); F.cast = Math.max(.08, F.pow * eq('pole').cast); F.st = 'cast'; F.t = 0; tone(300, .25, .06, 'sawtooth', 0, 900) } }
+function fishRelease() { if (F.st === 'charge') { F.pow = charge(); F.cast = Math.max(.08, F.pow * eq('pole').cast); F.st = 'cast'; F.t = 0; onBoard(b => { if (Board.cast(b, Date.now())) saveBoard() }); tone(300, .25, .06, 'sawtooth', 0, 900) } }
 const charge = () => Math.min(1, F.t / 1.4);           // the longer it's held, the farther it goes
 // which fish turns up depends on what's on the line. at: how far out, or nothing to pick for the whole lake
 function pickFish(at) {
@@ -481,7 +544,7 @@ function fishStep(dt) {
     else if (ev === 'strike') { F.st = 'bite'; F.t = 0; held = false; splash(1.3); tune([988, 988], .1) }      // reeling stops, so the next press is the yank
     else if (ev === 'in') { if (F.chase) toast('It followed your lure all the way in, then turned away.'); Lure.scare(F); F.st = 'idle'; held = false }
   } else if (F.st === 'bite') {
-    if (F.t > (has('bobber') ? 1.9 : 1.2)) { if (luring()) { Lure.scare(F); F.st = 'lure'; F.t = 0; toast('It spat out the lure. Yank as soon as one strikes.'); tone(200, .2) } else fail('It took the bait and left. Press as soon as the bobber goes under.') }
+    if (F.t > (has('bobber') ? 1.9 : 1.2)) { if (luring()) { Lure.scare(F); F.st = 'lure'; F.t = 0; toast('It spat out the lure. Yank as soon as one strikes.'); tone(200, .2) } else { boardLose('bait'); fail('It took the bait and left. Press as soon as the bobber goes under.') } }
   }
   else if (F.st === 'fight') {
     if (luring()) { if (held) { Fight.reel(F, lean(), dt); F.roll += dt * 2.4; if (F.t % .16 < dt) tone(170 + F.ten * 2, .02, .03, 'square') } }
@@ -489,17 +552,17 @@ function fishStep(dt) {
     F.pull = Math.max(0, F.pull - dt);
     if (Fight.step(F, lean(), dt) === 'turn') { splash(.6 + .5 * F.ratio); tone(160, .15, .06) }
     F.run = !Fight.inStep(F, lean()); if (F.run && F.late > F.gear.react && F.t % .22 < dt) tone(880, .05, .04);
-    if (F.end === 'land') land(); else if (F.end) fail(LOST[F.end] + (F.ratio > 1 ? ` It was ${F.fish.lb.toFixed(1)} lb and your gear holds ${F.gear.hold} lb.` : ''));
+    if (F.end === 'land') land(); else if (F.end) { boardLose(F.end, F.fish); fail(LOST[F.end] + (F.ratio > 1 ? ` It was ${F.fish.lb.toFixed(1)} lb and your gear holds ${F.gear.hold} lb.` : '')) }
   }
 }
 let caught = null;
 function land() {
   const f = F.fish, k = FISH[f.k], old = P.log[f.k], best = !old || f.lb > old.best, xp = 10 * k.lvl + Math.round(f.lb * 5);
   F.st = 'yay'; F.t = 0; splash(1.4); held = false; leanB = 0; tune([523, 659, 784, 1047]);
-  P.bucket.push({ k: f.k, lb: f.lb }); P.log[f.k] = { n: (old?.n || 0) + 1, best: best ? f.lb : old.best }; catches++; lastFish = f; gainXp(xp); save(); hud(); caught = f;
+  P.bucket.push({ k: f.k, lb: f.lb }); P.log[f.k] = { n: (old?.n || 0) + 1, best: best ? f.lb : old.best }; catches++; lastFish = f; gainXp(xp); boardCatch(f); save(); hud(); caught = f;
   setTimeout(() => {
     if (caught !== f || scene !== 'lake') return;
-    show('catch', el('div', { cls: 'win' }, el('div', { cls: 'it' }, icon('fish', f.k), el('div', {}, el('b', {}, k.name), el('p', {}, `${inches(f.k, f.lb)} in, ${f.lb.toFixed(2)} lb, +${xp} XP${best ? (old ? '. New personal best!' : '. First one!') : ''}`)), el('span', { cls: 'money' }, worth(f) + ' coins')), el('button', { on: keep }, P.bucket.length >= cap() ? 'Bucket\'s full. Time to ride to the Market' : 'Put it in the bucket')));
+    show('catch', el('div', { cls: 'win' }, el('div', { cls: 'it' }, icon('fish', f.k), el('div', {}, el('b', {}, k.name), el('p', {}, `${inches(f.k, f.lb)} in, ${f.lb.toFixed(2)} lb, +${xp} XP${best ? (old ? '. New personal best!' : '. First one!') : ''}`)), el('span', { cls: 'money' }, worth(f) + ' coins')), f.won && el('p', { cls: 'soft' }, `+${f.won.sum} points. ${f.won.pts.map(p => p[0] + ' ' + p[1]).join(', ')}.`), el('button', { on: keep }, P.bucket.length >= cap() ? 'Bucket\'s full. Time to ride to the Market' : 'Put it in the bucket')));
   }, 1000);
 }
 function keep() { caught = null; F.st = 'idle'; F.fish = null; hide(); if (P.bucket.length >= cap()) leaveLake() }
@@ -636,6 +699,6 @@ async function start() {
   } catch {}
   Net.quit(); Store.signOut();
 }
-window.GG = { me, F, get P() { return P }, get scene() { return scene }, FISH, open, playing };   // for testing in the console
+window.GG = { me, F, LB, get P() { return P }, get scene() { return scene }, FISH, open, playing };   // for testing in the console
 start();
 }
