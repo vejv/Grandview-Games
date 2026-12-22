@@ -107,3 +107,5 @@ h3{margin:4px 0 -4px;font-size:22px;font-weight:400;color:var(--sun)}
 .it p.soft{font-size:17px;line-height:1.2;color:#9fbdf0}
 @media(max-width:480px){#bBox{top:158px}.it.slim>div{display:contents}.it.slim p{grid-column:1/-1;order:9}.it.slim{row-gap:4px}#toasts{top:212px}.it.slim{grid-template-columns:52px minmax(0,1fr) auto}.it.slim button,.it.slim .on{grid-column:auto;min-width:88px}}
 @media(max-height:560px){#bBox{top:168px}}
+@media(max-width:480px){#hud{gap:8px}#hMoney{flex-wrap:wrap;gap:0 9px;font-size:16px}}
+@media(max-width:480px){#bBack{top:124px}#bBox{top:178px}#toasts{top:232px}}

@@ -13,19 +13,11 @@ window.AVATARS = { jagger: { name: 'Jagger', c: '#ff5a5f' }, cj: { name: 'CJ', c
 const ATTR = {
   hold: { n: 'Strength', max: 10, f: v => '+' + v + ' lb' }, react: { n: 'Reaction', max: .9, f: v => v.toFixed(2) + ' s' }, cast: { n: 'Casting', max: 1, f: v => Math.round(12 + v * 32) + ' ft' },
   holds: { n: 'Holds', max: 16, f: v => v + ' baits' },
-  yank: { n: 'Yank power', max: 4.8, f: v => v + ' ft' }, spd: { n: 'Bites', max: 1.6, f: v => Math.round(v * 100) + '%' }, hook: { n: 'Hook', max: .5, f: v => Math.round(v * 100) + '%' }
+  yank: { n: 'Yank', max: 5, f: v => v + ' ft' }, spd: { n: 'Bites', max: 1.6, f: v => Math.round(v * 100) + '%' }, hook: { n: 'Hook', max: .5, f: v => Math.round(v * 100) + '%' }
 };
 const GEAR = {
-  pole: { tab: 'Poles', items: [
-    { id: 'pole0', name: 'Basic Pole',      cost: 0,   lvl: 1, hold: 1.2, react: 0.55, cast: .55, c: '#8a5a2c', about: 'Fine for pan fish. Big ones will snap it.' },
-    { id: 'pole1', name: 'Fiberglass Pole', cost: 90,  lvl: 2, hold: 2.5, react: 0.65, cast: .7,  c: '#3fae5a', about: 'Twice the strength, and it casts farther.' },
-    { id: 'pole2', name: 'Graphite Pole',   cost: 320, lvl: 4, hold: 5, react: 0.75, cast: .85, c: '#5a7dff', about: 'Holds a big bass or catfish.' },
-    { id: 'pole3', name: 'Tournament Pole', cost: 950, lvl: 7, hold: 10, react: 0.9, cast: 1,   c: '#ff4d6d', about: 'Reaches the deepest water.' }] },
-  reel: { tab: 'Reels', items: [
-    { id: 'reel0', name: 'Basic Reel',    cost: 0,   lvl: 1, yank: 2.4, hold: .8, c: '#8b8f9c', about: 'Slow and steady.' },
-    { id: 'reel1', name: 'Spinning Reel', cost: 80,  lvl: 2, yank: 3.1, hold: 1.5, c: '#3fae5a', about: 'More line in with every turn.' },
-    { id: 'reel2', name: 'Baitcaster',    cost: 290, lvl: 4, yank: 3.9, hold: 3, c: '#5a7dff', about: 'Muscle for carp and pike.' },
-    { id: 'reel3', name: 'Pro Reel',      cost: 850, lvl: 7, yank: 4.8, hold: 6, c: '#ff4d6d', about: 'Twice the pull of the basic reel.' }] },
+  pole: { tab: 'Poles', items: RODS },
+  reel: { tab: 'Reels', items: REELS },
   bait: { tab: 'Live bait', items: BAITS },
   box: { tab: 'Tackle box', items: BOXES },
   extra: { tab: 'Accessories', items: [
@@ -43,7 +35,7 @@ const riderOf = window.riderOf = av => Object.hasOwn(AVATARS, av) ? av : { blue:
 const has = id => P.owned.includes(id);
 const eq = k => GEAR[k].items.find(i => i.id === P.equip[k]) || GEAR[k].items[0];
 // everything the gear adds up to
-const setup = () => ({ hold: eq('pole').hold + eq('reel').hold, react: eq('pole').react + (has('gloves') ? .2 : 0), yank: eq('reel').yank, hook: eq('bait').hook, calm: has('gloves') ? .35 : 0 });
+const setup = fish => { const add = g => g.hold * (fish ? suits(g, fish, P.equip.bait) : 1); return { hold: Math.round((add(eq('pole')) + add(eq('reel'))) * 10) / 10, react: eq('pole').react + (has('gloves') ? .2 : 0), yank: eq('reel').yank, hook: eq('bait').hook, calm: has('gloves') ? .35 : 0, suited: !!fish && [eq('pole'), eq('reel')].some(g => suits(g, fish, P.equip.bait) > 1.2) } };
 // What's in the tackle box is kept in the save as equip.t0, t1 and so on. Owned bait that doesn't fit waits on the shelf at the Market
 const packed = () => Object.keys(P.equip).filter(k => /^t\d+$/.test(k)).sort((a, b) => a.slice(1) - b.slice(1)).map(k => P.equip[k]);
 const shelf = () => { const p = packed(); return BAITS.filter(b => has(b.id) && !p.includes(b.id)) }, room = () => eq('box').holds - packed().length;
@@ -268,8 +260,8 @@ function bars(it, was) {
 const list = (a, max) => a.slice(0, max).join(', ') + (a.length > max ? ` and ${a.length - max} more` : '');
 const takers = (it, max = 6) => 'Catches: ' + list(Object.entries(it.takes).sort((a, b) => b[1] - a[1]).map(([k, n]) => FISH[k].name + (n < 1.3 ? ' (rare)' : '')), max);
 const ABOUT = {
-  pole: 'Strength is the size of fish your line can fight. Reaction is how long you have to follow a fish when it turns.',
-  reel: 'Yank power is how fast you bring in line, with a yank or by reeling a lure. Reel strength adds to your pole\'s.',
+  pole: 'Strength is the size of fish your line can fight. Reaction is how long you have to follow a fish when it turns. A rod is a quarter stronger against the fish it\'s best for.',
+  reel: 'Yank is how fast you bring in line, with a yank or by reeling a lure. Reel strength adds to your pole\'s, and a reel is a quarter stronger against the fish it\'s best for.',
   live: 'Live and prepared bait sits under a bobber. Yank when it goes under. Bites is how soon fish go for it, and Hook is how well it holds on.',
   lures: 'Lures have no bobber. Cast one out, hold Reel, and steer it past the fish. Bites is how soon they go for it, and Hook is how well it holds on.',
   box: 'Only what\'s in your tackle box goes to the lake with you. Everything else you own waits here on your shelf.' };
@@ -307,7 +299,7 @@ function homeScreen() {
     const b = on ? el('span', { cls: 'on' }, kind === 'extra' ? 'Yours' : 'Using') : small ? el('span', { cls: 'on' }, own ? 'Yours' : 'Yours is bigger')
       : own ? el('button', { cls: 'alt', on: () => { if (kind === 'bait') useBait(it.id); else P.equip[kind] = it.id; tone(660); save(); homeScreen() } }, 'Use')
       : el('button', { disabled: lock || P.coins < it.cost, on: buy }, lock ? 'Level ' + it.lvl : it.cost + ' coins');
-    return el('div', { cls: 'it' + (lock && !own ? ' locked' : '') }, icon(kind, it), el('div', {}, el('b', {}, it.name), el('p', {}, it.about + (kind === 'bait' && own ? packed().includes(it.id) ? ' It\'s in your box.' : ' It\'s on your shelf.' : '')), it.takes && el('p', { cls: 'soft' }, takers(it)), kind !== 'extra' && bars(it, on ? null : eq(kind))), b);
+    return el('div', { cls: 'it' + (lock && !own ? ' locked' : '') }, icon(kind, it), el('div', {}, el('b', {}, it.name), el('p', {}, it.about + (kind === 'bait' && own ? packed().includes(it.id) ? ' It\'s in your box.' : ' It\'s on your shelf.' : '')), it.takes && el('p', { cls: 'soft' }, takers(it)), it.spec && el('p', { cls: 'soft' }, it.spec, el('br'), bestFor(it)), kind !== 'extra' && bars(it, on ? null : eq(kind))), b);
   }));
   show('home', el('div', { cls: 'win wide' }, el('div', { cls: 'rowb' }, el('h2', { cls: 'grow' }, 'Market'), el('span', { cls: 'money' }, P.coins + ' coins')),
     el('div', { cls: 'tabs', role: 'tablist' }, ...Object.entries(tabs).map(([k, n]) => el('button', { role: 'tab', 'aria-selected': k === tab, on: () => { tab = k; homeScreen() } }, n))), items,
@@ -446,7 +438,7 @@ function fishPress() {
   else if (F.st === 'wait') { if (F.dip > 0) { toast('Too soon! It was only a nibble.'); tone(200, .2) } F.st = 'idle' }
   else if (F.st === 'bite') {
     const lure = luring(), c = F.chase, f = F.fish = lure ? { k: c.k, size: c.size, lb: c.lb } : pickFish(); if (lure) { F.cast = Math.max(.1, F.ld); F.school = F.school.filter(q => q !== c); F.chase = null }
-    Fight.start(F, { lb: f.lb, str: FISH[f.k].str }, setup(), F.cast); F.fx = lure ? F.lx : 0;
+    Fight.start(F, { lb: f.lb, str: FISH[f.k].str }, setup(f.k), F.cast); F.fx = lure ? F.lx : 0;
     Object.assign(F, { st: 'fight', t: 0, again: .5, run: false, pull: 0 }); tune([440, 660]); splash(1.2);
   } else if (F.st === 'fight' && !luring()) yank();
 }
@@ -584,7 +576,7 @@ function drawLake(dt) {
     boxy(bx, by, w, 24, '#061431'); g.fillStyle = '#7a1020'; g.fillRect(bx + w * .8, by, w * .2, 24); g.fillStyle = F.ten > 80 ? '#ff3b30' : F.ten > 55 ? '#ffb02e' : '#4fd04a'; g.fillRect(bx, by, w * F.ten / 100, 24);
     const bad = F.run, way = F.side < 0 ? 'left' : 'right';
     text(F.ten > 80 ? (luring() ? 'Let go! It\'s about to snap!' : 'It\'s about to snap!') : bad ? `Go ${way}!` : F.side ? luring() ? 'Good! Keep reeling' : 'Good! Keep yanking' : luring() ? 'It\'s tired. Reel!' : 'It\'s tired. Yank!', VW / 2, by + 50, 24, F.ten > 80 || (bad && F.late > F.gear.react) ? '#ff8a80' : bad ? '#ffd23e' : '#a6f0a0');
-    text(Math.ceil(F.dist) + ' ft. ' + (F.ratio > 1.25 ? 'Way too big for your gear!' : F.ratio > .95 ? 'A big one for your gear' : F.ratio > .6 ? 'A good fish' : 'A small one'), VW / 2, by + 74, 18, '#bfe2ff');
+    text(Math.ceil(F.dist) + ' ft. ' + (F.ratio > 1.25 ? 'Way too big for your gear!' : F.ratio > .95 ? 'A big one for your gear' : F.ratio > .6 ? 'A good fish' : 'A small one') + (F.gear.suited ? '. Right gear for it' : ''), VW / 2, by + 74, 18, '#bfe2ff');
     if (bad && T % .3 < .2) { const ax = VW / 2 + F.side * (w / 2 - 14), ay = by + 43; g.beginPath(); g.moveTo(ax + F.side * 16, ay); g.lineTo(ax - F.side * 8, ay - 12); g.lineTo(ax - F.side * 8, ay + 12); g.closePath(); g.lineWidth = 8; g.strokeStyle = '#141224'; g.stroke(); g.fillStyle = '#ffd23e'; g.fill() }
   }
 }

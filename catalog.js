@@ -95,3 +95,33 @@ const PIX = {
   jerk: ['..BBBBBBBBB..', 'SbbbbbbbbbkbS', '.wwwwwwwwwwwS', '..S.....S....', '.SS....SS....'],
   swim: ['g.....GGGG...', 'gg.gGGGGGGGg.', '.gggggggggkgS', 'gg.cccccccc..', 'g.......S....', '.......SS....']
 };
+
+// Rods and reels. hold: lb of fish it's made for, and the two add up. react: seconds to follow a fish that turns. cast: how far out. yank: ft of line a turn
+// best: which fish it suits, for a quarter more strength against them. "general" is a tenth more against everything. soft: it also suits any fish on a soft plastic or small jig
+// Ids pole1 to pole3 and reel1 to reel3 were the first game's gear, so whoever bought those now owns these, all at least as strong
+const KINDS = { panfish: 'bluegill greensun redear pumpkin hybrid warmouth', bluegill: 'bluegill', crappie: 'crappie whitecrap', perch: 'perch', bass: 'bass smallmouth whitebass', catfish: 'catfish yellowbull brownbull', carp: 'carp', walleye: 'walleye' };
+const SOFT = ['jig', 'tube', 'pworm', 'scent', 'clawbait', 'swim'];
+const RODS = [
+  { id: 'pole0', name: 'Basic Pole',                 cost: 0,    lvl: 1, hold: 1.2, react: .55, cast: .55, c: '#8a5a2c', about: 'What everyone starts with. Big fish will snap it.' },
+  { id: 'micro', name: 'Shakespeare Micro Series',   cost: 45,   lvl: 1, hold: 1.5, react: .64, cast: .6,  c: '#c9ced9', spec: '5\'6" to 6\'6", Ultra Light',  best: 'bluegill crappie perch', about: 'Light and quick, for small fish.' },
+  { id: 'pole1', name: 'Berkley Cherrywood HD',      cost: 90,   lvl: 2, hold: 2.5, react: .66, cast: .7,  c: '#a8402f', spec: '6\'6", Medium Light',        best: 'panfish crappie bass', about: 'A step up for a bit of everything.' },
+  { id: 'ugly',  name: 'Ugly Stik GX2',              cost: 180,  lvl: 3, hold: 4,   react: .7,  cast: .76, c: '#3a3d49', spec: '6\'6", Medium',              best: 'bass catfish general', about: 'Hard to break and good at most things.' },
+  { id: 'pole2', name: 'Bass Pro Tourney Special',   cost: 320,  lvl: 4, hold: 5,   react: .75, cast: .85, c: '#2f9e57', spec: '6\'6" to 7\', Medium',       best: 'bass catfish', about: 'Backbone for bass and catfish.' },
+  { id: 'tatxt', name: 'Daiwa Tatula XT',            cost: 650,  lvl: 6, hold: 7,   react: .82, cast: .92, c: '#5a7dff', spec: '7\', Medium',                best: 'bass walleye general', about: 'A long caster that handles anything.' },
+  { id: 'slx',   name: 'Shimano SLX',                cost: 900,  lvl: 7, hold: 8.5, react: .86, cast: .96, c: '#36c5d8', spec: '7\', Medium',                best: 'bass walleye', about: 'Strong and quick, for bass and walleye.' },
+  { id: 'pole3', name: 'St. Croix Bass X',           cost: 1200, lvl: 8, hold: 10,  react: .92, cast: 1,   c: '#ff4d6d', spec: '6\'8" to 7\'1", Medium',     best: 'bass', soft: 1, about: 'The best rod on the lake.' }
+];
+const REELS = [
+  { id: 'reel0', name: 'Basic Reel',         cost: 0,    lvl: 1, hold: .8,  yank: 2.4, c: '#8b8f9c', about: 'What everyone starts with. Slow and steady.' },
+  { id: 'fx',    name: 'Shimano FX',         cost: 45,   lvl: 1, hold: 1.2, yank: 2.8, c: '#4b5162', spec: 'Size 2500, 6 to 12 lb line',        best: 'bass bluegill crappie', about: 'A smooth first upgrade.' },
+  { id: 'reel1', name: 'Okuma Aria',         cost: 80,   lvl: 2, hold: 2.4, yank: 3.1, c: '#3fae5a', spec: 'Size 3000, 8 to 15 lb line',        best: 'bass catfish carp', about: 'A bigger reel that takes heavier line.' },
+  { id: 'presid', name: 'Pflueger President', cost: 170, lvl: 3, hold: 2.5, yank: 3.5, c: '#1f2a4a', spec: 'Size 25 (2500), 6 to 12 lb line',   best: 'bass crappie panfish', about: 'Smooth and quick.' },
+  { id: 'regal', name: 'Daiwa Regal LT',     cost: 220,  lvl: 4, hold: 2.8, yank: 3.7, c: '#c8a24a', spec: 'Size 2500, 6 to 12 lb line',        best: 'bass perch crappie', about: 'Light, and a little faster again.' },
+  { id: 'reel2', name: 'Shimano Sedona',     cost: 290,  lvl: 5, hold: 3.2, yank: 4,   c: '#5a7dff', spec: 'Size 2500, 6 to 12 lb line',        best: 'bass walleye general', about: 'Good at everything.' },
+  { id: 'tatmq', name: 'Daiwa Tatula MQ LT', cost: 850,  lvl: 7, hold: 5,   yank: 4.8, c: '#2b2e38', spec: 'Size 2500, 6 to 12 lb line',        best: 'bass', soft: 1, about: 'Made for finesse fishing with small lures.' },
+  { id: 'reel3', name: 'Shimano Stradic FM', cost: 950,  lvl: 8, hold: 6,   yank: 5,   c: '#dfe5f0', spec: 'Size 2500 or C3000, 6 to 15 lb line', best: 'bass walleye general', about: 'The best reel on the lake.' }
+];
+for (const g of [...RODS, ...REELS]) g.fish = (g.best || '').split(' ').flatMap(k => (KINDS[k] || '').split(' ')).filter(Boolean);
+// how much stronger a rod or reel is against this fish, on this bait
+const suits = (g, fish, bait) => g.fish.includes(fish) || g.soft && SOFT.includes(bait) ? 1.25 : /general/.test(g.best) ? 1.1 : 1;
+const bestFor = g => g.best && 'Best for: ' + g.best.split(' ').map(k => k === 'general' ? 'general fishing' : k).concat(g.soft ? ['soft plastics and small jigs'] : []).join(', ');

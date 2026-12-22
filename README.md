@@ -6,8 +6,8 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 
 | File | What it does |
 | --- | --- |
-| `game.js` | The game. Poles, reels, accessories and riders are tables at the top. |
-| `catalog.js` | The fish, bait, lures and tackle boxes: sizes, how common, prices, levels, and which bait each fish takes. |
+| `game.js` | The game. Accessories and riders are tables at the top. |
+| `catalog.js` | The fish, rods, reels, bait, lures and tackle boxes: sizes, how common, prices, levels, which bait each fish takes, and which fish each rod and reel suits. |
 | `fight.js` | The rules of the fight with a hooked fish, kept apart from drawing so they can be simulated. |
 | `lure.js` | Lure fishing: fish that swim in the lake, notice a moving lure, follow and strike. |
 | `store.js` | Everything that talks to Firebase: signing in, saves, who is online. |
