@@ -26,13 +26,14 @@ const GEAR = {
     { id: 'bobber', name: 'Lucky Bobber',   cost: 260, lvl: 3, art: 'bob', about: '+0.7 s to yank when a fish bites.' },
     { id: 'gloves', name: 'Fishing Gloves', cost: 700, lvl: 5, c: '#e8a04a', about: 'Reaction +0.20 s, and the line calms down faster.' }] }
 };
-// HOME is the Market: where riders start, turn in fish and shop
+// HOME is the first Market, where riders start. Each place has its own, listed under market below
 const HOME = [396, 123], RIDE = 118, ZOOM = 2, MAPW = 1287, MAPH = 1222;
-// The places to ride, all drawn at the same size. ways: ride within r of x,y and you come out at to, in place go. bank: the water's edge, where a bike can stop to fish
+// The places to ride, all drawn at the same size. ways: ride within r of x,y and you come out at to, in place go. bank: the water's edge, where a bike can stop to fish.
+// market: where to stop to go in; the stand is drawn just right of it. solid: the stand is out in the open, so bikes go around it
 const PLACES = [
-  { map: 'map', runs: MASK_RUNS, bank: BANK, fish: [700, 822], sign: [712, 772], water: 'Lake', back: 'back', ways: [{ x: 6, y: 366, r: 17, go: 1, to: [985, 44], dir: 'down', label: 'Nana\'s Pond', at: [34, 340] }],
+  { map: 'map', market: HOME, runs: MASK_RUNS, bank: BANK, fish: [700, 822], sign: [712, 772], water: 'Lake', back: 'back', ways: [{ x: 6, y: 366, r: 17, go: 1, to: [985, 44], dir: 'down', label: 'Nana\'s Pond', at: [34, 340] }],
     deep: ['#0d5c99', '#0a5390', '#084b86', '#07437a', '#063b6d', '#053461'], glint: '#3f8fce' },
-  { map: 'pondmap', runs: POND_RUNS, bank: POND_BANK, fish: [896, 520], sign: [800, 560], water: 'Nana\'s Pond', back: 'pondback', ways: [{ x: 990, y: 6, r: 22, go: 0, to: [44, 366], dir: 'side', label: 'Grandview', at: [985, 60] }, { x: 24, y: 1204, r: 24, go: 0, to: [44, 366], dir: 'side', label: 'Grandview', at: [66, 1150] }],
+  { map: 'pondmap', market: [334, 316], solid: 1, runs: POND_RUNS, bank: POND_BANK, fish: [896, 520], sign: [800, 560], water: 'Nana\'s Pond', back: 'pondback', ways: [{ x: 990, y: 6, r: 22, go: 0, to: [44, 366], dir: 'side', label: 'Grandview', at: [985, 60] }, { x: 24, y: 1204, r: 24, go: 0, to: [44, 366], dir: 'side', label: 'Grandview', at: [66, 1150] }],
     deep: ['#256b5c', '#1d5f55', '#17534e', '#124746', '#0e3b3d', '#0a3034'], glint: '#5fa890' }
 ];
 // ==========================================================================================
@@ -73,7 +74,8 @@ const IMG = {}; let loaded = 0;
 const pics = ['map', ...Object.keys(AVATARS), 'things', 'fish', 'walk', 'cover', 'pondmap', 'pondback', 'pondbank'].map(n => [n, 'img/' + n + '.webp']).concat([['back', 'img/lakeback.png']]);
 const loading = Promise.all(pics.map(([n, src]) => new Promise((ok, no) => { const i = IMG[n] = new Image(); i.onload = () => { loaded++; ok() }; i.onerror = () => no(new Error(src)); i.src = src })));
 
-for (const p of PLACES) { p.mask = new Uint8Array(MASK_W * MASK_H); let i = 0, v = 0; for (const r of p.runs) { if (v) p.mask.fill(1, i, i + r); i += r; v ^= 1 } }
+for (const p of PLACES) { p.mask = new Uint8Array(MASK_W * MASK_H); let i = 0, v = 0; for (const r of p.runs) { if (v) p.mask.fill(1, i, i + r); i += r; v ^= 1 }
+  if (p.solid) for (let y = p.market[1] - 5; y < p.market[1] + 9; y += 2) for (let x = p.market[0] + 9; x < p.market[0] + 77; x += 2) p.mask[(y >> 1) * MASK_W + (x >> 1)] = 0 }
 let here = 0, fade = 0, landed = false; const place = () => PLACES[here];          // where I'm riding or fishing
 const open = (x, y) => place().mask[(y >> 1) * MASK_W + (x >> 1)] === 1;
 
@@ -260,7 +262,7 @@ function hud() {
 function mini() {
   const c = $('mini'), x = c.getContext('2d'), k = c.width / MAPW; x.drawImage(IMG[place().map], 0, 0, c.width, c.height);
   const dot = (px, py, col, r = 3) => { x.fillStyle = '#141224'; x.fillRect(px * k - r - 1.5, py * k - r - 1.5, r * 2 + 3, r * 2 + 3); x.fillStyle = col; x.fillRect(px * k - r, py * k - r, r * 2, r * 2) };
-  if (!here) dot(...HOME, '#fff3d6'); dot(...place().fish, '#fff3d6'); for (const w of place().ways) dot(clamp(w.x, 40, MAPW - 40), clamp(w.y, 40, MAPH - 40), '#ffd23e');
+  dot(...place().market, '#dd1322'); dot(...place().fish, '#fff3d6'); for (const w of place().ways) dot(clamp(w.x, 40, MAPW - 40), clamp(w.y, 40, MAPH - 40), '#ffd23e');
   for (const o of playing()) if (alongside(o)) dot(o.x, o.y, AVATARS[o.av].c);
   if (T % 1 < .75) dot(me.x, me.y, AVATARS[P.av].c, 4);
 }
@@ -396,7 +398,7 @@ async function quitGame(e) {
 function menuScreen() {
   const os = playing();
   show('menu', el('div', { cls: 'win' }, el('h2', {}, 'Menu'), el('p', {}, os.length ? 'Out riding with you: ' + os.map(o => `${o.name} (level ${o.lv})`).join(', ') : Net.on ? 'Nobody else is out riding right now. Up to 4 can play together.' : 'You\'re offline. Other players show up when the connection is back.'),
-    el('p', { cls: 'soft' }, 'Ride with the arrow keys or WASD, or drag anywhere with a finger. Space is the red button. The road out the west side leads to Nana\'s Pond, deep in the woods. At the water, walk along the bank with Left and Right. Hold Cast and let go to throw. The longer you hold, the farther it goes. Fish like logs, weeds and trees, but your line can catch on them. A snag costs you the bait, and the more often you cast into them, the more it happens. With live bait, press Yank when the bobber goes under. With a lure, hold Reel to bring it in, steer it past the fish with Left and Right, and press Yank when one strikes. Your tackle box holds the bait and lures you can switch between at the lake. Once a fish is on, lean Left or Right the same way the fish swims, and keep yanking or reeling to bring it in. Lean the wrong way or pull too hard and the line snaps.'),
+    el('p', { cls: 'soft' }, 'Ride with the arrow keys or WASD, or drag anywhere with a finger. Space is the red button. The road out the west side leads to Nana\'s Pond, deep in the woods, where there\'s a second Market. At the water, walk along the bank with Left and Right. Hold Cast and let go to throw. The longer you hold, the farther it goes. Fish like logs, weeds and trees, but your line can catch on them. A snag costs you the bait, and the more often you cast into them, the more it happens. With live bait, press Yank when the bobber goes under. With a lure, hold Reel to bring it in, steer it past the fish with Left and Right, and press Yank when one strikes. Your tackle box holds the bait and lures you can switch between at the lake. Once a fish is on, lean Left or Right the same way the fish swims, and keep yanking or reeling to bring it in. Lean the wrong way or pull too hard and the line snaps.'),
     el('div', { cls: 'rowb' }, el('button', { on: hide }, 'Keep playing'), el('button', { cls: 'alt', on: e => { sound = !sound; e.currentTarget.textContent = sound ? 'Sound: on' : 'Sound: off' } }, sound ? 'Sound: on' : 'Sound: off'), el('button', { cls: 'alt', on: invite }, 'Invite'), el('button', { cls: 'alt', on: quitGame }, 'Save and quit'))));
 }
 
@@ -437,7 +439,7 @@ function ways() {
 }
 const alongside = o => o.place === here;
 function near() {
-  const BANK = place().bank; if (!here && Math.hypot(me.x - HOME[0], me.y - HOME[1]) < 30) return 'home';
+  const BANK = place().bank, [mx, my] = place().market; if (Math.hypot(me.x - mx, me.y - my) < 30) return 'home';
   let d = 1e9; for (let i = 1; i < BANK.length; i++) { const [a, b] = BANK[i - 1], [c, e] = BANK[i], t = clamp(((me.x - a) * (c - a) + (me.y - b) * (e - b)) / ((c - a) ** 2 + (e - b) ** 2), 0, 1); d = Math.min(d, Math.hypot(me.x - a - t * (c - a), me.y - b - t * (e - b))) }
   return d < (here ? 24 : 17) || (!here && me.x > 844 && me.x < 892 && me.y > 895 && me.y < 924) ? 'lake' : '';
 }
@@ -496,15 +498,16 @@ function smooth(o, dt) {
 function drawRide(dt) {
   drawWorld(dt, me.x, me.y); const list = [{ y: me.y, me: 1 }];
   for (const o of playing()) { const s = smooth(o, dt); if (alongside(o)) list.push({ y: s.y, o, s }) }
-  if (!here) { stall(...scr(HOME[0] + 31, HOME[1] + 6)); sign('Market', ...scr(HOME[0] + 31, HOME[1] - 38)) }
+  const [mx, my] = place().market; list.push({ y: my + 6, stall: 1 });
   sign(place().water, ...scr(...place().sign)); for (const w of place().ways) { const [x, y] = scr(...w.at), k = Math.min(VW / 2, 84); if (x > -60 && x < VW + 60 && y > -60 && y < VH + 60) sign(w.label, clamp(x, k, VW - k), y) }
   for (const q of list.sort((a, b) => a.y - b.y)) {
-    if (q.me) rider(P.av, ...scr(me.x, me.y), me.dir, me.flip, me.ph, P.name, '#fff3d6');
+    if (q.stall) stall(...scr(mx + 31, my + 6)); else if (q.me) rider(P.av, ...scr(me.x, me.y), me.dir, me.flip, me.ph, P.name, '#fff3d6');
     else rider(q.o.av, ...scr(q.s.x, q.s.y), q.o.dir, q.o.flip, q.s.ph, q.o.scene === 'lake' ? q.o.name + ' is fishing' : q.o.name, AVATARS[q.o.av].c);
   }
+  sign('Market', ...scr(mx + 31, my - 38));
   // arrow toward where to go next
-  const back = P.bucket.length >= cap() || (P.bucket.length && near() === 'lake'), goal = back ? here ? [place().ways[0].x, place().ways[0].y] : HOME : P.bucket.length ? null : place().fish;
-  if (goal) { const [x, y] = scr(...goal); if (x < 0 || y < 0 || x > VW || y > VH) { const [mx, my] = scr(me.x, me.y - 14), a = Math.atan2(y - my, x - mx), p = 78 + Math.sin(T * 6) * 5; g.save(); g.translate(mx + Math.cos(a) * p, my + Math.sin(a) * p); g.rotate(a); g.fillStyle = '#141224'; g.beginPath(); g.moveTo(20, 0); g.lineTo(-13, -17); g.lineTo(-13, 17); g.fill(); g.fillStyle = '#ffd23e'; g.beginPath(); g.moveTo(13, 0); g.lineTo(-9, -11); g.lineTo(-9, 11); g.fill(); g.restore() } }
+  const back = P.bucket.length >= cap() || (P.bucket.length && near() === 'lake'), goal = back ? place().market : P.bucket.length ? null : place().fish;
+  if (goal) { const [x, y] = scr(...goal); if (x < 0 || y < 0 || x > VW || y > VH) { const [ax, ay] = scr(me.x, me.y - 14), a = Math.atan2(y - ay, x - ax), p = 78 + Math.sin(T * 6) * 5; g.save(); g.translate(ax + Math.cos(a) * p, ay + Math.sin(a) * p); g.rotate(a); g.fillStyle = '#141224'; g.beginPath(); g.moveTo(20, 0); g.lineTo(-13, -17); g.lineTo(-13, 17); g.fill(); g.fillStyle = '#ffd23e'; g.beginPath(); g.moveTo(13, 0); g.lineTo(-9, -11); g.lineTo(-9, 11); g.fill(); g.restore() } }
 }
 
 // ---------- fishing ----------
