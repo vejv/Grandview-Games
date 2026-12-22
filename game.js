@@ -29,11 +29,11 @@ const GEAR = {
 // HOME is the first Market, where riders start. Each place has its own, listed under market below
 const HOME = [396, 123], RIDE = 118, ZOOM = 2, MAPW = 1287, MAPH = 1222;
 // The places to ride, all drawn at the same size. ways: ride within r of x,y and you come out at to, in place go. bank: the water's edge, where a bike can stop to fish.
-// market: where to stop to go in; the stand is drawn just right of it. solid: the stand is out in the open, so bikes go around it
+// lvl: the level it opens at. market: where to stop to go in; the stand is drawn just right of it. solid: the stand is out in the open, so bikes go around it
 const PLACES = [
   { map: 'map', market: HOME, runs: MASK_RUNS, bank: BANK, fish: [700, 822], sign: [712, 772], water: 'Lake', back: 'back', ways: [{ x: 6, y: 366, r: 17, go: 1, to: [985, 44], dir: 'down', label: 'Nana\'s Pond', at: [34, 340] }],
     deep: ['#0d5c99', '#0a5390', '#084b86', '#07437a', '#063b6d', '#053461'], glint: '#3f8fce' },
-  { map: 'pondmap', market: [334, 316], solid: 1, runs: POND_RUNS, bank: POND_BANK, fish: [896, 520], sign: [800, 560], water: 'Nana\'s Pond', back: 'pondback', ways: [{ x: 990, y: 6, r: 22, go: 0, to: [44, 366], dir: 'side', label: 'Grandview', at: [985, 60] }, { x: 24, y: 1204, r: 24, go: 0, to: [44, 366], dir: 'side', label: 'Grandview', at: [66, 1150] }],
+  { map: 'pondmap', market: [334, 316], solid: 1, runs: POND_RUNS, bank: POND_BANK, fish: [896, 520], sign: [800, 560], water: 'Nana\'s Pond', lvl: 3, back: 'pondback', ways: [{ x: 990, y: 6, r: 22, go: 0, to: [44, 366], dir: 'side', label: 'Grandview', at: [985, 60] }, { x: 24, y: 1204, r: 24, go: 0, to: [44, 366], dir: 'side', label: 'Grandview', at: [66, 1150] }],
     deep: ['#256b5c', '#1d5f55', '#17534e', '#124746', '#0e3b3d', '#0a3034'], glint: '#5fa890' }
 ];
 // ==========================================================================================
@@ -139,6 +139,7 @@ function gainXp(n) {
     tune([523, 659, 784, 1047, 1319], .1); toast('Level ' + P.lvl + '!', 4000);
     const f = Object.values(FISH).filter(f => f.lvl === P.lvl).map(f => f.name), n2 = Object.values(GEAR).flatMap(k => k.items).filter(i => i.lvl === P.lvl).length;
     if (f.length) toast(f.join(' and ') + ' will bite now.', 5000);
+    for (const p of PLACES) if (p.lvl === P.lvl) toast(`${p.water} is open! Take the road out the west side.`, 6000);
     if (n2) toast(n2 + (n2 > 1 ? ' new items' : ' new item') + ' unlocked at the Market.', 5000);
   }
 }
@@ -348,7 +349,7 @@ function tackleScreen() {
 function homeScreen() {
   const tabs = { sell: 'Turn in fish', board: 'Leader Board', medals: 'Achievements', pole: 'Poles', reel: 'Reels', live: 'Live bait', lures: 'Lures', box: 'Tackle box', extra: 'Accessories' }, kind = tab === 'live' || tab === 'lures' ? 'bait' : tab, items = el('div', { cls: 'items' });
   if (tab === 'sell') {
-    if (!P.bucket.length) items.append(el('p', {}, 'Your bucket is empty. Ride to the lake or Nana\'s Pond, catch some fish and bring them here.'));
+    if (!P.bucket.length) items.append(el('p', {}, 'Your bucket is empty. Ride to the lake, catch some fish and bring them here.'));
     else {
       items.append(...P.bucket.map(f => el('div', { cls: 'it' }, icon('fish', f.k), el('div', {}, el('b', {}, FISH[f.k].name), el('p', {}, `${inches(f.k, f.lb)} in, ${f.lb.toFixed(2)} lb`)), el('span', { cls: 'money' }, worth(f) + ' coins'))));
       const sum = P.bucket.reduce((a, f) => a + worth(f), 0);
@@ -398,7 +399,7 @@ async function quitGame(e) {
 function menuScreen() {
   const os = playing();
   show('menu', el('div', { cls: 'win' }, el('h2', {}, 'Menu'), el('p', {}, os.length ? 'Out riding with you: ' + os.map(o => `${o.name} (level ${o.lv})`).join(', ') : Net.on ? 'Nobody else is out riding right now. Up to 4 can play together.' : 'You\'re offline. Other players show up when the connection is back.'),
-    el('p', { cls: 'soft' }, 'Ride with the arrow keys or WASD, or drag anywhere with a finger. Space is the red button. The road out the west side leads to Nana\'s Pond, deep in the woods, where there\'s a second Market. At the water, walk along the bank with Left and Right. Hold Cast and let go to throw. The longer you hold, the farther it goes. Fish like logs, weeds and trees, but your line can catch on them. A snag costs you the bait, and the more often you cast into them, the more it happens. With live bait, press Yank when the bobber goes under. With a lure, hold Reel to bring it in, steer it past the fish with Left and Right, and press Yank when one strikes. Your tackle box holds the bait and lures you can switch between at the lake. Once a fish is on, lean Left or Right the same way the fish swims, and keep yanking or reeling to bring it in. Lean the wrong way or pull too hard and the line snaps.'),
+    el('p', { cls: 'soft' }, 'Ride with the arrow keys or WASD, or drag anywhere with a finger. Space is the red button. The road out the west side leads to Nana\'s Pond, deep in the woods, where there\'s a second Market. It opens at level 3. At the water, walk along the bank with Left and Right. Hold Cast and let go to throw. The longer you hold, the farther it goes. Fish like logs, weeds and trees, but your line can catch on them. A snag costs you the bait, and the more often you cast into them, the more it happens. With live bait, press Yank when the bobber goes under. With a lure, hold Reel to bring it in, steer it past the fish with Left and Right, and press Yank when one strikes. Your tackle box holds the bait and lures you can switch between at the lake. Once a fish is on, lean Left or Right the same way the fish swims, and keep yanking or reeling to bring it in. Lean the wrong way or pull too hard and the line snaps.'),
     el('div', { cls: 'rowb' }, el('button', { on: hide }, 'Keep playing'), el('button', { cls: 'alt', on: e => { sound = !sound; e.currentTarget.textContent = sound ? 'Sound: on' : 'Sound: off' } }, sound ? 'Sound: on' : 'Sound: off'), el('button', { cls: 'alt', on: invite }, 'Invite'), el('button', { cls: 'alt', on: quitGame }, 'Save and quit'))));
 }
 
@@ -432,9 +433,11 @@ $('bLog').addEventListener('click', () => logScreen()); $('bMenu').addEventListe
 document.addEventListener('contextmenu', e => { if (e.target.tagName !== 'INPUT') e.preventDefault() });
 
 function goTo(i) { here = i; Bank.COVER = Bank.LAKES[i]; F.st = 'idle' }
+const shut = i => P.lvl < (PLACES[i].lvl || 1); let told = 0;
 // ride into a way out and you're in the next place
 function ways() {
   const w = me.mv && place().ways.find(w => Math.hypot(me.x - w.x, me.y - w.y) < w.r); if (!w) return;
+  if (shut(w.go)) { if (T > told) { told = T + 6; tone(180, .2); toast(`${w.label} opens at level ${PLACES[w.go].lvl}. You're level ${P.lvl}. Catch more fish at the lake to level up.`, 5000) } return }
   goTo(w.go); me.x = w.to[0]; me.y = w.to[1]; me.dir = w.dir; me.flip = false; me.mv = false; stick = null; $('stick').hidden = true; landed = true; fade = 1; tune(w.go ? [523, 659, 784, 1047] : [784, 659, 523], .09); toast(w.go ? 'Welcome to Nana\'s Pond!' : 'Back in Grandview', 3000);
 }
 const alongside = o => o.place === here;
@@ -499,7 +502,7 @@ function drawRide(dt) {
   drawWorld(dt, me.x, me.y); const list = [{ y: me.y, me: 1 }];
   for (const o of playing()) { const s = smooth(o, dt); if (alongside(o)) list.push({ y: s.y, o, s }) }
   const [mx, my] = place().market; list.push({ y: my + 6, stall: 1 });
-  sign(place().water, ...scr(...place().sign)); for (const w of place().ways) { const [x, y] = scr(...w.at), k = Math.min(VW / 2, 84); if (x > -60 && x < VW + 60 && y > -60 && y < VH + 60) sign(w.label, clamp(x, k, VW - k), y) }
+  sign(place().water, ...scr(...place().sign)); for (const w of place().ways) { const [x, y] = scr(...w.at), k = Math.min(VW / 2, shut(w.go) ? 130 : 84); if (x > -60 && x < VW + 60 && y > -60 && y < VH + 60) sign(shut(w.go) ? `${w.label}: Level ${PLACES[w.go].lvl}` : w.label, clamp(x, k, VW - k), y) }
   for (const q of list.sort((a, b) => a.y - b.y)) {
     if (q.stall) stall(...scr(mx + 31, my + 6)); else if (q.me) rider(P.av, ...scr(me.x, me.y), me.dir, me.flip, me.ph, P.name, '#fff3d6');
     else rider(q.o.av, ...scr(q.s.x, q.s.y), q.o.dir, q.o.flip, q.s.ph, q.o.scene === 'lake' ? q.o.name + ' is fishing' : q.o.name, AVATARS[q.o.av].c);
@@ -765,10 +768,10 @@ async function start() {
   if (!Store.uid) return;
   try {
     const [s] = d?.pid === Store.uid ? await Promise.all([Store.load(d.pid), Net.listen()]) : [];
-    if (s && s.sess === d.sess) { if (await enter(d.pid, s, {}, d.sess)) { goTo(d.here === 1 ? 1 : 0); if (open(d.x, d.y)) { me.x = d.x; me.y = d.y } else goTo(0) } return }
+    if (s && s.sess === d.sess) { if (await enter(d.pid, s, {}, d.sess)) { goTo(d.here === 1 && !shut(1) ? 1 : 0); if (open(d.x, d.y)) { me.x = d.x; me.y = d.y } else goTo(0) } return }
   } catch {}
   Net.quit(); Store.signOut();
 }
-window.GG = { me, F, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, goTo, FISH, open, playing };   // for testing in the console
+window.GG = { me, F, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, goTo, gainXp, FISH, open, playing };   // for testing in the console
 start();
 }
