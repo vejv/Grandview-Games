@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grandview Games</title>
+<meta name="description" content="Ride your bike around the neighborhood, fish the lake and trade your catch at the Market. Up to 4 players.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#141224">
+<link rel="icon" href="img/icon.png"><link rel="apple-touch-icon" href="img/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+20&family=Silkscreen:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game" tabindex="0" aria-label="Grandview Games play area"></canvas>
+
+<div id="hud" hidden>
+  <div id="card">
+    <canvas id="face" width="60" height="60" aria-hidden="true"></canvas>
+    <div>
+      <b id="hName"></b>
+      <div id="xp" role="img"><i></i><span id="hLvl"></span></div>
+      <div id="hMoney"><span id="hCoins"></span><span id="hBucket"></span></div>
+    </div>
+  </div>
+  <div id="right">
+    <canvas id="mini" width="150" height="142" aria-label="Neighborhood map"></canvas>
+    <div><button id="bLog">Fish log</button><button id="bMenu">Menu</button></div>
+  </div>
+</div>
+<div id="pad" hidden><button id="bBack">Leave</button><button id="bAct">Go</button></div>
+<div id="stick" hidden><i></i></div>
+<div id="hint" role="status"></div>
+<div id="toasts" aria-live="polite"></div>
+<div id="save" role="status"></div>
+<div id="panel"></div>
+
+<script src="data.js"></script>
+<script src="firebase-config.js"></script>
+<script src="store.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

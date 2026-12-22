@@ -1,0 +1,501 @@
+{
+const $ = id => document.getElementById(id);
+const cv = $('game'), g = cv.getContext('2d');
+const rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t;
+const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join('');
+
+// ================= game tables: change these to rebalance or add things =================
+// avatars: add a row and an img/<id>.webp sheet with the same layout
+window.AVATARS = { jagger: { name: 'Jagger', c: '#ff5a5f' }, blue: { name: 'Blue', c: '#5cb0ff' }, gold: { name: 'Gold', c: '#ffd23e' }, purple: { name: 'Purple', c: '#c98aff' } };
+// lvl: level needed to hook it. rare: how often. lb: weight range. pay: coins per pound. str: how hard it pulls. deep: how far out it lives
+window.FISH = {
+  bluegill:  { name: 'Bluegill',         art: 'bluegill', lvl: 1,  rare: 10, lb: [.3, 1.3], pay: 12, str: .45, deep: .1 },
+  greensun:  { name: 'Green Sunfish',    art: 'greensun', lvl: 1,  rare: 8,  lb: [.2, 1.1], pay: 14, str: .4,  deep: .1 },
+  pumpkin:   { name: 'Pumpkinseed',      art: 'pumpkin',  lvl: 2,  rare: 7,  lb: [.3, 1.4], pay: 18, str: .55, deep: .2 },
+  crappie:   { name: 'Black Crappie',    art: 'gray',     lvl: 3,  rare: 6,  lb: [.5, 2.8], pay: 16, str: .7,  deep: .35 },
+  bass:      { name: 'Largemouth Bass',  art: 'bass',     lvl: 4,  rare: 5,  lb: [1, 8.5],  pay: 12, str: 1.05, deep: .45 },
+  catfish:   { name: 'Channel Catfish',  art: 'catfish',  lvl: 6,  rare: 4,  lb: [2, 18],   pay: 8,  str: 1.35, deep: .65 },
+  carp:      { name: 'Grass Carp',       art: 'carp',     lvl: 8,  rare: 3,  lb: [5, 30],   pay: 7,  str: 1.65, deep: .7 },
+  legend:    { name: 'Old Grandview',    art: 'legend',   lvl: 10, rare: .8, lb: [12, 24],  pay: 40, str: 2.05, deep: .85 }
+};
+const GEAR = {
+  pole: { tab: 'Poles', items: [
+    { id: 'pole0', name: 'Basic Pole',      cost: 0,   lvl: 1, str: 1,    cast: .55, c: '#8a5a2c', about: 'Gets the job done.' },
+    { id: 'pole1', name: 'Fiberglass Pole', cost: 90,  lvl: 2, str: 1.35, cast: .7,  c: '#3fae5a', about: 'Stronger line. Casts farther.' },
+    { id: 'pole2', name: 'Graphite Pole',   cost: 320, lvl: 4, str: 1.8,  cast: .85, c: '#5a7dff', about: 'Holds a big bass or catfish.' },
+    { id: 'pole3', name: 'Tournament Pole', cost: 950, lvl: 7, str: 2.4,  cast: 1,   c: '#ff4d6d', about: 'Reaches the deepest water.' }] },
+  reel: { tab: 'Reels', items: [
+    { id: 'reel0', name: 'Basic Reel',    cost: 0,   lvl: 1, spd: 6,    c: '#8b8f9c', about: 'Slow and steady.' },
+    { id: 'reel1', name: 'Spinning Reel', cost: 80,  lvl: 2, spd: 8,    c: '#3fae5a', about: 'Brings fish in a third faster.' },
+    { id: 'reel2', name: 'Baitcaster',    cost: 290, lvl: 4, spd: 10.5, c: '#5a7dff', about: 'Fast enough for long casts.' },
+    { id: 'reel3', name: 'Pro Reel',      cost: 850, lvl: 7, spd: 13,   c: '#ff4d6d', about: 'Twice as fast as the basic reel.' }] },
+  bait: { tab: 'Bait and lures', items: [
+    { id: 'bait0', name: 'Basic Worms', cost: 0,    lvl: 1, spd: 1,    likes: [], c: '#d9826b', about: 'You never run out. Pan fish love them.' },
+    { id: 'bait1', name: 'Spinner',     cost: 70,   lvl: 2, spd: 1.25, likes: ['pumpkin', 'crappie'], c: '#d8dde8', about: 'Quicker bites. More pumpkinseed and crappie.' },
+    { id: 'bait2', name: 'Crankbait',   cost: 260,  lvl: 4, spd: 1.4,  likes: ['bass'], art: 'lure', about: 'Bass can\'t leave it alone.' },
+    { id: 'bait3', name: 'Stink Bait',  cost: 400,  lvl: 6, spd: 1.4,  likes: ['catfish', 'carp'], c: '#7a6a2c', about: 'Smells awful. Catfish and carp come running.' },
+    { id: 'bait4', name: 'Golden Lure', cost: 1200, lvl: 9, spd: 1.6,  likes: ['legend', 'bass'], c: '#ffd23e', about: 'They say Old Grandview only looks at gold.' }] },
+  extra: { tab: 'Accessories', items: [
+    { id: 'cooler', name: 'Cooler',         cost: 60,  lvl: 1, art: 'graybox', about: 'Carry 10 fish instead of 5.' },
+    { id: 'tires',  name: 'Fast Tires',     cost: 120, lvl: 2, c: '#20c4d6', about: 'Ride 35% faster.' },
+    { id: 'bobber', name: 'Lucky Bobber',   cost: 150, lvl: 3, art: 'bob', about: 'More time to hook a bite.' },
+    { id: 'gloves', name: 'Fishing Gloves', cost: 380, lvl: 5, c: '#e8a04a', about: 'Line tension drops faster when you let go.' }] }
+};
+const need = l => Math.round(50 * l ** 1.35);           // xp to go from level l to l+1
+// HOME is the Market: where riders start, turn in fish and shop
+const HOME = [396, 123], RIDE = 118, ZOOM = 2, MAPW = 1287, MAPH = 1222;
+// ==========================================================================================
+
+const has = id => P.owned.includes(id);
+const eq = k => GEAR[k].items.find(i => i.id === P.equip[k]) || GEAR[k].items[0];
+const cap = () => has('cooler') ? 10 : 5;
+const freshPlayer = name => ({ name, av: 'jagger', coins: 0, xp: 0, lvl: 1, owned: ['pole0', 'reel0', 'bait0'], equip: { pole: 'pole0', reel: 'reel0', bait: 'bait0' }, bucket: [], log: {}, sess: '', turn: 0, made: Date.now(), seen: Date.now() });
+
+let P = null, pid = null, sess = null, joined = 0;      // the signed-in player
+let scene = 'title', VW = 960, VH = 540, S = 1, T = 0, sound = true;
+const me = { x: HOME[0], y: HOME[1], dir: 'down', flip: false, mv: false, ph: 0 };
+const seen = new Map();                                  // peer -> smoothed copy for drawing
+let catches = 0, lastFish = null;
+
+// ---------- pictures ----------
+const IMG = {}; let loaded = 0;
+const pics = ['map', ...Object.keys(AVATARS), 'things'].map(n => [n, 'img/' + n + '.webp']).concat([['back', 'img/lakeback.png']]);
+const loading = Promise.all(pics.map(([n, src]) => new Promise((ok, no) => { const i = IMG[n] = new Image(); i.onload = () => { loaded++; ok() }; i.onerror = () => no(new Error(src)); i.src = src })));
+
+const mask = new Uint8Array(MASK_W * MASK_H);
+{ let i = 0, v = 0; for (const r of MASK_RUNS) { if (v) mask.fill(1, i, i + r); i += r; v ^= 1 } }
+const open = (x, y) => mask[(y >> 1) * MASK_W + (x >> 1)] === 1;
+
+function spr(ctx, av, name, x, y, o = {}) {              // draw a figure standing at x,y
+  const f = SPR[name], [sx, sy, w, h] = f.r, k = o.k || 1;
+  ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(o.flip ? -k : k, k);
+  ctx.drawImage(IMG[av], sx, sy, w, h, -f.a[0], -f.a[1], w, h); ctx.restore();
+}
+function thing(ctx, name, x, y, w) { const [sx, sy, sw, sh] = THG[name], k = w / sw; ctx.drawImage(IMG.things, sx, sy, sw, sh, Math.round(x - w / 2), Math.round(y - sh * k / 2), Math.round(w), Math.round(sh * k)) }
+function text(s, x, y, size = 16, c = '#fff3d6', al = 'center') {
+  g.font = `400 ${Math.round(size * 1.22)}px 'Jersey 20','Trebuchet MS',sans-serif`; g.textAlign = al; g.lineJoin = 'round'; g.lineWidth = size / 3.4; g.strokeStyle = '#141224'; g.strokeText(s, x, y); g.fillStyle = c; g.fillText(s, x, y);
+}
+function boxy(x, y, w, h, c, edge = '#fff3d6') { x |= 0; y |= 0; g.fillStyle = '#141224'; g.fillRect(x - 6, y - 6, w + 12, h + 12); g.fillStyle = edge; g.fillRect(x - 3, y - 3, w + 6, h + 6); g.fillStyle = c; g.fillRect(x, y, w, h) }
+
+// ---------- sound ----------
+let ac;
+function tone(f, d = .1, v = .08, type = 'square', at = 0, to) {
+  if (!sound) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
+    const o = ac.createOscillator(), a = ac.createGain(), t = ac.currentTime + at; o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
+    a.gain.setValueAtTime(v, t); a.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(a).connect(ac.destination); o.start(t); o.stop(t + d);
+  } catch {}
+}
+const tune = (n, gap = .09, type = 'square') => n.forEach((f, i) => tone(f, .16, .07, type, i * gap));
+
+// ---------- little messages ----------
+function toast(msg, ms = 2600) { const p = document.createElement('p'); p.textContent = msg; $('toasts').append(p); while ($('toasts').children.length > 3) $('toasts').firstChild.remove(); setTimeout(() => p.remove(), ms) }
+const setText = (el, s) => { if (el.textContent !== s) el.textContent = s };
+Store.onStatus = s => setText($('save'), s);
+
+function save() { if (!P) return; P.seen = Date.now(); P.at = [Math.round(me.x), Math.round(me.y)]; return Store.save(pid, P).then(ok => { if (ok === false) setText($('save'), 'This device can\'t save right now. Switch player and sign in again.'); return ok }) }
+function gainXp(n) {
+  P.xp += n; let up = false;
+  while (P.xp >= need(P.lvl)) { P.xp -= need(P.lvl); P.lvl++; up = true }
+  if (up) {
+    tune([523, 659, 784, 1047, 1319], .1); toast('Level ' + P.lvl + '!', 4000);
+    const f = Object.values(FISH).filter(f => f.lvl === P.lvl).map(f => f.name), n2 = Object.values(GEAR).flatMap(k => k.items).filter(i => i.lvl === P.lvl).length;
+    if (f.length) toast(f.join(' and ') + ' will bite now.', 5000);
+    if (n2) toast(n2 + (n2 > 1 ? ' new items' : ' new item') + ' unlocked at the Market.', 5000);
+  }
+}
+
+// ---------- small DOM builder: text always goes in as text ----------
+function el(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) k === 'on' ? e.addEventListener(tag === 'form' ? 'submit' : 'click', v) : k === 'cls' ? e.className = v : k in e && k !== 'list' ? e[k] = v : e.setAttribute(k, v);
+  e.append(...kids.filter(k => k != null && k !== false)); return e;
+}
+const panel = $('panel');
+let panelKind = '';
+function show(kind, ...kids) { const top = panelKind === kind ? panel.scrollTop : 0; panelKind = kind; panel.className = kind; panel.replaceChildren(...kids); panel.scrollTop = top; stopInput() }
+function hide() { panelKind = ''; panel.replaceChildren(); panel.className = ''; cv.focus({ preventScroll: true }) }
+function faceCanvas(av, name = 'face0') { const c = el('canvas', { width: 60, height: 60 }); drawFace(c, av, name); return c }
+function drawFace(c, av, name) { const x = c.getContext('2d'), [sx, sy, w] = SPR[name].r; x.imageSmoothingEnabled = false; x.clearRect(0, 0, 60, 60); x.drawImage(IMG[av], sx + 4, sy, w - 8, w - 8, 0, 0, 60, 60) }
+
+// ---------- signing in ----------
+let slow = false;
+const known = () => (box('gg-known') || []).filter(k => typeof k?.name === 'string');   // players who have signed in on this device
+function remember() { const k = { name: P.name, av: P.av, lvl: P.lvl, coins: P.coins }; box('gg-known', [k, ...known().filter(o => o.name.toLowerCase() !== k.name.toLowerCase())].slice(0, 6)) }
+function titleScreen() {
+  scene = 'title'; $('hud').hidden = $('pad').hidden = true; setText($('hint'), '');
+  const win = el('div', { cls: 'win' });
+  if (Store.error) win.append(el('p', { cls: 'err' }, Store.error), el('button', { on: () => location.reload() }, 'Reload'));
+  else if (!Store.ready) win.append(el('p', {}, slow ? 'Still connecting. Check your connection if this doesn\'t finish.' : 'Connecting…'));
+  else {
+    const list = known();
+    if (list.length) win.append(el('h2', {}, 'Who\'s playing?'), el('div', { cls: 'list' }, ...list.map(p =>
+      el('button', { cls: 'pl', on: () => signInScreen(p.name) }, faceCanvas(AVATARS[p.av] ? p.av : 'blue'), el('span', {}, p.name, el('small', {}, `Level ${p.lvl | 0}, ${p.coins | 0} coins`))))));
+    else win.append(el('p', {}, 'Pick a name and a PIN. Your level, coins and gear are saved under that name, on any phone or computer.'));
+    win.append(el('div', { cls: 'rowb' }, el('button', { on: newScreen }, 'New player'), el('button', { cls: 'alt', on: () => signInScreen('') }, list.length ? 'Someone else' : 'I\'ve played before')));
+  }
+  const crew = Object.keys(AVATARS).map((a, i) => { const c = el('canvas', { width: 78, height: 76 }); spr(c.getContext('2d'), a, 'side' + i * 2, 39, 74); return c });
+  show('title', el('div', { cls: 'start' }, el('div', { cls: 'crew', 'aria-hidden': 'true' }, ...crew), el('h1', {}, 'Grandview Games'), win));
+}
+const pinField = () => el('input', { id: 'pin', type: 'password', inputMode: 'numeric', autocomplete: 'off', maxLength: 4, pattern: '[0-9]{4}', required: true });
+const nameField = () => el('input', { id: 'name', maxLength: 14, autocomplete: 'off', autocapitalize: 'words', spellcheck: false });
+// one form for both: sign in, or make a new player
+function nameForm(isNew, known) {
+  const err = el('p', { cls: 'err', role: 'alert' }), name = known ? null : nameField(), pin = pinField(), go = el('button', { type: 'submit' }, isNew ? 'Next' : 'Sign in');
+  if (isNew) name.placeholder = 'A nickname is fine';
+  show('title', el('form', { cls: 'win', noValidate: true, on: async e => {
+    e.preventDefault(); if (go.disabled) return;
+    const n = known || name.value.trim().replace(/\s+/g, ' ');
+    if (!n) { err.textContent = 'Type a name first.'; return name.focus() }
+    if (!/^\d{4}$/.test(pin.value)) { err.textContent = 'The PIN needs 4 numbers.'; return pin.focus() }
+    go.disabled = true; err.textContent = '';
+    try {
+      const id = await Store.signIn(n, pin.value, isNew);
+      let d; try { [d] = await Promise.all([Store.load(id), Net.listen()]) } catch { Net.quit(); Store.signOut(); throw new Error('Can\'t reach your saved progress. Check the connection and try again.') }
+      return avatarScreen(id, d || freshPlayer(n));
+    } catch (e) { err.textContent = e.message; pin.value = ''; pin.focus() }
+    go.disabled = false;
+  } }, el('h2', {}, isNew ? 'New player' : known ? 'Hi, ' + known : 'Welcome back'), name && el('label', {}, 'Name', name), el('label', {}, isNew ? 'Make up a 4-digit PIN' : 'Your 4-digit PIN', pin),
+    isNew && el('p', { cls: 'soft' }, 'You need this name and PIN to play on another phone, so remember them. Don\'t reuse a PIN that protects something real.'), err,
+    el('div', { cls: 'rowb' }, go, el('button', { type: 'button', cls: 'alt', on: titleScreen }, 'Back'))));
+  (name || pin).focus();
+}
+const signInScreen = name => nameForm(false, name), newScreen = () => nameForm(true);
+function avatarScreen(id, d) {
+  let pick = AVATARS[d.av] ? d.av : 'jagger'; const err = el('p', { cls: 'err', role: 'alert' });
+  const row = el('div', { cls: 'avs' }, ...Object.entries(AVATARS).map(([a, v]) => {
+    const c = el('canvas', { width: 76, height: 194 }), x = c.getContext('2d'); spr(x, a, 'stand', 38, 192);
+    return el('button', { type: 'button', 'aria-pressed': a === pick, on: ev => { pick = a; for (const b of row.children) b.setAttribute('aria-pressed', b === ev.currentTarget) } }, c, el('b', {}, v.name));
+  }));
+  const go = el('button', { on: async () => { go.disabled = true; d.av = pick; if (!await enter(id, d, err)) go.disabled = false } }, 'Start riding');
+  show('title', el('div', { cls: 'win' }, el('h2', {}, 'Pick your rider'), row, el('p', { cls: 'soft' }, `Level ${d.lvl}, ${d.coins} coins. Your gear, coins and level come with you whichever rider you pick.`), err,
+    el('div', { cls: 'rowb' }, go, el('button', { cls: 'alt', on: () => leave() }, 'Back'))));
+}
+const playing = () => { const m = new Map(); for (const o of Net.others()) if (o.id !== pid && !m.has(o.id)) m.set(o.id, o); return [...m.values()] };
+async function enter(id, d, err, resume) {
+  pid = id;
+  if (playing().length >= 4) { err.textContent = 'Four players are already out riding. Try again when someone leaves.'; pid = null; return false }
+  P = Object.assign(freshPlayer(d.name), JSON.parse(JSON.stringify(d))); P.equip = Object.assign(freshPlayer('').equip, d.equip);
+  sess = P.sess = resume || uid(); if (!resume) P.turn = (P.turn || 0) + 1;   // the rules let only the newest turn save
+  joined = Date.now(); Net.begin(sess);
+  const mine = sess; Promise.resolve(save()).then(() => { if (sess === mine) Store.watch(id, mine) }); remember();
+  Object.assign(me, { x: HOME[0], y: HOME[1], dir: 'down', mv: false }); catches = 0; lastFish = null; F.st = 'idle';
+  scene = 'ride'; $('hud').hidden = $('pad').hidden = false; hide(); hud(); tune([392, 523, 659, 784]);
+  toast(P.bucket.length ? 'Welcome back, ' + P.name + '!' : 'Ride to the lake and catch some fish, ' + P.name + '!', 4500);
+  return true;
+}
+function leave(msg) { if (P) remember(); Net.quit(); Store.signOut(); P = null; pid = sess = null; titleScreen(); if (msg) panel.querySelector('.win')?.prepend(el('p', { cls: 'err' }, msg)) }
+Store.onChange = () => { if (scene === 'title' && loaded === pics.length) titleScreen() };
+// the same player started somewhere else: stop here, so two devices can't overwrite each other
+Store.onKick = () => { if (P) { Store.drop(); leave('You started playing on another device, so this one stopped. Your progress is safe there.') } };
+
+// ---------- HUD ----------
+function hud() {
+  if (!P) return;
+  drawFace($('face'), P.av, 'face0'); setText($('hName'), P.name); setText($('hLvl'), 'Level ' + P.lvl); $('xp').firstChild.style.width = P.xp / need(P.lvl) * 100 + '%'; $('xp').setAttribute('aria-label', `Level ${P.lvl}, ${P.xp} of ${need(P.lvl)} experience`);
+  setText($('hCoins'), P.coins + ' coins'); setText($('hBucket'), `Fish ${P.bucket.length}/${cap()}`);
+}
+function mini() {
+  const c = $('mini'), x = c.getContext('2d'), k = c.width / MAPW; x.drawImage(IMG.map, 0, 0, c.width, c.height);
+  const dot = (px, py, col, r = 3) => { x.fillStyle = '#141224'; x.fillRect(px * k - r - 1.5, py * k - r - 1.5, r * 2 + 3, r * 2 + 3); x.fillStyle = col; x.fillRect(px * k - r, py * k - r, r * 2, r * 2) };
+  dot(...HOME, '#fff3d6'); dot(700, 822, '#fff3d6');
+  for (const o of playing()) dot(o.x, o.y, AVATARS[o.av].c);
+  if (T % 1 < .75) dot(me.x, me.y, AVATARS[P.av].c, 4);
+}
+
+// ---------- the Market: turn in fish, shop ----------
+const worth = f => Math.max(3, Math.round(f.lb * FISH[f.k].pay));
+let tab = 'sell';
+function icon(kind, it) {
+  const c = el('canvas', { width: 64, height: 48 }), x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+  const px = (X, Y, w, h, col) => { x.fillStyle = col; x.fillRect(X, Y, w, h) };
+  if (kind === 'fish') { const [, , w, h] = THG[it.art], k = Math.min(60 / w, 44 / h); x.drawImage(IMG.things, ...THG[it.art], 32 - w * k / 2, 24 - h * k / 2, w * k, h * k); return c }
+  if (it.art) return icon('fish', it);
+  if (kind === 'pole') { for (let i = 0; i < 26; i++) { px(4 + i * 2, 40 - i * 1.35, 5, 5, '#141224') } for (let i = 0; i < 26; i++) px(5 + i * 2, 41 - i * 1.35, 3, 3, i < 6 ? '#e8d6b0' : it.c); px(15, 36, 9, 9, '#141224'); px(17, 38, 5, 5, '#c4c9d6') }
+  else if (kind === 'reel') { px(18, 8, 28, 32, '#141224'); px(14, 12, 36, 24, '#141224'); px(20, 12, 24, 24, it.c); px(18, 14, 28, 20, it.c); px(27, 19, 10, 10, '#fff3d6'); px(30, 22, 4, 4, '#141224'); px(48, 20, 10, 5, '#141224'); px(54, 14, 6, 11, '#e8d6b0') }
+  else if (it.id === 'bait0' || it.id === 'bait3') for (let i = 0; i < 9; i++) { const y = 22 + Math.round(Math.sin(i * 1.2) * 7); px(9 + i * 5, y - 2, 8, 11, '#141224'); px(10 + i * 5, y, 6, 7, i === 4 ? '#ffb8a0' : it.c) }
+  else if (kind === 'bait') { px(10, 18, 34, 14, '#141224'); px(12, 20, 30, 10, it.c); px(15, 22, 4, 4, '#141224'); px(24, 21, 14, 2, '#ffffffcc'); px(42, 23, 10, 3, '#8b8f9c'); px(50, 23, 3, 10, '#8b8f9c'); px(46, 31, 6, 3, '#8b8f9c') }
+  else if (it.id === 'tires') { x.lineWidth = 7; x.strokeStyle = '#141224'; x.beginPath(); x.arc(32, 24, 18, 0, 7); x.stroke(); x.lineWidth = 3; x.strokeStyle = it.c; x.beginPath(); x.arc(32, 24, 13, 0, 7); x.stroke(); px(30, 12, 3, 24, '#c4c9d6'); px(20, 23, 24, 3, '#c4c9d6') }
+  else { px(20, 8, 24, 34, '#141224'); px(12, 20, 12, 14, '#141224'); px(22, 10, 20, 24, it.c); px(14, 22, 9, 9, it.c); px(22, 34, 20, 6, '#fff3d6'); for (const i of [27, 32, 37]) px(i, 10, 2, 9, '#141224') }
+  return c;
+}
+function homeScreen() {
+  const tabs = { sell: 'Turn in fish', ...Object.fromEntries(Object.entries(GEAR).map(([k, v]) => [k, v.tab])) }, items = el('div', { cls: 'items' });
+  if (tab === 'sell') {
+    if (!P.bucket.length) items.append(el('p', {}, 'Your bucket is empty. Ride to the lake, catch some fish and bring them here.'));
+    else {
+      items.append(...P.bucket.map(f => el('div', { cls: 'it' }, icon('fish', FISH[f.k]), el('div', {}, el('b', {}, FISH[f.k].name), el('p', {}, f.lb.toFixed(2) + ' lb')), el('span', { cls: 'money' }, worth(f) + ' coins'))));
+      const sum = P.bucket.reduce((a, f) => a + worth(f), 0);
+      items.append(el('button', { on: () => { P.coins += sum; P.bucket = []; tune([784, 988, 1175, 1568], .07); toast('+' + sum + ' coins'); save(); hud(); homeScreen() } }, `Turn in ${P.bucket.length} fish for ${sum} coins`));
+    }
+  } else items.append(...GEAR[tab].items.map(it => {
+    const own = has(it.id), on = own && (tab === 'extra' || P.equip[tab] === it.id), lock = P.lvl < it.lvl;
+    const b = on ? el('span', { cls: 'on' }, tab === 'extra' ? 'Yours' : 'Using') : own ? el('button', { cls: 'alt', on: () => { P.equip[tab] = it.id; tone(660); save(); homeScreen() } }, 'Use')
+      : el('button', { disabled: lock || P.coins < it.cost, on: () => { if (P.coins < it.cost || has(it.id)) return; P.coins -= it.cost; P.owned.push(it.id); if (tab !== 'extra') P.equip[tab] = it.id; tune([523, 784, 1047]); toast(it.name + ' is yours!'); save(); hud(); homeScreen() } }, lock ? 'Level ' + it.lvl : it.cost + ' coins');
+    return el('div', { cls: 'it' + (lock && !own ? ' locked' : '') }, icon(tab, it), el('div', {}, el('b', {}, it.name), el('p', {}, it.about)), b);
+  }));
+  show('home', el('div', { cls: 'win wide' }, el('div', { cls: 'rowb' }, el('h2', { cls: 'grow' }, 'Market'), el('span', { cls: 'money' }, P.coins + ' coins')),
+    el('div', { cls: 'tabs', role: 'tablist' }, ...Object.entries(tabs).map(([k, n]) => el('button', { role: 'tab', 'aria-selected': k === tab, on: () => { tab = k; homeScreen() } }, n))), items,
+    el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: hide }, 'Back to the bike'))));
+}
+function logScreen() {
+  show('log', el('div', { cls: 'win' }, el('h2', {}, 'Fish log'), el('div', { cls: 'items' }, ...Object.entries(FISH).map(([k, f]) => {
+    const r = P.log[k]; return el('div', { cls: 'it' + (r ? '' : ' locked') }, icon('fish', f), el('div', {}, el('b', {}, f.name), el('p', {}, r ? `Caught ${r.n}. Biggest ${r.best.toFixed(2)} lb` : 'Not caught yet')), el('span', { cls: 'on' }, P.lvl >= f.lvl ? '' : 'Level ' + f.lvl));
+  })), el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: hide }, 'Close'))));
+}
+async function invite() {
+  const url = location.origin + location.pathname;
+  try { if (navigator.share && touch) await navigator.share({ title: 'Grandview Games', url }); else { await navigator.clipboard.writeText(url); toast('Link copied. Send it to a friend.') } }
+  catch (e) { if (e?.name !== 'AbortError') toast(url, 8000) }
+}
+function menuScreen() {
+  const os = playing();
+  show('menu', el('div', { cls: 'win' }, el('h2', {}, 'Menu'), el('p', {}, os.length ? 'Out riding with you: ' + os.map(o => `${o.name} (level ${o.lv})`).join(', ') : Net.on ? 'Nobody else is out riding right now. Up to 4 can play together.' : 'You\'re offline. Other players show up when the connection is back.'),
+    el('p', { cls: 'soft' }, 'Ride with the arrow keys or WASD, or drag anywhere with a finger. Space is the red button. At the lake, hold to cast, press when the bobber goes under, then hold to reel and let go before the line snaps.'),
+    el('div', { cls: 'rowb' }, el('button', { on: hide }, 'Keep playing'), el('button', { cls: 'alt', on: e => { sound = !sound; e.currentTarget.textContent = sound ? 'Sound: on' : 'Sound: off' } }, sound ? 'Sound: on' : 'Sound: off'), el('button', { cls: 'alt', on: invite }, 'Invite'), el('button', { cls: 'alt', on: () => { save(); leave() } }, 'Switch player'))));
+}
+
+// ---------- controls ----------
+const keys = new Set(); let stick = null, held = false;
+const KEY = { ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r' };
+function stopInput() { keys.clear(); stick = null; $('stick').hidden = true; if (held) release() }
+addEventListener('keydown', e => {
+  if (scene === 'title') return;
+  if (panelKind) { if (e.key === 'Escape') { panelKind === 'catch' ? keep() : hide() } else if (panelKind === 'catch' && (e.code === 'Space' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); keep() } return }
+  if (KEY[e.code]) { keys.add(KEY[e.code]); e.preventDefault() }
+  else if (e.code === 'Space' || e.code === 'Enter') { if (e.target.tagName === 'BUTTON' && e.target.id !== 'bAct') return; e.preventDefault(); if (!e.repeat) press() }
+  else if (e.key === 'Escape') scene === 'lake' ? leaveLake() : menuScreen();
+});
+addEventListener('keyup', e => { if (KEY[e.code]) keys.delete(KEY[e.code]); if (e.code === 'Space' || e.code === 'Enter') release() });
+addEventListener('blur', stopInput);
+document.addEventListener('visibilitychange', () => document.hidden && stopInput());
+cv.addEventListener('pointerdown', e => { if (!P || panelKind) return; cv.focus({ preventScroll: true }); if (scene === 'lake') { cv.setPointerCapture(e.pointerId); return press() } stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; cv.setPointerCapture(e.pointerId); const s = $('stick'); s.hidden = false; s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px'; s.firstChild.style.transform = '' });
+cv.addEventListener('pointermove', e => { if (stick?.id !== e.pointerId) return; let dx = e.clientX - stick.x, dy = e.clientY - stick.y; const m = Math.hypot(dx, dy), k = m > 45 ? 45 / m : 1; stick.dx = m > 10 ? dx / m : 0; stick.dy = m > 10 ? dy / m : 0; $('stick').firstChild.style.transform = `translate(${dx * k}px,${dy * k}px)` });
+for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, e => { if (stick?.id === e.pointerId) { stick = null; $('stick').hidden = true } if (scene === 'lake') release() });
+$('bAct').addEventListener('pointerdown', e => { e.preventDefault(); $('bAct').setPointerCapture(e.pointerId); press() });
+for (const t of ['pointerup', 'pointercancel']) $('bAct').addEventListener(t, release);
+$('bBack').addEventListener('click', () => leaveLake());
+$('bLog').addEventListener('click', () => logScreen()); $('bMenu').addEventListener('click', () => menuScreen());
+document.addEventListener('contextmenu', e => { if (e.target.tagName !== 'INPUT') e.preventDefault() });
+
+function near() {
+  if (Math.hypot(me.x - HOME[0], me.y - HOME[1]) < 30) return 'home';
+  let d = 1e9; for (let i = 1; i < BANK.length; i++) { const [a, b] = BANK[i - 1], [c, e] = BANK[i], t = clamp(((me.x - a) * (c - a) + (me.y - b) * (e - b)) / ((c - a) ** 2 + (e - b) ** 2), 0, 1); d = Math.min(d, Math.hypot(me.x - a - t * (c - a), me.y - b - t * (e - b))) }
+  return d < 17 || (me.x > 844 && me.x < 892 && me.y > 895 && me.y < 924) ? 'lake' : '';
+}
+function press() {
+  if (panelKind || !P || held) return; held = true;
+  if (scene === 'ride') { const n = near(); held = false; if (n === 'home') { tab = 'sell'; tone(520); homeScreen() } else if (n === 'lake') { scene = 'lake'; F.st = 'idle'; tone(440, .2, .08, 'triangle', 0, 880); if (P.bucket.length >= cap()) toast('Your bucket is full. Ride to the Market to turn in your fish.') } }
+  else if (scene === 'lake') fishPress();
+}
+function release() { if (!held) return; held = false; if (scene === 'lake') fishRelease() }
+function leaveLake() { if (scene !== 'lake') return; F.st = 'idle'; scene = 'ride'; held = false; cv.focus({ preventScroll: true }) }
+
+// ---------- riding ----------
+function ride(dt) {
+  let dx = keys.has('r') - keys.has('l'), dy = keys.has('d') - keys.has('u'); if (stick && !dx && !dy) { dx = stick.dx; dy = stick.dy }
+  me.mv = false; if (!dx && !dy || panelKind) return;
+  const v = RIDE * (has('tires') ? 1.35 : 1) * dt, a = Math.atan2(dy, dx);
+  for (const off of [0, .35, -.35, .7, -.7, 1.05, -1.05, 1.3, -1.3]) {       // steer along the curb instead of stopping dead
+    const c = Math.cos(a + off), s = Math.sin(a + off), k = Math.cos(off) * .5 + .5, nx = me.x + c * v * k, ny = me.y + s * v * k;
+    if (open(nx, ny) && open(nx + c * 3, ny + s * 3)) {
+      me.x = nx; me.y = ny; me.mv = true; me.ph += v * k * .16;
+      if (Math.abs(dx) > .38) { me.dir = 'side'; me.flip = dx < 0 } else me.dir = dy < 0 ? 'up' : 'down';
+      return;
+    }
+  }
+}
+function rider(av, x, y, dir, flip, ph, name, col) {
+  g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(x, y - 1, dir === 'side' ? 30 : 12, 5, 0, 0, 7); g.fill();
+  spr(g, av, dir + (Math.floor(ph) % (dir === 'side' ? 8 : 4)), x, y, { flip: dir === 'side' && flip }); text(name, x, y - 84, 16, col);
+}
+function sign(label, x, y) {
+  const b = Math.round(Math.sin(T * 3) * 4); g.font = "400 22px 'Jersey 20','Trebuchet MS',sans-serif"; const w = Math.ceil(g.measureText(label).width) + 20;
+  boxy(x - w / 2, y - 34 + b, w, 28, '#dd1322'); g.fillStyle = '#141224'; for (let i = 0; i < 7; i++) g.fillRect(x - 7 + i, y + b + i, 14 - i * 2, 1.5); text(label, x, y - 14 + b, 18);
+}
+function stall(x, y) {                                    // the Market stand, its feet at x,y
+  const p = (X, Y, w, h, c) => { g.fillStyle = c; g.fillRect(x + X, y + Y, w, h) };
+  p(-42, -4, 84, 7, '#14122455'); p(-37, -56, 7, 56, '#141224'); p(30, -56, 7, 56, '#141224'); p(-35, -56, 3, 54, '#c98d58'); p(32, -56, 3, 54, '#c98d58');
+  p(-30, -50, 60, 26, '#3f2410'); p(-39, -28, 78, 28, '#141224'); p(-36, -25, 72, 5, '#d9a26a'); p(-36, -20, 72, 17, '#a5673a'); for (const i of [-18, 0, 18]) p(i - 1, -20, 2, 17, '#6d4020');
+  p(-46, -76, 92, 26, '#141224'); for (let i = 0; i < 8; i++) { const c = i % 2 ? '#fff3d6' : '#dd1322'; p(-43 + i * 10.75, -73, 10.75, 16, c); p(-42 + i * 10.75, -57, 8.75, 5, c) }
+  thing(g, 'bluegill', x - 18, y - 33, 24); thing(g, 'pumpkin', x + 14, y - 33, 24);
+}
+let cam = null;
+function drawWorld(dt, cx, cy) {
+  const hw = VW / 2 / ZOOM, hh = VH / 2 / ZOOM, X = hw * 2 > MAPW ? MAPW / 2 : clamp(cx, hw, MAPW - hw), Y = hh * 2 > MAPH ? MAPH / 2 : clamp(cy, hh, MAPH - hh);
+  cam = { x: Math.round((X - hw) * ZOOM), y: Math.round((Y - hh) * ZOOM) };
+  g.fillStyle = '#0c3a12'; g.fillRect(0, 0, VW, VH); g.drawImage(IMG.map, -cam.x, -cam.y, MAPW * ZOOM, MAPH * ZOOM);
+}
+const scr = (x, y) => [x * ZOOM - cam.x, y * ZOOM - cam.y];
+function smooth(o, dt) {
+  let s = seen.get(o.peer); if (!s || Math.hypot(s.x - o.x, s.y - o.y) > 160) seen.set(o.peer, s = { x: o.x, y: o.y, ph: 0, sx: null, nc: o.nc, cast: 0 });
+  const k = Math.min(1, dt * 10); s.x = lerp(s.x, o.x, k); s.y = lerp(s.y, o.y, k); if (o.mv) s.ph += RIDE * dt * .16;
+  if (o.nc > s.nc) { s.nc = o.nc; if (o.fish) { s.yay = T + 3; toast(`${o.name} caught a ${o.lb.toFixed(1)} lb ${FISH[o.fish].name}!`, 3600); tone(880, .12, .04) } } else s.nc = o.nc;
+  return s;
+}
+function drawRide(dt) {
+  drawWorld(dt, me.x, me.y); const list = [{ y: me.y, me: 1 }];
+  for (const o of playing()) { const s = smooth(o, dt); list.push({ y: s.y, o, s }) }
+  stall(...scr(HOME[0] + 31, HOME[1] + 6)); sign('Market', ...scr(HOME[0] + 31, HOME[1] - 38)); sign('Lake', ...scr(712, 772));
+  for (const q of list.sort((a, b) => a.y - b.y)) {
+    if (q.me) rider(P.av, ...scr(me.x, me.y), me.dir, me.flip, me.ph, P.name, '#fff3d6');
+    else rider(q.o.av, ...scr(q.s.x, q.s.y), q.o.dir, q.o.flip, q.s.ph, q.o.scene === 'lake' ? q.o.name + ' is fishing' : q.o.name, AVATARS[q.o.av].c);
+  }
+  // arrow toward where to go next
+  const goal = P.bucket.length >= cap() || (P.bucket.length && near() === 'lake') ? HOME : P.bucket.length ? null : [700, 822];
+  if (goal) { const [x, y] = scr(...goal); if (x < 0 || y < 0 || x > VW || y > VH) { const [mx, my] = scr(me.x, me.y - 14), a = Math.atan2(y - my, x - mx), p = 78 + Math.sin(T * 6) * 5; g.save(); g.translate(mx + Math.cos(a) * p, my + Math.sin(a) * p); g.rotate(a); g.fillStyle = '#141224'; g.beginPath(); g.moveTo(20, 0); g.lineTo(-13, -17); g.lineTo(-13, 17); g.fill(); g.fillStyle = '#ffd23e'; g.beginPath(); g.moveTo(13, 0); g.lineTo(-9, -11); g.lineTo(-9, 11); g.fill(); g.restore() } }
+}
+
+// ---------- fishing ----------
+const F = { st: 'idle', t: 0, pow: 0, cast: 0, ten: 0, dist: 0, full: 0, run: false, runT: 0, slack: 0, fish: null, dips: [], biteAt: 0, dip: 0, splash: [] };
+function fishPress() {
+  if (F.st === 'idle') { if (P.bucket.length >= cap()) { toast('Your bucket is full. Ride to the Market to turn in your fish.'); return tone(180, .2) } F.st = 'charge'; F.t = 0 }
+  else if (F.st === 'wait') { if (F.dip > 0) { toast('Too soon! It was only a nibble.'); tone(200, .2) } F.st = 'idle' }
+  else if (F.st === 'bite') {
+    const f = F.fish = pickFish(), k = FISH[f.k]; Object.assign(F, { st: 'fight', t: 0, ten: 30, dist: 12 + F.cast * 32, run: false, runT: .9, slack: 0, force: k.str * (.75 + .5 * f.size) }); F.full = F.dist; tune([440, 660]); splash(1.2);
+  }
+}
+function fishRelease() { if (F.st === 'charge') { F.pow = charge(); F.cast = Math.max(.08, F.pow * eq('pole').cast); F.st = 'cast'; F.t = 0; tone(300, .25, .06, 'sawtooth', 0, 900) } }
+const charge = () => 1 - Math.abs((F.t / .85) % 2 - 1);
+function pickFish() {
+  const b = eq('bait'), pool = Object.entries(FISH).filter(([, f]) => f.lvl <= P.lvl).map(([k, f]) => [k, f.rare * (b.likes.includes(k) ? 3.5 : 1) * Math.max(.06, 1 - Math.abs(F.cast - f.deep) * 1.15)]);
+  let r = Math.random() * pool.reduce((a, p) => a + p[1], 0), k = pool[0][0]; for (const p of pool) { r -= p[1]; if (r <= 0) { k = p[0]; break } }
+  const size = clamp(Math.random() ** 1.9 * .85 + F.cast * .15, 0, 1), [a, z] = FISH[k].lb; return { k, size, lb: Math.round((a + (z - a) * size) * 100) / 100 };
+}
+function splash(k = 1) { F.splash.push({ t: 0, k }); tone(520, .25, .05, 'sawtooth', 0, 90) }
+function fail(msg) { F.st = 'idle'; F.fish = null; toast(msg, 3200); tune([330, 262, 196], .12, 'triangle') }
+function fishStep(dt) {
+  F.t += dt; for (const s of F.splash) s.t += dt; F.splash = F.splash.filter(s => s.t < .5);
+  if (F.st === 'cast' && F.t > .95) {
+    F.st = 'wait'; F.t = 0; splash(.8); const w = rnd(3, 8.5) / eq('bait').spd; F.biteAt = w; F.dip = 0; F.dips = Array.from({ length: Math.random() * 2.4 | 0 }, () => rnd(.8, w - .7)).sort((a, b) => a - b);
+  } else if (F.st === 'wait') {
+    F.dip = Math.max(0, F.dip - dt); if (F.dips.length && F.t > F.dips[0]) { F.dips.shift(); F.dip = .32; tone(260, .06, .05) }
+    if (F.t > F.biteAt) { F.st = 'bite'; F.t = 0; splash(1); tune([988, 988], .1) }
+  } else if (F.st === 'bite') { if (F.t > (has('bobber') ? 1.9 : 1.2)) fail('It took the bait and left. Press as soon as the bobber goes under.') }
+  else if (F.st === 'fight') {
+    F.runT -= dt; if (F.runT <= 0) { F.run = !F.run; F.runT = F.run ? rnd(.7, 1.6) : rnd(1.1, 2.3); if (F.run) { splash(1); tone(160, .15, .06) } }
+    const f = F.force;
+    if (held) { F.ten += (20 + f * (F.run ? 58 : 16)) / eq('pole').str * dt; F.dist -= eq('reel').spd * (F.run ? .35 : 1) * dt; if (F.t % .16 < dt) tone(700 + F.ten * 5, .03, .025) }
+    else { F.ten -= (has('gloves') ? 68 : 48) * dt; if (F.run) F.dist = Math.min(F.full + 8, F.dist + f * 5 * dt) }
+    F.ten = clamp(F.ten, 0, 100); F.slack = F.ten <= 0 ? F.slack + dt : 0;
+    if (F.ten >= 100) fail('Snap! The line broke. Let go when the bar turns red.');
+    else if (F.slack > 1.8) fail('The line went slack and it shook the hook.');
+    else if (F.dist <= 0) land();
+  }
+}
+let caught = null;
+function land() {
+  const f = F.fish, k = FISH[f.k], old = P.log[f.k], best = !old || f.lb > old.best, xp = 10 * k.lvl + Math.round(f.lb * 5);
+  F.st = 'yay'; F.t = 0; splash(1.4); held = false; tune([523, 659, 784, 1047]);
+  P.bucket.push({ k: f.k, lb: f.lb }); P.log[f.k] = { n: (old?.n || 0) + 1, best: best ? f.lb : old.best }; catches++; lastFish = f; gainXp(xp); save(); hud(); caught = f;
+  setTimeout(() => {
+    if (caught !== f || scene !== 'lake') return;
+    show('catch', el('div', { cls: 'win' }, el('div', { cls: 'it' }, icon('fish', k), el('div', {}, el('b', {}, k.name), el('p', {}, `${f.lb.toFixed(2)} lb, +${xp} XP${best ? (old ? '. New personal best!' : '. First one!') : ''}`)), el('span', { cls: 'money' }, worth(f) + ' coins')), el('button', { on: keep }, P.bucket.length >= cap() ? 'Bucket\'s full. Time to ride to the Market' : 'Put it in the bucket')));
+  }, 1000);
+}
+function keep() { caught = null; F.st = 'idle'; F.fish = null; hide(); if (P.bucket.length >= cap()) leaveLake() }
+
+// how each state looks: [frames, frames per second]
+const POSE = { idle: [['idle', 'idle', 'idle2'], 1.2], charge: [['charge'], 1], cast: [['cast', 'after'], 2.6], wait: [['wait', 'wait', 'idle2'], .9], bite: [['bite'], 1], hold: [['reel1', 'reel2', 'reel3', 'reel2'], 6], run: [['pull1', 'pull2', 'pull3'], 4], yay: [['yay1', 'yay2'], 3] };
+function angler(av, x, y, st, t, o) {                    // st: idle charge cast wait bite hold run yay
+  const [fr, fps] = POSE[st] || POSE.idle, i = Math.floor(t * fps), n = fr[st === 'cast' ? Math.min(i, fr.length - 1) : i % fr.length], f = SPR[n], hz = lake.hz;
+  if (st === 'yay') { spr(g, av, n, x, y); if (o.fish) { const k = FISH[o.fish]; thing(g, k.art, x, y - 200 - Math.abs(Math.sin(T * 5)) * 8, 66 + 74 * clamp(o.lb / 16, 0, 1)) } }
+  else {
+    const hx = x - f.a[0] + f.h[0], hy = y - f.a[1] + f.h[1], ux = f.t[0] - f.h[0], uy = f.t[1] - f.h[1], L = Math.hypot(ux, uy), k = 1.25 * 86 / L, b = o.bend || 0;
+    const mx = hx + ux * k * .6, my = hy + uy * k * .6, tx = hx + ux * k + b * 26, ty = hy + uy * k + b * 34;
+    const wy = lerp(lake.shore - 46, hz + 26, o.cast), wx = x + 52 + 60 * o.cast * (VW > 700 ? 1.6 : .7) + (st === 'run' || st === 'hold' ? Math.sin(T * (st === 'run' ? 7 : 2.4)) * (st === 'run' ? 24 : 8) : 0), sz = lerp(1, .5, o.cast);
+    let bx = tx, by = ty + 26;                           // bobber hangs from the tip until cast
+    const fly = st === 'cast' ? clamp((t - .38) / .55, 0, 1) : ['wait', 'bite', 'hold', 'run'].includes(st) ? 1 : 0;
+    if (fly) { bx = lerp(tx, wx, fly); by = lerp(ty, wy, fly) - Math.sin(fly * Math.PI) * 110 }
+    const under = st === 'bite' || st === 'hold' || st === 'run';
+    if (fly === 1) { g.strokeStyle = '#cfe9ff99'; g.lineWidth = 2; for (const q of [0, .5]) { const r = ((T * .8 + q) % 1); g.globalAlpha = 1 - r; g.beginPath(); g.ellipse(bx, by, 8 + r * 26 * sz * (under ? 1.6 : 1), 3 + r * 8 * sz, 0, 0, 7); g.stroke() } g.globalAlpha = 1 }
+    if (!under) thing(g, 'bob', bx, by - (fly === 1 ? 4 : 0) + (o.dip ? 7 : fly === 1 ? Math.sin(T * 3) * 1.5 : 0), 20 * (fly ? lerp(1, sz, fly) : .8));
+    for (const s of o.splash || []) { const w = 90 * s.k * sz; thing(g, s.t < .14 ? 'sp3' : s.t < .32 ? 'sp1' : 'sp2', bx, by - w * .3, w) }
+    g.strokeStyle = '#f4f8ffcc'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(tx, ty); g.quadraticCurveTo((tx + bx) / 2, Math.max(ty, by) * .5 + Math.min(ty, by) * .5 + (st === 'wait' ? 26 : 0), bx, by - 6); g.stroke();
+    spr(g, av, n, x, y);
+    for (const [c, w] of [['#141224', 7], [GEAR.pole.items[o.pole]?.c || '#8a5a2c', 3]]) { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(hx, hy); g.quadraticCurveTo(mx, my, tx, ty); g.stroke() }
+    if (st === 'bite') { const p = Math.floor(T * 10) % 2; text('!!', x, y - 176, 54 + p * 6, '#ff3b30') }
+  }
+  text(o.name, x, y + 26, 18, o.col);
+}
+const lake = { hz: 190, shore: 420 };
+const rip = Array.from({ length: 90 }, () => [Math.random(), Math.random(), rnd(.4, 1.6), Math.random()]), deep = [[.2, .5, .03], [.7, .3, -.02], [.5, .75, .025]];
+function drawLake(dt) {
+  const hz = lake.hz = Math.round(VH * .36), up = VH > 700 ? 130 : 0, sh = lake.shore = VH - 118 - up, bw = 1440, W = sh - hz;
+  g.fillStyle = '#4a90e2'; g.fillRect(0, 0, VW, hz); const ox = Math.round((VW - bw) / 2);
+  g.drawImage(IMG.back, ox, hz - 224, bw, 224);
+  ['#0d5c99', '#0a5390', '#084b86', '#07437a', '#063b6d', '#053461'].forEach((c, i, a) => { g.fillStyle = c; g.fillRect(0, hz + Math.floor(W * (i / a.length) ** 1.3), VW, W) });
+  g.save(); g.beginPath(); g.rect(0, hz, VW, 80); g.clip(); g.globalAlpha = .26; g.translate(0, hz); g.scale(1, -.7); g.drawImage(IMG.back, 0, 50, 720, 62, ox, -124, bw, 124); g.restore();
+  for (const [x, y, v] of deep) { const px = ((x + T * v) % 1.2 + 1.2) % 1.2 * VW - VW * .1, py = hz + W * y; g.fillStyle = '#03244a88'; g.beginPath(); g.ellipse(px, py, 26 * (.5 + y), 8 * (.5 + y), 0, 0, 7); g.fill(); g.beginPath(); const s = -Math.sign(v) * (.5 + y); g.moveTo(px + 20 * s, py); g.lineTo(px + 38 * s, py - 9); g.lineTo(px + 38 * s, py + 9); g.fill() }
+  for (const [x, y, v, p] of rip) { const d = y ** 1.5, tw = Math.sin(T * v + p * 9); if (tw < .1) continue; g.fillStyle = p > .82 ? '#e6f6ff' : '#3f8fce'; g.fillRect(Math.round((x * VW + T * 6 * v) % VW), Math.round(hz + 6 + d * (W - 20)), Math.round(6 + 30 * d * tw), 2) }
+  // dock
+  g.fillStyle = '#04284d'; g.fillRect(0, sh - 6, VW, 14); g.fillStyle = '#5b3418'; g.fillRect(0, sh, VW, VH - sh); const pw = 64;
+  for (let r = 0, y = sh; y < VH; r++, y += 30) { g.fillStyle = r % 2 ? '#a5673a' : '#b37443'; g.fillRect(0, y, VW, 26); g.fillStyle = '#c98d58'; g.fillRect(0, y, VW, 3); g.fillStyle = '#6d4020'; for (let x = (r * 37) % pw - pw; x < VW; x += pw * 3) { g.fillRect(x, y, 3, 26); g.fillStyle = '#3f2410'; g.fillRect(x + 10, y + 8, 4, 4); g.fillRect(x + 10, y + 18, 4, 4); g.fillStyle = '#6d4020' } }
+  // everyone fishing here, side by side in the same order on every screen
+  const mine = { me: 1, j: joined, id: pid }, all = [mine, ...playing().filter(o => o.scene === 'lake').map(o => ({ o, j: o.joined, id: o.id }))].sort((a, b) => a.j - b.j || (a.id < b.id ? -1 : 1)).slice(0, 4), y = VH - 46 - up, room = VW > 700 ? VW - 190 : VW;
+  all.forEach((q, i) => { const s = q.me ? me : smooth(q.o, dt), x = room * (i + .5) / all.length - 16 + (all.length === 1 && VW > 700 ? 60 : 0); s.sx = s.sx == null ? x : lerp(s.sx, x, Math.min(1, dt * 6)) });
+  for (const q of all) if (!q.me) { const o = q.o, s = seen.get(o.peer); if (s.st !== o.st) { s.st = o.st; s.t0 = T } let st = o.st === 'fight' ? (o.bend > .72 ? 'run' : 'hold') : o.st; if (s.yay > T) st = 'yay'; else if (st === 'yay') st = 'idle'; angler(o.av, s.sx, y, st, T - s.t0, { cast: o.cast, bend: o.bend, pole: o.pole, name: o.name, col: AVATARS[o.av].c, fish: o.fish, lb: o.lb }) }
+  thing(g, has('cooler') ? 'graybox' : 'box', Math.max(38, me.sx - 84), y - 22, 70);
+  const st = F.st === 'fight' ? (F.run ? 'run' : 'hold') : F.st;
+  angler(P.av, me.sx, y, st, F.t, { cast: F.cast, bend: F.st === 'fight' ? .3 + F.ten / 140 : 0, pole: GEAR.pole.items.indexOf(eq('pole')), name: P.name, col: '#fff3d6', fish: lastFish?.k, lb: lastFish?.lb, dip: F.dip > 0, splash: F.splash });
+  // power and tension bars, over the water
+  const w = Math.min(360, VW - 60), bx = (VW - w) / 2, by = hz + 24;
+  if (lakeHint) text(lakeHint, VW / 2, by + 20, 20);
+  if (F.st === 'charge') { boxy(bx, by, w, 24, '#061431'); g.fillStyle = '#ffd23e'; g.fillRect(bx, by, w * charge(), 24); text('Let go to cast', VW / 2, by + 50, 20) }
+  if (F.st === 'fight') {
+    boxy(bx, by, w, 24, '#061431'); g.fillStyle = '#7a1020'; g.fillRect(bx + w * .8, by, w * .2, 24); g.fillStyle = F.ten > 80 ? '#ff3b30' : F.ten > 55 ? '#ffb02e' : '#4fd04a'; g.fillRect(bx, by, w * F.ten / 100, 24);
+    text(F.ten > 80 ? 'Let go!' : F.run ? 'It\'s running! Ease off' : F.ten < 12 ? 'Reel!' : 'Hold to reel', VW / 2, by + 50, 22, F.ten > 80 ? '#ff8a80' : '#fff3d6'); text(Math.ceil(F.dist) + ' ft', VW / 2, by + 74, 18, '#bfe2ff');
+  }
+}
+
+// ---------- the loop ----------
+let last = 0, slowT = 0, full = 0;
+function frame(ms) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.05, (ms - last) / 1000 || 0); last = ms; T += dt;
+  const w = innerWidth, h = innerHeight, d = Math.min(2, devicePixelRatio || 1), a = w / h; VH = 540; VW = VH * a; if (VW < 430) { VW = 430; VH = VW / a }
+  const pw = Math.round(w * d), ph = Math.round(h * d); if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph }
+  g.setTransform(pw / VW, 0, 0, ph / VH, 0, 0); g.imageSmoothingEnabled = false;
+  if (!P) { const p = T * .05; return drawWorld(dt, 640 + Math.cos(p) * 330, 640 + Math.sin(p * 1.3) * 300) }
+  if (scene === 'ride') { ride(dt); drawRide(dt) } else { fishStep(dt); drawLake(dt) }
+  if (scene === 'ride') me.sx = null;
+  if ((slowT += dt) > .12) { slowT = 0; mini(); prompt(); crowd() }
+  Net.share({ id: pid, n: P.name, a: P.av, l: P.lvl, j: joined, x: Math.round(me.x * 10) / 10, y: Math.round(me.y * 10) / 10, d: me.dir, f: me.flip, m: me.mv, s: scene, st: F.st, c: Math.round(F.cast * 100) / 100, h: held,
+    b: F.st === 'fight' ? Math.round((F.run ? .75 : .3 + F.ten / 300) * 100) / 100 : 0, p: GEAR.pole.items.indexOf(eq('pole')), nc: catches, fi: lastFish?.k ?? null, lb: lastFish?.lb ?? 0 }, ms);
+}
+function crowd() {                                       // five at once: the last one in steps out
+  const ahead = playing().filter(o => o.joined < joined || (o.joined === joined && o.id < pid)).length; full = ahead >= 4 ? full + 1 : 0;
+  if (full > 8) { full = 0; save(); leave('Four players were already out riding, so you\'re back here. Your progress is saved.') }
+}
+const touch = matchMedia('(pointer: coarse)').matches; let lakeHint = '';
+function prompt() {
+  const n = scene === 'ride' ? near() : '', st = F.st;
+  let act = 'Go', hint = '';
+  if (scene === 'ride') { act = n === 'home' ? 'Go in' : n === 'lake' ? 'Fish' : ''; hint = n === 'home' ? touch ? '' : 'Press Space to turn in fish and shop' : n === 'lake' ? touch ? '' : 'Press Space to fish here' : '' }
+  else { act = st === 'idle' ? 'Cast' : st === 'charge' ? 'Let go' : st === 'wait' ? 'Pull in' : st === 'bite' ? 'Hook!' : st === 'fight' ? 'Reel' : '…'; hint = st === 'idle' ? 'Hold ' + (touch ? 'the red button' : 'Space') + ' to cast, let go to throw' : st === 'wait' ? 'Wait for the bobber to go under…' : '' }
+  $('bAct').hidden = !act; setText($('bAct'), act || 'Go'); $('bBack').hidden = scene !== 'lake'; lakeHint = scene === 'lake' && !panelKind ? hint : ''; setText($('hint'), panelKind || scene === 'lake' ? '' : hint); $('pad').hidden = !!panelKind;
+}
+
+// ---------- start, and carry on after a reload ----------
+// phones drop pages in the background, so a tab that was playing picks up where it was
+const setTab = v => { try { v ? sessionStorage.setItem('gg-tab', JSON.stringify(v)) : sessionStorage.removeItem('gg-tab') } catch {} };
+const stash = () => setTab(P && { pid, sess, x: me.x, y: me.y });
+addEventListener('pagehide', () => { if (P) save(); stash() });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (P) save(); stash() } else setTab(null) });
+async function start() {
+  show('title', el('div', { cls: 'start' }, el('h1', {}, 'Grandview Games'), el('div', { cls: 'win' }, el('p', { id: 'load' }, 'Loading the neighborhood…'))));
+  document.fonts?.load("20px 'Jersey 20'").catch(() => {}); try { await loading } catch (e) { return $('load').textContent = 'Some pictures didn\'t load. Reload the page to try again.' }
+  let d = null; try { d = JSON.parse(sessionStorage.getItem('gg-tab')) } catch {} setTab(null);
+  requestAnimationFrame(frame); setTimeout(() => { slow = true; if (!Store.ready && !P) titleScreen() }, 12000);
+  titleScreen(); await Store.start();
+  if (!Store.uid) return;
+  try {
+    const [s] = d?.pid === Store.uid ? await Promise.all([Store.load(d.pid), Net.listen()]) : [];
+    if (s && s.sess === d.sess) { if (await enter(d.pid, s, {}, d.sess) && open(d.x, d.y)) { me.x = d.x; me.y = d.y } return }
+  } catch {}
+  Net.quit(); Store.signOut();
+}
+window.GG = { me, F, get P() { return P }, get scene() { return scene }, FISH, open, playing };   // for testing in the console
+start();
+}
