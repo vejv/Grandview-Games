@@ -1,7 +1,7 @@
 // Leader Board, points and achievements. No drawing and no Firebase here, so the rules can be tested on their own.
 // Each player has one public record at board/<uid>. It holds a block of totals for each time period:
 //   a all time, y year, e season, m month, w week, d day, o this session. Block: { i: which one, n: fish, w: lb, p: points, c: casts, f: { fish: best lb } }
-if (typeof module !== 'undefined') globalThis.Names = require('./names.js');
+if (typeof module !== 'undefined') { globalThis.Names = require('./names.js'); globalThis.Race = require('./race.js') }
 const Board = (() => {
 const SUN = ['bluegill', 'greensun', 'redear', 'pumpkin', 'hybrid', 'warmouth'], BASS = ['bass', 'smallmouth'], CATS = ['catfish', 'yellowbull', 'brownbull'], CRAP = ['crappie', 'whitecrap'];
 const COMPLETE = 19;                                     // kinds on the Indiana list. The legendary fish isn't needed
@@ -10,7 +10,8 @@ const PERIODS = { d: 'Today', w: 'This week', m: 'This month', e: 'This season',
 const BOARDS = [
   { id: 'points', n: 'Points', by: 'p' }, { id: 'big', n: 'Biggest fish', by: 'lb' }, { id: 'long', n: 'Longest fish', by: 'in' }, { id: 'most', n: 'Most fish', by: 'n' }, { id: 'kinds', n: 'Most kinds of fish', by: 'k' }, { id: 'weight', n: 'Total weight', by: 'w' },
   { id: 'bass', n: 'Biggest bass', by: 'lb', of: BASS }, { id: 'lbass', n: 'Longest bass', by: 'in', of: BASS }, { id: 'gill', n: 'Biggest bluegill', by: 'lb', of: ['bluegill'] }, { id: 'crap', n: 'Biggest crappie', by: 'lb', of: CRAP },
-  { id: 'cat', n: 'Biggest catfish', by: 'lb', of: CATS }, { id: 'lcat', n: 'Longest catfish', by: 'in', of: CATS }, { id: 'carp', n: 'Biggest carp', by: 'lb', of: ['carp'] }, { id: 'sun', n: 'Biggest sunfish', by: 'lb', of: SUN }, { id: 'pan', n: 'Biggest panfish', by: 'lb', of: [...SUN, ...CRAP, 'perch'] }
+  { id: 'cat', n: 'Biggest catfish', by: 'lb', of: CATS }, { id: 'lcat', n: 'Longest catfish', by: 'in', of: CATS }, { id: 'carp', n: 'Biggest carp', by: 'lb', of: ['carp'] }, { id: 'sun', n: 'Biggest sunfish', by: 'lb', of: SUN }, { id: 'pan', n: 'Biggest panfish', by: 'lb', of: [...SUN, ...CRAP, 'perch'] },
+  ...Race.COURSES.map(c => ({ id: c.id, n: 'Race: ' + c.n, by: 't' }))          // best times, all time only. Kept with the fun awards, in x
 ];
 // fun awards, all time. The most wins, or the least when low is set
 const AWARDS = [
@@ -18,7 +19,8 @@ const AWARDS = [
   { id: 'luck', n: 'Lucky Catch', how: 'Landed a fish too big for their gear', f: v => v.toFixed(1) + ' times too big' }, { id: 'tree', n: 'Tree Hugger', how: 'Most bait lost in trees', f: v => v + (v === 1 ? ' time' : ' times') }, { id: 'snap', n: 'Bird\'s Nest Award', how: 'Most snapped and snagged lines', f: v => v + (v === 1 ? ' line' : ' lines') },
   { id: 'stole', n: 'Bait Bandit', how: 'Most bait stolen by fish', f: v => v + (v === 1 ? ' time' : ' times') }, { id: 'trips', n: 'Hooked on Fishing', how: 'Most fishing sessions', f: v => v + (v === 1 ? ' session' : ' sessions') },
   { id: 'skunk', n: 'Skunked Award', how: 'Most sessions fishing with no catch', f: v => v + (v === 1 ? ' session' : ' sessions') }, { id: 'rookie', n: 'The Rookie Award', how: 'Most points by a player in their first week', f: v => v + ' points' },
-  { id: 'cups', n: 'Tournament Champion', how: 'Most fishing tournaments won', f: v => v + (v === 1 ? ' trophy' : ' trophies') }
+  { id: 'cups', n: 'Tournament Champion', how: 'Most fishing tournaments won', f: v => v + (v === 1 ? ' trophy' : ' trophies') },
+  { id: 'racew', n: 'Fastest on Two Wheels', how: 'Most races won against other riders', f: v => v + (v === 1 ? ' race' : ' races') }
 ];
 const kinds = b => Object.keys(b.a.f).filter(k => k !== 'legend').length;
 // c: what just happened. at: [so far, goal], shown until it's earned
@@ -58,7 +60,7 @@ function clean(r, now) {
   const b = { n: Names.show(r.n), av: String(r.av), lv: num(r.lv, 999) || 1, j: num(r.j, 1e15), up: num(r.up, 1e15), s: String(r.s || ''), dry: num(r.dry), v: fish(r.v) ? r.v : '' };
   if (r.test) b.test = true;
   for (const k of ['a', 'y', 'e', 'm', 'w', 'd', 'o']) { const q = r[k]; b[k] = q ? { i: String(q.i), n: num(q.n), w: num(q.w), p: num(q.p), c: num(q.c), ...(q.t ? { t: 1 } : {}), f: only(q.f, fish, (v, f) => v <= FISH[f].lb[1] + .005 ? num(v) : 0) } : block('') }
-  b.x = only(r.x, k => AWARDS.some(a => a.id === k), v => ({ v: num(v?.v), ...(fish(v?.k) ? { k: v.k } : {}) }));
+  b.x = only(r.x, k => AWARDS.some(a => a.id === k) || Race.COURSES.some(c => c.id === k && r.x[k]?.v >= c.least), v => ({ v: num(v?.v), ...(fish(v?.k) ? { k: v.k } : {}) }));
   b.g = only(r.g, k => MEDALS.some(m => m.id === k), v => num(v, 1e15)); b.b = only(r.b, k => BAITS.some(i => i.id === k), v => num(v));
   b.r = Object.values(r.r || {}).filter(c => c && fish(c.k)).slice(0, 6).map(c => ({ k: c.k, lb: num(c.lb, FISH[c.k].lb[1]), b: BAITS.some(i => i.id === c.b) ? c.b : 'bait0', t: num(c.t, 1e15) }));
   return roll(b, now);
@@ -107,17 +109,20 @@ function land(b, c, rest, log, now) {
   return { pts, sum, got };
 }
 const win = (b, now) => { add(b, 'cups'); return medals(b, {}, now) };         // won a tournament. Returns new achievements
+// finished a race. Returns the best time before this one, or 0 for the first
+function raced(b, id, v) { const was = b.x[id]?.v || 0; if (!was || v < was) b.x[id] = { v }; return was }
 // the standings: [{ id, r, v, k }], best first. mine: this player's id. A test player is only listed on their own screen
 function rank(all, id, per, mine) {
   const q = BOARDS.find(b => b.id === id), rows = [];
   for (const [uid, r] of Object.entries(all)) {
     if (r.test && uid !== mine) continue;
     const b = r[per]; let v = 0, k = '';
-    if (q.by === 'lb' || q.by === 'in') for (const [f, lb] of Object.entries(b.f)) { const s = lb > 0 && (!q.of || q.of.includes(f)) ? q.by === 'in' ? inches(f, lb) : lb : 0; if (s > v) { v = s; k = f } }
+    if (q.by === 't') v = r.x[id]?.v || 0;
+    else if (q.by === 'lb' || q.by === 'in') for (const [f, lb] of Object.entries(b.f)) { const s = lb > 0 && (!q.of || q.of.includes(f)) ? q.by === 'in' ? inches(f, lb) : lb : 0; if (s > v) { v = s; k = f } }
     else v = q.by === 'k' ? Object.keys(b.f).length : b[q.by];
     if (v > 0) rows.push({ id: uid, r, v, k });
   }
-  return rows.sort((x, y) => y.v - x.v || x.r.j - y.r.j);
+  return rows.sort((x, y) => (q.by === 't' ? x.v - y.v : y.v - x.v) || x.r.j - y.r.j);
 }
 function holders(all, mine, now) {
   return AWARDS.map(a => {
@@ -126,6 +131,6 @@ function holders(all, mine, now) {
     return { ...a, win };
   });
 }
-return { POINTS, PERIODS, BOARDS, AWARDS, MEDALS, COMPLETE, when, clean, join, cast, lose, land, win, rank, holders, top, favorite, kinds };
+return { POINTS, PERIODS, BOARDS, AWARDS, MEDALS, COMPLETE, when, clean, join, cast, lose, land, win, add, raced, rank, holders, top, favorite, kinds };
 })();
 if (typeof module !== 'undefined') module.exports = Board;

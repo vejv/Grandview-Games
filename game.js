@@ -228,7 +228,7 @@ async function enter(id, d, err, resume) {
   joined = Date.now(); Net.begin(sess);
   const mine = sess; Promise.resolve(save()).then(() => { if (sess === mine) { Store.watch(id, mine); joinBoard(log) } }); remember();
   goTo(0); Object.assign(me, { x: HOME[0], y: HOME[1], dir: 'down', mv: false }); catches = 0; lastFish = null; F.st = 'idle';
-  C = null; invited.clear(); const cup = Cup.load(P.equip.cup, Net.now()); if (cup) cupJoin(cup.at, cup.k, cup.s); else delete P.equip.cup;      // back in the one I was in
+  C = R = lineup = null; invited.clear(); called.clear(); const cup = Cup.load(P.equip.cup, Net.now()); if (cup) cupJoin(cup.at, cup.k, cup.s); else delete P.equip.cup;      // back in the one I was in
   scene = 'ride'; $('hud').hidden = $('pad').hidden = false; hide(); hud(); tune([392, 523, 659, 784]);
   toast(P.bucket.length ? 'Welcome back, ' + P.name + '!' : 'Ride to the lake and catch some fish, ' + P.name + '!', 4500);
   return true;
@@ -275,6 +275,7 @@ function mini() {
   const dot = (px, py, col, r = 3) => { x.fillStyle = '#141224'; x.fillRect(px * k - r - 1.5, py * k - r - 1.5, r * 2 + 3, r * 2 + 3); x.fillStyle = col; x.fillRect(px * k - r, py * k - r, r * 2, r * 2) };
   dot(...place().market, '#dd1322'); dot(...place().fish, '#fff3d6'); if (!here) dot(COURT.x, COURT.y, '#ff8a3b'); for (const w of place().ways) dot(clamp(w.x, 40, MAPW - 40), clamp(w.y, 40, MAPH - 40), '#ffd23e');
   for (const o of playing()) if (alongside(o)) dot(o.x, o.y, AVATARS[o.av].c);
+  if (racing() || waiting()) dot(...Race.COURSES[R.c].gates[R.gate], '#ffd23e', 5);
   if (T % 1 < .75) dot(me.x, me.y, AVATARS[P.av].c, 4);
 }
 
@@ -290,7 +291,7 @@ function medal(m, got) {
   return c;
 }
 const face = r => faceCanvas(riderOf(r.av)), day = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-const SCORE = { p: v => v + ' points', lb: v => v.toFixed(2) + ' lb', in: v => v + ' in', n: v => v + ' fish', k: v => v + (v === 1 ? ' kind' : ' kinds'), w: v => v.toFixed(1) + ' lb' };
+const SCORE = { t: v => Race.clock(v) + ' s', p: v => v + ' points', lb: v => v.toFixed(2) + ' lb', in: v => v + ' in', n: v => v + ' fish', k: v => v + (v === 1 ? ' kind' : ' kinds'), w: v => v.toFixed(1) + ' lb' };
 const pick = (label, opts, on, go) => { const s = el('select', { 'aria-label': label }, ...opts.map(([v, n]) => el('option', { value: v, selected: v === on }, n))); s.addEventListener('change', () => go(s.value)); return s };
 function boardRows() {
   if (Date.now() - LB.at > 15000 && !LB.busy && !LB.err) readBoard().then(() => { if (panelKind === 'home' && tab === 'board') homeScreen() });
@@ -298,8 +299,8 @@ function boardRows() {
   if (!LB.at) return [el('p', {}, 'Loading the Leader Board…')];
   const all = Object.fromEntries(Object.entries(LB.all).map(([id, r]) => [id, id === pid ? r : Board.clean(r, Date.now())])), q = Board.BOARDS.find(b => b.id === LB.cat), rows = Board.rank(all, LB.cat, LB.per, pid), P0 = Board.POINTS, at = rows.findIndex(r => r.id === pid), again = () => { tone(520); homeScreen() };
   const line = (r, i) => el('button', { cls: 'rank' + (r.id === pid ? ' me' : ''), on: () => profileScreen(r.r) }, el('span', { cls: 'n n' + (i + 1) }, i + 1), face(r.r), el('span', { cls: 'who' }, r.r.n, el('small', {}, r.r.test ? 'Test player, only you see this' : r.k ? FISH[r.k].name : 'Level ' + r.r.lv)), el('span', { cls: 'money' }, SCORE[q.by](r.v)));
-  return [el('div', { cls: 'picks' }, pick('Leader board', Board.BOARDS.map(b => [b.id, b.n]), LB.cat, v => { LB.cat = v; again() }), pick('Time period', Object.entries(Board.PERIODS), LB.per, v => { LB.per = v; again() })),
-    ...(rows.length ? rows.slice(0, 10).map(line) : [el('p', {}, LB.per === 'a' ? 'Nobody is on this board yet. Catch one and take first place.' : 'Nothing caught yet. Catch one and take first place.')]), at > 9 && line(rows[at], at),
+  return [el('div', { cls: 'picks' }, pick('Leader board', Board.BOARDS.map(b => [b.id, b.n]), LB.cat, v => { LB.cat = v; again() }), pick('Time period', Object.entries(Board.PERIODS), q.by === 't' ? 'a' : LB.per, v => { LB.per = v; again() })),
+    ...(rows.length ? rows.slice(0, 10).map(line) : [el('p', {}, q.by === 't' ? 'Nobody has finished this race yet. Find it under Today, Races.' : LB.per === 'a' ? 'Nobody is on this board yet. Catch one and take first place.' : 'Nothing caught yet. Catch one and take first place.')]), at > 9 && line(rows[at], at),
     el('p', { cls: 'soft' }, 'Tap a player to see their achievements.'),
     el('h3', {}, 'Fun awards, all time'), ...Board.holders(all, pid, Date.now()).map(a => el('div', { cls: 'award' }, el('div', {}, el('b', {}, a.n), el('p', { cls: 'soft' }, a.how)), el('div', { cls: 'won' }, ...(a.win ? [el('b', {}, a.win.r.n), el('p', { cls: 'soft' }, a.f(a.win.v) + (a.win.k ? ', ' + FISH[a.win.k].name : ''))] : [el('p', { cls: 'soft' }, 'Nobody yet')])))),
     el('h3', {}, 'How to earn points'), el('p', { cls: 'soft' }, `Any fish ${P0.fish}. A kind you've never caught ${P0.kind}. Beating your own record ${P0.best}. Taking the lead for biggest fish of the day ${P0.day} (once a day) or of the month ${P0.month} (once a month). Beating someone else's record for a kind of fish ${P0.record}. Catching all ${Board.COMPLETE} Indiana fish ${P0.all}. Days start at midnight, Indiana time.`)].filter(Boolean);
@@ -407,26 +408,31 @@ async function quitGame(e) {
   else if (Store._busy || Store._next) leave('You\'re offline. Your latest progress is kept on this device and saves the next time you sign in here.');
   else leave('Your progress is saved. You can close this page, or pick a player to ride again.', 'done');
 }
+const COURSE_NAMES = Race.COURSES.map(c => c.n);
 // today's three challenges. They're kept in the save (daily.js says how), and a new day starts at midnight in Indiana
 function daily() {
   const e = P.equip, day = Board.when(Date.now()).id.d; if (e.day === day && e.d0) return [e.d0, e.d1, e.d2];
   const can = k => BAITS.some(b => b.takes[k] && (has(b.id) || b.lvl <= P.lvl && b.cost <= 40));
-  const l = Daily.make(day, P.lvl, { can, lure: BAITS.some(b => b.lure && has(b.id)) }); e.day = day; l.forEach((s, i) => e['d' + i] = s); return l;
+  const l = Daily.make(day, P.lvl, { can, lure: BAITS.some(b => b.lure && has(b.id)), race: Race.COURSES.filter(c => c.lvl <= P.lvl).length }); e.day = day; l.forEach((s, i) => e['d' + i] = s); return l;
 }
 function dailyHit(what) {                                // returns the challenges this moved along, as lines of text
   const l = daily(), was = l.filter(Daily.done).length, out = []; let won = 0;
-  l.forEach((s, i) => { const n = Daily.hit(s, what); if (n === s) return; P.equip['d' + i] = n; const t = Daily.tell(n);
+  l.forEach((s, i) => { const n = Daily.hit(s, what); if (n === s) return; P.equip['d' + i] = n; const t = Daily.tell(n, COURSE_NAMES);
     if (Daily.done(n)) { won += Daily.each(P.lvl); out.push(t.text + ': done!') } else if (t.of[1] > 1) out.push(`${t.text}: ${t.of[0]} of ${t.of[1]}${t.unit}`) });
   if (won) { const all = was < 3 && daily().every(Daily.done); if (all) won += Daily.bonus(P.lvl); P.coins += won; setTimeout(() => { tune([784, 988, 1175, 1568, 1976], .07); toast(all ? `All three of today's challenges done! +${won} coins` : `Challenge done! +${won} coins`, 4200) }, 500) }
   return out;
 }
 function todayRows() {
   const l = daily(), left = l.filter(s => !Daily.done(s)).length;
-  return [el('p', { cls: 'soft' }, left ? `Three challenges, new every day at midnight. Finish all three for ${Daily.bonus(P.lvl)} more coins.` : 'You finished all three. New ones come at midnight.'), ...l.map(s => { const t = Daily.tell(s), ok = Daily.done(s);
+  return [el('p', { cls: 'soft' }, left ? `Three challenges, new every day at midnight. Finish all three for ${Daily.bonus(P.lvl)} more coins.` : 'You finished all three. New ones come at midnight.'), ...l.map(s => { const t = Daily.tell(s, COURSE_NAMES), ok = Daily.done(s);
     return el('div', { cls: 'it goal' }, el('div', {}, el('b', {}, t.text), el('div', { cls: 'track', role: 'img', 'aria-label': `${t.of[0]} of ${t.of[1]}` }, el('i', { style: `width:${Math.min(100, t.of[0] / t.of[1] * 100)}%` })), el('p', {}, ok ? 'Done!' : `${t.of[0]} of ${t.of[1]}${t.unit}`)), el('span', { cls: ok ? 'on' : 'money' }, ok ? 'Done' : Daily.each(P.lvl) + ' coins')) })];
 }
-function todayScreen() {
-  show('today', el('div', { cls: 'win' }, el('h2', {}, 'Today'), el('div', { id: 'cup', cls: 'items' }), el('div', { cls: 'items' }, el('h3', {}, 'Daily challenges'), ...todayRows()), el('div', { cls: 'rowb' }, el('button', { on: hide }, scene === 'lake' ? 'Back to fishing' : 'Back to the bike')))); cupRows(true);
+let part = 'goals';                                       // which part of the Today window is open
+function todayScreen(go) {
+  if (go) part = go; const pick = [['goals', 'Challenges'], ['cup', 'Tournament'], ['race', 'Races']];
+  show('today', el('div', { cls: 'win' }, el('h2', {}, 'Today'), el('div', { cls: 'tabs', role: 'tablist' }, el('div', { cls: 'trow', role: 'presentation' }, ...pick.map(([k, n]) => el('button', { role: 'tab', 'aria-selected': k === part, on: () => { tone(520); todayScreen(k) } }, n)))),
+    el('div', { id: part, cls: 'items' }, ...(part === 'goals' ? todayRows() : [])), el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: hide }, scene === 'lake' ? 'Back to fishing' : 'Back to the bike'))));
+  if (part === 'cup') cupRows(true); if (part === 'race') raceRows();
 }
 
 // ---------- fishing tournaments ----------
@@ -441,15 +447,16 @@ function cupStep() {
     for (const o of os) if (o.cup && o.cup.at === C.at && o.cup.k === C.k) C.seen.set(o.id, { name: o.name, s: Math.max(o.cup.s, C.seen.get(o.id)?.s || 0) });
     if (!C.went && now >= C.at) { C.went = true; tune([523, 523, 784], .12); toast('The tournament is on! 10 minutes. ' + Cup.KINDS[C.k].n + ' wins.', 4500) }
     if (!C.done && now > C.at + Cup.LAST + 4000) cupEnd();                                   // the last catches need a moment to arrive
-    if (C.card && !panelKind && (scene === 'ride' || scene === 'lake' && F.st === 'idle')) { C.card = false; todayScreen() }
+    if (C.card && !panelKind && (scene === 'ride' || scene === 'lake' && F.st === 'idle')) { C.card = false; todayScreen('cup') }
     if (C.done && !Cup.check(C.at, C.k, C.s, now)) C = null;
   }
   if (!C || C.done) for (const o of os) {
     if (!o.cup || !Cup.open(o.cup.at, now) || C && C.at === o.cup.at) continue; offer ||= { ...o.cup, name: o.name };
     if (scene !== 'court' && now - (invited.get(o.id) || 0) > 60000) { invited.set(o.id, now); tune([659, 784, 659, 784], .09); toast(`${o.name} is in a fishing tournament: ${Cup.KINDS[o.cup.k].n}. Tap "Join in!" to play.`, 6000) }
   }
-  const b = $('bToday'), on = C && !C.done; b.className = on ? 'alt' : offer ? 'go' : '';
-  setText(b, on ? now < C.at ? 'Starts in ' + Cup.left(C.at, now) : `${Cup.left(C.at, now)}, ${Cup.nth(cupTable().find(r => r.id === pid).place)}` : offer ? 'Join in!' : `Today ${daily().filter(Daily.done).length}/3`);
+  raceNews(os, now);
+  const b = $('bToday'), on = C && !C.done; b.className = lineup ? 'go' : on ? 'alt' : offer ? 'go' : '';
+  setText(b, lineup ? 'Join in!' : on ? now < C.at ? 'Starts in ' + Cup.left(C.at, now) : `${Cup.left(C.at, now)}, ${Cup.nth(cupTable().find(r => r.id === pid).place)}` : offer ? 'Join in!' : `Today ${daily().filter(Daily.done).length}/3`);
   if (panelKind === 'today') cupRows();
 }
 function cupEnd() {
@@ -465,11 +472,72 @@ function cupRows(fresh) {
     if (!C || C.done) list.push(offer ? el('button', { on: () => { cupJoin(offer.at, offer.k); tone(660); cupRows(true) } }, `Join ${offer.name}: ${Cup.KINDS[offer.k].n}`)
       : el('p', { cls: 'soft' }, C ? 'Start another one:' : 'Ten minutes, and the best catch wins a trophy. Everyone out riding can join, and any water counts. Pick what wins:'));
     if ((!C || C.done) && !offer) list.push(el('div', { cls: 'kinds' }, ...Cup.KINDS.map((q, k) => el('button', { on: () => { cupJoin(Math.round(Net.now() + Cup.WAIT), k); tone(660); cupRows(true) } }, q.n, el('small', {}, q.how)))));
-    box.replaceChildren(el('h3', {}, 'Fishing tournament'), ...list);
+    box.replaceChildren(...list);
   }
   if (!C) return; const rows = cupTable();
   setText($('cupTime'), C.done ? (Cup.won(rows, pid) ? 'You won! ' : '') + 'Final result, ' + Cup.KINDS[C.k].n.toLowerCase() + ':' : `${Cup.KINDS[C.k].n} wins. ` + (now < C.at ? 'Starts in ' : 'Time left: ') + Cup.left(C.at, now) + (rows.length < 2 ? '. Waiting for someone to join.' : ''));
   const key = JSON.stringify(rows), l = $('cupList'); if (l.dataset.k !== key) { l.dataset.k = key; l.replaceChildren(...rows.map(r => el('div', { cls: r.id === pid ? 'me' : '' }, el('b', {}, Cup.nth(r.place)), el('span', {}, r.name), el('span', { cls: 'money' }, Cup.say(C.k, r.s))))) }
+}
+
+// ---------- bike races ----------
+// R: the one I'm in, { c: course, at: start time, gate: how many I've passed, done: my time, push: seconds of boost left, left: boosts left, seen: the others }. lineup: one I could join. Courses are in race.js
+let R = null, lineup = null; const called = new Map();
+const racing = () => !!R && !R.done && Net.now() >= R.at, waiting = () => !!R && !R.done && Net.now() < R.at;
+const raceTable = () => Race.table([{ id: pid, name: P.name, done: R.done, far: Race.along(Race.COURSES[R.c], R.gate, me.x, me.y) }, ...[...R.seen].map(([id, o]) => ({ id, ...o }))]);
+function raceStart(c, at) {
+  const q = Race.COURSES[c], [x, y] = q.pts[0], n = playing().filter(o => o.race && o.race.at === at && o.race.c === c).length; if (P.lvl < q.lvl) return toast(`${q.n} opens at level ${q.lvl}.`);
+  hide(); leaveLake(); goTo(q.go); stopInput(); fade = 1; R = { c, at, gate: 0, done: 0, push: 0, left: Race.PUSHES, seen: new Map(), beep: 4 }; lineup = null; $('toasts').replaceChildren();
+  const spots = [[0, 0], [0, 9], [9, 0], [0, -9], [-9, 0]].filter(([a, b]) => open(x + a, y + b)), [a, b] = spots[n % spots.length], [gx, gy] = q.gates[0]; me.x = x + a; me.y = y + b; me.mv = false;
+  me.dir = Math.abs(gx - x) > Math.abs(gy - y) ? 'side' : gy < y ? 'up' : 'down'; me.flip = gx < x; tone(520);
+}
+function raceNews(os, now) {                             // the other riders in my race, and races I could join
+  lineup = null;
+  if (R) { for (const o of os) if (o.race && o.race.at === R.at && o.race.c === R.c) { const was = R.seen.get(o.id), q = Race.COURSES[R.c]; R.seen.set(o.id, { name: o.name, done: was?.done || o.race.done, far: Race.along(q, o.race.gate, o.x, o.y), out: false }) }
+    for (const [id, r] of R.seen) if (!r.done && !os.some(o => o.id === id && o.race?.at === R.at)) r.out = true }
+  if (R && !R.done || scene === 'court') return;
+  for (const o of os) if (o.race && now < o.race.at - 1500 && Race.COURSES[o.race.c].lvl <= P.lvl && R?.at !== o.race.at) { lineup ||= { ...o.race, name: o.name };
+    if (now - (called.get(o.id) || 0) > 30000) { called.set(o.id, now); tune([523, 523, 784], .1); toast(`${o.name} is lining up for a bike race: ${COURSE_NAMES[o.race.c]}. Tap "Join in!" to ride.`, 6000) } }
+}
+function raceStep(dt) {
+  if (!R) return; const now = Net.now(), q = Race.COURSES[R.c];
+  if (R.done) { if (R.judge && now > R.judge) { R.judge = 0; const all = [...R.seen.values()]; if (all.length && !all.some(r => r.done && r.done < R.done)) { onBoard(b => { Board.add(b, 'racew'); saveBoard() }); tune([523, 659, 784, 1047, 1319], .09); toast('You won the race!', 4000) } } if (panelKind === 'race') raceList(); if (now > R.at + Race.LONG + Race.AFTER) R = null; return }
+  const togo = (R.at - now) / 1000; if (togo <= 3 && togo > 0 && Math.ceil(togo) < R.beep) { R.beep = Math.ceil(togo); tone(440, .12) } if (togo > 0) return;
+  if (R.beep) { R.beep = 0; tone(880, .35); landed = false }
+  R.push = Math.max(0, R.push - dt); const [x, y] = q.gates[R.gate];
+  if (Math.hypot(me.x - x, me.y - y) < Race.NEAR) { R.gate++; if (R.gate < q.gates.length) tone(R.gate % q.per ? 660 : 990, .09); else raceDone() }
+  if (R && !R.done && now > R.at + Race.LONG) { R = null; toast('That race is over. Try it again any time.') }
+}
+function raceDone() {
+  const id = Race.COURSES[R.c].id; R.done = Math.max(Race.COURSES[R.c].least, Math.round((Net.now() - R.at) / 10) / 100); R.judge = Net.now() + 2000; R.push = 0; stopInput(); tune([659, 784, 1047]);
+  onBoard(b => { R.was = Board.raced(b, id, R.done); R.told = true; saveBoard() }); dailyHit({ race: R.c }); save(); hud(); if (Date.now() - LB.at > 20000) readBoard();
+  const again = () => raceStart(R.c, Math.round(Net.now() + (playing().length ? Race.WAIT : Race.SOLO)));
+  show('race', el('div', { cls: 'win' }, el('h2', {}, Race.COURSES[R.c].n), el('p', { id: 'raceMine' }), el('div', { id: 'raceList', cls: 'cup' }), el('p', { id: 'raceBest', cls: 'soft' }), el('div', { cls: 'rowb' }, el('button', { on: again }, 'Race again'), el('button', { cls: 'alt', on: () => todayScreen('race') }, 'Other races'), el('button', { cls: 'alt', on: hide }, 'Keep riding')))); raceList();
+}
+// the fastest anyone has gone, as last read from the Leader Board
+const record = id => Board.rank(LB.all, id, 'a', pid)[0];
+function raceList() {
+  const rows = raceTable(), l = $('raceList'), key = JSON.stringify(rows.map(r => [r.id, r.done, r.out])), top = record(Race.COURSES[R.c].id);
+  setText($('raceMine'), `Your time: ${Race.clock(R.done)} seconds.` + (!R.told ? '' : !R.was ? ' That\'s your first time here.' : R.done < R.was ? ` New personal best! It was ${Race.clock(R.was)}.` : ` Your best is ${Race.clock(R.was)}.`));
+  const first = rows[0], best = first.done && (!top || first.done < top.v) ? { v: first.done, id: first.id, n: first.name } : top && { v: top.v, id: top.id, n: top.r.n };      // someone in this race may have just beaten the record
+  setText($('raceBest'), best ? `The record is ${Race.clock(best.v)}, by ${best.id === pid ? 'you' : best.n}.` : ''); if (l.dataset.k === key) return; l.dataset.k = key;
+  l.replaceChildren(...(rows.length < 2 ? [] : rows.map(r => el('div', { cls: r.id === pid ? 'me' : '' }, el('b', {}, r.done ? Cup.nth(r.place) : ''), el('span', {}, r.name), el('span', { cls: 'money' }, r.done ? Race.clock(r.done) : r.out ? 'Left the race' : 'Still riding')))));
+}
+function raceRows() {
+  const box = $('race'), mine = LB.me?.x || {}, os = playing().length; if (!box) return;
+  box.replaceChildren(el('p', { cls: 'soft' }, `Ride through every gate as fast as you can. All race bikes are equally fast, and you get ${Race.PUSHES} boosts. ${os ? 'The others out riding get 20 seconds to join you.' : 'When others are out riding, they can join you.'}`), ...Race.COURSES.map((q, i) => { const top = record(q.id), lock = P.lvl < q.lvl;
+    return el('div', { cls: 'it goal' + (lock ? ' locked' : '') }, el('div', {}, el('b', {}, q.n), el('p', {}, q.about), el('p', { cls: 'soft' }, [mine[q.id] ? `Your best: ${Race.clock(mine[q.id].v)}.` : 'You haven\'t ridden it yet.', top ? `Record: ${Race.clock(top.v)}, ${top.id === pid ? 'you' : top.r.n}.` : ''].join(' '))), el('button', { disabled: lock, on: () => raceStart(i, Math.round(Net.now() + (playing().length ? Race.WAIT : Race.SOLO))) }, lock ? 'Level ' + q.lvl : 'Race')) }));
+}
+function racePush() { if (waiting()) { if (!R.seen.size && R.at - Net.now() > 5000) R.at = Math.round(Net.now() + Race.SOLO) } else if (racing() && R.left && R.push <= 0) { R.left--; R.push = Race.BURST; tone(330, .3, .07, 'sawtooth', 0, 880) } }
+function flag(x, y, r, end) {                            // a gate lies flat on the road; the last one is checkered
+  const k = 1 + Math.sin(T * 5) * .06; g.save(); g.translate(x, y); g.scale(k, .62 * k); g.lineWidth = 7; g.strokeStyle = '#141224'; g.beginPath(); g.arc(0, 0, r + 2, 0, 7); g.stroke();
+  for (let i = 0; i < 16; i++) { g.strokeStyle = end ? i % 2 ? '#141224' : '#ffffff' : i % 2 ? '#ffd23e' : '#ff8a3b'; g.beginPath(); g.arc(0, 0, r, i * Math.PI / 8, (i + 1) * Math.PI / 8 + .02); g.stroke() } g.restore();
+}
+function drawGates() { const q = Race.COURSES[R.c], n = q.gates.length; for (const [i, a] of [[R.gate + 1, .4], [R.gate, 1]]) if (i < n) { g.globalAlpha = a; flag(...scr(...q.gates[i]), Race.NEAR * ZOOM * .8, i === n - 1); g.globalAlpha = 1 } }
+function drawRace() {                                    // the clock, lap and place, over the map
+  const q = Race.COURSES[R.c], y = VW < VH ? 262 * VW / innerWidth : 58, now = Net.now(), togo = (R.at - now) / 1000;
+  if (togo > 0) { text(q.n, VW / 2, y, 24, '#ffd23e'); if (togo > 3) text(`Starts in ${Math.ceil(togo)}`, VW / 2, y + 32, 22); else text(Math.ceil(togo) + '', VW / 2, VH * .72, 80, '#ffd23e'); if (R.seen.size) text('With ' + list([...R.seen.values()].map(r => r.name), 3), VW / 2, y + 60, 18); return }
+  if (togo > -1) text('Go!', VW / 2, VH * .72, 80, '#8df08a'); text(Race.clock(-togo), VW / 2, y + 8, 34);
+  text([q.laps > 1 && `Lap ${Math.min(q.laps, (R.gate / q.per | 0) + 1)} of ${q.laps}`, `Gate ${R.gate % q.per + 1} of ${q.per}`, R.seen.size && Cup.nth(raceTable().find(r => r.id === pid).place)].filter(Boolean).join('   '), VW / 2, y + 36, 19, '#ffd23e');
 }
 
 function menuScreen() {
@@ -515,15 +583,15 @@ for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $('joy').a
 for (const [id, down, up] of [['b1', () => press(), () => release()], ['b2', () => courtTwo()], ['b3', () => { HC.tb = true }, () => { HC.tb = false }]]) {
   $(id).addEventListener('pointerdown', e => { e.preventDefault(); $(id).setPointerCapture(e.pointerId); down() }); if (up) for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $(id).addEventListener(t, up);
 }
-$('bBack').addEventListener('click', () => scene === 'court' ? leaveCourt() : leaveLake()); $('bBox').addEventListener('click', () => scene === 'court' ? courtMenu() : tackleScreen());
-$('bLog').addEventListener('click', () => logScreen()); $('bToday').addEventListener('click', () => todayScreen()); $('bMenu').addEventListener('click', () => menuScreen());
+$('bBack').addEventListener('click', () => scene === 'court' ? leaveCourt() : scene === 'ride' ? (R = null, toast('You left the race.')) : leaveLake()); $('bBox').addEventListener('click', () => scene === 'court' ? courtMenu() : tackleScreen());
+$('bLog').addEventListener('click', () => logScreen()); $('bToday').addEventListener('click', () => { if (lineup) raceStart(lineup.c, lineup.at); else todayScreen(C && !C.done || offer ? 'cup' : undefined) }); $('bMenu').addEventListener('click', () => menuScreen());
 document.addEventListener('contextmenu', e => { if (e.target.tagName !== 'INPUT') e.preventDefault() });
 
 function goTo(i) { here = i; Bank.COVER = Bank.LAKES[i]; F.st = 'idle' }
 const shut = i => P.lvl < (PLACES[i].lvl || 1); let told = 0;
 // ride into a way out and you're in the next place
 function ways() {
-  const w = me.mv && place().ways.find(w => Math.hypot(me.x - w.x, me.y - w.y) < w.r); if (!w) return;
+  const w = me.mv && !racing() && place().ways.find(w => Math.hypot(me.x - w.x, me.y - w.y) < w.r); if (!w) return;
   if (shut(w.go)) { if (T > told) { told = T + 6; tone(180, .2); toast(`${w.label} opens at level ${PLACES[w.go].lvl}. You're level ${P.lvl}. Catch more fish at the lake to level up.`, 5000) } return }
   goTo(w.go); me.x = w.to[0]; me.y = w.to[1]; me.dir = w.dir; me.flip = !!w.flip; me.mv = false; stick = null; $('stick').hidden = true; landed = true; fade = 1; tune(w.go ? [523, 659, 784, 1047] : [784, 659, 523], .09); toast(w.go ? `Welcome to ${place().water}!` : 'Back in Grandview', 3000);
 }
@@ -535,7 +603,7 @@ function near() {
 }
 function press() {
   if (panelKind || !P || held) return; held = true;
-  if (scene === 'ride') { const n = near(); held = false; if (n === 'court') enterCourt(); else if (n === 'home') { tab = 'sell'; $('toasts').replaceChildren(); tone(520); if (!packed().length) { setPack(['bait0']); save(); toast('Fresh Red Worms are in your tackle box. They\'re always free.', 4500) } homeScreen() } else if (n === 'lake') { scene = 'lake'; F.st = 'idle'; stepUp(); tone(440, .2, .08, 'triangle', 0, 880); if (P.bucket.length >= cap()) toast('Your bucket is full. Ride to the Market to turn in your fish.') } }
+  if (scene === 'ride') { held = false; if (racing() || waiting()) return racePush(); const n = near(); if (n === 'court') enterCourt(); else if (n === 'home') { tab = 'sell'; $('toasts').replaceChildren(); tone(520); if (!packed().length) { setPack(['bait0']); save(); toast('Fresh Red Worms are in your tackle box. They\'re always free.', 4500) } homeScreen() } else if (n === 'lake') { scene = 'lake'; F.st = 'idle'; stepUp(); tone(440, .2, .08, 'triangle', 0, 880); if (P.bucket.length >= cap()) toast('Your bucket is full. Ride to the Market to turn in your fish.') } }
   else if (scene === 'lake') fishPress(); else if (scene === 'court') courtPress();
 }
 function release() { if (!held) return; held = false; if (scene === 'lake') fishRelease(); else if (scene === 'court') courtRelease() }
@@ -544,8 +612,8 @@ function leaveLake() { if (scene !== 'lake') return; F.st = 'idle'; scene = 'rid
 // ---------- riding ----------
 function ride(dt) {
   let dx = keys.has('r') - keys.has('l'), dy = keys.has('d') - keys.has('u'); if (stick && !dx && !dy) { dx = stick.dx; dy = stick.dy }
-  me.slipT = Math.max(0, (me.slipT || 0) - dt); me.mv = false; if (!dx && !dy) landed = false; if (!dx && !dy || panelKind || landed) return;       // landed: let go first, so nobody rides straight back
-  const v = RIDE * (has('tires') ? 1.35 : 1) * dt, a = Math.atan2(dy, dx);
+  me.slipT = Math.max(0, (me.slipT || 0) - dt); me.mv = false; if (waiting()) return; if (!dx && !dy) landed = false; if (!dx && !dy || panelKind || landed) return;       // landed: let go first, so nobody rides straight back
+  const v = (racing() ? Race.SPEED * (R.push > 0 ? Race.PUSH : 1) : RIDE * (has('tires') ? 1.35 : 1)) * dt, a = Math.atan2(dy, dx);
   for (const off of [0, .35, -.35, .7, -.7, 1.05, -1.05, 1.3, -1.3]) {       // steer along the curb instead of stopping dead
     const c = Math.cos(a + off), s = Math.sin(a + off), k = Math.cos(off) * .5 + .5, nx = me.x + c * v * k, ny = me.y + s * v * k;
     if (open(nx, ny) && open(nx + c * 3, ny + s * 3)) {
@@ -594,7 +662,7 @@ function smooth(o, dt) {
 function drawRide(dt) {
   drawWorld(dt, me.x, me.y); const list = [{ y: me.y, me: 1 }];
   for (const o of playing()) { const s = smooth(o, dt); if (alongside(o)) list.push({ y: s.y, o, s }) }
-  const [mx, my] = place().market; list.push({ y: my + 6, stall: 1 });
+  const [mx, my] = place().market; list.push({ y: my + 6, stall: 1 }); const run = racing() || waiting(); if (run) drawGates();
   sign(place().water, ...scr(...place().sign)); for (const w of place().ways) { const [x, y] = scr(...w.at), k = Math.min(VW / 2, shut(w.go) ? 130 : 84); if (x > -60 && x < VW + 60 && y > -60 && y < VH + 60) sign(shut(w.go) ? `${w.label}: Level ${PLACES[w.go].lvl}` : w.label, clamp(x, k, VW - k), y) }
   for (const q of list.sort((a, b) => a.y - b.y)) {
     if (q.stall) { const [x, y] = scr(mx + 31, my + 6); g.save(); g.translate(x, y); g.scale(.8, .8); stall(0, 0); g.restore() } else if (q.me) rider(P.av, ...scr(me.x, me.y), me.dir, me.flip, me.ph, P.name, '#fff3d6');
@@ -602,8 +670,9 @@ function drawRide(dt) {
   }
   sign('Market', ...scr(mx + 31, my - 38)); if (!here) sign('Basketball', ...scr(...COURT.sign));
   // arrow toward where to go next
-  const back = P.bucket.length >= cap() || (P.bucket.length && near() === 'lake'), goal = back ? place().market : P.bucket.length ? null : place().fish;
+  const back = P.bucket.length >= cap() || (P.bucket.length && near() === 'lake'), goal = run ? Race.COURSES[R.c].gates[R.gate] : back ? place().market : P.bucket.length ? null : place().fish;
   if (goal) { const [x, y] = scr(...goal); if (x < 0 || y < 0 || x > VW || y > VH) { const [ax, ay] = scr(me.x, me.y - 11), a = Math.atan2(y - ay, x - ax), p = 52 + Math.sin(T * 6) * 4; g.save(); g.translate(ax + Math.cos(a) * p, ay + Math.sin(a) * p); g.rotate(a); g.scale(.75, .75); g.fillStyle = '#141224'; g.beginPath(); g.moveTo(20, 0); g.lineTo(-13, -17); g.lineTo(-13, 17); g.fill(); g.fillStyle = '#ffd23e'; g.beginPath(); g.moveTo(13, 0); g.lineTo(-9, -11); g.lineTo(-9, 11); g.fill(); g.restore() } }
+  if (run) drawRace();
 }
 
 // ---------- fishing ----------
@@ -1036,12 +1105,12 @@ function frame(ms) {
   const pw = Math.round(w * d), ph = Math.round(h * d); if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph }
   g.setTransform(pw / VW, 0, 0, ph / VH, 0, 0); g.imageSmoothingEnabled = false;
   if (!P) { const p = T * .05; return drawWorld(dt, 640 + Math.cos(p) * 330, 640 + Math.sin(p * 1.3) * 300) }
-  if (scene === 'ride') { ride(dt); drawRide(dt) } else if (scene === 'court') { courtStep(dt); drawCourt(dt) } else { fishStep(dt); drawLake(dt) }
+  if (scene === 'ride') { ride(dt); raceStep(dt); drawRide(dt) } else if (scene === 'court') { courtStep(dt); drawCourt(dt) } else { fishStep(dt); drawLake(dt) }
   if (fade > 0) { g.globalAlpha = Math.min(1, fade * 1.4); g.fillStyle = '#141224'; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; fade -= dt * 1.7 }
   if (scene === 'ride') me.sx = null;
   if ((slowT += dt) > .12) { slowT = 0; mini(); prompt(); invites(); cupStep(); crowd() }
   Net.share({ id: pid, n: P.name, a: P.av, l: P.lvl, j: joined, x: Math.round(me.x * 10) / 10, y: Math.round(me.y * 10) / 10, d: me.dir, f: me.flip, m: me.mv, s: scene, wx: Math.round(me.wx || 0), st: F.walk ? 'walk' : F.st, c: Math.round(out() * 50) / 50, h: held, fx: F.walk ? F.walk : F.snag ? F.snag.fx : F.st === 'fight' ? Math.round(F.fx * 10) / 10 : F.st === 'lure' || F.st === 'bite' && luring() ? Math.round(F.lx * 20) / 20 : 0, bt: GEAR.bait.items.indexOf(eq('bait')),
-    b: F.st === 'fight' ? Math.round((F.run ? .75 : .3 + F.ten / 300) * 100) / 100 : 0, p: GEAR.pole.items.indexOf(eq('pole')), nc: catches, fi: lastFish?.k ?? null, lb: lastFish?.lb ?? 0, mp: here, ct: C?.at || 0, ck: C?.k || 0, cs: C?.s || 0, ...courtOut() }, ms);
+    b: F.st === 'fight' ? Math.round((F.run ? .75 : .3 + F.ten / 300) * 100) / 100 : 0, p: GEAR.pole.items.indexOf(eq('pole')), nc: catches, fi: lastFish?.k ?? null, lb: lastFish?.lb ?? 0, mp: here, ct: C?.at || 0, ck: C?.k || 0, cs: C?.s || 0, rt: R?.at || 0, rc: R?.c || 0, rp: R?.gate || 0, rf: R?.done || 0, ...courtOut() }, ms);
 }
 function crowd() {                                       // five at once: the last one in steps out
   const ahead = playing().filter(o => o.joined < joined || (o.joined === joined && o.id < pid)).length; full = ahead >= 4 ? full + 1 : 0;
@@ -1050,9 +1119,10 @@ function crowd() {                                       // five at once: the la
 const touch = matchMedia('(pointer: coarse)').matches; let lakeHint = '';
 function prompt() {
   $('mini').hidden = $('bLog').hidden = $('bToday').hidden = scene === 'court'; if (scene === 'court') return courtPrompt(); $('bb').hidden = true; $('bAct').classList.remove('dim');
-  const n = scene === 'ride' ? near() : '', st = F.st;
+  const run = scene === 'ride' && (racing() || waiting()), n = scene === 'ride' && !run ? near() : '', st = F.st;
   let act = 'Go', hint = '';
-  if (scene === 'ride') { act = n === 'home' ? 'Go in' : n === 'lake' ? 'Fish' : n === 'court' ? 'Play' : ''; hint = n === 'court' ? touch ? '' : 'Press Space to play basketball' : n === 'home' ? touch ? '' : 'Press Space to turn in fish and shop' : n === 'lake' ? touch ? '' : 'Press Space to fish here' : '' }
+  if (run) { act = racing() ? R.left ? `Boost (${R.left})` : '' : !R.seen.size && R.at - Net.now() > 5000 ? 'Start now' : ''; hint = act && !touch ? 'Space is the red button' : '' }
+  else if (scene === 'ride') { act = n === 'home' ? 'Go in' : n === 'lake' ? 'Fish' : n === 'court' ? 'Play' : ''; hint = n === 'court' ? touch ? '' : 'Press Space to play basketball' : n === 'home' ? touch ? '' : 'Press Space to turn in fish and shop' : n === 'lake' ? touch ? '' : 'Press Space to fish here' : '' }
   else {
     const lure = luring();
     act = st === 'idle' || st === 'cast' || st === 'snag' ? 'Cast' : st === 'charge' ? 'Let go' : lure && st !== 'bite' ? 'Reel' : 'Yank';
@@ -1062,7 +1132,7 @@ function prompt() {
   const lk = scene === 'lake', fight = lk && st === 'fight'; $('pad').className = lk ? 'lake' : ''; $('bLeft').hidden = $('bRight').hidden = !lk;
   for (const [id, d] of [['bLeft', -1], ['bRight', 1]]) $(id).className = lk && (st === 'lure' || st === 'idle') ? lean() === d ? 'good' : '' : !fight ? 'dim' : F.side === d ? lean() === d ? 'good' : 'go' : '';
   $('bAct').classList.toggle('go', lk && st === 'bite');
-  $('bAct').hidden = !act; setText($('bAct'), act || 'Go'); setText($('bBack'), place().leave || 'Leave the lake'); $('bBack').hidden = !lk || !!panelKind; $('bBox').hidden = !lk || !!panelKind || st !== 'idle'; if (lk) setText($('bBox'), packed().length ? 'Bait: ' + eq('bait').name : 'No bait left'); lakeHint = scene === 'lake' && !panelKind ? hint : ''; setText($('hint'), panelKind || scene === 'lake' ? '' : hint); $('pad').hidden = !!panelKind;
+  $('bAct').hidden = !act; setText($('bAct'), act || 'Go'); setText($('bBack'), run ? 'Leave the race' : place().leave || 'Leave the lake'); $('bBack').hidden = !lk && !run || !!panelKind; $('bBox').hidden = !lk || !!panelKind || st !== 'idle'; if (lk) setText($('bBox'), packed().length ? 'Bait: ' + eq('bait').name : 'No bait left'); lakeHint = scene === 'lake' && !panelKind ? hint : ''; setText($('hint'), panelKind || scene === 'lake' ? '' : hint); $('pad').hidden = !!panelKind;
 }
 
 // ---------- start, and carry on after a reload ----------
@@ -1084,6 +1154,6 @@ async function start() {
   } catch {}
   Net.quit(); Store.signOut();
 }
-window.GG = { me, F, HC, courtOut, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, goTo, gainXp, fishPress, land, dailyHit, get C() { return C }, FISH, open, playing };   // for testing in the console
+window.GG = { me, F, HC, courtOut, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, goTo, gainXp, fishPress, land, dailyHit, get C() { return C }, get R() { return R }, FISH, open, playing };   // for testing in the console
 start();
 }
