@@ -476,7 +476,7 @@ function emote(n) {
   $('emotes').hidden = true; if (!P || !EMOTES[n - 1] || T - emoteAt < 1.2) return; emoteAt = T; emoted++; said.set(pid, { n, c: emoted, until: T + 3.2 }); tone(n === 3 ? 784 : 660, .1); cv.focus({ preventScroll: true });
 }
 function emoteStep() {
-  const os = playing(); $('bEmote').hidden = !os.length; if (!os.length) $('emotes').hidden = true;
+  const os = playing(); const off = !os.length || racing() || waiting(); $('bEmote').hidden = off; if (off) $('emotes').hidden = true;      // a race's clock needs that corner
   for (const o of os) { const e = said.get(o.id); if (!e) { said.set(o.id, { n: 0, c: o.emotes, until: 0 }); continue }
     if (o.emotes === e.c) continue; e.c = o.emotes; if (!o.emote || T < (e.next || 0)) continue; e.next = T + 1; e.n = o.emote; e.until = T + 3.2;      // no more than one a second, whatever their device says
     tone(o.emote === 3 ? 784 : 660, .1, .05); if (T > (e.told || 0) && !(o.scene === scene && (scene === 'ride' ? alongside(o) : scene === 'lake' ? alongside(o) : HC.foe?.id === o.id))) { e.told = T + 6; toast(`${o.name} ${EMOTES[o.emote - 1].does}!`, 2600) } }
