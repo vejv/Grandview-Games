@@ -193,6 +193,7 @@ function nameForm(isNew, known) {
     e.preventDefault(); if (go.disabled) return;
     const n = known || name.value.trim().replace(/\s+/g, ' ');
     if (!n) { err.textContent = 'Type a name first.'; return name.focus() }
+    if (isNew && Names.problem(n)) { err.textContent = Names.problem(n); return name.focus() }
     if (!/^\d{4,8}$/.test(pin.value)) { err.textContent = 'The PIN needs 4 to 8 numbers.'; return pin.focus() }
     if (isNew && easyPin(pin.value)) { err.textContent = 'That PIN is too easy to guess. Mix up the numbers.'; return pin.focus() }
     go.disabled = true; err.textContent = '';

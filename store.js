@@ -118,7 +118,7 @@ const Net = {
       if (id === Store.uid) continue;
       const g = Object.values(tabs || {}).filter(t => t && t.n != null).sort((a, b) => b.j - a.j)[0];
       if (!g) continue;
-      out.push({ peer: id, id, name: String(g.n).slice(0, 14) || 'Player', av: riderOf(String(g.a)),
+      out.push({ peer: id, id, name: Names.show(g.n), av: riderOf(String(g.a)),
         x: n(g.x, 0, 1287), y: n(g.y, 0, 1222), dir: ['up', 'down'].includes(g.d) ? g.d : 'side', flip: !!g.f, mv: !!g.m, lv: n(g.l, 1, 99) | 0,
         place: g.mp === 1 || g.mp === 2 ? g.mp : 0, wx: Number.isFinite(g.wx) ? n(g.wx, 0, Bank.WIDE) : Bank.SPOTS[1], scene: ['lake', 'court'].includes(g.s) ? g.s : 'ride', q: court(g), st: String(g.st ?? 'idle'), cast: n(g.c, 0, 1), hold: !!g.h, bend: n(g.b, 0, 1), fx: n(g.fx, -1, 1), bait: n(g.bt, 0, 99) | 0, pole: n(g.p, 0, 99) | 0,
         joined: n(g.j, 0, 1e15), fish: Object.hasOwn(FISH, g.fi) ? g.fi : null, lb: n(g.lb, 0, 99), nc: n(g.nc, 0, 1e9) });

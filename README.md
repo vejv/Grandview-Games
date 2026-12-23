@@ -16,6 +16,7 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | `cove.js` | Keegan's Cove, the same for the third place to ride. It opens at level 6. |
 | `walk.js`, `cover-art.js` | Where the walking and cover pictures sit in `img/walk.webp` and `img/cover.webp`. |
 | `board.js` | Leader Board: points, time periods, fun awards and achievements. |
+| `names.js` | Which names are refused, and how other players' names are shown. |
 | `store.js` | Everything that talks to Firebase: signing in, saves, who is online. |
 | `firebase-config.js` | Which Firebase project to use. Public by design. |
 | `database.rules.json` | Who can read and write what. Paste into Firebase > Realtime Database > Rules after changing it. |
@@ -37,6 +38,6 @@ A forgotten PIN can't be looked up. To rescue a save, have the player make a new
 To keep a player off everyone else's Leader Board, such as one used for testing, set `board/<uid>/test` to `true` in Firebase > Realtime Database > Data. Players can't change it themselves. Remove it to rank them again.
 
 ## Safety
-- Names are the only words players can show each other. There is no chat, no links and no uploads. Names are always drawn as text, never as HTML.
+- Names are the only words players can show each other. There is no chat, no links and no uploads. Names are always drawn as text, never as HTML. `names.js` refuses swearing and rude names when a player is made, and shows one that slips past as "Player" on everyone else's screen. Its words are scrambled: run `Names.code('word')` in the browser console to get the form to add.
 - Everything read from other players is checked before use (`Net.others()` in `store.js`, `Board.clean()` in `board.js`). Check anything new there too, because the database rules only limit sizes and types. Look names up with `Object.hasOwn`, since a word like `constructor` exists on every plain object.
 - The policy at the top of `index.html` lists the only places the page may load code from or talk to. A new outside service has to be added there.

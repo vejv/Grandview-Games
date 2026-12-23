@@ -1,6 +1,7 @@
 // Leader Board, points and achievements. No drawing and no Firebase here, so the rules can be tested on their own.
 // Each player has one public record at board/<uid>. It holds a block of totals for each time period:
 //   a all time, y year, e season, m month, w week, d day, o this session. Block: { i: which one, n: fish, w: lb, p: points, c: casts, f: { fish: best lb } }
+if (typeof module !== 'undefined') globalThis.Names = require('./names.js');
 const Board = (() => {
 const SUN = ['bluegill', 'greensun', 'redear', 'pumpkin', 'hybrid', 'warmouth'], BASS = ['bass', 'smallmouth'], CATS = ['catfish', 'yellowbull', 'brownbull'], CRAP = ['crappie', 'whitecrap'];
 const COMPLETE = 19;                                     // kinds on the Indiana list. The legendary fish isn't needed
@@ -52,7 +53,7 @@ function roll(b, now) { const { id } = when(now); for (const k in id) if (b[k]?.
 function clean(r, now) {
   if (!r || typeof r !== 'object' || typeof r.n !== 'string' && !r.test) return null;                    // a player can be marked as a test before they have a record
   const num = (v, max = 1e9) => Number.isFinite(v) ? Math.min(max, Math.max(0, v)) : 0, only = (o, ok, f) => Object.fromEntries(Object.entries(o || {}).filter(([k]) => ok(k)).map(([k, v]) => [k, f(v, k)])), fish = k => Object.hasOwn(FISH, k);
-  const b = { n: String(r.n || '').slice(0, 14) || 'Player', av: String(r.av), lv: num(r.lv, 999) || 1, j: num(r.j, 1e15), up: num(r.up, 1e15), s: String(r.s || ''), dry: num(r.dry), v: fish(r.v) ? r.v : '' };
+  const b = { n: Names.show(r.n), av: String(r.av), lv: num(r.lv, 999) || 1, j: num(r.j, 1e15), up: num(r.up, 1e15), s: String(r.s || ''), dry: num(r.dry), v: fish(r.v) ? r.v : '' };
   if (r.test) b.test = true;
   for (const k of ['a', 'y', 'e', 'm', 'w', 'd', 'o']) { const q = r[k]; b[k] = q ? { i: String(q.i), n: num(q.n), w: num(q.w), p: num(q.p), c: num(q.c), ...(q.t ? { t: 1 } : {}), f: only(q.f, fish, (v, f) => v <= FISH[f].lb[1] + .005 ? num(v) : 0) } : block('') }
   b.x = only(r.x, k => AWARDS.some(a => a.id === k), v => ({ v: num(v?.v), ...(fish(v?.k) ? { k: v.k } : {}) }));
