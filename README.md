@@ -21,6 +21,7 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | `race.js` | Bike races: the courses, who is ahead, and the shortest time that can be honest. |
 | `sky.js` | Time of day and weather, from the shared clock, and which fish bite more in each. A day takes 30 minutes. |
 | `looks.js`, `heads.js` | Hats, bike colors and the trophy wall. `heads.js` says where the head is in each frame; it is generated. |
+| `emotes.js` | The six quick emotes. There is still nothing to type. |
 | `names.js` | Which names are refused, and how other players' names are shown. |
 | `store.js` | Everything that talks to Firebase: signing in, saves, who is online. |
 | `firebase-config.js` | Which Firebase project to use. Public by design. |
