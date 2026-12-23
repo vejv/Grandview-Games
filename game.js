@@ -22,10 +22,10 @@ const GEAR = {
   box: { tab: 'Tackle box', items: BOXES },
   extra: { tab: 'Accessories', items: [
     { id: 'cooler', name: 'Cooler',         cost: 80,  lvl: 1, art: 'graybox', about: 'Carry 10 fish instead of 5.' },
-    { id: 'cooler2', name: 'Big Cooler',   cost: 450, lvl: 4, art: 'graybox', hue: 205, about: 'Carry 20 fish at once. That\'s fewer trips to the Market.' },
-    { id: 'tires',  name: 'Fast Tires',     cost: 180, lvl: 2, c: '#20c4d6', about: 'Ride 35% faster.' },
-    { id: 'bobber', name: 'Lucky Bobber',   cost: 260, lvl: 3, art: 'bob', about: '+0.7 s to yank when a fish bites.' },
-    { id: 'gloves', name: 'Fishing Gloves', cost: 700, lvl: 5, c: '#e8a04a', about: 'Reaction +0.20 s, and the line calms down faster.' }] }
+    { id: 'cooler2', name: 'Big Cooler',   cost: 900, lvl: 8, was: 4, art: 'graybox', hue: 205, about: 'Carry 20 fish at once. That\'s fewer trips to the Market.' },
+    { id: 'tires',  name: 'Fast Tires',     cost: 200, lvl: 2, c: '#20c4d6', about: 'Ride 35% faster.' },
+    { id: 'bobber', name: 'Lucky Bobber',   cost: 450, lvl: 5, was: 3, art: 'bob', about: '+0.7 s to yank when a fish bites.' },
+    { id: 'gloves', name: 'Fishing Gloves', cost: 2200, lvl: 12, was: 5, c: '#e8a04a', about: 'Reaction +0.20 s, and the line calms down faster.' }] }
 };
 // HOME is the first Market, where riders start. Each place has its own, listed under market below
 const HOME = [396, 123], RIDE = 118, ZOOM = 1.7, SMALL = .55, MAPW = 1287, MAPH = 1222;       // ZOOM: how big the map is drawn. SMALL: how big riders are on it, so they fit the houses and roads
@@ -63,8 +63,9 @@ function useBait(id) {
   if (!p.includes(id)) { if (room() > 0) p.push(id); else { p[p.indexOf(old.id)] = id; toast(old.name + ' went back on your shelf at the Market.') } }
   P.equip.bait = id; setPack(p);
 }
+const unlocked = it => opened(it, P.lvl, +P.equip.old || 0);      // equip.old is the level this player had when the levels went from 10 to 40
 const cap = () => has('cooler2') ? 20 : has('cooler') ? 10 : 5;
-const freshPlayer = name => ({ name, av: 'jagger', coins: 0, xp: 0, lvl: 1, owned: ['pole0', 'reel0', 'bait0', 'box0'], equip: { pole: 'pole0', reel: 'reel0', bait: 'bait0', box: 'box0', t0: 'bait0' }, bucket: [], log: {}, sess: '', turn: 0, made: Date.now(), seen: Date.now() });
+const freshPlayer = name => ({ name, av: 'jagger', coins: 0, xp: 0, lvl: 1, owned: ['pole0', 'reel0', 'bait0', 'box0'], equip: { pole: 'pole0', reel: 'reel0', bait: 'bait0', box: 'box0', t0: 'bait0', old: '0' }, bucket: [], log: {}, sess: '', turn: 0, made: Date.now(), seen: Date.now() });
 
 let P = null, pid = null, sess = null, joined = 0;      // the signed-in player
 let scene = 'title', VW = 960, VH = 540, S = 1, T = 0, sound = true;
@@ -150,11 +151,12 @@ Store.onStatus = s => setText($('save'), s);
 
 function save() { if (!P) return; P.seen = Date.now(); P.at = [Math.round(me.x), Math.round(me.y)]; return Store.save(pid, P).then(ok => { if (ok === false) setText($('save'), 'This device can\'t save right now. Switch player and sign in again.'); return ok }) }
 function gainXp(n) {
-  P.xp += n; let up = false;
-  while (P.xp >= need(P.lvl)) { P.xp -= need(P.lvl); P.lvl++; up = true }
+  if (P.lvl >= TOP) return; P.xp += n; let up = false;
+  while (P.lvl < TOP && P.xp >= need(P.lvl)) { P.xp -= need(P.lvl); P.lvl++; up = true }
+  if (P.lvl >= TOP) P.xp = 0;
   if (up) {
-    tune([523, 659, 784, 1047, 1319], .1); toast('Level ' + P.lvl + '!', 4000);
-    const f = Object.values(FISH).filter(f => f.lvl === P.lvl).map(f => f.name), n2 = Object.values(GEAR).flatMap(k => k.items).filter(i => i.lvl === P.lvl).length;
+    tune([523, 659, 784, 1047, 1319], .1); toast('Level ' + P.lvl + '!' + (P.lvl === TOP ? ' That\'s the very top. Nobody goes higher.' : ''), 4000);
+    const f = Object.values(FISH).filter(f => f.lvl === P.lvl).map(f => f.name), n2 = Object.values(GEAR).flatMap(k => k.items).filter(i => i.lvl === P.lvl && !has(i.id) && !opened(i, P.lvl - 1, +P.equip.old || 0)).length;
     if (f.length) toast(f.join(' and ') + ' will bite now.', 5000);
     for (const p of PLACES) if (p.lvl === P.lvl) toast(`${p.water} is open! ${p.how}`, 6000);
     if (n2) toast(n2 + (n2 > 1 ? ' new items' : ' new item') + ' unlocked at the Market.', 5000);
@@ -240,7 +242,7 @@ const playing = () => { const m = new Map(); for (const o of Net.others()) if (o
 async function enter(id, d, err, resume) {
   pid = id;
   if (playing().length >= 4) { err.textContent = 'Four players are already out riding. Try again when someone leaves.'; pid = null; return false }
-  P = Object.assign(freshPlayer(d.name), JSON.parse(JSON.stringify(d))); P.equip = Object.assign(freshPlayer('').equip, d.equip); if (!d.equip?.t0) delete P.equip.t0; P.av = riderOf(P.av); fixPack(!d.equip?.box);
+  P = Object.assign(freshPlayer(d.name), JSON.parse(JSON.stringify(d))); P.equip = Object.assign(freshPlayer('').equip, d.equip); if (!d.equip?.t0) delete P.equip.t0; if (!d.equip?.old) P.equip.old = String(P.lvl); P.av = riderOf(P.av); fixPack(!d.equip?.box);
   const log = JSON.parse(JSON.stringify(P.log)); sess = P.sess = resume || uid(); if (!resume) P.turn = (P.turn || 0) + 1;   // the rules let only the newest turn save
   joined = Date.now(); Net.begin(sess);
   const mine = sess; Promise.resolve(save()).then(() => { if (sess === mine) { Store.watch(id, mine); joinBoard(log) } }); remember();
@@ -284,7 +286,7 @@ const boardLose = (why, f) => onBoard(b => { Board.lose(b, why, f); saveBoard() 
 // ---------- HUD ----------
 function hud() {
   if (!P) return;
-  drawFace($('face'), P.av, 'face0'); setText($('hName'), P.name); setText($('hLvl'), 'Level ' + P.lvl); $('xp').firstChild.style.width = Math.min(100, P.xp / need(P.lvl) * 100) + '%'; $('xp').setAttribute('aria-label', `Level ${P.lvl}, ${P.xp} of ${need(P.lvl)} experience`);
+  drawFace($('face'), P.av, 'face0'); setText($('hName'), P.name); setText($('hLvl'), 'Level ' + P.lvl); $('xp').firstChild.style.width = (P.lvl >= TOP ? 100 : Math.min(100, P.xp / need(P.lvl) * 100)) + '%'; $('xp').setAttribute('aria-label', P.lvl >= TOP ? `Level ${P.lvl}, the top level` : `Level ${P.lvl}, ${P.xp} of ${need(P.lvl)} experience`);
   setText($('hCoins'), P.coins + ' coins'); setText($('hBucket'), `Fish ${P.bucket.length}/${cap()}`);
 }
 function mini() {
@@ -414,7 +416,7 @@ function homeScreen() {
   else if (tab === 'board') items.append(...boardRows().flat());
   else if (tab === 'medals') items.append(...(LB.me ? profile(LB.me) : [el('p', {}, 'Loading your achievements…')]));
   else items.append(...(ABOUT[tab] ? [el('p', { cls: 'soft' }, ABOUT[tab] + (tab !== 'pole' && tab !== 'reel' ? '' : ` Right now your pole and reel hold ${setup().hold} lb.`))] : []), ...(tab === 'box' ? boxRows() : []), ...GEAR[kind].items.filter(it => kind !== 'bait' || !!it.lure === (tab === 'lures')).map(it => {
-    const own = has(it.id), on = own && (kind === 'extra' || P.equip[kind] === it.id), lock = P.lvl < it.lvl, small = kind === 'box' && it.holds < eq('box').holds || it.id === 'cooler' && has('cooler2');
+    const own = has(it.id), on = own && (kind === 'extra' || P.equip[kind] === it.id), lock = !unlocked(it), small = kind === 'box' && it.holds < eq('box').holds || it.id === 'cooler' && has('cooler2');
     const buy = () => {
       if (P.coins < it.cost || has(it.id)) return; P.coins -= it.cost; P.owned.push(it.id); let msg = it.name + ' is yours!';
       if (kind === 'bait') { if (room() > 0) useBait(it.id); else msg += ' Your tackle box is full, so it\'s on your shelf here.' }
@@ -457,7 +459,7 @@ const COURSE_NAMES = Race.COURSES.map(c => c.n);
 // today's three challenges. They're kept in the save (daily.js says how), and a new day starts at midnight in Indiana
 function daily() {
   const e = P.equip, day = Board.when(Date.now()).id.d; if (e.day === day && e.d0) return [e.d0, e.d1, e.d2];
-  const can = k => BAITS.some(b => b.takes[k] && (has(b.id) || b.lvl <= P.lvl && b.cost <= 40));
+  const can = k => BAITS.some(b => b.takes[k] && (has(b.id) || unlocked(b) && b.cost <= 45));
   const l = Daily.make(day, P.lvl, { can, lure: BAITS.some(b => b.lure && has(b.id)), race: Race.COURSES.filter(c => c.lvl <= P.lvl).length }); e.day = day; l.forEach((s, i) => e['d' + i] = s); return l;
 }
 function dailyHit(what) {                                // returns the challenges this moved along, as lines of text
