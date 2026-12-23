@@ -71,12 +71,13 @@ let catches = 0, lastFish = null;
 
 // ---------- pictures ----------
 const IMG = {}; let loaded = 0;
-const pics = ['map', ...Object.keys(AVATARS), 'things', 'fish', 'walk', 'cover', 'pondmap', 'pondback', 'pondbank'].map(n => [n, 'img/' + n + '.webp']).concat([['back', 'img/lakeback.png']]);
+const pics = ['map', ...Object.keys(AVATARS), 'things', 'fish', 'walk', 'hoop', 'cover', 'pondmap', 'pondback', 'pondbank'].map(n => [n, 'img/' + n + '.webp']).concat([['back', 'img/lakeback.png']]);
 const loading = Promise.all(pics.map(([n, src]) => new Promise((ok, no) => { const i = IMG[n] = new Image(); i.onload = () => { loaded++; ok() }; i.onerror = () => no(new Error(src)); i.src = src })));
 
 for (const p of PLACES) { p.mask = new Uint8Array(MASK_W * MASK_H); let i = 0, v = 0; for (const r of p.runs) { if (v) p.mask.fill(1, i, i + r); i += r; v ^= 1 }
   if (p.solid) for (let y = p.market[1] - 5; y < p.market[1] + 9; y += 2) for (let x = p.market[0] + 9; x < p.market[0] + 77; x += 2) p.mask[(y >> 1) * MASK_W + (x >> 1)] = 0 }
 let here = 0, fade = 0, landed = false; const place = () => PLACES[here];          // where I'm riding or fishing
+for (const [a, b, c, d] of [[142, 310, 204, 332], [167, 330, 180, 352]]) for (let y = b >> 1; y <= d >> 1; y++) PLACES[0].mask.fill(1, y * MASK_W + (a >> 1), y * MASK_W + (c >> 1));      // the basketball court and its path
 const open = (x, y) => place().mask[(y >> 1) * MASK_W + (x >> 1)] === 1;
 
 const pose = (av, name) => (ART[av] || SPR)[name];      // a rider's own frames, or the shared ones
@@ -162,7 +163,7 @@ let slow = false;
 const known = () => (box('gg-known') || []).filter(k => typeof k?.name === 'string');   // players who have signed in on this device
 function remember() { const k = { name: P.name, av: P.av, lvl: P.lvl, coins: P.coins }; box('gg-known', [k, ...known().filter(o => o.name.toLowerCase() !== k.name.toLowerCase())].slice(0, 6)) }
 function titleScreen() {
-  scene = 'title'; $('hud').hidden = $('pad').hidden = $('bBack').hidden = true; setText($('hint'), '');
+  scene = 'title'; HC.m = HC.foe = HC.wait = HC.ask = null; $('pad2').hidden = true; $('hud').hidden = $('pad').hidden = $('bBack').hidden = true; setText($('hint'), '');
   const win = el('div', { cls: 'win' });
   if (Store.error) win.append(el('p', { cls: 'err' }, Store.error), el('button', { on: () => location.reload() }, 'Reload'));
   else if (!Store.ready) win.append(el('p', {}, slow ? 'Still connecting. Check your connection if this doesn\'t finish.' : 'Connecting…'));
@@ -263,7 +264,7 @@ function hud() {
 function mini() {
   const c = $('mini'), x = c.getContext('2d'), k = c.width / MAPW; x.drawImage(IMG[place().map], 0, 0, c.width, c.height);
   const dot = (px, py, col, r = 3) => { x.fillStyle = '#141224'; x.fillRect(px * k - r - 1.5, py * k - r - 1.5, r * 2 + 3, r * 2 + 3); x.fillStyle = col; x.fillRect(px * k - r, py * k - r, r * 2, r * 2) };
-  dot(...place().market, '#dd1322'); dot(...place().fish, '#fff3d6'); for (const w of place().ways) dot(clamp(w.x, 40, MAPW - 40), clamp(w.y, 40, MAPH - 40), '#ffd23e');
+  dot(...place().market, '#dd1322'); dot(...place().fish, '#fff3d6'); if (!here) dot(COURT.x, COURT.y, '#ff8a3b'); for (const w of place().ways) dot(clamp(w.x, 40, MAPW - 40), clamp(w.y, 40, MAPH - 40), '#ffd23e');
   for (const o of playing()) if (alongside(o)) dot(o.x, o.y, AVATARS[o.av].c);
   if (T % 1 < .75) dot(me.x, me.y, AVATARS[P.av].c, 4);
 }
@@ -398,27 +399,27 @@ async function quitGame(e) {
 function menuScreen() {
   const os = playing();
   show('menu', el('div', { cls: 'win' }, el('h2', {}, 'Menu'), el('p', {}, os.length ? 'Out riding with you: ' + os.map(o => `${o.name} (level ${o.lv})`).join(', ') : Net.on ? 'Nobody else is out riding right now. Up to 4 can play together.' : 'You\'re offline. Other players show up when the connection is back.'),
-    el('p', { cls: 'soft' }, 'Ride with the arrow keys or WASD, or drag anywhere with a finger. Space is the red button. The road out the west side leads to Nana\'s Pond, deep in the woods, where there\'s a second Market. It opens at level 3, and rare fish are easier to find there. At the water, walk along the bank with Left and Right. Hold Cast and let go to throw. The longer you hold, the farther it goes, and the bigger the fish. Fish like logs, weeds and trees, but your line can catch on them. A snag costs you the bait, and the more often you cast into them, the more it happens. With live bait, press Yank when the bobber goes under. With a lure, hold Reel to bring it in, steer it past the fish with Left and Right, and press Yank when one strikes. Your tackle box holds the bait and lures you can switch between at the lake. Once a fish is on, lean Left or Right the same way the fish swims, and keep yanking or reeling to bring it in. Lean the wrong way or pull too hard and the line snaps.'),
+    el('p', { cls: 'soft' }, 'Ride with the arrow keys or WASD, or drag anywhere with a finger. Space is the red button. The basketball court is on the road out the west side. The same road leads to Nana\'s Pond, deep in the woods, where there\'s a second Market. It opens at level 3, and rare fish are easier to find there. At the water, walk along the bank with Left and Right. Hold Cast and let go to throw. The longer you hold, the farther it goes, and the bigger the fish. Fish like logs, weeds and trees, but your line can catch on them. A snag costs you the bait, and the more often you cast into them, the more it happens. With live bait, press Yank when the bobber goes under. With a lure, hold Reel to bring it in, steer it past the fish with Left and Right, and press Yank when one strikes. Your tackle box holds the bait and lures you can switch between at the lake. Once a fish is on, lean Left or Right the same way the fish swims, and keep yanking or reeling to bring it in. Lean the wrong way or pull too hard and the line snaps.'),
     el('div', { cls: 'rowb' }, el('button', { on: hide }, 'Keep playing'), el('button', { cls: 'alt', on: e => { sound = !sound; e.currentTarget.textContent = sound ? 'Sound: on' : 'Sound: off' } }, sound ? 'Sound: on' : 'Sound: off'), el('button', { cls: 'alt', on: invite }, 'Invite'), el('button', { cls: 'alt', on: quitGame }, 'Save and quit'))));
 }
 
 // ---------- controls ----------
-const keys = new Set(); let stick = null, held = false, leanB = 0;            // leanB: the Left or Right button being held
+const keys = new Set(); let stick = null, held = false, leanB = 0, aimB = 0;            // leanB: the Left or Right button being held
 const KEY = { ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r' };
 const lean = () => leanB || (keys.has('l') ? -1 : 0) + (keys.has('r') ? 1 : 0);
-function stopInput() { keys.clear(); leanB = 0; stick = null; $('stick').hidden = true; if (held) release() }
+function stopInput() { keys.clear(); leanB = aimB = 0; if (scene === 'court' && HC.m) mine().pow = null; stick = null; $('stick').hidden = true; if (held) release() }
 addEventListener('keydown', e => {
   if (scene === 'title') return;
   if (panelKind) { if (e.key === 'Escape') { panelKind === 'catch' ? keep() : hide() } else if (panelKind === 'catch' && (e.code === 'Space' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); keep() } return }
-  if (KEY[e.code]) { keys.add(KEY[e.code]); e.preventDefault() }
-  else if (e.code === 'Space' || e.code === 'Enter') { if (e.target.tagName === 'BUTTON' && !['bAct', 'bLeft', 'bRight'].includes(e.target.id)) return; e.preventDefault(); if (!e.repeat) press() }
+  if (KEY[e.code]) { if (scene === 'court' && KEY[e.code] === 'u' && !e.repeat && !isMine()) courtJump(); keys.add(KEY[e.code]); e.preventDefault() }
+  else if (e.code === 'Space' || e.code === 'Enter') { if (e.target.tagName === 'BUTTON' && !['bAct', 'bLeft', 'bRight', 'bUp', 'bDown', 'bJump'].includes(e.target.id)) return; e.preventDefault(); if (!e.repeat) press() }
   else if (e.code === 'KeyT' && scene === 'lake') tackleScreen();
-  else if (e.key === 'Escape') scene === 'lake' ? leaveLake() : menuScreen();
+  else if (e.key === 'Escape') scene === 'lake' ? leaveLake() : scene === 'court' ? courtMenu() : menuScreen();
 });
 addEventListener('keyup', e => { if (KEY[e.code]) keys.delete(KEY[e.code]); if (e.code === 'Space' || e.code === 'Enter') release() });
 addEventListener('blur', stopInput);
 document.addEventListener('visibilitychange', () => document.hidden && stopInput());
-cv.addEventListener('pointerdown', e => { if (!P || panelKind) return; cv.focus({ preventScroll: true }); if (scene === 'lake') return; stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; cv.setPointerCapture(e.pointerId); const s = $('stick'); s.hidden = false; s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px'; s.firstChild.style.transform = '' });
+cv.addEventListener('pointerdown', e => { if (!P || panelKind) return; cv.focus({ preventScroll: true }); if (scene !== 'ride') return; stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; cv.setPointerCapture(e.pointerId); const s = $('stick'); s.hidden = false; s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px'; s.firstChild.style.transform = '' });
 cv.addEventListener('pointermove', e => { if (stick?.id !== e.pointerId) return; let dx = e.clientX - stick.x, dy = e.clientY - stick.y; const m = Math.hypot(dx, dy), k = m > 45 ? 45 / m : 1; stick.dx = m > 10 ? dx / m : 0; stick.dy = m > 10 ? dy / m : 0; $('stick').firstChild.style.transform = `translate(${dx * k}px,${dy * k}px)` });
 for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, e => { if (stick?.id === e.pointerId) { stick = null; $('stick').hidden = true } });
 $('bAct').addEventListener('pointerdown', e => { e.preventDefault(); $('bAct').setPointerCapture(e.pointerId); press() });
@@ -427,7 +428,12 @@ for (const [id, d] of [['bLeft', -1], ['bRight', 1]]) {
   $(id).addEventListener('pointerdown', e => { e.preventDefault(); $(id).setPointerCapture(e.pointerId); leanB = d });
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $(id).addEventListener(t, () => { if (leanB === d) leanB = 0 });
 }
-$('bBack').addEventListener('click', () => leaveLake()); $('bBox').addEventListener('click', () => tackleScreen());
+for (const [id, d] of [['bUp', 1], ['bDown', -1]]) {
+  $(id).addEventListener('pointerdown', e => { e.preventDefault(); $(id).setPointerCapture(e.pointerId); aimB = d });
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $(id).addEventListener(t, () => { if (aimB === d) aimB = 0 });
+}
+$('bJump').addEventListener('pointerdown', e => { e.preventDefault(); courtJump() });
+$('bBack').addEventListener('click', () => scene === 'court' ? leaveCourt() : leaveLake()); $('bBox').addEventListener('click', () => scene === 'court' ? courtMenu() : tackleScreen());
 $('bLog').addEventListener('click', () => logScreen()); $('bMenu').addEventListener('click', () => menuScreen());
 document.addEventListener('contextmenu', e => { if (e.target.tagName !== 'INPUT') e.preventDefault() });
 
@@ -441,16 +447,16 @@ function ways() {
 }
 const alongside = o => o.place === here;
 function near() {
-  const BANK = place().bank, [mx, my] = place().market; if (Math.hypot(me.x - mx, me.y - my) < 30) return 'home';
+  const BANK = place().bank, [mx, my] = place().market; if (Math.hypot(me.x - mx, me.y - my) < 30) return 'home'; if (atCourt()) return 'court';
   let d = 1e9; for (let i = 1; i < BANK.length; i++) { const [a, b] = BANK[i - 1], [c, e] = BANK[i], t = clamp(((me.x - a) * (c - a) + (me.y - b) * (e - b)) / ((c - a) ** 2 + (e - b) ** 2), 0, 1); d = Math.min(d, Math.hypot(me.x - a - t * (c - a), me.y - b - t * (e - b))) }
   return d < (here ? 24 : 17) || (!here && me.x > 844 && me.x < 892 && me.y > 895 && me.y < 924) ? 'lake' : '';
 }
 function press() {
   if (panelKind || !P || held) return; held = true;
-  if (scene === 'ride') { const n = near(); held = false; if (n === 'home') { tab = 'sell'; $('toasts').replaceChildren(); tone(520); if (!packed().length) { setPack(['bait0']); save(); toast('Fresh Red Worms are in your tackle box. They\'re always free.', 4500) } homeScreen() } else if (n === 'lake') { scene = 'lake'; F.st = 'idle'; stepUp(); tone(440, .2, .08, 'triangle', 0, 880); if (P.bucket.length >= cap()) toast('Your bucket is full. Ride to the Market to turn in your fish.') } }
-  else if (scene === 'lake') fishPress();
+  if (scene === 'ride') { const n = near(); held = false; if (n === 'court') enterCourt(); else if (n === 'home') { tab = 'sell'; $('toasts').replaceChildren(); tone(520); if (!packed().length) { setPack(['bait0']); save(); toast('Fresh Red Worms are in your tackle box. They\'re always free.', 4500) } homeScreen() } else if (n === 'lake') { scene = 'lake'; F.st = 'idle'; stepUp(); tone(440, .2, .08, 'triangle', 0, 880); if (P.bucket.length >= cap()) toast('Your bucket is full. Ride to the Market to turn in your fish.') } }
+  else if (scene === 'lake') fishPress(); else if (scene === 'court') courtPress();
 }
-function release() { if (!held) return; held = false; if (scene === 'lake') fishRelease() }
+function release() { if (!held) return; held = false; if (scene === 'lake') fishRelease(); else if (scene === 'court') courtRelease() }
 function leaveLake() { if (scene !== 'lake') return; F.st = 'idle'; scene = 'ride'; held = false; cv.focus({ preventScroll: true }) }
 
 // ---------- riding ----------
@@ -504,9 +510,9 @@ function drawRide(dt) {
   sign(place().water, ...scr(...place().sign)); for (const w of place().ways) { const [x, y] = scr(...w.at), k = Math.min(VW / 2, shut(w.go) ? 130 : 84); if (x > -60 && x < VW + 60 && y > -60 && y < VH + 60) sign(shut(w.go) ? `${w.label}: Level ${PLACES[w.go].lvl}` : w.label, clamp(x, k, VW - k), y) }
   for (const q of list.sort((a, b) => a.y - b.y)) {
     if (q.stall) stall(...scr(mx + 31, my + 6)); else if (q.me) rider(P.av, ...scr(me.x, me.y), me.dir, me.flip, me.ph, P.name, '#fff3d6');
-    else rider(q.o.av, ...scr(q.s.x, q.s.y), q.o.dir, q.o.flip, q.s.ph, q.o.scene === 'lake' ? q.o.name + ' is fishing' : q.o.name, AVATARS[q.o.av].c);
+    else rider(q.o.av, ...scr(q.s.x, q.s.y), q.o.dir, q.o.flip, q.s.ph, q.o.scene === 'lake' ? q.o.name + ' is fishing' : q.o.scene === 'court' ? q.o.name + ' is playing basketball' : q.o.name, AVATARS[q.o.av].c);
   }
-  sign('Market', ...scr(mx + 31, my - 38));
+  sign('Market', ...scr(mx + 31, my - 38)); if (!here) sign('Basketball', ...scr(...COURT.sign));
   // arrow toward where to go next
   const back = P.bucket.length >= cap() || (P.bucket.length && near() === 'lake'), goal = back ? place().market : P.bucket.length ? null : place().fish;
   if (goal) { const [x, y] = scr(...goal); if (x < 0 || y < 0 || x > VW || y > VH) { const [ax, ay] = scr(me.x, me.y - 14), a = Math.atan2(y - ay, x - ax), p = 78 + Math.sin(T * 6) * 5; g.save(); g.translate(ax + Math.cos(a) * p, ay + Math.sin(a) * p); g.rotate(a); g.fillStyle = '#141224'; g.beginPath(); g.moveTo(20, 0); g.lineTo(-13, -17); g.lineTo(-13, 17); g.fill(); g.fillStyle = '#ffd23e'; g.beginPath(); g.moveTo(13, 0); g.lineTo(-9, -11); g.lineTo(-9, 11); g.fill(); g.restore() } }
@@ -717,6 +723,178 @@ function drawLake(dt) {
   }
 }
 
+// ---------- basketball ----------
+// m: the game being played (rules in hoops.js). i: which of its two players is me. foe: who I'm playing online. ask: who I've invited, or who has invited me
+const HC = { m: null, i: 0, foe: null, host: true, wait: null, ask: null, told: new Set(), level: 0, no: 0, say: null, n: { z: 0, j: 0, l: 0, c: 0, e: 0 }, po: 0, ev: 0, lost: 0, hush: 0, end: 0, cpu: 'cj' };
+const COURT = { x: 173, y: 300, sign: [173, 256] }, EVS = ['score', 'win', 'steal', 'reach', 'block', 'clear', 'cleared', 'clock', 'rebound', 'back'], STS = ['held', 'air', 'loose', 'net', 'back'];
+const atCourt = () => !here && Math.abs(me.x - COURT.x) < 38 && me.y < 346 && me.y > 262;
+const says = (s, c = '#fff3d6', d = 1.4) => { HC.say = { s, c, t: T + d } };
+const foeNow = () => HC.foe && playing().find(o => o.id === HC.foe.id), mine = () => HC.m.p[HC.i], isMine = () => HC.m.ball.by === HC.i;
+const them = () => HC.foe ? HC.foe.name : 'Computer';
+function shootAround() { HC.m = Hoops.start(false); HC.i = 0; HC.foe = null; HC.host = true; HC.end = 0; HC.lost = 0; HC.say = null }
+function enterCourt() { scene = 'court'; HC.wait = null; shootAround(); tone(440, .2, .08, 'triangle', 0, 880); courtMenu(); invites() }
+function leaveCourt() { if (HC.foe) toast('You left the game with ' + HC.foe.name + '.'); HC.wait = HC.ask = HC.foe = null; HC.m = null; HC.no = 0; scene = 'ride'; held = false; aimB = 0; if (panelKind === 'court') hide(); cv.focus({ preventScroll: true }) }
+function playCpu(level) { HC.wait = null; shootAround(); HC.level = level; HC.m = Hoops.start(true, Math.random() < .5 ? 0 : 1); HC.m.ai = { level }; HC.cpu = P.av === 'cj' ? 'cole' : 'cj'; hide(); says('First to ' + Hoops.WIN + '!', '#ffd23e', 1.6); tune([523, 659, 784]) }
+function playFoe(o) {                                     // the one who has been in the game longest runs the match, the other follows it
+  HC.wait = HC.ask = null; shootAround(); HC.foe = { id: o.id, name: o.name, av: o.av, j: o.joined }; HC.host = joined < o.joined || joined === o.joined && pid < o.id; HC.i = HC.host ? 0 : 1; HC.m = Hoops.start(true, HC.host && Math.random() < .5 ? 0 : 1); HC.m.far = HC.host ? 2 : 1; HC.m.resets = HC.host ? 1 : 0;
+  HC.seen = { z: o.q.qz, j: o.q.qj, l: o.q.ql, c: o.q.qc, e: HC.host ? 0 : o.q.qe, r: 0, ball: '' }; HC.hush = 0; HC.end = 0; if (panelKind) hide(); says(`You against ${o.name}. First to ${Hoops.WIN}!`, '#ffd23e', 2); tune([523, 659, 784, 1047]);
+}
+function courtMenu() {
+  const os = playing(), busy = HC.m?.vs && !HC.m.over, go = f => () => { f() };
+  show('court', el('div', { cls: 'win' }, el('h2', {}, 'Basketball'), HC.wait && el('p', {}, `Waiting for ${HC.wait.name} to say yes.`), busy && el('p', {}, `You're playing ${them()}. Picking a new game ends this one.`),
+    el('div', { cls: 'rowb' }, el('button', { cls: 'grow', on: go(() => { HC.wait = null; if (busy || !HC.m || HC.m.vs) shootAround(); hide() }) }, HC.wait ? 'Stop waiting and shoot around' : 'Free shooting')),
+    el('h3', {}, 'One on one against the computer'), el('div', { cls: 'rowb' }, ...Hoops.LEVELS.map((l, i) => el('button', { cls: 'alt grow', on: go(() => playCpu(i)) }, l.n))),
+    el('h3', {}, 'One on one against a player'), os.length ? el('div', { cls: 'rowb' }, ...os.map(o => el('button', { cls: 'alt grow', on: go(() => challenge(o)) }, `${o.name}${o.scene === 'court' ? '' : o.scene === 'lake' ? ' (fishing)' : ' (riding)'}`))) : el('p', { cls: 'soft' }, 'Nobody else is on right now.'),
+    el('p', { cls: 'soft' }, `${touch ? 'Hold Shoot' : 'Hold Space'} to fill the power bar and let go in the green. Aim with ${touch ? 'the Aim buttons' : 'the up and down arrows'}. The dots turn green when your aim is good. In a game, ${touch ? 'tap Steal up close and Block' : 'press Space to steal up close and the up arrow to block'} just before they shoot. After you win the ball, take it back past the white line first. Shots from behind it count 2.`),
+    el('div', { cls: 'rowb' }, el('button', { on: hide }, busy ? 'Keep playing' : 'Close'), el('button', { cls: 'alt', on: leaveCourt }, 'Leave the court'))));
+}
+function challenge(o) {
+  if (HC.foe || HC.m?.vs) shootAround(); hide(); if (o.q.qm === 1 && o.q.qw === joined) return playFoe(o);
+  HC.wait = { id: o.id, name: o.name, j: o.joined, i: 1 + Math.floor(Math.random() * 1e6) }; toast(o.scene === 'court' ? `Asked ${o.name}. Shoot around until they answer.` : `Told ${o.name} to come to the court. Shoot around until they get here.`, 4500);
+}
+// who has invited me, and has the one I invited answered? Runs in every scene
+function invites() {
+  const os = playing();
+  if (HC.wait && !HC.foe) {
+    const o = os.find(o => o.id === HC.wait.id), n = HC.wait.name;
+    if (!o) { HC.wait = null; toast(n + ' stopped playing.') } else if (o.q.qw === joined && o.q.qm === 2 && o.scene === 'court') return playFoe(o); else if (o.q.qn === HC.wait.i) { HC.wait = null; toast(n + ' can\'t play right now.') }
+  }
+  for (const o of os) {
+    if (o.scene !== 'court' || o.q.qm !== 1 || o.q.qw !== joined || HC.foe) continue;
+    if (HC.wait?.id === o.id) return playFoe(o);
+    const key = o.id + o.q.qi, far = key + scene; if (HC.told.has(key)) continue;
+    if (scene !== 'court') { if (!HC.told.has(far)) { HC.told.add(far); toast(`${o.name} wants to play one on one. Ride to the basketball court!`, 6000); tune([659, 784]) } continue }
+    if (panelKind && panelKind !== 'court' || HC.m?.p[HC.i].pow != null) continue;
+    HC.told.add(key); HC.ask = { id: o.id, i: o.q.qi }; tune([659, 784, 988]);
+    show('court', el('div', { cls: 'win' }, el('h2', {}, `${o.name} wants to play!`), el('p', {}, `One on one, first to ${Hoops.WIN}.`), el('div', { cls: 'rowb' }, el('button', { on: () => { const q = playing().find(q => q.id === o.id); HC.ask = null; q && q.q.qm === 1 && q.q.qw === joined ? playFoe(q) : (hide(), toast(o.name + ' isn\'t waiting any more.')) } }, 'Play'), el('button', { cls: 'alt', on: () => { HC.no = o.q.qi; HC.ask = null; hide() } }, 'Not now'))));
+  }
+  if (HC.ask && !os.some(o => o.id === HC.ask.id && o.q.qm === 1 && o.q.qi === HC.ask.i)) { HC.ask = null; if (panelKind === 'court') hide() }
+}
+// what I share: my own moves, and if I run the match, the ball and the score too. Numbers only, two letters each, as the database rules ask
+function courtOut() {
+  if (scene !== 'court' || !HC.m) return {};
+  const m = HC.m, p = mine(), r = v => Math.round(v), o = { qm: HC.foe ? 2 : HC.wait ? 1 : m.vs ? 3 : 0, qw: HC.foe?.j ?? HC.wait?.j ?? 0, qi: HC.wait?.i ?? 0, qn: HC.no, q3: Math.floor(T) % 100, qa: r(p.x), qd: p.dir * (p.mv ? 2 : 1), qg: r(p.aim), qh: p.pow == null ? -1 : Math.round(p.pow * 20) / 20, qj: HC.n.j, ql: HC.n.l, qz: HC.n.z, qo: HC.po, qc: HC.n.c };
+  if (HC.foe && HC.host) { const b = m.ball; Object.assign(o, { qp: m.live | m.over << 1 | m.clear << 2 | !!b.touch << 3 | !!b.in << 4 | !!b.dead << 5 | (b.who || 0) << 6, q0: m.score[0], q1: m.score[1], qb: b.by + 1, qs: STS.indexOf(b.st), qk: Math.ceil(m.clock), qt: Math.ceil(m.wait * 5) / 5, qr: m.resets, qe: HC.n.e, qf: HC.ev }, b.st === 'held' ? {} : { qx: r(b.x), qy: r(b.y), qv: r(b.vx), qu: r(b.vy) }) }
+  return o;
+}
+function courtIn(dt) {                                    // what the other player shares
+  const o = foeNow(), m = HC.m, s = HC.seen, q = o?.q, f = m.p[1 - HC.i];
+  if (!q || o.scene !== 'court' || q.qw !== joined || q.q3 === s.beat) HC.lost += dt; else { HC.lost = 0; s.beat = q.q3 }
+  if (HC.lost > 6 && !m.over) { const n = HC.foe.name; shootAround(); toast(n + ' left the game. You can keep shooting.', 5000); return }
+  if (!q || q.qm !== 2 || q.qw !== joined) return;
+  if (m.wait < .7) { f.x += (q.qa - f.x) * Math.min(1, dt * 12); f.dir = Math.sign(q.qd) || 1; f.mv = Math.abs(q.qd) > 1 } else f.mv = false;
+  f.aim = q.qg; if (q.qh < 0) f.pow = null; else if (f.pow == null && m.ball.by === 1 - HC.i) { f.pow = q.qh; f.t = 0 }
+  if (q.qj !== s.j) { s.j = q.qj; f.jt = f.stun = 0; Hoops.jump(m, 1 - HC.i) }
+  if (HC.host) {
+    if (q.qz !== s.z) { s.z = q.qz; if (m.ball.by === 1) { f.x = clamp(q.qa, Hoops.LEFT, Hoops.NEAR); Hoops.shoot(m, 1, clamp(q.qo, 0, 1), clamp(q.qg, ...Hoops.AIMS), f.x) } }
+    if (q.ql !== s.l) { s.l = q.ql; f.cool = f.jt = 0; Hoops.steal(m, 1) }
+    if (q.qc !== s.c) { s.c = q.qc; if (m.ball.st === 'air' && m.ball.t < 1.1) { m.ball.touch = false; Hoops.block(m, 1) } } return;
+  }
+  // the follower takes the score, the clock and the ball from the one running the match
+  m.score = [q.q0, q.q1]; m.live = !!(q.qp & 1); m.clear = !!(q.qp & 4); m.clock = q.qk; m.wait = m.live ? 0 : q.qt; if (q.qp & 2 && !m.over) { m.over = true; m.win = q.q0 > q.q1 ? 0 : 1; m.p[m.win].yay = 9 }
+  if (q.qr !== s.r) { s.r = q.qr; const w = q.qb - 1 === 1; Object.assign(mine(), { x: w ? -430 : -335, dir: w ? 1 : -1, pow: null, jt: 0, stun: 0 }); f.x = w ? -335 : -430; HC.hush = 0 }
+  if (q.qe !== s.e) { s.e = q.qe; const c = q.qf, k = EVS[Math.floor(c / 10)]; if (k) courtEvent({ k, who: c % 10 >= 5 ? 1 : 0, n: c % 5 }); if (k === 'steal' && c % 10 < 5) mine().stun = .55; if (k === 'reach' && c % 10 >= 5) mine().stun = .4 }
+  if ((HC.hush -= dt) > 0) return; const b = m.ball, st = STS[q.qs] || 'held';
+  if (st === 'held') { if (b.by !== q.qb - 1 || b.st !== 'held') { Object.assign(b, { by: q.qb - 1, st, in: false, touch: false, dead: false }); mine().pow = null } return }
+  const at = [q.qx, q.qy, q.qv, q.qu, q.qp].join(); if (at === s.ball) return; s.ball = at;
+  const n = { x: q.qx, y: q.qy, vx: q.qv, vy: q.qu, in: !!(q.qp & 16), dead: !!(q.qp & 32) }; Hoops.fly(n, .1); const far = b.st === 'held' || Math.hypot(n.x - b.x, n.y - b.y) > 90, k = far ? 1 : .3;
+  if (b.st !== 'air' || far) b.t = 0; Object.assign(b, { x: lerp(b.x, n.x, k), y: lerp(b.y, n.y, k), vx: n.vx, vy: n.vy, in: n.in, dead: n.dead, touch: !!(q.qp & 8), by: -1, st, who: q.qp >> 6 & 1 });
+}
+function courtEvent(e) {
+  const my = e.who === HC.i, n = HC.m.vs ? them() : '', m = HC.m;
+  if (HC.foe && HC.host && EVS.includes(e.k)) { HC.n.e++; HC.ev = EVS.indexOf(e.k) * 10 + e.who * 5 + (e.n || 0) }
+  if (e.k === 'rim') tone(300, .09, .07, 'triangle'); else if (e.k === 'board') tone(170, .08, .09, 'triangle'); else if (e.k === 'bounce') tone(95, .09, .12, 'sine', 0, 60); else if (e.k === 'shot') tone(420, .12, .04, 'triangle', 0, 620); else if (e.k === 'jump') tone(260, .1, .04, 'square', 0, 420);
+  if (e.k === 'score') { HC.net = T; if (m.vs) { says(my ? e.n === 2 ? 'Two points!' : 'You scored!' : n + ' scored', my ? '#8df08a' : '#ffb0a8'); my ? tune([659, 784, 988], .07) : tone(196, .25) } else { says(m.row > 2 ? m.row + ' in a row!' : e.n === 2 ? 'From downtown!' : 'Swish!', '#8df08a'); tune([659, 784, 988], .07) } }
+  if (e.k === 'miss') says('Missed!', '#fff3d6', 1);
+  if (e.k === 'steal') { says(my ? 'Steal!' : n + ' stole it!', my ? '#8df08a' : '#ffb0a8'); tune(my ? [523, 784] : [392, 262], .07) }
+  if (e.k === 'reach') { if (my) says('Missed the ball', '#fff3d6', .8); tone(150, .08) }
+  if (e.k === 'block') { says(my ? 'Blocked it!' : n + ' blocked it!', my ? '#8df08a' : '#ffb0a8'); tone(120, .15, .12, 'sawtooth') }
+  if (e.k === 'clear' && my || e.k === 'back' && my) says('Take it back past the white line', '#ffd23e', 1.8);
+  if (e.k === 'clock') says(my ? 'Out of time' : n + ' ran out of time', '#ffd23e');
+  if (e.k === 'win') { HC.end = T + 2.2; my ? tune([523, 659, 784, 1047, 1319], .1) : tune([392, 330, 262], .14); says(my ? 'You win!' : n + ' wins', my ? '#8df08a' : '#ffb0a8', 3) }
+}
+function courtOver() {
+  const m = HC.m, i = HC.i, won = m.win === i, f = HC.foe, lv = HC.level, sc = `${m.score[i]} to ${m.score[1 - i]}`; shootAround();
+  show('court', el('div', { cls: 'win' }, el('h2', {}, won ? 'You win!' : (f ? f.name : 'Computer') + ' wins'), el('p', {}, `The score was ${sc}.`),
+    el('div', { cls: 'rowb' }, el('button', { on: () => { if (!f) return playCpu(lv); const o = playing().find(o => o.id === f.id); o ? challenge(o) : (hide(), toast(f.name + ' stopped playing.')) } }, 'Play again'), !f && won && lv < 2 && el('button', { cls: 'alt', on: () => playCpu(lv + 1) }, `Try ${Hoops.LEVELS[lv + 1].n}`), el('button', { cls: 'alt', on: hide }, 'Free shooting'), el('button', { cls: 'alt', on: courtMenu }, 'Other games'))));
+}
+const defending = () => HC.m.vs && HC.m.ball.by === 1 - HC.i;
+function courtPress() { const m = HC.m; if (isMine()) { if (Hoops.wind(m, HC.i)) tone(220, .06, .05) } else if (defending()) courtSteal(); else if (m.vs) courtJump() }
+function courtSteal() { const m = HC.m, p = mine(); if (HC.host) { Hoops.steal(m, HC.i); return } if (m.live && p.cool <= 0 && p.jt <= 0) { p.cool = .9; p.swipe = .25; HC.n.l++ } }
+function courtJump() { if (HC.m.vs && !panelKind && Hoops.jump(HC.m, HC.i)) HC.n.j++ }
+function courtRelease() { const p = mine(), pow = p.pow; if (pow == null) return; const x = p.x, aim = p.aim; if (Hoops.shoot(HC.m, HC.i, pow)) { HC.po = Math.round(pow * 1000) / 1000; HC.n.z++; p.x = x; p.aim = aim; HC.hush = .6 } }
+function courtStep(dt) {
+  const m = HC.m, p = mine(); if (HC.foe) { courtIn(dt); if (HC.m !== m) return } else if (m.vs && panelKind && !m.over) return;
+  p.run = panelKind ? 0 : lean(); const a = panelKind ? 0 : aimB || keys.has('u') - keys.has('d'); if (a && !defending()) p.aim = clamp(p.aim + a * 34 * dt, ...Hoops.AIMS);
+  Hoops.step(m, dt, HC.host); if (!HC.host && Hoops.canBlock(m, HC.i) && Hoops.block(m, HC.i)) { HC.n.c++; HC.hush = .45 }
+  for (const e of m.ev.splice(0)) if (HC.host || !EVS.includes(e.k) || e.k === 'back') courtEvent(e);
+  if (m.over && !HC.end) HC.end = T + 2.2; if (m.over && T > HC.end) courtOver();
+}
+let mesh = null;
+function drawCourt(dt) {
+  const m = HC.m, u = VW / innerWidth, tall = innerWidth <= 480, F0 = VH - (innerHeight <= 560 ? 138 : 188) * u - 34, k = clamp((F0 - (tall ? 250 * u : 52)) / 385, .2, Math.min(VW / 745, 1.3)), X = x => VW / 2 + (x + 217) * k, Y = y => F0 - y * k, B = IMG.back, hz = F0 - 46 * k, bs = Math.max(2, 3 * k), bw = B.width * bs, bh = B.height * bs;
+  g.fillStyle = '#4a90e2'; g.fillRect(0, 0, VW, hz); for (let i = 0; i * bw < VW; i++) g.drawImage(B, i * bw, hz - bh, bw, bh);
+  // chain link fence
+  mesh ??= sheet(16, 16, x => { x.fillStyle = '#d7dfeb'; for (let i = 0; i < 16; i += 2) { x.fillRect(i, i, 2, 2); x.fillRect(14 - i, i, 2, 2) } });
+  const fh = 150 * k; g.save(); g.globalAlpha = .42; g.fillStyle = g.createPattern(mesh, 'repeat'); g.fillRect(0, hz - fh, VW, fh); g.restore(); for (const c of [['#141224', 9], ['#97a1b5', 5]]) { g.fillStyle = c[0]; g.fillRect(0, hz - fh - c[1] / 2, VW, c[1]); for (let x = X(-560); x > -200; x -= 230 * k) g.fillRect(x - c[1] / 2, hz - fh, c[1], fh); for (let x = X(-560); x < VW + 9; x += 230 * k) g.fillRect(x - c[1] / 2, hz - fh, c[1], fh) }
+  // the ground: green edge, red court, blue lane, white lines
+  const quad = (a, b, y0, y1, c, s = .34) => { const q = (x, y) => X(-217 + (x + 217) * (1 + (y - F0) / (VH - F0) * s)); g.fillStyle = c; g.beginPath(); g.moveTo(q(a, y0), y0); g.lineTo(q(b, y0), y0); g.lineTo(q(b, y1), y1); g.lineTo(q(a, y1), y1); g.fill() };
+  const gb = Math.min(VH, F0 + 170 * k); g.fillStyle = '#2f7f56'; g.fillRect(0, hz, VW, VH - hz); g.fillStyle = '#1f5a3c'; g.fillRect(0, hz, VW, 4); quad(-590, 70, hz + 10 * k, gb, '#fff3d6'); quad(-586, 66, hz + 13 * k, gb - 3, '#b5533c');
+  quad(-160, 66, hz + 26 * k, gb - 26 * k, '#fff3d6'); quad(-156, 66, hz + 29 * k, gb - 29 * k, '#2a5f9e'); quad(Hoops.ARC - 3, Hoops.ARC + 5, hz + 13 * k, gb - 3, '#fff3d6'); if (gb < VH) { g.fillStyle = '#245f41'; g.fillRect(0, gb + 14 * k, VW, VH) }
+  // people waiting by the fence
+  playing().filter(o => o.scene === 'court' && o.id !== HC.foe?.id).forEach((o, i) => { hooper(o.av, X(-470 + i * 130), hz + 12 * k, o.q.qh >= 0 ? 1 : 0, 1, k * .72); text(o.name + (o.q.qm > 1 ? ' is in a game' : ' is shooting'), X(-470 + i * 130), hz - 118 * k, 13, AVATARS[o.av].c) });
+  hoopBack(X, Y, k);
+  const b = m.ball, order = m.vs ? [1 - HC.i, HC.i] : [0];
+  g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(X(b.x), F0 + 3, 12 * k * clamp(1.2 - b.y / 700, .4, 1), 4 * k, 0, 0, 7); g.fill();
+  for (const i of order) {
+    const p = m.p[i], my = i === HC.i, av = my ? P.av : HC.foe ? HC.foe.av : HC.cpu, up = Hoops.lift(p) + (p.hop > 0 ? Math.sin(p.hop / .35 * Math.PI) * 24 : 0) + (p.yay > 0 ? Math.abs(Math.sin(T * 9)) * 16 : 0), has = b.by === i, o = m.p[1 - i];
+    const f = p.yay > 0 || p.jt > 0 || p.hop > 0 ? 6 : p.pow != null || p.swipe > 0 ? 1 : p.mv ? 2 + Math.floor(p.ph) % 4 : m.vs && !has ? 1 : 0, dir = !p.mv && m.vs && !has && p.hop <= 0 ? o.x < p.x ? -1 : 1 : p.dir, sh = p.stun > 0 ? Math.sin(T * 50) * 2 : 0;
+    g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(X(p.x), F0 + 3, 32 * k, 7 * k, 0, 0, 7); g.fill(); hooper(av, X(p.x) + sh, Y(up), f, dir, k); const ny = Y(up + (f === 6 ? 196 : 186)) - (!my && Math.abs(o.x - p.x) < 170 ? 20 : 0); text(my ? P.name : them(), X(p.x), ny, 15, my ? '#fff3d6' : AVATARS[av].c);
+    if (!my && p.pow != null) text('!', X(p.x), ny - 22, 26, '#ff5a5f'); if (m.clear && has && my) { const a = X(p.x) - 60 * k - Math.sin(T * 8) * 5, y = Y(60); g.fillStyle = '#141224'; g.beginPath(); g.moveTo(a - 24, y); g.lineTo(a + 6, y - 17); g.lineTo(a + 6, y + 17); g.fill(); g.fillStyle = '#ffd23e'; g.beginPath(); g.moveTo(a - 17, y); g.lineTo(a + 2, y - 11); g.lineTo(a + 2, y + 11); g.fill() }
+  }
+  ball(X(b.x), Y(b.y), k); hoopFront(X, Y, k); if (Y(b.y) < 0) text('▲', X(b.x), 20, 16, '#ff8a3b');
+  // aim and power
+  const p = mine(), z = isMine() && !m.over ? Hoops.zone(p.x, p.aim, Hoops.guarded(m, HC.i)) : null;
+  if (z && !m.clear && (!p.mv || p.pow != null)) {
+    const good = z.w > 0 && Math.abs(p.aim - Hoops.bestAim(p.x)) < 6, s = Hoops.launch(p.x, p.aim, Hoops.V0 + Hoops.V1 * (p.pow ?? (z.at < 0 ? .5 : z.at)));
+    for (let t = .1, i = 0; i < 6; i++, t += .055) { const x = s.x + s.vx * t, y = s.y + s.vy * t - 450 * t * t, r = 4.5 - i * .4; g.fillStyle = '#141224'; g.fillRect(X(x) - r - 2, Y(y) - r - 2, r * 2 + 4, r * 2 + 4); g.fillStyle = good ? '#6fe06a' : '#fff3d6'; g.fillRect(X(x) - r, Y(y) - r, r * 2, r * 2) }
+    const h = 150 * k, w = Math.max(14, 18 * k), x = X(p.x) - 66 * k - w, y = Y(20); boxy(x, y - h, w, h, '#061431'); if (z.w) { g.fillStyle = '#4fd04a'; const a = clamp(z.at + z.w, 0, 1), c = clamp(z.at - z.w, 0, 1); g.fillRect(x | 0, y - h * a, w, h * (a - c)) }
+    if (p.pow != null) { g.fillStyle = '#ffd23ecc'; g.fillRect((x | 0) + w * .3, y - h * p.pow, w * .4, h * p.pow); g.fillStyle = '#fff'; g.fillRect((x | 0) - 5, y - h * p.pow - 2, w + 10, 4) }
+  }
+  // the score, or how free shooting is going
+  const slim = VW - 435 * u < 300, cx = slim ? (185 * u + VW) / 2 : (255 * u + VW - 180 * u) / 2, top = slim ? (tall ? 138 : 108) * u : 34;       // slim: no room between the name card and the buttons, so it goes under them
+  if (m.vs) {
+    const s = `${m.score[HC.i]}  to  ${m.score[1 - HC.i]}`, w = 150; boxy(cx - w / 2, top - 22, w, 34, '#0b2350'); text(s, cx, top + 3, 24, '#ffd23e'); text(slim ? `First to ${Hoops.WIN}` : `You against ${them()}. First to ${Hoops.WIN}`, cx, top + 36, 15);
+    if (m.live && !m.over && b.st === 'held' && m.clock < 8) text(Math.ceil(m.clock) + '', cx, top + 64, 24, '#ff8a3b'); if (!m.live && !m.over) text(b.by === HC.i ? 'Your ball' : `${them()} has the ball`, cx, top + 64, 20, '#ffd23e');
+    if (HC.foe && HC.lost > 2.5) text(`Waiting for ${HC.foe.name}…`, cx, top + 92, 18, '#ffb0a8');
+  } else { text(`Made ${m.made} of ${m.tried}`, cx, top - 4, 21); text(HC.wait ? `Waiting for ${HC.wait.name}…` : `In a row: ${m.row}   Best: ${m.best}`, cx, top + 22, 16, HC.wait ? '#ffd23e' : '#bfe2ff') }
+  if (HC.say && T < HC.say.t) text(HC.say.s, slim ? VW / 2 : cx, slim ? 250 * u : top + (m.vs ? 94 : 56), slim ? 19 : VW - 435 * u < 480 ? 18 : 26, HC.say.c);
+}
+function hooper(av, x, y, f, dir, k) { const q = HOOPER[av][f], [sx, sy, w, h] = q.r; g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(dir < 0 ? -k : k, k); g.drawImage(IMG.hoop, sx, sy, w, h, -q.a[0], -q.a[1], w, h); g.restore() }
+function ball(x, y, k) {
+  made.ball ??= sheet(26, 26, x => { const d = (r, c) => { x.fillStyle = c; for (let j = -r; j < r; j++) { const w = Math.round(Math.sqrt(r * r - (j + .5) ** 2)); x.fillRect(13 - w, 13 + j, w * 2, 1) } }; d(13, '#141224'); d(11, '#e8682a'); x.globalCompositeOperation = 'source-atop'; x.fillStyle = '#ff9a55'; x.fillRect(6, 4, 7, 4); x.fillStyle = '#7a2c10'; x.fillRect(12, 2, 2, 22); x.fillRect(2, 12, 22, 2); x.fillRect(6, 3, 2, 5); x.fillRect(8, 7, 1, 12); x.fillRect(6, 18, 2, 5); x.fillRect(18, 3, 2, 5); x.fillRect(17, 7, 1, 12); x.fillRect(18, 18, 2, 5) });
+  const r = 13 * k; g.save(); g.translate(x, y); g.rotate(HC.m.ball.by < 0 ? x / 26 : 0); g.drawImage(made.ball, -r, -r, r * 2, r * 2); g.restore();
+}
+function hoopBack(X, Y, k) {
+  const R = (a, y, w, h, c) => { g.fillStyle = c; g.fillRect(X(a), Y(y), w * k, h * k) };
+  R(66, 330, 18, 336, '#141224'); R(70, 326, 10, 330, '#97a1b5'); R(70, 326, 3, 330, '#c9d2e2'); R(50, 330, 30, 12, '#141224'); R(50, 327, 28, 6, '#97a1b5'); R(58, 12, 34, 12, '#141224');
+  R(39, 384, 13, 108, '#141224'); R(42, 381, 7, 102, '#ffffff'); R(42, 330, 7, 34, '#dd1322');
+  g.lineWidth = 4 * k; g.strokeStyle = '#a8480f'; g.beginPath(); g.ellipse(X(0), Y(285), 25 * k, 7 * k, 0, Math.PI, 0); g.stroke();
+}
+function hoopFront(X, Y, k) {
+  const sw = T - (HC.net || 0) < .5 ? Math.sin((T - HC.net) * 30) * 5 * (1 - (T - HC.net) * 2) : 0; g.strokeStyle = '#ffffffdd'; g.lineWidth = 1.8 * k;
+  g.beginPath(); for (let i = 0; i <= 5; i++) { const a = -25 + i * 10, c = -13 + i * 5.2 + sw; g.moveTo(X(a), Y(281)); g.lineTo(X(c), Y(238)); if (i < 5) { g.moveTo(X(a + 10), Y(281)); g.lineTo(X((a + c) / 2 - 1), Y(259)); g.moveTo(X(a), Y(281)); g.lineTo(X((a + c) / 2 + 9), Y(259)) } } g.stroke();
+  for (const [c, w] of [['#141224', 8], ['#ff7a1a', 4]]) { g.strokeStyle = c; g.lineWidth = w * k; g.beginPath(); g.ellipse(X(0), Y(285), 26 * k, 7 * k, 0, 0, Math.PI); g.stroke(); g.beginPath(); g.moveTo(X(25), Y(285)); g.lineTo(X(41), Y(285)); g.stroke() }
+}
+function courtPrompt() {
+  const m = HC.m, has = isMine(), d = defending(), loose = m.vs && !has && !d, p = mine(), on = !panelKind;
+  $('pad').className = 'lake'; $('pad').hidden = $('pad2').hidden = $('bBack').hidden = $('bBox').hidden = !on; $('bLeft').hidden = $('bRight').hidden = $('bAct').hidden = false;
+  for (const [id, v] of [['bLeft', -1], ['bRight', 1]]) $(id).className = lean() === v ? 'good' : '';
+  setText($('bAct'), d ? 'Steal' : loose ? 'Jump' : p.pow != null ? 'Let go' : 'Shoot'); $('bAct').className = !has && !m.vs || has && m.clear || !m.live ? 'dim' : '';
+  $('bUp').hidden = $('bDown').hidden = d; $('bJump').hidden = !d; $('bJump').className = d && m.p[1 - HC.i].pow != null ? 'go' : '';
+  setText($('bBack'), 'Leave the court'); setText($('bBox'), 'Change game'); setText($('hint'), '');
+}
+
 // ---------- the loop ----------
 let last = 0, slowT = 0, full = 0;
 function frame(ms) {
@@ -726,12 +904,12 @@ function frame(ms) {
   const pw = Math.round(w * d), ph = Math.round(h * d); if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph }
   g.setTransform(pw / VW, 0, 0, ph / VH, 0, 0); g.imageSmoothingEnabled = false;
   if (!P) { const p = T * .05; return drawWorld(dt, 640 + Math.cos(p) * 330, 640 + Math.sin(p * 1.3) * 300) }
-  if (scene === 'ride') { ride(dt); drawRide(dt) } else { fishStep(dt); drawLake(dt) }
+  if (scene === 'ride') { ride(dt); drawRide(dt) } else if (scene === 'court') { courtStep(dt); drawCourt(dt) } else { fishStep(dt); drawLake(dt) }
   if (fade > 0) { g.globalAlpha = Math.min(1, fade * 1.4); g.fillStyle = '#141224'; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; fade -= dt * 1.7 }
   if (scene === 'ride') me.sx = null;
-  if ((slowT += dt) > .12) { slowT = 0; mini(); prompt(); crowd() }
+  if ((slowT += dt) > .12) { slowT = 0; mini(); prompt(); invites(); crowd() }
   Net.share({ id: pid, n: P.name, a: P.av, l: P.lvl, j: joined, x: Math.round(me.x * 10) / 10, y: Math.round(me.y * 10) / 10, d: me.dir, f: me.flip, m: me.mv, s: scene, wx: Math.round(me.wx || 0), st: F.walk ? 'walk' : F.st, c: Math.round(out() * 50) / 50, h: held, fx: F.walk ? F.walk : F.snag ? F.snag.fx : F.st === 'fight' ? Math.round(F.fx * 10) / 10 : F.st === 'lure' || F.st === 'bite' && luring() ? Math.round(F.lx * 20) / 20 : 0, bt: GEAR.bait.items.indexOf(eq('bait')),
-    b: F.st === 'fight' ? Math.round((F.run ? .75 : .3 + F.ten / 300) * 100) / 100 : 0, p: GEAR.pole.items.indexOf(eq('pole')), nc: catches, fi: lastFish?.k ?? null, lb: lastFish?.lb ?? 0, mp: here }, ms);
+    b: F.st === 'fight' ? Math.round((F.run ? .75 : .3 + F.ten / 300) * 100) / 100 : 0, p: GEAR.pole.items.indexOf(eq('pole')), nc: catches, fi: lastFish?.k ?? null, lb: lastFish?.lb ?? 0, mp: here, ...courtOut() }, ms);
 }
 function crowd() {                                       // five at once: the last one in steps out
   const ahead = playing().filter(o => o.joined < joined || (o.joined === joined && o.id < pid)).length; full = ahead >= 4 ? full + 1 : 0;
@@ -739,9 +917,10 @@ function crowd() {                                       // five at once: the la
 }
 const touch = matchMedia('(pointer: coarse)').matches; let lakeHint = '';
 function prompt() {
+  $('mini').hidden = scene === 'court'; if (scene === 'court') return courtPrompt(); $('pad2').hidden = true; $('bAct').classList.remove('dim');
   const n = scene === 'ride' ? near() : '', st = F.st;
   let act = 'Go', hint = '';
-  if (scene === 'ride') { act = n === 'home' ? 'Go in' : n === 'lake' ? 'Fish' : ''; hint = n === 'home' ? touch ? '' : 'Press Space to turn in fish and shop' : n === 'lake' ? touch ? '' : 'Press Space to fish here' : '' }
+  if (scene === 'ride') { act = n === 'home' ? 'Go in' : n === 'lake' ? 'Fish' : n === 'court' ? 'Play' : ''; hint = n === 'court' ? touch ? '' : 'Press Space to play basketball' : n === 'home' ? touch ? '' : 'Press Space to turn in fish and shop' : n === 'lake' ? touch ? '' : 'Press Space to fish here' : '' }
   else {
     const lure = luring();
     act = st === 'idle' || st === 'cast' || st === 'snag' ? 'Cast' : st === 'charge' ? 'Let go' : lure && st !== 'bite' ? 'Reel' : 'Yank';
@@ -773,6 +952,6 @@ async function start() {
   } catch {}
   Net.quit(); Store.signOut();
 }
-window.GG = { me, F, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, goTo, gainXp, fishPress, FISH, open, playing };   // for testing in the console
+window.GG = { me, F, HC, courtOut, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, goTo, gainXp, fishPress, FISH, open, playing };   // for testing in the console
 start();
 }

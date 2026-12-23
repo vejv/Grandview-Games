@@ -126,3 +126,11 @@ dl{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr
 .medal{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center;background:#12346e;padding:8px 12px;line-height:1.15}.medal canvas{image-rendering:pixelated}.medal b{font-size:21px}.medal p{font-size:17px}.medal.locked{background:#0f2a59;opacity:.8}
 #panel.profile .rowb>canvas{width:48px;height:48px;background:#5fa8ec;image-rendering:pixelated}
 @media(max-width:480px){.picks{gap:8px}select{font-size:19px;padding:4px 6px}.rank{gap:8px;padding:6px 8px}.rank .money{font-size:19px}dl{grid-template-columns:1fr 1fr}dd{font-size:19px}}
+
+/* basketball: a second row of buttons over the first */
+#pad2{position:fixed;left:50%;transform:translateX(-50%);bottom:118px;width:min(560px,calc(100vw - 32px));display:flex;gap:22px}
+#pad2 button{flex:1;min-height:52px;font-size:22px;white-space:nowrap;touch-action:none;background:#3b6fc4;color:#fff;box-shadow:inset -4px -4px 0 #254a8e,inset 4px 4px 0 #78a6ee,0 0 0 4px var(--ink)}
+#pad2 #bJump{background:var(--red);box-shadow:inset -4px -4px 0 #8e0913,inset 4px 4px 0 #ff6b6b,0 0 0 4px var(--ink)}
+#pad2 #bJump.go{background:var(--sun);color:var(--ink);box-shadow:inset -4px -4px 0 #c98a12,inset 4px 4px 0 #fff0a8,0 0 0 4px var(--ink),0 0 0 9px #fff}
+@media(max-width:480px){#pad2{bottom:122px;gap:16px}}
+@media(max-height:560px){#pad2{bottom:84px}#pad2 button{min-height:44px}}

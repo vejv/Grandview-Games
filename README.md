@@ -10,6 +10,7 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | `catalog.js` | The fish, rods, reels, bait, lures and tackle boxes: sizes, how common, prices, levels, which bait each fish takes, and which fish each rod and reel suits. |
 | `fight.js` | The rules of the fight with a hooked fish, kept apart from drawing so they can be simulated. |
 | `lure.js` | Lure fishing: fish that swim in the lake, notice a moving lure, follow and strike. |
+| `hoops.js` | Basketball: shots, steals, blocks, scoring and the computer opponent. The court screen and online matches are under "basketball" in `game.js`. `hoop-art.js` holds the frames. |
 | `bank.js` | The bank and what is in the water: where logs, weeds and trees are, and how often they snag a line. |
 | `pond.js` | Nana's Pond: the water's edge and where a bike can go. The places to ride are listed in PLACES at the top of `game.js`. |
 | `walk.js`, `cover-art.js` | Where the walking and cover pictures sit in `img/walk.webp` and `img/cover.webp`. |
