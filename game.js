@@ -228,6 +228,7 @@ async function enter(id, d, err, resume) {
   joined = Date.now(); Net.begin(sess);
   const mine = sess; Promise.resolve(save()).then(() => { if (sess === mine) { Store.watch(id, mine); joinBoard(log) } }); remember();
   goTo(0); Object.assign(me, { x: HOME[0], y: HOME[1], dir: 'down', mv: false }); catches = 0; lastFish = null; F.st = 'idle';
+  C = null; invited.clear(); const cup = Cup.load(P.equip.cup, Net.now()); if (cup) cupJoin(cup.at, cup.k, cup.s); else delete P.equip.cup;      // back in the one I was in
   scene = 'ride'; $('hud').hidden = $('pad').hidden = false; hide(); hud(); tune([392, 523, 659, 784]);
   toast(P.bucket.length ? 'Welcome back, ' + P.name + '!' : 'Ride to the lake and catch some fish, ' + P.name + '!', 4500);
   return true;
@@ -266,7 +267,7 @@ const boardLose = (why, f) => onBoard(b => { Board.lose(b, why, f); saveBoard() 
 // ---------- HUD ----------
 function hud() {
   if (!P) return;
-  setText($('bToday'), `Today ${daily().filter(Daily.done).length}/3`); drawFace($('face'), P.av, 'face0'); setText($('hName'), P.name); setText($('hLvl'), 'Level ' + P.lvl); $('xp').firstChild.style.width = Math.min(100, P.xp / need(P.lvl) * 100) + '%'; $('xp').setAttribute('aria-label', `Level ${P.lvl}, ${P.xp} of ${need(P.lvl)} experience`);
+  drawFace($('face'), P.av, 'face0'); setText($('hName'), P.name); setText($('hLvl'), 'Level ' + P.lvl); $('xp').firstChild.style.width = Math.min(100, P.xp / need(P.lvl) * 100) + '%'; $('xp').setAttribute('aria-label', `Level ${P.lvl}, ${P.xp} of ${need(P.lvl)} experience`);
   setText($('hCoins'), P.coins + ' coins'); setText($('hBucket'), `Fish ${P.bucket.length}/${cap()}`);
 }
 function mini() {
@@ -356,7 +357,7 @@ function tackleScreen() {
     el('p', { cls: 'soft' }, shelf().length ? `${shelf().length} more on your shelf. Swap them at the Market.` : 'Buy more bait and lures at the Market.'), el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: hide }, 'Back to fishing'))));
 }
 function homeScreen() {
-  const tabs = { sell: 'Turn in fish', today: 'Today', board: 'Leader Board', medals: 'Achievements', pole: 'Poles', reel: 'Reels', live: 'Live bait', lures: 'Lures', box: 'Tackle box', extra: 'Accessories' }, kind = tab === 'live' || tab === 'lures' ? 'bait' : tab, items = el('div', { cls: 'items' });
+  const tabs = { sell: 'Turn in fish', board: 'Leader Board', medals: 'Achievements', pole: 'Poles', reel: 'Reels', live: 'Live bait', lures: 'Lures', box: 'Tackle box', extra: 'Accessories' }, kind = tab === 'live' || tab === 'lures' ? 'bait' : tab, items = el('div', { cls: 'items' });
   if (tab === 'sell') {
     if (!P.bucket.length) items.append(el('p', {}, 'Your bucket is empty. Ride to the lake, catch some fish and bring them here.'));
     else {
@@ -365,8 +366,7 @@ function homeScreen() {
       items.append(el('button', { on: () => { P.coins += sum; P.bucket = []; tune([784, 988, 1175, 1568], .07); toast('+' + sum + ' coins'); save(); hud(); homeScreen() } }, `Turn in ${P.bucket.length} fish for ${sum} coins`));
     }
   } else if (tab === 'board') items.append(...boardRows().flat());
-  else if (tab === 'today') items.append(...todayRows());
-   else if (tab === 'medals') items.append(...(LB.me ? profile(LB.me) : [el('p', {}, 'Loading your achievements…')]));
+  else if (tab === 'medals') items.append(...(LB.me ? profile(LB.me) : [el('p', {}, 'Loading your achievements…')]));
   else items.append(...(ABOUT[tab] ? [el('p', { cls: 'soft' }, ABOUT[tab] + (tab !== 'pole' && tab !== 'reel' ? '' : ` Right now your pole and reel hold ${setup().hold} lb.`))] : []), ...(tab === 'box' ? boxRows() : []), ...GEAR[kind].items.filter(it => kind !== 'bait' || !!it.lure === (tab === 'lures')).map(it => {
     const own = has(it.id), on = own && (kind === 'extra' || P.equip[kind] === it.id), lock = P.lvl < it.lvl, small = kind === 'box' && it.holds < eq('box').holds;
     const buy = () => {
@@ -381,7 +381,7 @@ function homeScreen() {
     return el('div', { cls: 'it' + (lock && !own ? ' locked' : '') }, icon(kind, it), el('div', {}, el('b', {}, it.name), el('p', {}, it.about + (kind === 'bait' && own ? packed().includes(it.id) ? ' It\'s in your box.' : ' It\'s on your shelf.' : '')), it.takes && el('p', { cls: 'soft' }, takers(it)), it.spec && el('p', { cls: 'soft' }, it.spec, el('br'), bestFor(it)), kind !== 'extra' && bars(it, on ? null : eq(kind))), b);
   }));
   show('home', el('div', { cls: 'win wide' }, el('div', { cls: 'rowb' }, el('h2', { cls: 'grow' }, 'Market'), el('span', { cls: 'money' }, P.coins + ' coins')),
-    el('div', { cls: 'tabs', role: 'tablist' }, ...[['sell', 'today'], ['pole', 'reel', 'live', 'lures', 'box', 'extra'], ['board', 'medals']].map(row => el('div', { cls: 'trow' + (row.length > 2 ? ' many' : ''), role: 'presentation' }, ...row.map(k => el('button', { role: 'tab', 'aria-selected': k === tab, on: () => { tab = k; homeScreen() } }, tabs[k]))))), items,
+    el('div', { cls: 'tabs', role: 'tablist' }, ...[['sell'], ['pole', 'reel', 'live', 'lures', 'box', 'extra'], ['board', 'medals']].map(row => el('div', { cls: 'trow' + (row.length > 2 ? ' many' : ''), role: 'presentation' }, ...row.map(k => el('button', { role: 'tab', 'aria-selected': k === tab, on: () => { tab = k; homeScreen() } }, tabs[k]))))), items,
     el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: hide }, 'Back to the bike'))));
 }
 let logBy = false;                                        // the fish log in order of what they pay?
@@ -425,7 +425,52 @@ function todayRows() {
   return [el('p', { cls: 'soft' }, left ? `Three challenges, new every day at midnight. Finish all three for ${Daily.bonus(P.lvl)} more coins.` : 'You finished all three. New ones come at midnight.'), ...l.map(s => { const t = Daily.tell(s), ok = Daily.done(s);
     return el('div', { cls: 'it goal' }, el('div', {}, el('b', {}, t.text), el('div', { cls: 'track', role: 'img', 'aria-label': `${t.of[0]} of ${t.of[1]}` }, el('i', { style: `width:${Math.min(100, t.of[0] / t.of[1] * 100)}%` })), el('p', {}, ok ? 'Done!' : `${t.of[0]} of ${t.of[1]}${t.unit}`)), el('span', { cls: ok ? 'on' : 'money' }, ok ? 'Done' : Daily.each(P.lvl) + ' coins')) })];
 }
-function todayScreen() { show('today', el('div', { cls: 'win' }, el('h2', {}, 'Today'), el('div', { cls: 'items' }, ...todayRows()), el('div', { cls: 'rowb' }, el('button', { on: hide }, scene === 'lake' ? 'Back to fishing' : 'Back to the bike')))) }
+function todayScreen() {
+  show('today', el('div', { cls: 'win' }, el('h2', {}, 'Today'), el('div', { id: 'cup', cls: 'items' }), el('div', { cls: 'items' }, el('h3', {}, 'Daily challenges'), ...todayRows()), el('div', { cls: 'rowb' }, el('button', { on: hide }, scene === 'lake' ? 'Back to fishing' : 'Back to the bike')))); cupRows(true);
+}
+
+// ---------- fishing tournaments ----------
+// C: the one I'm in, { at, k, s, seen: everyone's last known score, done, card }. offer: one I could join. The rules are in cup.js
+let C = null, offer = null, cupView = ''; const invited = new Map();
+const cupTable = () => Cup.table([{ id: pid, name: P.name, s: C.s }, ...[...C.seen].map(([id, o]) => ({ id, ...o }))]);
+function cupJoin(at, k, s = 0) { C = { at, k, s, seen: new Map(), done: false, went: Net.now() >= at }; offer = null; P.equip.cup = Cup.keep(C); save() }
+function cupCatch(f) { if (!C || !Cup.running(C.at, Net.now())) return; C.s = Cup.add(C.k, C.s, f.lb); P.equip.cup = Cup.keep(C) }
+function cupStep() {
+  const now = Net.now(), os = playing(); offer = null;
+  if (C) {
+    for (const o of os) if (o.cup && o.cup.at === C.at && o.cup.k === C.k) C.seen.set(o.id, { name: o.name, s: Math.max(o.cup.s, C.seen.get(o.id)?.s || 0) });
+    if (!C.went && now >= C.at) { C.went = true; tune([523, 523, 784], .12); toast('The tournament is on! 10 minutes. ' + Cup.KINDS[C.k].n + ' wins.', 4500) }
+    if (!C.done && now > C.at + Cup.LAST + 4000) cupEnd();                                   // the last catches need a moment to arrive
+    if (C.card && !panelKind && (scene === 'ride' || scene === 'lake' && F.st === 'idle')) { C.card = false; todayScreen() }
+    if (C.done && !Cup.check(C.at, C.k, C.s, now)) C = null;
+  }
+  if (!C || C.done) for (const o of os) {
+    if (!o.cup || !Cup.open(o.cup.at, now) || C && C.at === o.cup.at) continue; offer ||= { ...o.cup, name: o.name };
+    if (scene !== 'court' && now - (invited.get(o.id) || 0) > 60000) { invited.set(o.id, now); tune([659, 784, 659, 784], .09); toast(`${o.name} is in a fishing tournament: ${Cup.KINDS[o.cup.k].n}. Tap "Join in!" to play.`, 6000) }
+  }
+  const b = $('bToday'), on = C && !C.done; b.className = on ? 'alt' : offer ? 'go' : '';
+  setText(b, on ? now < C.at ? 'Starts in ' + Cup.left(C.at, now) : `${Cup.left(C.at, now)}, ${Cup.nth(cupTable().find(r => r.id === pid).place)}` : offer ? 'Join in!' : `Today ${daily().filter(Daily.done).length}/3`);
+  if (panelKind === 'today') cupRows();
+}
+function cupEnd() {
+  const rows = cupTable(), won = Cup.won(rows, pid); C.done = C.card = true; delete P.equip.cup;
+  if (won) { onBoard(b => { for (const m of Board.win(b, Date.now())) toast('Achievement: ' + m.n + '!', 5000); saveBoard() }); tune([523, 659, 784, 1047, 784, 1047, 1319], .1) } else tune([392, 523]);
+  toast(won ? 'You won the tournament! The trophy is yours.' : rows.length < 2 ? 'Time\'s up! Nobody else joined, so there\'s no trophy this time.' : rows[0].s > 0 ? `Time's up! ${rows[0].name} won the tournament.` : 'Time\'s up! Nobody caught anything.', 6000); save();
+}
+// the tournament part of the Today window. The buttons are only made again when they change, so a tap is never lost
+function cupRows(fresh) {
+  const box = $('cup'); if (!box) return; const now = Net.now(), stage = C && !C.done ? 'in' + (now >= C.at) : (C ? 'done' : '') + (offer ? 'offer' + offer.at : 'none');
+  if (fresh || stage !== cupView) {
+    cupView = stage; const list = C ? [el('p', { id: 'cupTime', cls: 'soft' }), el('div', { id: 'cupList', cls: 'cup' })] : [];
+    if (!C || C.done) list.push(offer ? el('button', { on: () => { cupJoin(offer.at, offer.k); tone(660); cupRows(true) } }, `Join ${offer.name}: ${Cup.KINDS[offer.k].n}`)
+      : el('p', { cls: 'soft' }, C ? 'Start another one:' : 'Ten minutes, and the best catch wins a trophy. Everyone out riding can join, and any water counts. Pick what wins:'));
+    if ((!C || C.done) && !offer) list.push(el('div', { cls: 'kinds' }, ...Cup.KINDS.map((q, k) => el('button', { on: () => { cupJoin(Math.round(Net.now() + Cup.WAIT), k); tone(660); cupRows(true) } }, q.n, el('small', {}, q.how)))));
+    box.replaceChildren(el('h3', {}, 'Fishing tournament'), ...list);
+  }
+  if (!C) return; const rows = cupTable();
+  setText($('cupTime'), C.done ? (Cup.won(rows, pid) ? 'You won! ' : '') + 'Final result, ' + Cup.KINDS[C.k].n.toLowerCase() + ':' : `${Cup.KINDS[C.k].n} wins. ` + (now < C.at ? 'Starts in ' : 'Time left: ') + Cup.left(C.at, now) + (rows.length < 2 ? '. Waiting for someone to join.' : ''));
+  const key = JSON.stringify(rows), l = $('cupList'); if (l.dataset.k !== key) { l.dataset.k = key; l.replaceChildren(...rows.map(r => el('div', { cls: r.id === pid ? 'me' : '' }, el('b', {}, Cup.nth(r.place)), el('span', {}, r.name), el('span', { cls: 'money' }, Cup.say(C.k, r.s))))) }
+}
 
 function menuScreen() {
   const os = playing();
@@ -660,7 +705,7 @@ let caught = null;
 function land() {
   const f = F.fish, k = FISH[f.k], old = P.log[f.k], best = !old || f.lb > old.best, xp = 10 * k.lvl + Math.round(f.lb * 5);
   F.st = 'yay'; F.t = 0; splash(1.4); held = false; leanB = 0; tune([523, 659, 784, 1047]);
-  P.bucket.push({ k: f.k, lb: f.lb }); P.log[f.k] = { n: (old?.n || 0) + 1, best: best ? f.lb : old.best }; catches++; lastFish = f; gainXp(xp); boardCatch(f); const goals = dailyHit({ k: f.k, lb: f.lb, lure: !!eq('bait').lure, place: here }); save(); hud(); caught = f;
+  P.bucket.push({ k: f.k, lb: f.lb }); P.log[f.k] = { n: (old?.n || 0) + 1, best: best ? f.lb : old.best }; catches++; lastFish = f; gainXp(xp); boardCatch(f); cupCatch(f); const goals = dailyHit({ k: f.k, lb: f.lb, lure: !!eq('bait').lure, place: here }); save(); hud(); caught = f;
   setTimeout(() => {
     if (caught !== f || scene !== 'lake') return;
     show('catch', el('div', { cls: 'win' }, el('div', { cls: 'it' }, icon('fish', f.k), el('div', {}, el('b', {}, k.name), el('p', {}, `${inches(f.k, f.lb)} in, ${f.lb.toFixed(2)} lb, +${xp} XP${best ? (old ? '. New personal best!' : '. First one!') : ''}`)), el('span', { cls: 'money' }, worth(f) + ' coins')), f.won && el('p', { cls: 'soft' }, `+${f.won.sum} points. ${f.won.pts.map(p => p[0] + ' ' + p[1]).join(', ')}.`), goals.length > 0 && el('p', { cls: 'goals' }, ...goals.flatMap((t, i) => i ? [el('br'), t] : [t])), el('button', { on: keep }, P.bucket.length >= cap() ? 'Bucket\'s full. Time to ride to the Market' : 'Put it in the bucket')));
@@ -994,9 +1039,9 @@ function frame(ms) {
   if (scene === 'ride') { ride(dt); drawRide(dt) } else if (scene === 'court') { courtStep(dt); drawCourt(dt) } else { fishStep(dt); drawLake(dt) }
   if (fade > 0) { g.globalAlpha = Math.min(1, fade * 1.4); g.fillStyle = '#141224'; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; fade -= dt * 1.7 }
   if (scene === 'ride') me.sx = null;
-  if ((slowT += dt) > .12) { slowT = 0; mini(); prompt(); invites(); crowd() }
+  if ((slowT += dt) > .12) { slowT = 0; mini(); prompt(); invites(); cupStep(); crowd() }
   Net.share({ id: pid, n: P.name, a: P.av, l: P.lvl, j: joined, x: Math.round(me.x * 10) / 10, y: Math.round(me.y * 10) / 10, d: me.dir, f: me.flip, m: me.mv, s: scene, wx: Math.round(me.wx || 0), st: F.walk ? 'walk' : F.st, c: Math.round(out() * 50) / 50, h: held, fx: F.walk ? F.walk : F.snag ? F.snag.fx : F.st === 'fight' ? Math.round(F.fx * 10) / 10 : F.st === 'lure' || F.st === 'bite' && luring() ? Math.round(F.lx * 20) / 20 : 0, bt: GEAR.bait.items.indexOf(eq('bait')),
-    b: F.st === 'fight' ? Math.round((F.run ? .75 : .3 + F.ten / 300) * 100) / 100 : 0, p: GEAR.pole.items.indexOf(eq('pole')), nc: catches, fi: lastFish?.k ?? null, lb: lastFish?.lb ?? 0, mp: here, ...courtOut() }, ms);
+    b: F.st === 'fight' ? Math.round((F.run ? .75 : .3 + F.ten / 300) * 100) / 100 : 0, p: GEAR.pole.items.indexOf(eq('pole')), nc: catches, fi: lastFish?.k ?? null, lb: lastFish?.lb ?? 0, mp: here, ct: C?.at || 0, ck: C?.k || 0, cs: C?.s || 0, ...courtOut() }, ms);
 }
 function crowd() {                                       // five at once: the last one in steps out
   const ahead = playing().filter(o => o.joined < joined || (o.joined === joined && o.id < pid)).length; full = ahead >= 4 ? full + 1 : 0;
@@ -1039,6 +1084,6 @@ async function start() {
   } catch {}
   Net.quit(); Store.signOut();
 }
-window.GG = { me, F, HC, courtOut, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, goTo, gainXp, fishPress, land, dailyHit, FISH, open, playing };   // for testing in the console
+window.GG = { me, F, HC, courtOut, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, goTo, gainXp, fishPress, land, dailyHit, get C() { return C }, FISH, open, playing };   // for testing in the console
 start();
 }

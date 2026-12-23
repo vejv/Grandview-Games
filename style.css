@@ -95,7 +95,7 @@ form{display:grid;gap:18px}
 #pad.lake #bAct{flex:1.25;margin:0;font-size:29px}
 #bLeft,#bRight{background:#3b6fc4;color:#fff;box-shadow:inset -5px -5px 0 #254a8e,inset 5px 5px 0 #78a6ee,0 0 0 4px var(--ink)}
 #pad .dim{opacity:.55}
-#bLeft.go,#bRight.go{background:var(--sun);color:var(--ink);box-shadow:inset -5px -5px 0 #c98a12,inset 5px 5px 0 #fff0a8,0 0 0 4px var(--ink),0 0 0 9px #fff}
+#bLeft.go,#bRight.go,#bToday.go{background:var(--sun);color:var(--ink);box-shadow:inset -5px -5px 0 #c98a12,inset 5px 5px 0 #fff0a8,0 0 0 4px var(--ink),0 0 0 9px #fff}
 #bLeft.good,#bRight.good{background:var(--leaf);box-shadow:inset 5px 5px 0 #1c6b1a,0 0 0 4px var(--ink)}
 #bAct.go{box-shadow:inset -5px -5px 0 #8e0913,inset 5px 5px 0 #ff6b6b,0 0 0 4px var(--ink),0 0 0 9px #fff}
 .bars{display:grid;gap:3px;margin-top:6px;font-size:18px;line-height:1.1}
@@ -153,3 +153,10 @@ dl{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr
 .it.goal{grid-template-columns:minmax(0,1fr) auto}.it.goal .money,.it.goal .on{grid-column:auto}
 #bToday{pointer-events:auto}
 .goals{color:var(--sun);margin:4px 0 0}
+.items h3{font-family:var(--t);font-size:17px;margin:6px 0 0}
+#cup{margin-bottom:14px}#cup p{margin:0}
+.kinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.kinds button{font-size:19px;padding:6px 4px;line-height:1.05}.kinds small{display:block;font-size:15px;margin-top:3px}
+.cup{display:grid;gap:4px}.cup>div{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;background:#12346e;padding:5px 12px}.cup .me{box-shadow:inset 0 0 0 2px var(--sun)}
+@media(max-width:480px){#bBox{max-width:calc(100vw - 196px)}}
+.it.goal .on{justify-self:end}
+@media(max-width:480px){body:has(#panel:is(.today,.home,.log,.menu):not(:empty)) #toasts{top:auto;bottom:18px}}

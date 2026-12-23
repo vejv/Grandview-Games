@@ -17,7 +17,8 @@ const AWARDS = [
   { id: 'small', n: 'The Minnow Award', how: 'Smallest fish caught', low: 1, f: v => v.toFixed(2) + ' lb' }, { id: 'away', n: 'The One That Got Away', how: 'Biggest fish that escaped', f: v => v.toFixed(2) + ' lb' },
   { id: 'luck', n: 'Lucky Catch', how: 'Landed a fish too big for their gear', f: v => v.toFixed(1) + ' times too big' }, { id: 'tree', n: 'Tree Hugger', how: 'Most bait lost in trees', f: v => v + (v === 1 ? ' time' : ' times') }, { id: 'snap', n: 'Bird\'s Nest Award', how: 'Most snapped and snagged lines', f: v => v + (v === 1 ? ' line' : ' lines') },
   { id: 'stole', n: 'Bait Bandit', how: 'Most bait stolen by fish', f: v => v + (v === 1 ? ' time' : ' times') }, { id: 'trips', n: 'Hooked on Fishing', how: 'Most fishing sessions', f: v => v + (v === 1 ? ' session' : ' sessions') },
-  { id: 'skunk', n: 'Skunked Award', how: 'Most sessions fishing with no catch', f: v => v + (v === 1 ? ' session' : ' sessions') }, { id: 'rookie', n: 'The Rookie Award', how: 'Most points by a player in their first week', f: v => v + ' points' }
+  { id: 'skunk', n: 'Skunked Award', how: 'Most sessions fishing with no catch', f: v => v + (v === 1 ? ' session' : ' sessions') }, { id: 'rookie', n: 'The Rookie Award', how: 'Most points by a player in their first week', f: v => v + ' points' },
+  { id: 'cups', n: 'Tournament Champion', how: 'Most fishing tournaments won', f: v => v + (v === 1 ? ' trophy' : ' trophies') }
 ];
 const kinds = b => Object.keys(b.a.f).filter(k => k !== 'legend').length;
 // c: what just happened. at: [so far, goal], shown until it's earned
@@ -34,7 +35,8 @@ const MEDALS = [
   { id: 'owl', n: 'Night Owl', how: 'Catch a fish after sunset in Indiana', c: '#8f7bff', art: 'moon', if: (b, c) => c.k && (c.hour < 4 || c.hour >= SUNSET[c.month - 1]) },
   { id: 'master', n: 'Species Master', how: 'Catch 10 kinds of fish', c: '#c4c9d6', art: '10', at: b => [kinds(b), 10] },
   { id: 'collect', n: 'Species Collector', how: 'Catch all 19 Indiana fish', c: '#ffd23e', art: '19', at: b => [kinds(b), COMPLETE] },
-  { id: 'century', n: 'Century Club', how: 'Catch 100 fish', c: '#ffd23e', art: '100', at: b => [b.a.n, 100] }
+  { id: 'century', n: 'Century Club', how: 'Catch 100 fish', c: '#ffd23e', art: '100', at: b => [b.a.n, 100] },
+  { id: 'champ', n: 'Champion', how: 'Win a fishing tournament', c: '#ffd23e', art: 'cup', at: b => [b.x.cups?.v || 0, 1] }
 ];
 const SUNSET = [17.75, 18.4, 19.8, 20.3, 20.8, 21.25, 21.2, 20.7, 19.8, 19.1, 17.5, 17.3];      // by month, on the Indiana clock
 
@@ -104,6 +106,7 @@ function land(b, c, rest, log, now) {
   const got = medals(b, { ...c, best, hour, month, dry: b.dry }, now); b.dry = 0;
   return { pts, sum, got };
 }
+const win = (b, now) => { add(b, 'cups'); return medals(b, {}, now) };         // won a tournament. Returns new achievements
 // the standings: [{ id, r, v, k }], best first. mine: this player's id. A test player is only listed on their own screen
 function rank(all, id, per, mine) {
   const q = BOARDS.find(b => b.id === id), rows = [];
@@ -123,6 +126,6 @@ function holders(all, mine, now) {
     return { ...a, win };
   });
 }
-return { POINTS, PERIODS, BOARDS, AWARDS, MEDALS, COMPLETE, when, clean, join, cast, lose, land, rank, holders, top, favorite, kinds };
+return { POINTS, PERIODS, BOARDS, AWARDS, MEDALS, COMPLETE, when, clean, join, cast, lose, land, win, rank, holders, top, favorite, kinds };
 })();
 if (typeof module !== 'undefined') module.exports = Board;
