@@ -16,6 +16,7 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | `cove.js` | Keegan's Cove, the same for the third place to ride. It opens at level 6. |
 | `walk.js`, `cover-art.js` | Where the walking and cover pictures sit in `img/walk.webp` and `img/cover.webp`. |
 | `board.js` | Leader Board: points, time periods, fun awards and achievements. |
+| `daily.js` | Daily challenges: which three a player gets, how catches count toward them, what they pay. |
 | `names.js` | Which names are refused, and how other players' names are shown. |
 | `store.js` | Everything that talks to Firebase: signing in, saves, who is online. |
 | `firebase-config.js` | Which Firebase project to use. Public by design. |
