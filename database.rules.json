@@ -81,8 +81,8 @@
         ".write": "auth != null && auth.uid === $uid",
         ".validate": "newData.hasChildren()",
         "$tab": {
-          ".validate": "$tab.length <= 40 && newData.hasChildren(['n', 'j'])",
-          "n": { ".validate": "newData.isString() && newData.val().length <= 14" },
+          ".validate": "$tab === root.child('players').child($uid).child('sess').val() && newData.hasChildren(['n', 'j'])",
+          "n": { ".validate": "newData.isString() && newData.val() === root.child('players').child($uid).child('name').val()" },
           "a": { ".validate": "newData.isString() && newData.val().length <= 20" },
           "d": { ".validate": "newData.isString() && newData.val().length <= 8" },
           "s": { ".validate": "newData.isString() && newData.val().length <= 8" },
