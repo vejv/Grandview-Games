@@ -27,7 +27,7 @@ const GEAR = {
     { id: 'gloves', name: 'Fishing Gloves', cost: 700, lvl: 5, c: '#e8a04a', about: 'Reaction +0.20 s, and the line calms down faster.' }] }
 };
 // HOME is the first Market, where riders start. Each place has its own, listed under market below
-const HOME = [396, 123], RIDE = 118, ZOOM = 2, MAPW = 1287, MAPH = 1222;
+const HOME = [396, 123], RIDE = 118, ZOOM = 1.7, SMALL = .55, MAPW = 1287, MAPH = 1222;       // ZOOM: how big the map is drawn. SMALL: how big riders are on it, so they fit the houses and roads
 // The places to ride, all drawn at the same size. ways: ride within r of x,y and you come out at to, in place go. bank: the water's edge, where a bike can stop to fish.
 // lvl: the level it opens at. rare: how many times as many of the less common fish live there. big: the smallest the common fish get there, from 0 to 1 of their size range. pier: a box to fish from, out over the water. reach: how near the water's edge you can fish. market: where to stop to go in; the stand is drawn just right of it. solid: the stand is out in the open, so bikes go around it
 const PLACES = [
@@ -87,7 +87,7 @@ const pose = (av, name) => (ART[av] || SPR)[name];      // a rider's own frames,
 function spr(ctx, av, name, x, y, o = {}) {              // draw a figure standing at x,y
   const f = pose(av, name), [sx, sy, w, h] = f.r, k = (o.k || 1) * (f.k || 1);
   ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(o.flip ? -k : k, k);
-  if (f.k) { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high' }       // kept big on the sheet, so it's shrunk smoothly
+  if (k < 1) { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high' }       // drawn smaller than on the sheet, so it's shrunk smoothly
   ctx.drawImage(IMG[av], sx, sy, w, h, -f.a[0], -f.a[1], w, h); ctx.restore();
 }
 function thing(ctx, name, x, y, w) { const f = FISHART[name], [sx, sy, sw, sh] = f || THG[name], k = w / sw; ctx.drawImage(f ? IMG.fish : IMG.things, sx, sy, sw, sh, Math.round(x - w / 2), Math.round(y - sh * k / 2), Math.round(w), Math.round(sh * k)) }
@@ -495,8 +495,8 @@ function ride(dt) {
   }
 }
 function rider(av, x, y, dir, flip, ph, name, col) {
-  g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(x, y - 1, dir === 'side' ? 30 : 12, 5, 0, 0, 7); g.fill();
-  spr(g, av, dir + (Math.floor(ph) % (dir === 'side' ? 8 : 4)), x, y, { flip: dir === 'side' && flip }); text(name, x, y - 84, 16, col);
+  g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(x, y - 1, (dir === 'side' ? 30 : 12) * SMALL, 5 * SMALL, 0, 0, 7); g.fill();
+  spr(g, av, dir + (Math.floor(ph) % (dir === 'side' ? 8 : 4)), x, y, { flip: dir === 'side' && flip, k: SMALL }); text(name, x, y - 76 * SMALL - 7, 15, col);
 }
 function sign(label, x, y) {
   const b = Math.round(Math.sin(T * 3) * 4); g.font = "400 22px 'Jersey 20','Trebuchet MS',sans-serif"; const w = Math.ceil(g.measureText(label).width) + 20;
@@ -513,9 +513,10 @@ function stall(x, y) {                                    // the Market stand, i
 }
 let cam = null;
 function drawWorld(dt, cx, cy) {
-  const hw = VW / 2 / ZOOM, hh = VH / 2 / ZOOM, X = hw * 2 > MAPW ? MAPW / 2 : clamp(cx, hw, MAPW - hw), Y = hh * 2 > MAPH ? MAPH / 2 : clamp(cy, hh, MAPH - hh);
+  const hw = VW / 2 / ZOOM, hh = VH / 2 / ZOOM, X = hw * 2 > MAPW ? MAPW / 2 : clamp(cx, hw, MAPW - hw), past = VW < VH ? 75 : 0, Y = hh * 2 > MAPH ? MAPH / 2 : clamp(cy, hh - past, MAPH - hh);      // a phone held upright may look past the top, so the cards up there don't cover the Market
   cam = { x: Math.round((X - hw) * ZOOM), y: Math.round((Y - hh) * ZOOM) };
   g.fillStyle = '#0c3a12'; g.fillRect(0, 0, VW, VH); g.drawImage(IMG[place().map], -cam.x, -cam.y, MAPW * ZOOM, MAPH * ZOOM);
+  if (cam.y < 0) { g.save(); g.translate(0, -cam.y); g.scale(1, -1); g.drawImage(IMG[place().map], 0, 0, MAPW, 80, -cam.x, 0, MAPW * ZOOM, 80 * ZOOM); g.restore() }      // mirrored there
 }
 const scr = (x, y) => [x * ZOOM - cam.x, y * ZOOM - cam.y];
 function smooth(o, dt) {
@@ -530,13 +531,13 @@ function drawRide(dt) {
   const [mx, my] = place().market; list.push({ y: my + 6, stall: 1 });
   sign(place().water, ...scr(...place().sign)); for (const w of place().ways) { const [x, y] = scr(...w.at), k = Math.min(VW / 2, shut(w.go) ? 130 : 84); if (x > -60 && x < VW + 60 && y > -60 && y < VH + 60) sign(shut(w.go) ? `${w.label}: Level ${PLACES[w.go].lvl}` : w.label, clamp(x, k, VW - k), y) }
   for (const q of list.sort((a, b) => a.y - b.y)) {
-    if (q.stall) stall(...scr(mx + 31, my + 6)); else if (q.me) rider(P.av, ...scr(me.x, me.y), me.dir, me.flip, me.ph, P.name, '#fff3d6');
+    if (q.stall) { const [x, y] = scr(mx + 31, my + 6); g.save(); g.translate(x, y); g.scale(.8, .8); stall(0, 0); g.restore() } else if (q.me) rider(P.av, ...scr(me.x, me.y), me.dir, me.flip, me.ph, P.name, '#fff3d6');
     else rider(q.o.av, ...scr(q.s.x, q.s.y), q.o.dir, q.o.flip, q.s.ph, q.o.scene === 'lake' ? q.o.name + ' is fishing' : q.o.scene === 'court' ? q.o.name + ' is playing basketball' : q.o.name, AVATARS[q.o.av].c);
   }
   sign('Market', ...scr(mx + 31, my - 38)); if (!here) sign('Basketball', ...scr(...COURT.sign));
   // arrow toward where to go next
   const back = P.bucket.length >= cap() || (P.bucket.length && near() === 'lake'), goal = back ? place().market : P.bucket.length ? null : place().fish;
-  if (goal) { const [x, y] = scr(...goal); if (x < 0 || y < 0 || x > VW || y > VH) { const [ax, ay] = scr(me.x, me.y - 14), a = Math.atan2(y - ay, x - ax), p = 78 + Math.sin(T * 6) * 5; g.save(); g.translate(ax + Math.cos(a) * p, ay + Math.sin(a) * p); g.rotate(a); g.fillStyle = '#141224'; g.beginPath(); g.moveTo(20, 0); g.lineTo(-13, -17); g.lineTo(-13, 17); g.fill(); g.fillStyle = '#ffd23e'; g.beginPath(); g.moveTo(13, 0); g.lineTo(-9, -11); g.lineTo(-9, 11); g.fill(); g.restore() } }
+  if (goal) { const [x, y] = scr(...goal); if (x < 0 || y < 0 || x > VW || y > VH) { const [ax, ay] = scr(me.x, me.y - 11), a = Math.atan2(y - ay, x - ax), p = 52 + Math.sin(T * 6) * 4; g.save(); g.translate(ax + Math.cos(a) * p, ay + Math.sin(a) * p); g.rotate(a); g.scale(.75, .75); g.fillStyle = '#141224'; g.beginPath(); g.moveTo(20, 0); g.lineTo(-13, -17); g.lineTo(-13, 17); g.fill(); g.fillStyle = '#ffd23e'; g.beginPath(); g.moveTo(13, 0); g.lineTo(-9, -11); g.lineTo(-9, 11); g.fill(); g.restore() } }
 }
 
 // ---------- fishing ----------
