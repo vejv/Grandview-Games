@@ -88,8 +88,14 @@ function spr(ctx, av, name, x, y, o = {}) {              // draw a figure standi
   const f = pose(av, name), [sx, sy, w, h] = f.r, k = (o.k || 1) * (f.k || 1);
   ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(o.flip ? -k : k, k);
   if (k < 1) { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high' }       // drawn smaller than on the sheet, so it's shrunk smoothly
-  ctx.drawImage(IMG[av], sx, sy, w, h, -f.a[0], -f.a[1], w, h); ctx.restore();
+  ctx.drawImage(o.paint ? paintBike(av, o.paint, IMG[av], ART[av] || SPR) : IMG[av], sx, sy, w, h, -f.a[0], -f.a[1], w, h); if (o.hat) wear(ctx, av, name, o.hat, f.a); ctx.restore();
 }
+// a hat on the head in this frame. a: the frame's standing point
+function wear(ctx, av, name, n, a) {
+  const h = HATS[n - 1], q = HEADS[av]?.[name]; if (!h || !q) return; const m = tackle(h.id), w = q[2] * h.w, H = w * m.height / m.width; ctx.imageSmoothingEnabled = w < m.width;
+  ctx.drawImage(m, Math.round(q[0] - a[0] - w / 2), Math.round(q[1] - a[1] - H * (1 - h.down)), Math.round(w), Math.round(H));
+}
+const paintNo = () => PAINTS.findIndex(p => p.id === P.equip.paint && has(p.id)) + 1, hatNo = () => HATS.findIndex(h => h.id === P.equip.hat && has(h.id)) + 1;
 function thing(ctx, name, x, y, w) { const f = FISHART[name], [sx, sy, sw, sh] = f || THG[name], k = w / sw; ctx.drawImage(f ? IMG.fish : IMG.things, sx, sy, sw, sh, Math.round(x - w / 2), Math.round(y - sh * k / 2), Math.round(w), Math.round(sh * k)) }
 const made = {}, sheet = (w, h, draw) => { const c = el('canvas', { width: w, height: h }); draw(c.getContext('2d')); return c };
 // bait and lure pictures: pixel art from catalog.js with a dark outline, or the crankbait drawing in its own colors
@@ -250,7 +256,7 @@ async function joinBoard(log) {
   const who = sess; LB.log = log; if (!await readBoard() || sess !== who || LB.me) return;
   const was = LB.all[pid]?.g || {}; LB.me = LB.all[pid] = Board.join(LB.all[pid], P, sess, log, Date.now()); saveBoard();
   const got = Board.MEDALS.filter(m => LB.me.g[m.id] && !was[m.id]); if (got.length) toast('Achievement: ' + list(got.map(m => m.n), 2) + '!', 5000);
-  for (const f of LB.wait.splice(0)) f(LB.me);
+  for (const f of LB.wait.splice(0)) f(LB.me); hangWall();
 }
 function saveBoard() { LB.me.up = Date.now(); LB.me.lv = P.lvl; return Store.saveBoard(pid, LB.me) }
 // do something to this player's record, now or as soon as it's here
@@ -312,7 +318,7 @@ function boardRows() {
 function profile(r) {
   const big = Object.entries(r.a.f).sort((x, y) => y[1] - x[1])[0], long = Object.entries(r.a.f).filter(f => f[1]).map(([k, lb]) => [k, inches(k, lb)]).sort((x, y) => y[1] - x[1])[0], fav = Board.favorite(r.b), n = Object.keys(r.g).length;
   const stats = [['Fish caught', r.a.n], ['Kinds of fish', Object.keys(r.a.f).length + ' of ' + Object.keys(FISH).length], ['Biggest fish', big?.[1] ? `${big[1].toFixed(2)} lb ${FISH[big[0]].name}` : 'None yet'], ['Longest fish', long ? `${long[1]} in ${FISH[long[0]].name}` : 'None yet'], ['Total weight', r.a.w.toFixed(1) + ' lb'], ['Points', r.a.p], ['Fishing sessions', r.x.trips?.v || 0], ['Favorite fish', r.v ? FISH[r.v].name : 'None yet'], ['Favorite bait', fav ? BAITS.find(b => b.id === fav).name : 'None yet']];
-  return [el('dl', {}, ...stats.map(([k, v]) => el('div', {}, el('dt', {}, k), el('dd', {}, v)))), el('h3', {}, `Achievements: ${n} of ${Board.MEDALS.length}`),
+  return [...wall(r), el('dl', {}, ...stats.map(([k, v]) => el('div', {}, el('dt', {}, k), el('dd', {}, v)))), el('h3', {}, `Achievements: ${n} of ${Board.MEDALS.length}`),
     el('div', { cls: 'medals' }, ...Board.MEDALS.map(m => { const t = r.g[m.id], at = !t && m.at?.(r); return el('div', { cls: 'medal' + (t ? '' : ' locked') }, medal(m, t), el('div', {}, el('b', {}, m.n), el('p', { cls: 'soft' }, m.how), el('p', { cls: 'soft' }, t ? 'Earned ' + day(t) : at ? `${Math.min(...at)} of ${at[1]}` : 'Not yet'))) })),
     r.r.length && el('h3', {}, 'Latest catches'), ...r.r.map(c => el('div', { cls: 'it slim' }, icon('fish', c.k), el('div', {}, el('b', {}, FISH[c.k].name), el('p', { cls: 'soft' }, `${BAITS.find(b => b.id === c.b).name}, ${day(c.t)}`)), el('span', { cls: 'on' }, `${inches(c.k, c.lb)} in, ${c.lb.toFixed(2)} lb`)))].filter(Boolean);
 }
@@ -360,8 +366,31 @@ function tackleScreen() {
     return el('div', { cls: 'it slim' }, icon('bait', it), el('div', {}, el('b', {}, it.name), el('p', { cls: 'soft' }, takers(it, 3))), P.equip.bait === id ? el('span', { cls: 'on' }, 'Using') : el('button', { on: () => { P.equip.bait = id; tone(660); save(); hide() } }, 'Use')) })),
     el('p', { cls: 'soft' }, shelf().length ? `${shelf().length} more on your shelf. Swap them at the Market.` : 'Buy more bait and lures at the Market.'), el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: hide }, 'Back to fishing'))));
 }
+// the Market's "Show off" shelf. trying: what's being tried on, before buying
+let trying = {};
+const plaques = () => P.owned.filter(id => /^wall\d$/.test(id)).length;
+function mirror() {                                      // how you'd look
+  const c = el('canvas', { width: 300, height: 176, cls: 'mirror' }), x = c.getContext('2d'), paint = trying.paint ?? paintNo(), hat = trying.hat ?? hatNo(); x.imageSmoothingEnabled = false; x.fillStyle = '#5fa8ec'; x.fillRect(0, 0, 300, 176); x.fillStyle = '#4f9a3f'; x.fillRect(0, 140, 300, 36); x.fillStyle = '#6b6f7e'; x.fillRect(0, 152, 300, 24);
+  spr(x, P.av, 'side0', 104, 166, { paint, hat, k: 1.6 }); spr(x, P.av, 'stand', 238, 168, { hat, k: .74 }); return c;
+}
+function styleRows() {
+  const buy = (it, then) => { if (P.coins < it.cost || has(it.id)) return; P.coins -= it.cost; P.owned.push(it.id); then(); trying = {}; tune([523, 784, 1047]); toast(it.name + ' is yours!'); save(); hud(); homeScreen() };
+  const row = (it, i, slot, pic) => { const own = has(it.id), on = own && P.equip[slot] === it.id, set = v => { if (v) P.equip[slot] = v; else delete P.equip[slot]; trying = {}; tone(660); save(); homeScreen() }, look = () => { trying = { [slot]: i + 1 }; tone(520); homeScreen() };
+    return el('div', { cls: 'it slim' + (trying[slot] === i + 1 ? ' try' : '') }, el('button', { cls: 'pic', 'aria-label': 'Try on ' + it.name, on: look }, pic), el('b', {}, it.name), on ? el('button', { cls: 'alt', on: () => set() }, slot === 'hat' ? 'Take off' : 'Undo') : own ? el('button', { cls: 'alt', on: () => set(it.id) }, 'Use') : el('button', { disabled: P.coins < it.cost, on: () => buy(it, () => { P.equip[slot] = it.id }) }, it.cost + ' coins')) };
+  const pic = draw => { const c = el('canvas', { width: 64, height: 48 }), x = c.getContext('2d'); x.imageSmoothingEnabled = false; draw(x); return c }, n = plaques(), next = PLAQUES[n];
+  return [el('p', { cls: 'soft' }, 'Just for looks. Everyone out riding sees them. Tap a picture to try it on.'), mirror(), el('h3', {}, 'Hats'), ...HATS.map((h, i) => row(h, i, 'hat', pic(x => { const m = tackle(h.id), k = Math.min(60 / m.width, 46 / m.height); x.drawImage(m, 32 - m.width * k / 2, 24 - m.height * k / 2, m.width * k, m.height * k) }))),
+    el('h3', {}, 'Bike colors'), ...PAINTS.map((p, i) => row(p, i, 'paint', pic(x => spr(x, P.av, 'side0', 32, 47, { paint: i + 1, k: P.av === 'jeff' ? 1.05 : .62 })))),
+    el('h3', {}, 'Trophy wall'), el('p', { cls: 'soft' }, `Hang your best fish where everyone can see them. Your wall is under Achievements, and others find it by tapping your name on the Leader Board. It holds ${n} of ${PLAQUES.length} fish now.`),
+    next ? el('button', { disabled: P.coins < next, on: () => buy({ id: 'wall' + (n + 1), name: 'A new plaque', cost: next }, () => hangWall()) }, `Add a plaque for ${next} coins`) : el('p', {}, 'Your wall is full.')];
+}
+const hangWall = () => onBoard(b => { if ((b.x.wall?.v || 0) !== plaques()) { if (plaques()) b.x.wall = { v: plaques() }; else delete b.x.wall; saveBoard() } });
+// the wall itself, on anyone's profile: cups on a shelf, and the fish they've paid to hang
+function wall(r) {
+  const n = r.x.wall?.v || 0, cups = [['cups', 'Tournaments won', '#ffd23e'], ['racew', 'Races won', '#c4c9d6']].filter(([k]) => r.x[k]?.v), fish = wallFish(r.a.f, n); if (!cups.length && !n) return [];
+  return [el('h3', {}, 'Trophy wall'), el('div', { cls: 'wall' }, ...cups.map(([k, t, c]) => el('div', { cls: 'plaque' }, medal({ c, art: 'cup' }, true), el('b', {}, r.x[k].v), el('small', {}, t))), ...fish.map(f => el('div', { cls: 'plaque' }, icon('fish', f.k), el('b', {}, f.lb.toFixed(2) + ' lb'), el('small', {}, FISH[f.k].name))), ...Array.from({ length: Math.max(0, n - fish.length) }, () => el('div', { cls: 'plaque' }, el('small', {}, 'Empty for now'))))];
+}
 function homeScreen() {
-  const tabs = { sell: 'Turn in fish', board: 'Leader Board', medals: 'Achievements', pole: 'Poles', reel: 'Reels', live: 'Live bait', lures: 'Lures', box: 'Tackle box', extra: 'Accessories' }, kind = tab === 'live' || tab === 'lures' ? 'bait' : tab, items = el('div', { cls: 'items' });
+  const tabs = { sell: 'Turn in fish', style: 'Show off', board: 'Leader Board', medals: 'Achievements', pole: 'Poles', reel: 'Reels', live: 'Live bait', lures: 'Lures', box: 'Tackle box', extra: 'Accessories' }, kind = tab === 'live' || tab === 'lures' ? 'bait' : tab, items = el('div', { cls: 'items' });
   if (tab === 'sell') {
     if (!P.bucket.length) items.append(el('p', {}, 'Your bucket is empty. Ride to the lake, catch some fish and bring them here.'));
     else {
@@ -369,7 +398,8 @@ function homeScreen() {
       const sum = P.bucket.reduce((a, f) => a + worth(f), 0);
       items.append(el('button', { on: () => { P.coins += sum; P.bucket = []; tune([784, 988, 1175, 1568], .07); toast('+' + sum + ' coins'); save(); hud(); homeScreen() } }, `Turn in ${P.bucket.length} fish for ${sum} coins`));
     }
-  } else if (tab === 'board') items.append(...boardRows().flat());
+  } else if (tab === 'style') items.append(...styleRows());
+  else if (tab === 'board') items.append(...boardRows().flat());
   else if (tab === 'medals') items.append(...(LB.me ? profile(LB.me) : [el('p', {}, 'Loading your achievements…')]));
   else items.append(...(ABOUT[tab] ? [el('p', { cls: 'soft' }, ABOUT[tab] + (tab !== 'pole' && tab !== 'reel' ? '' : ` Right now your pole and reel hold ${setup().hold} lb.`))] : []), ...(tab === 'box' ? boxRows() : []), ...GEAR[kind].items.filter(it => kind !== 'bait' || !!it.lure === (tab === 'lures')).map(it => {
     const own = has(it.id), on = own && (kind === 'extra' || P.equip[kind] === it.id), lock = P.lvl < it.lvl, small = kind === 'box' && it.holds < eq('box').holds;
@@ -385,7 +415,7 @@ function homeScreen() {
     return el('div', { cls: 'it' + (lock && !own ? ' locked' : '') }, icon(kind, it), el('div', {}, el('b', {}, it.name), el('p', {}, it.about + (kind === 'bait' && own ? packed().includes(it.id) ? ' It\'s in your box.' : ' It\'s on your shelf.' : '')), it.takes && el('p', { cls: 'soft' }, takers(it)), it.spec && el('p', { cls: 'soft' }, it.spec, el('br'), bestFor(it)), kind !== 'extra' && bars(it, on ? null : eq(kind))), b);
   }));
   show('home', el('div', { cls: 'win wide' }, el('div', { cls: 'rowb' }, el('h2', { cls: 'grow' }, 'Market'), el('span', { cls: 'money' }, P.coins + ' coins')),
-    el('div', { cls: 'tabs', role: 'tablist' }, ...[['sell'], ['pole', 'reel', 'live', 'lures', 'box', 'extra'], ['board', 'medals']].map(row => el('div', { cls: 'trow' + (row.length > 2 ? ' many' : ''), role: 'presentation' }, ...row.map(k => el('button', { role: 'tab', 'aria-selected': k === tab, on: () => { tab = k; homeScreen() } }, tabs[k]))))), items,
+    el('div', { cls: 'tabs', role: 'tablist' }, ...[['sell'], ['pole', 'reel', 'live', 'lures', 'box', 'extra'], ['style', 'board', 'medals']].map(row => el('div', { cls: 'trow' + (row.length > 2 ? ' many' : ''), role: 'presentation' }, ...row.map(k => el('button', { role: 'tab', 'aria-selected': k === tab, on: () => { tab = k; homeScreen() } }, tabs[k]))))), items,
     el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: hide }, 'Back to the bike'))));
 }
 let logBy = false;                                        // the fish log in order of what they pay?
@@ -606,7 +636,7 @@ function near() {
 }
 function press() {
   if (panelKind || !P || held) return; held = true;
-  if (scene === 'ride') { held = false; if (racing() || waiting()) return racePush(); const n = near(); if (n === 'court') enterCourt(); else if (n === 'home') { tab = 'sell'; $('toasts').replaceChildren(); tone(520); if (!packed().length) { setPack(['bait0']); save(); toast('Fresh Red Worms are in your tackle box. They\'re always free.', 4500) } homeScreen() } else if (n === 'lake') { scene = 'lake'; F.st = 'idle'; stepUp(); tone(440, .2, .08, 'triangle', 0, 880); if (P.bucket.length >= cap()) toast('Your bucket is full. Ride to the Market to turn in your fish.') } }
+  if (scene === 'ride') { held = false; if (racing() || waiting()) return racePush(); const n = near(); if (n === 'court') enterCourt(); else if (n === 'home') { tab = 'sell'; trying = {}; $('toasts').replaceChildren(); tone(520); if (!packed().length) { setPack(['bait0']); save(); toast('Fresh Red Worms are in your tackle box. They\'re always free.', 4500) } homeScreen() } else if (n === 'lake') { scene = 'lake'; F.st = 'idle'; stepUp(); tone(440, .2, .08, 'triangle', 0, 880); if (P.bucket.length >= cap()) toast('Your bucket is full. Ride to the Market to turn in your fish.') } }
   else if (scene === 'lake') fishPress(); else if (scene === 'court') courtPress();
 }
 function release() { if (!held) return; held = false; if (scene === 'lake') fishRelease(); else if (scene === 'court') courtRelease() }
@@ -631,9 +661,9 @@ function ride(dt) {
     me.x += sx * m; me.y += sy * m; me.slip = q; me.slipT = .5; me.mv = true; return ways();
   }
 }
-function rider(av, x, y, dir, flip, ph, name, col) {
+function rider(av, x, y, dir, flip, ph, name, col, look) {
   g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(x, y - 1, (dir === 'side' ? 30 : 12) * SMALL, 5 * SMALL, 0, 0, 7); g.fill();
-  spr(g, av, dir + (Math.floor(ph) % (dir === 'side' ? 8 : 4)), x, y, { flip: dir === 'side' && flip, k: SMALL }); text(name, x, y - 76 * SMALL - 7, 15, col);
+  spr(g, av, dir + (Math.floor(ph) % (dir === 'side' ? 8 : 4)), x, y, { flip: dir === 'side' && flip, k: SMALL, ...look }); text(name, x, y - 76 * SMALL - 7, 15, col);
 }
 function sign(label, x, y) {
   const b = Math.round(Math.sin(T * 3) * 4); g.font = "400 22px 'Jersey 20','Trebuchet MS',sans-serif"; const w = Math.ceil(g.measureText(label).width) + 20;
@@ -691,8 +721,8 @@ function drawRide(dt) {
   { const [x, y] = scr(mx + 31, my); glow(x, y, 120); const [a, b] = scr(me.x, me.y); glow(a + (me.dir === 'side' ? me.flip ? -26 : 26 : 0), b + (me.dir === 'up' ? -24 : me.dir === 'down' ? 16 : 0), 74, .8) }
   for (const q of list) if (q.o) { const [x, y] = scr(q.s.x, q.s.y); glow(x, y, 56, .6) }
   for (const q of list.sort((a, b) => a.y - b.y)) {
-    if (q.stall) { const [x, y] = scr(mx + 31, my + 6); g.save(); g.translate(x, y); g.scale(.8, .8); stall(0, 0); g.restore() } else if (q.me) rider(P.av, ...scr(me.x, me.y), me.dir, me.flip, me.ph, P.name, '#fff3d6');
-    else rider(q.o.av, ...scr(q.s.x, q.s.y), q.o.dir, q.o.flip, q.s.ph, q.o.scene === 'lake' ? q.o.name + ' is fishing' : q.o.scene === 'court' ? q.o.name + ' is playing basketball' : q.o.name, AVATARS[q.o.av].c);
+    if (q.stall) { const [x, y] = scr(mx + 31, my + 6); g.save(); g.translate(x, y); g.scale(.8, .8); stall(0, 0); g.restore() } else if (q.me) rider(P.av, ...scr(me.x, me.y), me.dir, me.flip, me.ph, P.name, '#fff3d6', { paint: paintNo(), hat: hatNo() });
+    else rider(q.o.av, ...scr(q.s.x, q.s.y), q.o.dir, q.o.flip, q.s.ph, q.o.scene === 'lake' ? q.o.name + ' is fishing' : q.o.scene === 'court' ? q.o.name + ' is playing basketball' : q.o.name, AVATARS[q.o.av].c, q.o);
   }
   drawWeather();
   sign('Market', ...scr(mx + 31, my - 38)); if (!here) sign('Basketball', ...scr(...COURT.sign));
@@ -826,8 +856,8 @@ function angler(av, x, y, st, t, o) {                    // st: idle charge cast
   if (st === 'walk') {
     const w = WALK[av][Math.floor(t * 7) % 4], [sx, sy, sw, sh] = w.r, q = o.dir, hx = x + q * 16, hy = y - 66;
     for (const [c, k] of [['#141224', 7], [GEAR.pole.items[o.pole]?.c || '#8a5a2c', 3]]) { g.strokeStyle = c; g.lineWidth = k; g.lineCap = 'round'; g.beginPath(); g.moveTo(hx, hy); g.lineTo(x - q * 46, y - 168); g.stroke() }       // the rod rests on a shoulder
-    g.save(); g.translate(Math.round(x), y); g.scale(q, 1); g.drawImage(IMG.walk, sx, sy, sw, sh, -w.a[0], -w.a[1], sw, sh); g.restore();
-  } else if (st === 'yay') { spr(g, av, n, x, y); if (o.fish) { thing(g, o.fish, x, y - 200 - Math.abs(Math.sin(T * 5)) * 8, 56 + 84 * clamp(o.lb / 12, 0, 1) ** .5) } }
+    g.save(); g.translate(Math.round(x), y); g.scale(q, 1); g.drawImage(IMG.walk, sx, sy, sw, sh, -w.a[0], -w.a[1], sw, sh); if (o.hat) wear(g, av, 'walk' + Math.floor(t * 7) % 4, o.hat, w.a); g.restore();
+  } else if (st === 'yay') { spr(g, av, n, x, y, { hat: o.hat }); if (o.fish) { thing(g, o.fish, x, y - 200 - Math.abs(Math.sin(T * 5)) * 8, 56 + 84 * clamp(o.lb / 12, 0, 1) ** .5) } }
   else {
     const hx = x + (o.lean || 0) * 6 - f.a[0] + f.h[0], hy = y - f.a[1] + f.h[1], ux = f.t[0] - f.h[0], uy = f.t[1] - f.h[1], L = Math.hypot(ux, uy), k = 1.25 * 86 / L, b = o.bend || 0;
     const mx = hx + ux * k * .6, my = hy + uy * k * .6, tx = hx + ux * k + b * 26 + (o.lean || 0) * 34, ty = hy + uy * k + b * 34 - (o.pull ? 22 : 0);
@@ -845,7 +875,7 @@ function angler(av, x, y, st, t, o) {                    // st: idle charge cast
     else if (!under) thing(g, 'bob', bx, by - (fly === 1 ? 4 : 0) + (o.dip ? 7 : fly === 1 ? Math.sin(T * 3) * 1.5 : 0), 20 * (fly ? lerp(1, sz, fly) : .8));
     for (const s of o.splash || []) { const w = 90 * s.k * sz; thing(g, s.t < .14 ? 'sp3' : s.t < .32 ? 'sp1' : 'sp2', bx, by - w * .3, w) }
     g.strokeStyle = '#f4f8ffcc'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(tx, ty); g.quadraticCurveTo((tx + bx) / 2, Math.max(ty, by) * .5 + Math.min(ty, by) * .5 + (st === 'wait' || st === 'slack' ? 26 : 0), bx, by - 6); g.stroke();
-    spr(g, av, n, x + (o.lean || 0) * 6, y);
+    spr(g, av, n, x + (o.lean || 0) * 6, y, { hat: o.hat });
     for (const [c, w] of [['#141224', 7], [GEAR.pole.items[o.pole]?.c || '#8a5a2c', 3]]) { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(hx, hy); g.quadraticCurveTo(mx, my, tx, ty); g.stroke() }
     if (st === 'bite') { const p = Math.floor(T * 10) % 2; text('!!', x, y - 176, 54 + p * 6, '#ff3b30') }
   }
@@ -891,10 +921,10 @@ function drawLake(dt) {
   // everyone fishing here
   const mine = { me: 1, j: joined, id: pid }, all = [mine, ...playing().filter(o => o.scene === 'lake' && alongside(o)).map(o => ({ o, j: o.joined, id: o.id }))].sort((a, b) => a.j - b.j || (a.id < b.id ? -1 : 1)).slice(0, 4), y = VH - 46 - up;
   for (const q of all) if (!q.me) { const s = smooth(q.o, dt); s.wx = s.wx == null || Math.abs(s.wx - q.o.wx) > 500 ? q.o.wx : lerp(s.wx, q.o.wx, Math.min(1, dt * 10)); s.sx = s.wx - cam }
-  for (const q of all) if (!q.me) { const o = q.o, s = seen.get(o.peer); if (s.st !== o.st) { s.st = o.st; s.t0 = T } let st = o.st === 'fight' ? (o.bend > .72 ? 'run' : 'hold') : o.st; if (st === 'lure' && !o.hold) st = 'slack'; if (s.yay > T) st = 'yay'; else if (st === 'yay') st = 'idle'; if (s.sx < -40 || s.sx > VW + 40) { const L = s.sx < 0; text(L ? '◀ ' + o.name : o.name + ' ▶', L ? 12 : VW - 12, y - 90, 18, AVATARS[o.av].c, L ? 'left' : 'right') } else angler(o.av, s.sx, y, st, T - s.t0, { dir: o.fx < 0 ? -1 : 1, cast: o.cast, bend: o.bend, fx: o.fx, pole: o.pole, lure: GEAR.bait.items[o.bait]?.lure ? GEAR.bait.items[o.bait] : null, name: o.name, col: AVATARS[o.av].c, fish: o.fish, lb: o.lb }) }
+  for (const q of all) if (!q.me) { const o = q.o, s = seen.get(o.peer); if (s.st !== o.st) { s.st = o.st; s.t0 = T } let st = o.st === 'fight' ? (o.bend > .72 ? 'run' : 'hold') : o.st; if (st === 'lure' && !o.hold) st = 'slack'; if (s.yay > T) st = 'yay'; else if (st === 'yay') st = 'idle'; if (s.sx < -40 || s.sx > VW + 40) { const L = s.sx < 0; text(L ? '◀ ' + o.name : o.name + ' ▶', L ? 12 : VW - 12, y - 90, 18, AVATARS[o.av].c, L ? 'left' : 'right') } else angler(o.av, s.sx, y, st, T - s.t0, { dir: o.fx < 0 ? -1 : 1, cast: o.cast, bend: o.bend, fx: o.fx, pole: o.pole, lure: GEAR.bait.items[o.bait]?.lure ? GEAR.bait.items[o.bait] : null, name: o.name, hat: o.hat, col: AVATARS[o.av].c, fish: o.fish, lb: o.lb }) }
   if (!F.walk) { const b = eq('box'), m = boxArt(b), h = b.w * m.height / m.width, x = Math.max(b.w / 2 + 3, me.sx - 84); if (has('cooler') && x > b.w / 2 + 50) thing(g, 'graybox', x - b.w / 2 - 22, y - 20, 58); g.drawImage(m, Math.round(x - b.w / 2), Math.round(y + 10 - h), b.w, Math.round(h)) }
   const st = F.st === 'fight' ? (F.run ? 'run' : 'hold') : F.st === 'lure' && !held ? 'slack' : F.walk ? 'walk' : F.st, wet = F.st === 'lure' || (F.st === 'bite' && luring());
-  angler(P.av, me.sx, y, st, F.walk ? T : F.t, { dir: F.walk, high: F.snag?.tree, cast: out(), bend: F.st === 'fight' ? .3 + F.ten / 140 : F.snag ? .75 + Math.sin(T * 14) * .15 : 0, fx: F.snag ? F.snag.fx : wet ? F.lx : F.st === 'fight' ? F.fx : 0, lure: F.snag ? F.snag.it.lure && F.snag.it : luring() ? eq('bait') : null, roll: F.roll, side: F.side, lean: F.st === 'fight' || F.st === 'lure' ? lean() : 0, pull: F.pull > 0, shadow: F.st === 'fight' ? F.fish.lb : 0, pole: GEAR.pole.items.indexOf(eq('pole')), name: P.name, col: '#fff3d6', fish: lastFish?.k, lb: lastFish?.lb, dip: F.dip > 0, splash: F.splash });
+  angler(P.av, me.sx, y, st, F.walk ? T : F.t, { dir: F.walk, high: F.snag?.tree, cast: out(), bend: F.st === 'fight' ? .3 + F.ten / 140 : F.snag ? .75 + Math.sin(T * 14) * .15 : 0, fx: F.snag ? F.snag.fx : wet ? F.lx : F.st === 'fight' ? F.fx : 0, lure: F.snag ? F.snag.it.lure && F.snag.it : luring() ? eq('bait') : null, roll: F.roll, side: F.side, lean: F.st === 'fight' || F.st === 'lure' ? lean() : 0, pull: F.pull > 0, shadow: F.st === 'fight' ? F.fish.lb : 0, pole: GEAR.pole.items.indexOf(eq('pole')), name: P.name, hat: hatNo(), col: '#fff3d6', fish: lastFish?.k, lb: lastFish?.lb, dip: F.dip > 0, splash: F.splash });
   if (here) leaffall();
   drawWeather();
   // power and tension bars, over the water
@@ -1140,7 +1170,7 @@ function frame(ms) {
   if (scene === 'ride') me.sx = null;
   if ((slowT += dt) > .12) { slowT = 0; mini(); prompt(); invites(); skyStep(); cupStep(); crowd() }
   Net.share({ id: pid, n: P.name, a: P.av, l: P.lvl, j: joined, x: Math.round(me.x * 10) / 10, y: Math.round(me.y * 10) / 10, d: me.dir, f: me.flip, m: me.mv, s: scene, wx: Math.round(me.wx || 0), st: F.walk ? 'walk' : F.st, c: Math.round(out() * 50) / 50, h: held, fx: F.walk ? F.walk : F.snag ? F.snag.fx : F.st === 'fight' ? Math.round(F.fx * 10) / 10 : F.st === 'lure' || F.st === 'bite' && luring() ? Math.round(F.lx * 20) / 20 : 0, bt: GEAR.bait.items.indexOf(eq('bait')),
-    b: F.st === 'fight' ? Math.round((F.run ? .75 : .3 + F.ten / 300) * 100) / 100 : 0, p: GEAR.pole.items.indexOf(eq('pole')), nc: catches, fi: lastFish?.k ?? null, lb: lastFish?.lb ?? 0, mp: here, ct: C?.at || 0, ck: C?.k || 0, cs: C?.s || 0, rt: R?.at || 0, rc: R?.c || 0, rp: R?.gate || 0, rf: R?.done || 0, ...courtOut() }, ms);
+    b: F.st === 'fight' ? Math.round((F.run ? .75 : .3 + F.ten / 300) * 100) / 100 : 0, p: GEAR.pole.items.indexOf(eq('pole')), nc: catches, fi: lastFish?.k ?? null, lb: lastFish?.lb ?? 0, mp: here, ct: C?.at || 0, ck: C?.k || 0, cs: C?.s || 0, pa: paintNo(), ha: hatNo(), rt: R?.at || 0, rc: R?.c || 0, rp: R?.gate || 0, rf: R?.done || 0, ...courtOut() }, ms);
 }
 function crowd() {                                       // five at once: the last one in steps out
   const ahead = playing().filter(o => o.joined < joined || (o.joined === joined && o.id < pid)).length; full = ahead >= 4 ? full + 1 : 0;
@@ -1184,6 +1214,6 @@ async function start() {
   } catch {}
   Net.quit(); Store.signOut();
 }
-window.GG = { me, F, HC, courtOut, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, goTo, gainXp, fishPress, land, dailyHit, get C() { return C }, get R() { return R }, FISH, open, playing };   // for testing in the console
+window.GG = { me, spr, F, HC, courtOut, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, goTo, gainXp, fishPress, land, dailyHit, get C() { return C }, get R() { return R }, FISH, open, playing };   // for testing in the console
 start();
 }
