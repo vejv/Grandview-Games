@@ -161,3 +161,9 @@ dl{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr
 .it.goal .on{justify-self:end}
 @media(max-width:480px){body:has(#panel:is(.today,.home,.log,.menu):not(:empty)) #toasts{top:auto;bottom:18px}}
 #race .it button{min-width:84px}
+
+.mirror{position:sticky;top:-20px;z-index:1;width:100%;max-width:450px;justify-self:center;image-rendering:pixelated;box-shadow:0 0 0 3px var(--ink)}
+.it .pic{background:#5fa8ec;padding:0;min-width:0;min-height:0;box-shadow:0 0 0 2px var(--ink);line-height:0}.it.try{box-shadow:inset 0 0 0 3px var(--sun)}
+@media(max-width:480px){.it.slim .pic{grid-column:1;min-width:0}.it.slim:has(.pic)>b{grid-column:2}}
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px;padding:14px;background:repeating-linear-gradient(#7a4a24 0 22px,#6b3f1d 22px 24px);box-shadow:inset 0 0 0 4px #3f2410}
+.plaque{display:grid;justify-items:center;align-content:center;gap:2px;min-height:92px;padding:8px 4px;background:#c98d58;color:#2a1608;box-shadow:inset -3px -3px 0 #8a5a2c,inset 3px 3px 0 #e6b482,0 0 0 3px #3f2410;text-align:center;line-height:1.05}.plaque small{font-size:15px;color:#3f2410}
