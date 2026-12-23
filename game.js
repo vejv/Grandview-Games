@@ -84,8 +84,9 @@ const open = (x, y) => place().mask[(y >> 1) * MASK_W + (x >> 1)] === 1;
 
 const pose = (av, name) => (ART[av] || SPR)[name];      // a rider's own frames, or the shared ones
 function spr(ctx, av, name, x, y, o = {}) {              // draw a figure standing at x,y
-  const f = pose(av, name), [sx, sy, w, h] = f.r, k = o.k || 1;
+  const f = pose(av, name), [sx, sy, w, h] = f.r, k = (o.k || 1) * (f.k || 1);
   ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(o.flip ? -k : k, k);
+  if (f.k) { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high' }       // kept big on the sheet, so it's shrunk smoothly
   ctx.drawImage(IMG[av], sx, sy, w, h, -f.a[0], -f.a[1], w, h); ctx.restore();
 }
 function thing(ctx, name, x, y, w) { const f = FISHART[name], [sx, sy, sw, sh] = f || THG[name], k = w / sw; ctx.drawImage(f ? IMG.fish : IMG.things, sx, sy, sw, sh, Math.round(x - w / 2), Math.round(y - sh * k / 2), Math.round(w), Math.round(sh * k)) }
@@ -891,13 +892,13 @@ function drawCourt(dt) {
   // people waiting along the fence
   playing().filter(o => o.scene === 'court' && o.id !== HC.foe?.id).forEach((o, i) => { const x = -482, z = 120 + i * 150; put(x, z, () => { const p = at(x, 0, z); shade(x, z, 30); hooper(o.av, p.x, p.y, o.q.qh >= 0 ? 1 : 0, 1, p.k * .92); text(o.name + (o.q.q9 > 1 ? ' is in a game' : ' is shooting'), Math.max(p.x, 70), p.y - 172 * p.k, 13, AVATARS[o.av].c) }) });
   shade(0, -95, 40); put(0, -80, () => hoopBack(at)); put(0, 24, () => hoopFront(at));
-  const b = m.ball, tags = [], bs = b.by >= 0 && m.p[b.by].pow != null ? -40 : b.by >= 0 ? m.p[b.by].fz < -.3 ? -3 : 3 : 0; shade(b.x, b.z, 13, clamp(1.2 - b.y / 700, .4, 1)); put(b.x, b.z, () => { const p = at(b.x, b.y, b.z); ball(p.x, p.y, p.k); if (p.y < 0) text('▲', p.x, 20, 16, '#ff8a3b') }, b.st === 'net' || b.in ? 6 : -bs || 2);
+  const b = m.ball, tags = [], bs = b.by >= 0 && m.p[b.by].pow != null ? -40 : b.by >= 0 ? m.p[b.by].fz < -.3 ? -3 : 3 : 0; shade(b.x, b.z, 13, clamp(1.2 - b.y / 700, .4, 1)); put(b.x, b.z, () => { const p = at(b.x, b.y, b.z), q = b.by >= 0 && m.p[b.by]; if (q && q.pow > .2 && HOOPER[b.by === HC.i ? P.av : HC.foe ? HC.foe.av : HC.cpu].length > 7) p.x += 24 * p.k * (q.side || 1); ball(p.x, p.y, p.k); if (p.y < 0) text('▲', p.x, 20, 16, '#ff8a3b') }, b.st === 'net' || b.in ? 6 : -bs || 2);
   (m.vs ? [1 - HC.i, HC.i] : [0]).forEach(i => {
     const p = m.p[i], my = i === HC.i, av = my ? P.av : HC.foe ? HC.foe.av : HC.cpu, has = b.by === i, up = Hoops.lift(p) + (p.yay > 0 && p.land <= 0 ? Math.abs(Math.sin(T * 9)) * 22 : 0), turn = cy * p.fx - sy * p.fz, sh = p.stun > 0 ? Math.sin(T * 50) * 2.5 : 0; if (Math.abs(turn) > .15) p.side = Math.sign(turn);
-    const own = HOOPER[av].length > 7, f = own && p.yay <= 0 && has && p.pow == null && (p.dash > 0 || !p.mv) ? 7 : own && p.yay <= 0 && p.land > 0 ? 8 : p.yay > 0 || p.jt > 0 || p.land > 0 || p.pow > .2 ? 6 : p.pow != null || p.swipe > 0 || p.stun > 0 ? 1 : p.mv ? 2 + Math.floor(p.ph) % 4 : m.vs && !has ? 1 : 0;
+    const own = HOOPER[av].length > 7 && p.yay <= 0, f = own && has && p.pow == null && (p.dash > 0 || !p.mv) ? (b.y < 34 ? 8 : 7) : own && has && p.pow > .2 ? 10 : own && p.land > 0 ? 11 : p.yay > 0 || p.jt > 0 || p.land > 0 || p.pow > .2 ? 6 : p.pow != null || p.swipe > 0 || p.stun > 0 ? 1 : p.mv ? 2 + Math.floor(p.ph) % 4 : m.vs && !has ? 1 : 0;
     shade(p.x, p.z, 34, 1 - up / 260); if (my) { const a = at(p.x, 0, p.z); g.strokeStyle = isMine() ? '#ffd23e' : '#8fd8ff'; g.lineWidth = 3; g.beginPath(); g.ellipse(a.x, a.y, 42 * a.k, 18 * a.k, 0, 0, 7); g.stroke() }
     put(p.x, p.z, () => { const a = at(p.x, up, p.z); if (p.dash > 0) { g.globalAlpha = .35; const o = at(p.x - p.fx * 34, 0, p.z - p.fz * 34); hooper(av, o.x, o.y, f, p.side || 1, o.k); g.globalAlpha = 1 } hooper(av, a.x + sh, a.y, f, p.side || 1, a.k) });
-    tags.push(() => { const a = at(p.x, up, p.z), y = a.y - (f === 6 ? 198 : 176) * a.k - 6; if (!my || p.pow == null) text(my ? P.name : them(), a.x, y, 15, my ? '#fff3d6' : AVATARS[av].c); if (!my && p.pow != null) text('!', a.x, y - 20, 30, '#ff5a5f'); if (my) mark(p, a, at(p.x, 0, p.z), need, at) });
+    tags.push(() => { const a = at(p.x, up, p.z), y = a.y - (f === 6 || f > 9 ? 198 : 176) * a.k - 6; if (!my || p.pow == null) text(my ? P.name : them(), a.x, y, 15, my ? '#fff3d6' : AVATARS[av].c); if (!my && p.pow != null) text('!', a.x, y - 20, 30, '#ff5a5f'); if (my) mark(p, a, at(p.x, 0, p.z), need, at) });
   });
   things.sort((a, b) => b[0] - a[0]).forEach(t => t[1]()); tags.forEach(t => t());
   // the score, or how free shooting is going
