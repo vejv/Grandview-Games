@@ -165,7 +165,7 @@ let slow = false;
 const known = () => (box('gg-known') || []).filter(k => typeof k?.name === 'string');   // players who have signed in on this device
 function remember() { const k = { name: P.name, av: P.av, lvl: P.lvl, coins: P.coins }; box('gg-known', [k, ...known().filter(o => o.name.toLowerCase() !== k.name.toLowerCase())].slice(0, 6)) }
 function titleScreen() {
-  scene = 'title'; HC.m = HC.foe = HC.wait = HC.ask = null; $('pad2').hidden = true; $('hud').hidden = $('pad').hidden = $('bBack').hidden = true; setText($('hint'), '');
+  scene = 'title'; HC.m = HC.foe = HC.wait = HC.ask = null; $('bb').hidden = true; $('hud').hidden = $('pad').hidden = $('bBack').hidden = true; setText($('hint'), '');
   const win = el('div', { cls: 'win' });
   if (Store.error) win.append(el('p', { cls: 'err' }, Store.error), el('button', { on: () => location.reload() }, 'Reload'));
   else if (!Store.ready) win.append(el('p', {}, slow ? 'Still connecting. Check your connection if this doesn\'t finish.' : 'Connecting…'));
@@ -406,19 +406,21 @@ function menuScreen() {
 }
 
 // ---------- controls ----------
-const keys = new Set(); let stick = null, held = false, leanB = 0, aimB = 0;            // leanB: the Left or Right button being held
+const keys = new Set(); let stick = null, held = false, leanB = 0;            // leanB: the Left or Right button being held
 const KEY = { ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r' };
 const lean = () => leanB || (keys.has('l') ? -1 : 0) + (keys.has('r') ? 1 : 0);
-function stopInput() { keys.clear(); leanB = aimB = 0; if (scene === 'court' && HC.m) mine().pow = null; stick = null; $('stick').hidden = true; if (held) release() }
+function stopInput() { keys.clear(); leanB = 0; joy.x = joy.y = 0; HC.tb = false; if (scene === 'court' && HC.m) mine().pow = null; stick = null; $('joy').firstElementChild.style.transform = ''; $('stick').hidden = true; if (held) release() }
 addEventListener('keydown', e => {
   if (scene === 'title') return;
   if (panelKind) { if (e.key === 'Escape') { panelKind === 'catch' ? keep() : hide() } else if (panelKind === 'catch' && (e.code === 'Space' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); keep() } return }
-  if (KEY[e.code]) { if (scene === 'court' && KEY[e.code] === 'u' && !e.repeat && !isMine()) courtJump(); keys.add(KEY[e.code]); e.preventDefault() }
-  else if (e.code === 'Space' || e.code === 'Enter') { if (e.target.tagName === 'BUTTON' && !['bAct', 'bLeft', 'bRight', 'bUp', 'bDown', 'bJump'].includes(e.target.id)) return; e.preventDefault(); if (!e.repeat) press() }
+  if (KEY[e.code]) { keys.add(KEY[e.code]); e.preventDefault() }
+  else if (e.code === 'Space' || e.code === 'Enter') { if (e.target.tagName === 'BUTTON' && !['bAct', 'bLeft', 'bRight', 'b1', 'b2', 'b3'].includes(e.target.id)) return; e.preventDefault(); if (!e.repeat) press() }
+  else if (scene === 'court' && (e.code === 'KeyX' || e.code === 'KeyF')) { if (!e.repeat) courtTwo() }
+  else if (scene === 'court' && /^Shift|^KeyC$/.test(e.code)) HC.tb = true;
   else if (e.code === 'KeyT' && scene === 'lake') tackleScreen();
   else if (e.key === 'Escape') scene === 'lake' ? leaveLake() : scene === 'court' ? courtMenu() : menuScreen();
 });
-addEventListener('keyup', e => { if (KEY[e.code]) keys.delete(KEY[e.code]); if (e.code === 'Space' || e.code === 'Enter') release() });
+addEventListener('keyup', e => { if (KEY[e.code]) keys.delete(KEY[e.code]); if (e.code === 'Space' || e.code === 'Enter') release(); if (/^Shift|^KeyC$/.test(e.code)) HC.tb = false });
 addEventListener('blur', stopInput);
 document.addEventListener('visibilitychange', () => document.hidden && stopInput());
 cv.addEventListener('pointerdown', e => { if (!P || panelKind) return; cv.focus({ preventScroll: true }); if (scene !== 'ride') return; stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; cv.setPointerCapture(e.pointerId); const s = $('stick'); s.hidden = false; s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px'; s.firstChild.style.transform = '' });
@@ -430,11 +432,15 @@ for (const [id, d] of [['bLeft', -1], ['bRight', 1]]) {
   $(id).addEventListener('pointerdown', e => { e.preventDefault(); $(id).setPointerCapture(e.pointerId); leanB = d });
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $(id).addEventListener(t, () => { if (leanB === d) leanB = 0 });
 }
-for (const [id, d] of [['bUp', 1], ['bDown', -1]]) {
-  $(id).addEventListener('pointerdown', e => { e.preventDefault(); $(id).setPointerCapture(e.pointerId); aimB = d });
-  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $(id).addEventListener(t, () => { if (aimB === d) aimB = 0 });
+// the basketball court: a round stick on the left, three round buttons on the right
+const joy = { id: null, x: 0, y: 0 };
+const joyAt = e => { const r = $('joy').getBoundingClientRect(), R = r.width * .36, x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2, d = Math.hypot(x, y), k = d > R ? R / d : 1, w = d < R * .2 ? 0 : Math.min(1, d / R / .8) / d; joy.x = x * w || 0; joy.y = y * w || 0; $('joy').firstElementChild.style.transform = `translate(${x * k}px,${y * k}px)` };
+$('joy').addEventListener('pointerdown', e => { e.preventDefault(); joy.id = e.pointerId; $('joy').setPointerCapture(e.pointerId); joyAt(e) });
+$('joy').addEventListener('pointermove', e => { if (joy.id === e.pointerId) joyAt(e) });
+for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $('joy').addEventListener(t, e => { if (joy.id === e.pointerId) { joy.id = null; joy.x = joy.y = 0; $('joy').firstElementChild.style.transform = '' } });
+for (const [id, down, up] of [['b1', () => press(), () => release()], ['b2', () => courtTwo()], ['b3', () => { HC.tb = true }, () => { HC.tb = false }]]) {
+  $(id).addEventListener('pointerdown', e => { e.preventDefault(); $(id).setPointerCapture(e.pointerId); down() }); if (up) for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $(id).addEventListener(t, up);
 }
-$('bJump').addEventListener('pointerdown', e => { e.preventDefault(); courtJump() });
 $('bBack').addEventListener('click', () => scene === 'court' ? leaveCourt() : leaveLake()); $('bBox').addEventListener('click', () => scene === 'court' ? courtMenu() : tackleScreen());
 $('bLog').addEventListener('click', () => logScreen()); $('bMenu').addEventListener('click', () => menuScreen());
 document.addEventListener('contextmenu', e => { if (e.target.tagName !== 'INPUT') e.preventDefault() });
@@ -732,19 +738,19 @@ function drawLake(dt) {
 
 // ---------- basketball ----------
 // m: the game being played (rules in hoops.js). i: which of its two players is me. foe: who I'm playing online. ask: who I've invited, or who has invited me
-const HC = { m: null, i: 0, foe: null, host: true, wait: null, ask: null, told: new Set(), level: 0, no: 0, say: null, n: { z: 0, j: 0, l: 0, c: 0, e: 0 }, po: 0, ev: 0, lost: 0, hush: 0, end: 0, cpu: 'cj' };
-const COURT = { x: 173, y: 300, sign: [173, 256] }, EVS = ['score', 'win', 'steal', 'reach', 'block', 'clear', 'cleared', 'clock', 'rebound', 'back'], STS = ['held', 'air', 'loose', 'net', 'back'];
+const HC = { m: null, i: 0, foe: null, host: true, wait: null, ask: null, told: new Set(), level: 0, no: 0, say: null, n: { z: 0, j: 0, l: 0, c: 0, e: 0, x: 0 }, tb: false, pop: null, cam: null, po: 0, ev: 0, lost: 0, hush: 0, end: 0, cpu: 'cj' };
+const COURT = { x: 173, y: 300, sign: [173, 256] }, EVS = ['score', 'win', 'steal', 'reach', 'block', 'clear', 'cleared', 'clock', 'rebound', 'back', 'fooled'], STS = ['held', 'air', 'loose', 'net', 'back'];
 const atCourt = () => !here && Math.abs(me.x - COURT.x) < 38 && me.y < 346 && me.y > 262;
 const says = (s, c = '#fff3d6', d = 1.4) => { HC.say = { s, c, t: T + d } };
 const foeNow = () => HC.foe && playing().find(o => o.id === HC.foe.id), mine = () => HC.m.p[HC.i], isMine = () => HC.m.ball.by === HC.i;
 const them = () => HC.foe ? HC.foe.name : 'Computer';
 function shootAround() { HC.m = Hoops.start(false); HC.i = 0; HC.foe = null; HC.host = true; HC.end = 0; HC.lost = 0; HC.say = null }
-function enterCourt() { scene = 'court'; HC.wait = null; shootAround(); tone(440, .2, .08, 'triangle', 0, 880); courtMenu(); invites() }
-function leaveCourt() { if (HC.foe) toast('You left the game with ' + HC.foe.name + '.'); HC.wait = HC.ask = HC.foe = null; HC.m = null; HC.no = 0; scene = 'ride'; held = false; aimB = 0; if (panelKind === 'court') hide(); cv.focus({ preventScroll: true }) }
+function enterCourt() { scene = 'court'; HC.wait = null; $('toasts').replaceChildren(); shootAround(); tone(440, .2, .08, 'triangle', 0, 880); courtMenu(); invites() }
+function leaveCourt() { if (HC.foe) toast('You left the game with ' + HC.foe.name + '.'); HC.wait = HC.ask = HC.foe = null; HC.m = null; HC.no = 0; scene = 'ride'; held = false; HC.tb = false; HC.cam = null; if (panelKind === 'court') hide(); cv.focus({ preventScroll: true }) }
 function playCpu(level) { HC.wait = null; shootAround(); HC.level = level; HC.m = Hoops.start(true, Math.random() < .5 ? 0 : 1); HC.m.ai = { level }; HC.cpu = P.av === 'cj' ? 'cole' : 'cj'; hide(); says('First to ' + Hoops.WIN + '!', '#ffd23e', 1.6); tune([523, 659, 784]) }
 function playFoe(o) {                                     // the one who has been in the game longest runs the match, the other follows it
-  HC.wait = HC.ask = null; shootAround(); HC.foe = { id: o.id, name: o.name, av: o.av, j: o.joined }; HC.host = joined < o.joined || joined === o.joined && pid < o.id; HC.i = HC.host ? 0 : 1; HC.m = Hoops.start(true, HC.host && Math.random() < .5 ? 0 : 1); HC.m.far = HC.host ? 2 : 1; HC.m.resets = HC.host ? 1 : 0;
-  HC.seen = { z: o.q.qz, j: o.q.qj, l: o.q.ql, c: o.q.qc, e: HC.host ? 0 : o.q.qe, r: 0, ball: '' }; HC.hush = 0; HC.end = 0; if (panelKind) hide(); says(`You against ${o.name}. First to ${Hoops.WIN}!`, '#ffd23e', 2); tune([523, 659, 784, 1047]);
+  HC.wait = HC.ask = null; $('toasts').replaceChildren(); shootAround(); HC.foe = { id: o.id, name: o.name, av: o.av, j: o.joined }; HC.host = joined < o.joined || joined === o.joined && pid < o.id; HC.i = HC.host ? 0 : 1; HC.m = Hoops.start(true, HC.host && Math.random() < .5 ? 0 : 1); HC.m.far = HC.host ? 2 : 1; HC.m.resets = HC.host ? 1 : 0;
+  HC.seen = { z: o.q.qz, j: o.q.qj, l: o.q.ql, c: o.q.qc, x: o.q.q6, e: HC.host ? 0 : o.q.qe, r: 0, ball: '' }; HC.hush = 0; HC.end = 0; if (panelKind) hide(); says(`You against ${o.name}. First to ${Hoops.WIN}!`, '#ffd23e', 2); tune([523, 659, 784, 1047]);
 }
 function courtMenu() {
   const os = playing(), busy = HC.m?.vs && !HC.m.over, go = f => () => { f() };
@@ -752,11 +758,11 @@ function courtMenu() {
     el('div', { cls: 'rowb' }, el('button', { cls: 'grow', on: go(() => { HC.wait = null; if (busy || !HC.m || HC.m.vs) shootAround(); hide() }) }, HC.wait ? 'Stop waiting and shoot around' : 'Free shooting')),
     el('h3', {}, 'One on one against the computer'), el('div', { cls: 'rowb' }, ...Hoops.LEVELS.map((l, i) => el('button', { cls: 'alt grow', on: go(() => playCpu(i)) }, l.n))),
     el('h3', {}, 'One on one against a player'), os.length ? el('div', { cls: 'rowb' }, ...os.map(o => el('button', { cls: 'alt grow', on: go(() => challenge(o)) }, `${o.name}${o.scene === 'court' ? '' : o.scene === 'lake' ? ' (fishing)' : ' (riding)'}`))) : el('p', { cls: 'soft' }, 'Nobody else is on right now.'),
-    el('p', { cls: 'soft' }, `${touch ? 'Hold Shoot' : 'Hold Space'} to fill the power bar and let go in the green. Aim with ${touch ? 'the Aim buttons' : 'the up and down arrows'}. The dots turn green when your aim is good. In a game, ${touch ? 'tap Steal up close and Block' : 'press Space to steal up close and the up arrow to block'} just before they shoot. After you win the ball, take it back past the white line first. Shots from behind it count 2.`),
+    el('p', { cls: 'soft' }, `Move with the ${touch ? 'round stick' : 'arrow keys'}. ${touch ? 'Hold Shoot' : 'Hold Space'} to jump, and let go when the meter is in the green. The green is bigger close to the hoop and smaller with someone in front of you. ${touch ? 'Crossover' : 'X'} is a quick move to get past them, and ${touch ? 'Sprint' : 'Shift'} makes you faster for a while. When they have the ball, the same buttons are Block, Steal and Guard. Hold Guard to stay between them and the hoop. After you win the ball, take it back past the white line first. Shots from behind it count 2.`),
     el('div', { cls: 'rowb' }, el('button', { on: hide }, busy ? 'Keep playing' : 'Close'), el('button', { cls: 'alt', on: leaveCourt }, 'Leave the court'))));
 }
 function challenge(o) {
-  if (HC.foe || HC.m?.vs) shootAround(); hide(); if (o.q.qm === 1 && o.q.qw === joined) return playFoe(o);
+  if (HC.foe || HC.m?.vs) shootAround(); hide(); if (o.q.q9 === 1 && o.q.qw === joined) return playFoe(o);
   HC.wait = { id: o.id, name: o.name, j: o.joined, i: 1 + Math.floor(Math.random() * 1e6) }; toast(o.scene === 'court' ? `Asked ${o.name}. Shoot around until they answer.` : `Told ${o.name} to come to the court. Shoot around until they get here.`, 4500);
 }
 // who has invited me, and has the one I invited answered? Runs in every scene
@@ -764,53 +770,56 @@ function invites() {
   const os = playing();
   if (HC.wait && !HC.foe) {
     const o = os.find(o => o.id === HC.wait.id), n = HC.wait.name;
-    if (!o) { HC.wait = null; toast(n + ' stopped playing.') } else if (o.q.qw === joined && o.q.qm === 2 && o.scene === 'court') return playFoe(o); else if (o.q.qn === HC.wait.i) { HC.wait = null; toast(n + ' can\'t play right now.') }
+    if (!o) { HC.wait = null; toast(n + ' stopped playing.') } else if (o.q.qw === joined && o.q.q9 === 2 && o.scene === 'court') return playFoe(o); else if (o.q.qn === HC.wait.i) { HC.wait = null; toast(n + ' can\'t play right now.') }
   }
   for (const o of os) {
-    if (o.scene !== 'court' || o.q.qm !== 1 || o.q.qw !== joined || HC.foe) continue;
+    if (o.scene !== 'court' || o.q.q9 !== 1 || o.q.qw !== joined || HC.foe) continue;
     if (HC.wait?.id === o.id) return playFoe(o);
     const key = o.id + o.q.qi, far = key + scene; if (HC.told.has(key)) continue;
     if (scene !== 'court') { if (!HC.told.has(far)) { HC.told.add(far); toast(`${o.name} wants to play one on one. Ride to the basketball court!`, 6000); tune([659, 784]) } continue }
     if (panelKind && panelKind !== 'court' || HC.m?.p[HC.i].pow != null) continue;
     HC.told.add(key); HC.ask = { id: o.id, i: o.q.qi }; tune([659, 784, 988]);
-    show('court', el('div', { cls: 'win' }, el('h2', {}, `${o.name} wants to play!`), el('p', {}, `One on one, first to ${Hoops.WIN}.`), el('div', { cls: 'rowb' }, el('button', { on: () => { const q = playing().find(q => q.id === o.id); HC.ask = null; q && q.q.qm === 1 && q.q.qw === joined ? playFoe(q) : (hide(), toast(o.name + ' isn\'t waiting any more.')) } }, 'Play'), el('button', { cls: 'alt', on: () => { HC.no = o.q.qi; HC.ask = null; hide() } }, 'Not now'))));
+    show('court', el('div', { cls: 'win' }, el('h2', {}, `${o.name} wants to play!`), el('p', {}, `One on one, first to ${Hoops.WIN}.`), el('div', { cls: 'rowb' }, el('button', { on: () => { const q = playing().find(q => q.id === o.id); HC.ask = null; q && q.q.q9 === 1 && q.q.qw === joined ? playFoe(q) : (hide(), toast(o.name + ' isn\'t waiting any more.')) } }, 'Play'), el('button', { cls: 'alt', on: () => { HC.no = o.q.qi; HC.ask = null; hide() } }, 'Not now'))));
   }
-  if (HC.ask && !os.some(o => o.id === HC.ask.id && o.q.qm === 1 && o.q.qi === HC.ask.i)) { HC.ask = null; if (panelKind === 'court') hide() }
+  if (HC.ask && !os.some(o => o.id === HC.ask.id && o.q.q9 === 1 && o.q.qi === HC.ask.i)) { HC.ask = null; if (panelKind === 'court') hide() }
 }
 // what I share: my own moves, and if I run the match, the ball and the score too. Numbers only, two letters each, as the database rules ask
 function courtOut() {
   if (scene !== 'court' || !HC.m) return {};
-  const m = HC.m, p = mine(), r = v => Math.round(v), o = { qm: HC.foe ? 2 : HC.wait ? 1 : m.vs ? 3 : 0, qw: HC.foe?.j ?? HC.wait?.j ?? 0, qi: HC.wait?.i ?? 0, qn: HC.no, q3: Math.floor(T) % 100, qa: r(p.x), qd: p.dir * (p.mv ? 2 : 1), qg: r(p.aim), qh: p.pow == null ? -1 : Math.round(p.pow * 20) / 20, qj: HC.n.j, ql: HC.n.l, qz: HC.n.z, qo: HC.po, qc: HC.n.c };
-  if (HC.foe && HC.host) { const b = m.ball; Object.assign(o, { qp: m.live | m.over << 1 | m.clear << 2 | !!b.touch << 3 | !!b.in << 4 | !!b.dead << 5 | (b.who || 0) << 6, q0: m.score[0], q1: m.score[1], qb: b.by + 1, qs: STS.indexOf(b.st), qk: Math.ceil(m.clock), qt: Math.ceil(m.wait * 5) / 5, qr: m.resets, qe: HC.n.e, qf: HC.ev }, b.st === 'held' ? {} : { qx: r(b.x), qy: r(b.y), qv: r(b.vx), qu: r(b.vy) }) }
+  const m = HC.m, p = mine(), r = v => Math.round(v), o = { q9: HC.foe ? 2 : HC.wait ? 1 : m.vs ? 3 : 0, qw: HC.foe?.j ?? HC.wait?.j ?? 0, qi: HC.wait?.i ?? 0, qn: HC.no, q3: Math.floor(T) % 100, qa: r(p.x), q2: r(p.z), q5: r(Math.atan2(p.fz, p.fx) * 20) / 20, qd: p.mv ? 1 : 0, q7: p.turbo ? 1 : 0, qh: p.pow == null ? -1 : r(p.pow * 20) / 20, qj: HC.n.j, ql: HC.n.l, qz: HC.n.z, qo: HC.po, qc: HC.n.c, q6: HC.n.x };
+  if (HC.foe && HC.host) { const b = m.ball; Object.assign(o, { qp: m.live | m.over << 1 | m.clear << 2 | !!b.touch << 3 | !!b.in << 4 | !!b.dead << 5 | (b.who || 0) << 6, q0: m.score[0], q1: m.score[1], qb: b.by + 1, qs: STS.indexOf(b.st), qk: Math.ceil(m.clock), qt: Math.ceil(m.wait * 5) / 5, qr: m.resets, qe: HC.n.e, qf: HC.ev }, b.st === 'held' ? {} : { qx: r(b.x), qy: r(b.y), q4: r(b.z), qv: r(b.vx), qu: r(b.vy), qg: r(b.vz) }) }
   return o;
 }
 function courtIn(dt) {                                    // what the other player shares
   const o = foeNow(), m = HC.m, s = HC.seen, q = o?.q, f = m.p[1 - HC.i];
   if (!q || o.scene !== 'court' || q.qw !== joined || q.q3 === s.beat) HC.lost += dt; else { HC.lost = 0; s.beat = q.q3 }
   if (HC.lost > 6 && !m.over) { const n = HC.foe.name; shootAround(); toast(n + ' left the game. You can keep shooting.', 5000); return }
-  if (!q || q.qm !== 2 || q.qw !== joined) return;
-  if (m.wait < .7) { f.x += (q.qa - f.x) * Math.min(1, dt * 12); f.dir = Math.sign(q.qd) || 1; f.mv = Math.abs(q.qd) > 1 } else f.mv = false;
-  f.aim = q.qg; if (q.qh < 0) f.pow = null; else if (f.pow == null && m.ball.by === 1 - HC.i) { f.pow = q.qh; f.t = 0 }
-  if (q.qj !== s.j) { s.j = q.qj; f.jt = f.stun = 0; Hoops.jump(m, 1 - HC.i) }
+  if (!q || q.q9 !== 2 || q.qw !== joined) return;
+  if (m.wait < .7) { const k = Math.min(1, dt * 12); f.x += (q.qa - f.x) * k; f.z += (q.q2 - f.z) * k; f.fx = Math.cos(q.q5); f.fz = Math.sin(q.q5); f.mv = !!q.qd; f.turbo = !!q.q7 } else f.mv = false;
+  if (q.qz === s.z || !HC.host) { if (q.qh < 0) f.pow = null; else if (f.pow == null && m.ball.by === 1 - HC.i) f.pow = q.qh }
+  if (q.q6 !== s.x) { s.x = q.q6; f.dash = .24; if (HC.host && m.ball.by === 1) Hoops.fooled(m, 1) }
+  if (q.qj !== s.j) { s.j = q.qj; f.jt = f.stun = f.land = 0; Hoops.jump(m, 1 - HC.i) }
   if (HC.host) {
-    if (q.qz !== s.z) { s.z = q.qz; if (m.ball.by === 1) { f.x = clamp(q.qa, Hoops.LEFT, Hoops.NEAR); Hoops.shoot(m, 1, clamp(q.qo, 0, 1), clamp(q.qg, ...Hoops.AIMS), f.x) } }
+    if (q.qz !== s.z) { s.z = q.qz; if (m.ball.by === 1) { f.x = q.qa; f.z = q.q2; f.pow = clamp(Hoops.SWEET + q.qo * .08, .2, 1); Hoops.shoot(m, 1, q.qo) } }
     if (q.ql !== s.l) { s.l = q.ql; f.cool = f.jt = 0; Hoops.steal(m, 1) }
     if (q.qc !== s.c) { s.c = q.qc; if (m.ball.st === 'air' && m.ball.t < 1.1) { m.ball.touch = false; Hoops.block(m, 1) } } return;
   }
   // the follower takes the score, the clock and the ball from the one running the match
   m.score = [q.q0, q.q1]; m.live = !!(q.qp & 1); m.clear = !!(q.qp & 4); m.clock = q.qk; m.wait = m.live ? 0 : q.qt; if (q.qp & 2 && !m.over) { m.over = true; m.win = q.q0 > q.q1 ? 0 : 1; m.p[m.win].yay = 9 }
-  if (q.qr !== s.r) { s.r = q.qr; const w = q.qb - 1 === 1; Object.assign(mine(), { x: w ? -430 : -335, dir: w ? 1 : -1, pow: null, jt: 0, stun: 0 }); f.x = w ? -335 : -430; HC.hush = 0 }
-  if (q.qe !== s.e) { s.e = q.qe; const c = q.qf, k = EVS[Math.floor(c / 10)]; if (k) courtEvent({ k, who: c % 10 >= 5 ? 1 : 0, n: c % 5 }); if (k === 'steal' && c % 10 < 5) mine().stun = .55; if (k === 'reach' && c % 10 >= 5) mine().stun = .4 }
+  if (q.qr !== s.r) { s.r = q.qr; Hoops.place(m, q.qb - 1 === 1 ? 1 : 0); HC.hush = 0 }
+  if (q.qe !== s.e) { s.e = q.qe; const c = q.qf, k = EVS[Math.floor(c / 10)]; if (k) courtEvent({ k, who: c % 10 >= 5 ? 1 : 0, n: c % 5 }); if (k === 'steal' && c % 10 < 5) mine().stun = .55; if (k === 'reach' && c % 10 >= 5) mine().stun = .38; if (k === 'fooled' && c % 10 < 5) mine().stun = .5 }
   if ((HC.hush -= dt) > 0) return; const b = m.ball, st = STS[q.qs] || 'held';
   if (st === 'held') { if (b.by !== q.qb - 1 || b.st !== 'held') { Object.assign(b, { by: q.qb - 1, st, in: false, touch: false, dead: false }); mine().pow = null } return }
-  const at = [q.qx, q.qy, q.qv, q.qu, q.qp].join(); if (at === s.ball) return; s.ball = at;
-  const n = { x: q.qx, y: q.qy, vx: q.qv, vy: q.qu, in: !!(q.qp & 16), dead: !!(q.qp & 32) }; Hoops.fly(n, .1); const far = b.st === 'held' || Math.hypot(n.x - b.x, n.y - b.y) > 90, k = far ? 1 : .3;
-  if (b.st !== 'air' || far) b.t = 0; Object.assign(b, { x: lerp(b.x, n.x, k), y: lerp(b.y, n.y, k), vx: n.vx, vy: n.vy, in: n.in, dead: n.dead, touch: !!(q.qp & 8), by: -1, st, who: q.qp >> 6 & 1 });
+  const at = [q.qx, q.qy, q.q4, q.qv, q.qu, q.qp].join(); if (at === s.ball) return; s.ball = at;
+  const n = { x: q.qx, y: q.qy, z: q.q4, vx: q.qv, vy: q.qu, vz: q.qg, in: !!(q.qp & 16), dead: !!(q.qp & 32) }; Hoops.fly(n, .1); const far = b.st === 'held' || Math.hypot(n.x - b.x, n.y - b.y, n.z - b.z) > 90, k = far ? 1 : .3;
+  if (b.st !== 'air' || far) b.t = 0; Object.assign(b, { x: lerp(b.x, n.x, k), y: lerp(b.y, n.y, k), z: lerp(b.z, n.z, k), vx: n.vx, vy: n.vy, vz: n.vz, in: n.in, dead: n.dead, touch: !!(q.qp & 8), by: -1, st, who: q.qp >> 6 & 1 });
 }
 function courtEvent(e) {
   const my = e.who === HC.i, n = HC.m.vs ? them() : '', m = HC.m;
   if (HC.foe && HC.host && EVS.includes(e.k)) { HC.n.e++; HC.ev = EVS.indexOf(e.k) * 10 + e.who * 5 + (e.n || 0) }
   if (e.k === 'rim') tone(300, .09, .07, 'triangle'); else if (e.k === 'board') tone(170, .08, .09, 'triangle'); else if (e.k === 'bounce') tone(95, .09, .12, 'sine', 0, 60); else if (e.k === 'shot') tone(420, .12, .04, 'triangle', 0, 620); else if (e.k === 'jump') tone(260, .1, .04, 'square', 0, 420);
+  if (e.k === 'shot' && my) { const a = Math.abs(e.n); HC.pop = { s: a <= .4 ? 'Perfect!' : a <= 1 ? 'Good release' : e.n < 0 ? a < 2 ? 'A little early' : 'Too early' : a < 2 ? 'A little late' : 'Too late', c: a <= 1 ? '#8df08a' : '#ffd23e', t: T + 1.1 } }
+  if (e.k === 'cross') tone(520, .09, .05, 'square', 0, 300); if (e.k === 'fooled') { says(my ? 'You lost them!' : n + ' got past you!', my ? '#8df08a' : '#ffb0a8', 1); my && tune([784, 988], .06) }
   if (e.k === 'score') { HC.net = T; if (m.vs) { says(my ? e.n === 2 ? 'Two points!' : 'You scored!' : n + ' scored', my ? '#8df08a' : '#ffb0a8'); my ? tune([659, 784, 988], .07) : tone(196, .25) } else { says(m.row > 2 ? m.row + ' in a row!' : e.n === 2 ? 'From downtown!' : 'Swish!', '#8df08a'); tune([659, 784, 988], .07) } }
   if (e.k === 'miss') says('Missed!', '#fff3d6', 1);
   if (e.k === 'steal') { says(my ? 'Steal!' : n + ' stole it!', my ? '#8df08a' : '#ffb0a8'); tune(my ? [523, 784] : [392, 262], .07) }
@@ -826,79 +835,120 @@ function courtOver() {
     el('div', { cls: 'rowb' }, el('button', { on: () => { if (!f) return playCpu(lv); const o = playing().find(o => o.id === f.id); o ? challenge(o) : (hide(), toast(f.name + ' stopped playing.')) } }, 'Play again'), !f && won && lv < 2 && el('button', { cls: 'alt', on: () => playCpu(lv + 1) }, `Try ${Hoops.LEVELS[lv + 1].n}`), el('button', { cls: 'alt', on: hide }, 'Free shooting'), el('button', { cls: 'alt', on: courtMenu }, 'Other games'))));
 }
 const defending = () => HC.m.vs && HC.m.ball.by === 1 - HC.i;
-function courtPress() { const m = HC.m; if (isMine()) { if (Hoops.wind(m, HC.i)) tone(220, .06, .05) } else if (defending()) courtSteal(); else if (m.vs) courtJump() }
+// the three buttons. With the ball: Shoot, Crossover, Sprint. Without it: Block, Steal, Guard
+function courtPress() { const m = HC.m; if (isMine()) { if (Hoops.wind(m, HC.i)) tone(220, .06, .05) } else if (m.vs) courtJump() }
+function courtTwo() { const m = HC.m; if (panelKind) return; if (isMine()) { if (Hoops.cross(m, HC.i)) { HC.n.x++; if (HC.host) Hoops.fooled(m, HC.i) } } else if (defending()) courtSteal() }
 function courtSteal() { const m = HC.m, p = mine(); if (HC.host) { Hoops.steal(m, HC.i); return } if (m.live && p.cool <= 0 && p.jt <= 0) { p.cool = .9; p.swipe = .25; HC.n.l++ } }
 function courtJump() { if (HC.m.vs && !panelKind && Hoops.jump(HC.m, HC.i)) HC.n.j++ }
-function courtRelease() { const p = mine(), pow = p.pow; if (pow == null) return; const x = p.x, aim = p.aim; if (Hoops.shoot(HC.m, HC.i, pow)) { HC.po = Math.round(pow * 1000) / 1000; HC.n.z++; p.x = x; p.aim = aim; HC.hush = .6 } }
+function courtRelease() { const p = mine(); if (p.pow == null) return; const e = Hoops.timing(p); if (Hoops.shoot(HC.m, HC.i, e)) { HC.po = Math.round(clamp(e, -9, 9) * 100) / 100; HC.n.z++; HC.hush = .6 } }
+// how the court is seen: from above and to one side, turned by yaw and tipped down by tip. A tall phone turns less, so more of the court fits
+const view = () => VW < VH ? { yaw: .36, tip: .6 } : { yaw: .6, tip: .5 };
 function courtStep(dt) {
   const m = HC.m, p = mine(); if (HC.foe) { courtIn(dt); if (HC.m !== m) return } else if (m.vs && panelKind && !m.over) return;
-  p.run = panelKind ? 0 : lean(); const a = panelKind ? 0 : aimB || keys.has('u') - keys.has('d'); if (a && !defending()) p.aim = clamp(p.aim + a * 34 * dt, ...Hoops.AIMS);
+  let x = joy.x, y = joy.y; if (!x && !y) { x = keys.has('r') - keys.has('l'); y = keys.has('d') - keys.has('u'); if (x && y) { x *= .71; y *= .71 } } if (panelKind) x = y = 0;
+  const c = Math.cos(view().yaw), s = Math.sin(view().yaw); p.mx = c * x + s * y; p.mz = -s * x + c * y; p.turbo = HC.tb && !panelKind && (p.turbo || p.gas > .2);          // up on the stick is up on the screen
   Hoops.step(m, dt, HC.host); if (!HC.host && Hoops.canBlock(m, HC.i) && Hoops.block(m, HC.i)) { HC.n.c++; HC.hush = .45 }
+  if (p.pow != null && p.pow >= Hoops.LATE) { courtRelease(); held = false }
   for (const e of m.ev.splice(0)) if (HC.host || !EVS.includes(e.k) || e.k === 'back') courtEvent(e);
   if (m.over && !HC.end) HC.end = T + 2.2; if (m.over && T > HC.end) courtOver();
 }
-let mesh = null;
+let scenery = null, lot = null;
+// a tree by the court. n picks the shape and color
+const tree = n => made['tree' + n] ??= sheet(74, 100, x => {
+  const [a, b, c, d] = [['#1d4a2c', '#2c6e3c', '#439a4c', '#6cc25f'], ['#173f33', '#23604a', '#378760', '#5bb07c'], ['#7a2f10', '#b04a17', '#dd7424', '#f7a549'], ['#1f4d22', '#3a7a2b', '#63a636', '#98cf52']][n % 4], o = (cx, cy, r, f) => { x.fillStyle = f; for (let j = -r; j < r; j += 2) { const w = Math.round(Math.sqrt(r * r - (j + 1) ** 2) / 2) * 2; x.fillRect(cx - w, cy + j, w * 2, 2) } };
+  x.fillStyle = '#141224'; x.fillRect(30, 62, 14, 38); x.fillStyle = '#6b4426'; x.fillRect(32, 62, 10, 36); x.fillStyle = '#8f6036'; x.fillRect(32, 62, 4, 36);
+  const L = [[36, 28, 24], [22, 44, 20], [52, 44, 20], [36, 50, 22]]; for (const [i, j, r] of L) o(i, j, r + 2, '#141224'); for (const [i, j, r] of L) o(i, j, r, a); for (const [i, j, r] of L) o(i - 2, j - 3, r - 3, b); for (const [i, j, r] of L) o(i - 5, j - 7, r - 9, c);
+  for (let i = 0; i < 26; i++) { x.fillStyle = i % 3 ? c : d; x.fillRect(14 + (i * 37 + n * 11) % 42 & ~1, 12 + (i * 23 + n * 7) % 44 & ~1, 4, 2) }
+});
 function drawCourt(dt) {
-  const m = HC.m, u = VW / innerWidth, tall = innerWidth <= 480, F0 = VH - (innerHeight <= 560 ? 138 : 188) * u - 34, k = clamp((F0 - (tall ? 250 * u : 52)) / 385, .2, Math.min(VW / 745, 1.3)), X = x => VW / 2 + (x + 217) * k, Y = y => F0 - y * k, B = IMG.back, hz = F0 - 46 * k, bs = Math.max(2, 3 * k), bw = B.width * bs, bh = B.height * bs;
-  g.fillStyle = '#4a90e2'; g.fillRect(0, 0, VW, hz); for (let i = 0; i * bw < VW; i++) g.drawImage(B, i * bw, hz - bh, bw, bh);
-  // chain link fence
-  mesh ??= sheet(16, 16, x => { x.fillStyle = '#d7dfeb'; for (let i = 0; i < 16; i += 2) { x.fillRect(i, i, 2, 2); x.fillRect(14 - i, i, 2, 2) } });
-  const fh = 150 * k; g.save(); g.globalAlpha = .42; g.fillStyle = g.createPattern(mesh, 'repeat'); g.fillRect(0, hz - fh, VW, fh); g.restore(); for (const c of [['#141224', 9], ['#97a1b5', 5]]) { g.fillStyle = c[0]; g.fillRect(0, hz - fh - c[1] / 2, VW, c[1]); for (let x = X(-560); x > -200; x -= 230 * k) g.fillRect(x - c[1] / 2, hz - fh, c[1], fh); for (let x = X(-560); x < VW + 9; x += 230 * k) g.fillRect(x - c[1] / 2, hz - fh, c[1], fh) }
-  // the ground: green edge, red court, blue lane, white lines
-  const quad = (a, b, y0, y1, c, s = .34) => { const q = (x, y) => X(-217 + (x + 217) * (1 + (y - F0) / (VH - F0) * s)); g.fillStyle = c; g.beginPath(); g.moveTo(q(a, y0), y0); g.lineTo(q(b, y0), y0); g.lineTo(q(b, y1), y1); g.lineTo(q(a, y1), y1); g.fill() };
-  const gb = Math.min(VH, F0 + 170 * k); g.fillStyle = '#2f7f56'; g.fillRect(0, hz, VW, VH - hz); g.fillStyle = '#1f5a3c'; g.fillRect(0, hz, VW, 4); quad(-590, 70, hz + 10 * k, gb, '#fff3d6'); quad(-586, 66, hz + 13 * k, gb - 3, '#b5533c');
-  quad(-160, 66, hz + 26 * k, gb - 26 * k, '#fff3d6'); quad(-156, 66, hz + 29 * k, gb - 29 * k, '#2a5f9e'); quad(Hoops.ARC - 3, Hoops.ARC + 5, hz + 13 * k, gb - 3, '#fff3d6'); if (gb < VH) { g.fillStyle = '#245f41'; g.fillRect(0, gb + 14 * k, VW, VH) }
-  // people waiting by the fence
-  playing().filter(o => o.scene === 'court' && o.id !== HC.foe?.id).forEach((o, i) => { hooper(o.av, X(-470 + i * 130), hz + 12 * k, o.q.qh >= 0 ? 1 : 0, 1, k * .72); text(o.name + (o.q.qm > 1 ? ' is in a game' : ' is shooting'), X(-470 + i * 130), hz - 118 * k, 13, AVATARS[o.av].c) });
-  hoopBack(X, Y, k);
-  const b = m.ball, order = m.vs ? [1 - HC.i, HC.i] : [0];
-  g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(X(b.x), F0 + 3, 12 * k * clamp(1.2 - b.y / 700, .4, 1), 4 * k, 0, 0, 7); g.fill();
-  for (const i of order) {
-    const p = m.p[i], my = i === HC.i, av = my ? P.av : HC.foe ? HC.foe.av : HC.cpu, up = Hoops.lift(p) + (p.hop > 0 ? Math.sin(p.hop / .35 * Math.PI) * 24 : 0) + (p.yay > 0 ? Math.abs(Math.sin(T * 9)) * 16 : 0), has = b.by === i, o = m.p[1 - i];
-    const f = p.yay > 0 || p.jt > 0 || p.hop > 0 ? 6 : p.pow != null || p.swipe > 0 ? 1 : p.mv ? 2 + Math.floor(p.ph) % 4 : m.vs && !has ? 1 : 0, dir = !p.mv && m.vs && !has && p.hop <= 0 ? o.x < p.x ? -1 : 1 : p.dir, sh = p.stun > 0 ? Math.sin(T * 50) * 2 : 0;
-    g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(X(p.x), F0 + 3, 32 * k, 7 * k, 0, 0, 7); g.fill(); hooper(av, X(p.x) + sh, Y(up), f, dir, k); const ny = Y(up + (f === 6 ? 196 : 186)) - (!my && Math.abs(o.x - p.x) < 170 ? 20 : 0); text(my ? P.name : them(), X(p.x), ny, 15, my ? '#fff3d6' : AVATARS[av].c);
-    if (!my && p.pow != null) text('!', X(p.x), ny - 22, 26, '#ff5a5f'); if (m.clear && has && my) { const a = X(p.x) - 60 * k - Math.sin(T * 8) * 5, y = Y(60); g.fillStyle = '#141224'; g.beginPath(); g.moveTo(a - 24, y); g.lineTo(a + 6, y - 17); g.lineTo(a + 6, y + 17); g.fill(); g.fillStyle = '#ffd23e'; g.beginPath(); g.moveTo(a - 17, y); g.lineTo(a + 2, y - 11); g.lineTo(a + 2, y + 11); g.fill() }
-  }
-  ball(X(b.x), Y(b.y), k); hoopFront(X, Y, k); if (Y(b.y) < 0) text('▲', X(b.x), 20, 16, '#ff8a3b');
-  // aim and power
-  const p = mine(), z = isMine() && !m.over ? Hoops.zone(p.x, p.aim, Hoops.guarded(m, HC.i)) : null;
-  if (z && !m.clear && (!p.mv || p.pow != null)) {
-    const good = z.w > 0 && Math.abs(p.aim - Hoops.bestAim(p.x)) < 6, s = Hoops.launch(p.x, p.aim, Hoops.V0 + Hoops.V1 * (p.pow ?? (z.at < 0 ? .5 : z.at)));
-    for (let t = .1, i = 0; i < 6; i++, t += .055) { const x = s.x + s.vx * t, y = s.y + s.vy * t - 450 * t * t, r = 4.5 - i * .4; g.fillStyle = '#141224'; g.fillRect(X(x) - r - 2, Y(y) - r - 2, r * 2 + 4, r * 2 + 4); g.fillStyle = good ? '#6fe06a' : '#fff3d6'; g.fillRect(X(x) - r, Y(y) - r, r * 2, r * 2) }
-    const h = 150 * k, w = Math.max(14, 18 * k), x = X(p.x) - 66 * k - w, y = Y(20); boxy(x, y - h, w, h, '#061431'); if (z.w) { g.fillStyle = '#4fd04a'; const a = clamp(z.at + z.w, 0, 1), c = clamp(z.at - z.w, 0, 1); g.fillRect(x | 0, y - h * a, w, h * (a - c)) }
-    if (p.pow != null) { g.fillStyle = '#ffd23ecc'; g.fillRect((x | 0) + w * .3, y - h * p.pow, w * .4, h * p.pow); g.fillStyle = '#fff'; g.fillRect((x | 0) - 5, y - h * p.pow - 2, w + 10, 4) }
-  }
+  const m = HC.m, u = VW / innerWidth, tall = innerWidth <= 480, me1 = mine(), { yaw, tip } = view(), cy = Math.cos(yaw), sy = Math.sin(yaw), ct = Math.cos(tip), st = Math.sin(tip), k0 = Math.min(VW < VH ? VW / 660 : clamp(VW / 1120, .64, .84), (VW - 16) / (150 + Math.abs(cy * me1.x - sy * me1.z))), D = 1700;          // never so close that the hoop and I don't both fit
+  // the camera follows the middle of the hoop and me, or the ball when it's loose
+  const who = m.ball.by < 0 && m.vs && m.ball.st !== 'net' ? { x: (me1.x + m.ball.x) / 2, z: (me1.z + m.ball.z) / 2 } : me1, want = { x: who.x * .55, z: who.z * .55 }; HC.cam ??= want; const q = Math.min(1, dt * 3.5); HC.cam = { x: lerp(HC.cam.x, want.x, q), z: lerp(HC.cam.z, want.z, q) };
+  const cam = HC.cam; let ox = VW * .5, oy = VW < VH ? VH * .5 : VH * .6;
+  // a spot on the court to a spot on the screen. k: how big things are there. w: how far away
+  const at = (x, y, z) => { const dx = x - cam.x, dz = z - cam.z, w = -sy * dx - cy * dz, k = k0 * D / (D + w * ct - (y - 90) * st); return { x: ox + (cy * dx - sy * dz) * k, y: oy - (w * st + (y - 90) * ct) * k, k, w } };
+  { const h = at(0, 390, -42), f = at(me1.x, 0, me1.z), t = at(me1.x, 200, me1.z), L = 60 * k0, low = VH - (tall ? 200 * u : 26), high = tall ? 190 * u : m.vs ? 82 : 62, over = Math.max(0, high - h.y); oy += over; const o = m.vs && m.p[1 - HC.i], y = Math.max(f.y, o ? at(o.x, 0, o.z).y - over : 0) + over; if (y > low) oy -= y - low; if (h.x + 70 * k0 > VW - 8) ox -= h.x + 70 * k0 - VW + 8; if (t.x + ox - VW * .5 < L) ox += L - (t.x + ox - VW * .5); if (t.x + ox - VW * .5 > VW - L) ox -= t.x + ox - VW * .5 - VW + L }
+  // the ground, drawn small and blown up so its edges are chunky like the rest
+  const Q = 2, lw = Math.ceil(VW / Q), lh = Math.ceil(VH / Q); if (!lot || lot.width !== lw || lot.height !== lh) { lot = document.createElement('canvas'); lot.width = lw; lot.height = lh } const c = lot.getContext('2d'); c.setTransform(1 / Q, 0, 0, 1 / Q, 0, 0); c.fillStyle = '#3f8f4a'; c.fillRect(0, 0, VW, VH);
+  const path = a => { c.beginPath(); a.forEach(([x, z], i) => { const p = at(x, 0, z); i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y) }) }, area = (a, f) => { path(a); c.closePath(); c.fillStyle = f; c.fill() }, line = (a, f, w = 5) => { path(a); c.strokeStyle = f; c.lineWidth = w * k0 * 1.15; c.lineJoin = 'round'; c.stroke() };
+  const box = (x0, x1, z0, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], ring = (x, z, r, a0 = 0, a1 = 6.2832) => Array.from({ length: 41 }, (_, i) => { const a = a0 + (a1 - a0) * i / 40; return [x + Math.sin(a) * r, z + Math.cos(a) * r] });
+  scenery ??= Array.from({ length: 240 }, (_, i) => { const r = n => { const v = Math.sin(i * 127.1 + n * 311.7) * 43758.5; return v - Math.floor(v) }; return [r(1) * 2600 - 1500, r(2) * 1900 - 1000, r(3)] });
+  for (const [x, z, r] of scenery) { if (Math.abs(x) < 520 && z > -160 && z < 720) continue; const p = at(x, 0, z); c.fillStyle = r < .5 ? '#357f42' : r < .9 ? '#55a552' : '#ffe98a'; c.fillRect(p.x, p.y, r < .9 ? 14 : 4, 4) }
+  area(box(-2000, 2000, -330, -250), '#c9b990'); area(box(-510, 510, -150, 710), '#2f6b3d'); area(box(-500, 500, -140, 700), '#6b7280'); area(box(-460, 460, -100, 650), '#b5533c');
+  for (const [x, z, r] of scenery) { const a = x * .3, b = z * .36 + 270; if (Math.abs(a) < 450 && b > -90 && b < 640) { const p = at(a, 0, b); c.fillStyle = r < .5 ? '#a94c37' : '#bf5c44'; c.fillRect(p.x, p.y, 10, 4) } }
+  const key = box(-105, 105, -100, 215); area(key, '#2a5f9e'); area(ring(0, 215, 105, -Math.PI / 2, Math.PI / 2), '#8f3f2e'); const W = '#fff3d6'; line([...key, key[0]], W); line(ring(0, 215, 105, -Math.PI / 2, Math.PI / 2), W);
+  const need = m.clear && isMine(), A = Math.PI / 2 + Math.asin(98 / Hoops.ARC); if (need && T % .6 < .4) line(ring(0, 0, Hoops.ARC, -A, A), '#ffd23e', 12); line(ring(0, 0, Hoops.ARC, -A, A), W); line([...box(-460, 460, -100, 650), [-460, -100]], W); line(ring(0, 650, 105, Math.PI / 2, Math.PI * 1.5), W);
+  g.drawImage(lot, 0, 0, lw * Q, lh * Q);
+  const shade = (x, z, w, a = 1) => { const p = at(x, 0, z); g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(p.x, p.y, w * p.k * a, w * p.k * a * .42, 0, 0, 7); g.fill() };
+  const things = [], put = (x, z, f, near = 0) => { const p = at(x, 0, z); if (p.x > -260 && p.x < VW + 260) things.push([p.w - near, f]) };
+  // trees outside the fence: behind the hoop and down the left side
+  for (let i = 0; i < 17; i++) { const x = -1080 + i * 128, z = -400 - i * 53 % 90; put(x, z, () => { const p = at(x, 0, z), t = tree(i), s = p.k * 3.5; g.drawImage(t, p.x - 37 * s, p.y - 98 * s, 74 * s, 100 * s) }) }
+  for (let i = 0; i < 8; i++) { const x = -660 - i * 71 % 110, z = -210 + i * 128; put(x, z, () => { const p = at(x, 0, z), t = tree(i * 3 + 1), s = p.k * 3.2; g.drawImage(t, p.x - 37 * s, p.y - 98 * s, 74 * s, 100 * s) }) }
+  const fence = (x0, z0, x1, z1, n) => { for (let i = 0; i < n; i++) { const a = [lerp(x0, x1, i / n), lerp(z0, z1, i / n)], b = [lerp(x0, x1, (i + 1) / n), lerp(z0, z1, (i + 1) / n)]; put((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, () => fencing(at(a[0], 0, a[1]), at(b[0], 0, b[1]), at(a[0], 190, a[1]), at(b[0], 190, b[1]))) } };
+  fence(-505, -145, 505, -145, 7); fence(-505, 705, -505, -145, 6);
+  // people waiting along the fence
+  playing().filter(o => o.scene === 'court' && o.id !== HC.foe?.id).forEach((o, i) => { const x = -482, z = 120 + i * 150; put(x, z, () => { const p = at(x, 0, z); shade(x, z, 30); hooper(o.av, p.x, p.y, o.q.qh >= 0 ? 1 : 0, 1, p.k * .92); text(o.name + (o.q.q9 > 1 ? ' is in a game' : ' is shooting'), Math.max(p.x, 70), p.y - 172 * p.k, 13, AVATARS[o.av].c) }) });
+  shade(0, -95, 40); put(0, -80, () => hoopBack(at)); put(0, 24, () => hoopFront(at));
+  const b = m.ball, tags = [], bs = b.by >= 0 && m.p[b.by].pow != null ? -40 : b.by >= 0 ? m.p[b.by].fz < -.3 ? -3 : 3 : 0; shade(b.x, b.z, 13, clamp(1.2 - b.y / 700, .4, 1)); put(b.x, b.z, () => { const p = at(b.x, b.y, b.z); ball(p.x, p.y, p.k); if (p.y < 0) text('▲', p.x, 20, 16, '#ff8a3b') }, b.st === 'net' || b.in ? 6 : -bs || 2);
+  (m.vs ? [1 - HC.i, HC.i] : [0]).forEach(i => {
+    const p = m.p[i], my = i === HC.i, av = my ? P.av : HC.foe ? HC.foe.av : HC.cpu, has = b.by === i, up = Hoops.lift(p) + (p.yay > 0 && p.land <= 0 ? Math.abs(Math.sin(T * 9)) * 22 : 0), turn = cy * p.fx - sy * p.fz, sh = p.stun > 0 ? Math.sin(T * 50) * 2.5 : 0; if (Math.abs(turn) > .15) p.side = Math.sign(turn);
+    const f = p.yay > 0 || p.jt > 0 || p.land > 0 || p.pow > .2 ? 6 : p.pow != null || p.swipe > 0 || p.stun > 0 ? 1 : p.mv ? 2 + Math.floor(p.ph) % 4 : m.vs && !has ? 1 : 0;
+    shade(p.x, p.z, 34, 1 - up / 260); if (my) { const a = at(p.x, 0, p.z); g.strokeStyle = isMine() ? '#ffd23e' : '#8fd8ff'; g.lineWidth = 3; g.beginPath(); g.ellipse(a.x, a.y, 42 * a.k, 18 * a.k, 0, 0, 7); g.stroke() }
+    put(p.x, p.z, () => { const a = at(p.x, up, p.z); if (p.dash > 0) { g.globalAlpha = .35; const o = at(p.x - p.fx * 34, 0, p.z - p.fz * 34); hooper(av, o.x, o.y, f, p.side || 1, o.k); g.globalAlpha = 1 } hooper(av, a.x + sh, a.y, f, p.side || 1, a.k) });
+    tags.push(() => { const a = at(p.x, up, p.z), y = a.y - (f === 6 ? 198 : 176) * a.k - 6; if (!my || p.pow == null) text(my ? P.name : them(), a.x, y, 15, my ? '#fff3d6' : AVATARS[av].c); if (!my && p.pow != null) text('!', a.x, y - 20, 30, '#ff5a5f'); if (my) mark(p, a, at(p.x, 0, p.z), need, at) });
+  });
+  things.sort((a, b) => b[0] - a[0]).forEach(t => t[1]()); tags.forEach(t => t());
   // the score, or how free shooting is going
-  const slim = VW - 435 * u < 300, cx = slim ? (185 * u + VW) / 2 : (255 * u + VW - 180 * u) / 2, top = slim ? (tall ? 138 : 108) * u : 34;       // slim: no room between the name card and the buttons, so it goes under them
+  const slim = VW - 435 * u < 300, cx = slim ? (185 * u + VW) / 2 : (255 * u + VW - 180 * u) / 2, top = slim ? (tall ? 138 : 108) * u : 34, low = tall ? VH - 232 * u : VH - 30;       // slim: no room between the name card and the buttons, so it goes under them
   if (m.vs) {
-    const s = `${m.score[HC.i]}  to  ${m.score[1 - HC.i]}`, w = 150; boxy(cx - w / 2, top - 22, w, 34, '#0b2350'); text(s, cx, top + 3, 24, '#ffd23e'); text(slim ? `First to ${Hoops.WIN}` : `You against ${them()}. First to ${Hoops.WIN}`, cx, top + 36, 15);
-    if (m.live && !m.over && b.st === 'held' && m.clock < 8) text(Math.ceil(m.clock) + '', cx, top + 64, 24, '#ff8a3b'); if (!m.live && !m.over) text(b.by === HC.i ? 'Your ball' : `${them()} has the ball`, cx, top + 64, 20, '#ffd23e');
-    if (HC.foe && HC.lost > 2.5) text(`Waiting for ${HC.foe.name}…`, cx, top + 92, 18, '#ffb0a8');
+    const s = `${m.score[HC.i]}  to  ${m.score[1 - HC.i]}`, w = 150; boxy(cx - w / 2, top - 22, w, 34, '#0b2350'); text(s, cx, top + 3, 24, '#ffd23e'); text(slim || innerWidth < 760 ? `First to ${Hoops.WIN}` : `You against ${them()}. First to ${Hoops.WIN}`, cx, top + 36, 15);
+    if (m.live && !m.over && b.st === 'held' && m.clock < 8) text(Math.ceil(m.clock) + '', VW / 2, low - 34, 26, '#ff8a3b'); if (!m.live && !m.over) text(b.by === HC.i ? 'Your ball' : `${them()} has the ball`, VW / 2, low - 34, 20, '#ffd23e');
+    if (HC.foe && HC.lost > 2.5) text(`Waiting for ${HC.foe.name}…`, VW / 2, low - 64, 18, '#ffb0a8');
   } else { text(`Made ${m.made} of ${m.tried}`, cx, top - 4, 21); text(HC.wait ? `Waiting for ${HC.wait.name}…` : `In a row: ${m.row}   Best: ${m.best}`, cx, top + 22, 16, HC.wait ? '#ffd23e' : '#bfe2ff') }
-  if (HC.say && T < HC.say.t) text(HC.say.s, slim ? VW / 2 : cx, slim ? 250 * u : top + (m.vs ? 94 : 56), slim ? 19 : VW - 435 * u < 480 ? 18 : 26, HC.say.c);
+  if (HC.say && T < HC.say.t) text(HC.say.s, VW * (tall ? .5 : .47), low, tall || innerWidth < 760 ? 19 : 26, HC.say.c);          // below the court, clear of the hoop
 }
 function hooper(av, x, y, f, dir, k) { const q = HOOPER[av][f], [sx, sy, w, h] = q.r; g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(dir < 0 ? -k : k, k); g.drawImage(IMG.hoop, sx, sy, w, h, -q.a[0], -q.a[1], w, h); g.restore() }
 function ball(x, y, k) {
   made.ball ??= sheet(26, 26, x => { const d = (r, c) => { x.fillStyle = c; for (let j = -r; j < r; j++) { const w = Math.round(Math.sqrt(r * r - (j + .5) ** 2)); x.fillRect(13 - w, 13 + j, w * 2, 1) } }; d(13, '#141224'); d(11, '#e8682a'); x.globalCompositeOperation = 'source-atop'; x.fillStyle = '#ff9a55'; x.fillRect(6, 4, 7, 4); x.fillStyle = '#7a2c10'; x.fillRect(12, 2, 2, 22); x.fillRect(2, 12, 22, 2); x.fillRect(6, 3, 2, 5); x.fillRect(8, 7, 1, 12); x.fillRect(6, 18, 2, 5); x.fillRect(18, 3, 2, 5); x.fillRect(17, 7, 1, 12); x.fillRect(18, 18, 2, 5) });
-  const r = 13 * k; g.save(); g.translate(x, y); g.rotate(HC.m.ball.by < 0 ? x / 26 : 0); g.drawImage(made.ball, -r, -r, r * 2, r * 2); g.restore();
+  const r = 13 * k; g.save(); g.translate(x, y); g.rotate(HC.m.ball.by < 0 ? T * 7 % 6.283 : 0); g.drawImage(made.ball, -r, -r, r * 2, r * 2); g.restore();
 }
-function hoopBack(X, Y, k) {
-  const R = (a, y, w, h, c) => { g.fillStyle = c; g.fillRect(X(a), Y(y), w * k, h * k) };
-  R(66, 330, 18, 336, '#141224'); R(70, 326, 10, 330, '#97a1b5'); R(70, 326, 3, 330, '#c9d2e2'); R(50, 330, 30, 12, '#141224'); R(50, 327, 28, 6, '#97a1b5'); R(58, 12, 34, 12, '#141224');
-  R(39, 384, 13, 108, '#141224'); R(42, 381, 7, 102, '#ffffff'); R(42, 330, 7, 34, '#dd1322');
-  g.lineWidth = 4 * k; g.strokeStyle = '#a8480f'; g.beginPath(); g.ellipse(X(0), Y(285), 25 * k, 7 * k, 0, Math.PI, 0); g.stroke();
+// one stretch of chain link fence between two posts: bottom and top of each
+function fencing(a, b, c, d) {
+  g.fillStyle = '#d7dfeb1c'; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.lineTo(d.x, d.y); g.lineTo(c.x, c.y); g.fill();
+  g.strokeStyle = '#d7dfeb66'; g.lineWidth = 1.4; g.beginPath(); const n = 12, h = 8, P = (i, j) => [lerp(lerp(a.x, b.x, i / n), lerp(c.x, d.x, i / n), j / h), lerp(lerp(a.y, b.y, i / n), lerp(c.y, d.y, i / n), j / h)];
+  for (let i = -h; i < n; i++) { for (const f of [0, 1]) { const i0 = Math.max(0, i), i1 = Math.min(n, i + h), j0 = i0 - i, j1 = i1 - i; g.moveTo(...P(i0, f ? h - j0 : j0)); g.lineTo(...P(i1, f ? h - j1 : j1)) } } g.stroke();
+  for (const [f, w] of [['#141224', 8], ['#97a1b5', 4]]) { g.strokeStyle = f; g.lineWidth = w * a.k * 1.3; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(c.x, c.y); g.lineTo(d.x, d.y); g.lineTo(b.x, b.y); g.stroke() }
 }
-function hoopFront(X, Y, k) {
-  const sw = T - (HC.net || 0) < .5 ? Math.sin((T - HC.net) * 30) * 5 * (1 - (T - HC.net) * 2) : 0; g.strokeStyle = '#ffffffdd'; g.lineWidth = 1.8 * k;
-  g.beginPath(); for (let i = 0; i <= 5; i++) { const a = -25 + i * 10, c = -13 + i * 5.2 + sw; g.moveTo(X(a), Y(281)); g.lineTo(X(c), Y(238)); if (i < 5) { g.moveTo(X(a + 10), Y(281)); g.lineTo(X((a + c) / 2 - 1), Y(259)); g.moveTo(X(a), Y(281)); g.lineTo(X((a + c) / 2 + 9), Y(259)) } } g.stroke();
-  for (const [c, w] of [['#141224', 8], ['#ff7a1a', 4]]) { g.strokeStyle = c; g.lineWidth = w * k; g.beginPath(); g.ellipse(X(0), Y(285), 26 * k, 7 * k, 0, 0, Math.PI); g.stroke(); g.beginPath(); g.moveTo(X(25), Y(285)); g.lineTo(X(41), Y(285)); g.stroke() }
+const bar = (a, b, w, f) => { for (const [c, q] of [['#141224', w + 7], [f, w]]) { g.strokeStyle = c; g.lineWidth = q * a.k; g.lineCap = 'round'; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke() } g.lineCap = 'butt' };
+function hoopBack(at) {
+  const q = (x0, x1, y0, y1, z, f, o) => { g.beginPath(); for (const [x, y] of [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) { const p = at(x, y, z); g.lineTo(p.x, p.y) } g.closePath(); if (f) { g.fillStyle = f; g.fill() } if (o) { g.strokeStyle = o[0]; g.lineWidth = o[1] * at(0, 300, z).k; g.stroke() } };
+  bar(at(0, 0, -100), at(0, 300, -100), 13, '#7f8aa0'); bar(at(0, 30, -100), at(0, 130, -100), 24, '#dd1322'); bar(at(0, 300, -100), at(0, 325, -52), 9, '#97a1b5'); q(-64, 64, 272, 390, -48, '#141224'); q(-60, 60, 276, 386, Hoops.BOARD, '#eef4ff', ['#141224', 5]); q(-60, 60, 276, 386, Hoops.BOARD, null, ['#ffffff', 2]); q(-24, 24, 292, 340, Hoops.BOARD, null, ['#dd1322', 5]);
+  const e = at(0, Hoops.RIM, Hoops.BOARD + 2), f = at(0, Hoops.RIM, -Hoops.RR); bar(e, f, 6, '#ff7a1a'); rim(at, Math.PI / 2, Math.PI * 1.5);
 }
+// the ring from angle a to b. 0 is the side facing half court
+function rim(at, a, b) { const turn = view().yaw; for (const [c, w] of [['#141224', 9], ['#ff7a1a', 5]]) { g.strokeStyle = c; g.beginPath(); let k = 1; for (let i = 0; i <= 14; i++) { const t = a + (b - a) * i / 14 + turn, p = at(Math.sin(t) * 25, Hoops.RIM, Math.cos(t) * 25); k = p.k; g.lineTo(p.x, p.y) } g.lineWidth = w * k; g.stroke() } }
+function hoopFront(at) {
+  const s = T - (HC.net || 0), sw = s < .5 ? Math.sin(s * 30) * 7 * (1 - s * 2) : 0, n = 10, ring = (i, r, y) => { const t = i / n * 6.2832, p = at(Math.sin(t) * r + sw * (Hoops.RIM - y) / 45, y, Math.cos(t) * r); return [p.x, p.y] };
+  g.strokeStyle = '#ffffffd0'; g.lineWidth = 2 * at(0, 280, 0).k; g.beginPath(); for (let i = 0; i < n; i++) for (const d of [-.5, .5]) { g.moveTo(...ring(i, 25, 283)); g.lineTo(...ring(i + d, 18, 260)); g.lineTo(...ring(i, 14, 236)) } g.stroke(); rim(at, -Math.PI / 2, Math.PI / 2);
+}
+// what only I see around my player: the shot meter, how the last shot was timed, sprint left, and the way back to the line
+function mark(p, a, foot, need, at) {
+  const m = HC.m, k = Math.max(a.k, .62);
+  if (p.pow != null) {                                    // a curved meter beside the shooter. It fills upward, and the green part is near the top
+    const left = a.x + 120 * k > VW - 8, x = a.x, y = a.y - 98 * a.k, r = 92 * k, A = f => { const t = .95 - 2.05 * clamp(f, 0, 1.04) / 1.04; return left ? Math.PI - t : t }, arc = (f0, f1, c, w) => { g.strokeStyle = c; g.lineWidth = w * k; g.beginPath(); g.arc(x, y, r, A(f0), A(f1), !left); g.stroke() };
+    arc(-.03, 1.04, '#141224', 27); arc(0, 1.03, '#44506b', 18); arc(0, Math.min(p.pow, 1.03), '#ffffff', 18); const z = Math.abs(p.pow - Hoops.SWEET) < p.w; arc(Hoops.SWEET - p.w, Math.min(1.03, Hoops.SWEET + p.w), z ? '#a8ff9a' : '#2fc93a', 18); const f = Math.min(p.pow, 1.03); arc(f - .012, f + .012, '#141224', 27); arc(f - .006, f + .006, '#ffd23e', 27);
+  } else if (HC.pop && T < HC.pop.t) text(HC.pop.s, a.x, a.y - 222 * a.k - (HC.pop.t - T < .9 ? (.9 - HC.pop.t + T) * 14 : 0), 20, HC.pop.c);
+  if (p.gas < .98) { const w = 70 * foot.k; boxy(foot.x - w / 2, foot.y + 14 * foot.k, w, 7, '#061431'); g.fillStyle = p.gas > .3 ? '#ffd23e' : '#ff5a5f'; g.fillRect(foot.x - w / 2 | 0, foot.y + 14 * foot.k | 0, w * p.gas, 7) }
+  if (need) { const d = Hoops.far(p) || 1, o = 74 + Math.sin(T * 8) * 7, ux = p.x / d, uz = d < 30 ? 1 : p.z / d, e = at(p.x + ux * (o + 34), 0, p.z + uz * (o + 34)), l = at(p.x + ux * o - uz * 24, 0, p.z + uz * o + ux * 24), r = at(p.x + ux * o + uz * 24, 0, p.z + uz * o - ux * 24); g.beginPath(); g.moveTo(e.x, e.y); g.lineTo(l.x, l.y); g.lineTo(r.x, r.y); g.closePath(); g.lineWidth = 6; g.strokeStyle = '#141224'; g.stroke(); g.fillStyle = '#ffd23e'; g.fill() }
+}
+// a button's picture: the rider's own outline in white. f: which frame. extra: small lines or a ball beside it
+const padIcon = (id, f, extra) => { const key = P.av + f + extra; if ($(id).dataset.k === key) return; $(id).dataset.k = key; const x = $(id).firstElementChild.getContext('2d'), [sx, sy, w, h] = HOOPER[P.av][f].r, k = 34 / Math.max(w, h); x.clearRect(0, 0, 40, 40); x.globalCompositeOperation = 'source-over'; x.drawImage(IMG.hoop, sx, sy, w, h, 20 - w * k / 2, 38 - h * k, w * k, h * k); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, 40, 40); x.globalCompositeOperation = 'source-over'; for (const [a, b, c, d] of { ball: [[17, 0, 7, 5]], low: [[31, 27, 7, 7]], fast: [[0, 14, 8, 2], [0, 21, 6, 2], [0, 28, 8, 2]], hand: [[33, 12, 6, 3], [33, 18, 6, 3]], up: [[2, 4, 3, 10], [35, 4, 3, 10]], wall: [[36, 4, 3, 34]] }[extra]) x.fillRect(a, b, c, d) };
 function courtPrompt() {
-  const m = HC.m, has = isMine(), d = defending(), loose = m.vs && !has && !d, p = mine(), on = !panelKind;
-  $('pad').className = 'lake'; $('pad').hidden = $('pad2').hidden = $('bBack').hidden = $('bBox').hidden = !on; $('bLeft').hidden = $('bRight').hidden = $('bAct').hidden = false;
-  for (const [id, v] of [['bLeft', -1], ['bRight', 1]]) $(id).className = lean() === v ? 'good' : '';
-  setText($('bAct'), d ? 'Steal' : loose ? 'Jump' : p.pow != null ? 'Let go' : 'Shoot'); $('bAct').className = !has && !m.vs || has && m.clear || !m.live ? 'dim' : '';
-  $('bUp').hidden = $('bDown').hidden = d; $('bJump').hidden = !d; $('bJump').className = d && m.p[1 - HC.i].pow != null ? 'go' : '';
+  const m = HC.m, has = isMine(), d = defending(), loose = m.vs && !has && !d, p = mine(), on = !panelKind, off = !d && !loose;
+  $('pad').hidden = true; $('bb').hidden = $('bBack').hidden = $('bBox').hidden = !on; $('bbs').className = off ? '' : 'def';
+  const set = (id, s, f, x, c) => { setText($(id).children[1], s); padIcon(id, f, x); $(id).className = c };
+  if (off) { set('b1', p.pow != null ? 'Let go' : 'Shoot', 6, 'ball', !has || m.clear || !m.live ? 'dim' : ''); set('b2', 'Crossover', 1, 'low', !has || p.dcool > 0 ? 'dim' : ''); set('b3', 'Sprint', 5, 'fast', p.turbo ? 'on' : p.gas < .2 ? 'dim' : '') }
+  else { set('b1', d ? 'Block' : 'Jump', 6, 'up', d && m.p[1 - HC.i].pow != null ? 'go' : ''); set('b2', 'Steal', 1, 'hand', !d || p.cool > 0 ? 'dim' : ''); set('b3', d ? 'Guard' : 'Sprint', d ? 1 : 5, d ? 'wall' : 'fast', p.turbo ? 'on' : p.gas < .2 ? 'dim' : '') }
   setText($('bBack'), 'Leave the court'); setText($('bBox'), 'Change game'); setText($('hint'), '');
 }
 
@@ -924,7 +974,7 @@ function crowd() {                                       // five at once: the la
 }
 const touch = matchMedia('(pointer: coarse)').matches; let lakeHint = '';
 function prompt() {
-  $('mini').hidden = scene === 'court'; if (scene === 'court') return courtPrompt(); $('pad2').hidden = true; $('bAct').classList.remove('dim');
+  $('mini').hidden = scene === 'court'; if (scene === 'court') return courtPrompt(); $('bb').hidden = true; $('bAct').classList.remove('dim');
   const n = scene === 'ride' ? near() : '', st = F.st;
   let act = 'Go', hint = '';
   if (scene === 'ride') { act = n === 'home' ? 'Go in' : n === 'lake' ? 'Fish' : n === 'court' ? 'Play' : ''; hint = n === 'court' ? touch ? '' : 'Press Space to play basketball' : n === 'home' ? touch ? '' : 'Press Space to turn in fish and shop' : n === 'lake' ? touch ? '' : 'Press Space to fish here' : '' }

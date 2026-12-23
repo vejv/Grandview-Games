@@ -113,7 +113,7 @@ const Net = {
   // other players, checked before use because the rules only check sizes and types
   others() {
     const n = (v, a, b) => Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : a, out = [];
-    const court = g => { const q = {}; for (const k of 'mwindaghjlzocp01bsktrefxyvu3') { const v = g['q' + k]; q['q' + k] = Number.isFinite(v) ? v : 0 } q.qa = n(q.qa, -560, -26); q.qg = n(q.qg, 42, 82); q.qh = n(g.qh, -1, 1); return q };     // basketball, see courtOut in game.js
+    const court = g => { const q = {}; for (const k of '9windaghjlzocp01bsktrefxyvu234567') { const v = g['q' + k]; q['q' + k] = Number.isFinite(v) ? v : 0 } q.qa = n(q.qa, -420, 420); q.q2 = n(q.q2, -75, 610); q.qo = n(q.qo, -9, 9); q.qh = n(g.qh, -1, 1.2); return q };     // basketball, see courtOut in game.js
     for (const [id, tabs] of Object.entries(this._all)) {
       if (id === Store.uid) continue;
       const g = Object.values(tabs || {}).filter(t => t && t.n != null).sort((a, b) => b.j - a.j)[0];
