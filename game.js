@@ -40,7 +40,7 @@ const PLACES = [
 ];
 // ==========================================================================================
 
-const riderOf = window.riderOf = av => Object.hasOwn(AVATARS, av) ? av : { blue: 'cj', gold: 'cole', purple: 'jeff' }[av] || 'jagger';   // saves made with the stand-ins they replaced
+const riderOf = window.riderOf = av => { const was = { blue: 'cj', gold: 'cole', purple: 'jeff' }; return Object.hasOwn(AVATARS, av) ? av : Object.hasOwn(was, av) ? was[av] : 'jagger' };   // saves made with the stand-ins they replaced
 const has = id => P.owned.includes(id);
 const eq = k => GEAR[k].items.find(i => i.id === P.equip[k]) || GEAR[k].items[0];
 // everything the gear adds up to
@@ -73,7 +73,8 @@ let catches = 0, lastFish = null;
 
 // ---------- pictures ----------
 const IMG = {}; let loaded = 0;
-const pics = ['map', ...Object.keys(AVATARS), 'things', 'fish', 'walk', 'hoop', 'cover', 'pondmap', 'pondback', 'pondbank', 'covemap', 'coveback', 'covebank'].map(n => [n, 'img/' + n + '.webp']).concat([['back', 'img/lakeback.png']]);
+const VER = (document.currentScript?.src.match(/\?v=\d+/) || [''])[0];      // new pictures arrive together with the code that knows where things are in them
+const pics = ['map', ...Object.keys(AVATARS), 'things', 'fish', 'walk', 'hoop', 'cover', 'pondmap', 'pondback', 'pondbank', 'covemap', 'coveback', 'covebank'].map(n => [n, 'img/' + n + '.webp' + VER]).concat([['back', 'img/lakeback.png' + VER]]);
 const loading = Promise.all(pics.map(([n, src]) => new Promise((ok, no) => { const i = IMG[n] = new Image(); i.onload = () => { loaded++; ok() }; i.onerror = () => no(new Error(src)); i.src = src })));
 
 for (const p of PLACES) { p.mask = new Uint8Array(MASK_W * MASK_H); let i = 0, v = 0; for (const r of p.runs) { if (v) p.mask.fill(1, i, i + r); i += r; v ^= 1 }
@@ -180,7 +181,9 @@ function titleScreen() {
   const crew = Object.keys(AVATARS).map((a, i) => { const c = el('canvas', { width: 78, height: 76 }); spr(c.getContext('2d'), a, 'side' + i * 2, 39, 74); return c });
   show('title', el('div', { cls: 'start' }, el('div', { cls: 'crew', 'aria-hidden': 'true' }, ...crew), el('h1', {}, 'Grandview Games'), win));
 }
-const pinField = () => el('input', { id: 'pin', type: 'password', inputMode: 'numeric', autocomplete: 'off', maxLength: 4, pattern: '[0-9]{4}', required: true });
+// the PINs people try first: all one number, a pair twice, counting up or down, and years
+const easyPin = p => /^(\d)\1*$/.test(p) || /^(\d\d)\1+$/.test(p) || /^(19|20)\d\d$/.test(p) || '01234567890'.includes(p) || '09876543210'.includes(p) || p === '2580';
+const pinField = () => el('input', { id: 'pin', type: 'password', inputMode: 'numeric', autocomplete: 'off', maxLength: 8, pattern: '[0-9]{4,8}', required: true });
 const nameField = () => el('input', { id: 'name', maxLength: 14, autocomplete: 'off', autocapitalize: 'words', spellcheck: false });
 // one form for both: sign in, or make a new player
 function nameForm(isNew, known) {
@@ -190,7 +193,8 @@ function nameForm(isNew, known) {
     e.preventDefault(); if (go.disabled) return;
     const n = known || name.value.trim().replace(/\s+/g, ' ');
     if (!n) { err.textContent = 'Type a name first.'; return name.focus() }
-    if (!/^\d{4}$/.test(pin.value)) { err.textContent = 'The PIN needs 4 numbers.'; return pin.focus() }
+    if (!/^\d{4,8}$/.test(pin.value)) { err.textContent = 'The PIN needs 4 to 8 numbers.'; return pin.focus() }
+    if (isNew && easyPin(pin.value)) { err.textContent = 'That PIN is too easy to guess. Mix up the numbers.'; return pin.focus() }
     go.disabled = true; err.textContent = '';
     try {
       const id = await Store.signIn(n, pin.value, isNew);
@@ -198,8 +202,8 @@ function nameForm(isNew, known) {
       return avatarScreen(id, d || freshPlayer(n));
     } catch (e) { err.textContent = e.message; pin.value = ''; pin.focus() }
     go.disabled = false;
-  } }, el('h2', {}, isNew ? 'New player' : known ? 'Hi, ' + known : 'Welcome back'), name && el('label', {}, 'Name', name), el('label', {}, isNew ? 'Make up a 4-digit PIN' : 'Your 4-digit PIN', pin),
-    isNew && el('p', { cls: 'soft' }, 'You need this name and PIN to play on another phone, so remember them. Don\'t reuse a PIN that protects something real.'), err,
+  } }, el('h2', {}, isNew ? 'New player' : known ? 'Hi, ' + known : 'Welcome back'), name && el('label', {}, 'Name', name), el('label', {}, isNew ? 'Make up a PIN, 4 to 8 numbers' : 'Your PIN', pin),
+    isNew && el('p', { cls: 'soft' }, 'Everyone playing can see the name, so use a nickname, not your full name. You need the name and PIN to play on another phone. Don\'t use the PIN from a phone or a bank card, and don\'t share it.'), err,
     el('div', { cls: 'rowb' }, go, el('button', { type: 'button', cls: 'alt', on: titleScreen }, 'Back'))));
   (name || pin).focus();
 }
@@ -654,7 +658,7 @@ function drawSchool(x) {
   g.globalAlpha = 1;
 }
 function angler(av, x, y, st, t, o) {                    // st: idle charge cast wait lure slack bite hold run yay
-  const [fr, fps] = POSE[st] || POSE.idle, i = Math.floor(t * fps), n = fr[st === 'cast' ? Math.min(i, fr.length - 1) : i % fr.length], f = pose(av, n), hz = lake.hz;
+  const [fr, fps] = Object.hasOwn(POSE, st) ? POSE[st] : POSE.idle, i = Math.floor(t * fps), n = fr[st === 'cast' ? Math.min(i, fr.length - 1) : i % fr.length], f = pose(av, n), hz = lake.hz;
   if (st === 'walk') {
     const w = WALK[av][Math.floor(t * 7) % 4], [sx, sy, sw, sh] = w.r, q = o.dir, hx = x + q * 16, hy = y - 66;
     for (const [c, k] of [['#141224', 7], [GEAR.pole.items[o.pole]?.c || '#8a5a2c', 3]]) { g.strokeStyle = c; g.lineWidth = k; g.lineCap = 'round'; g.beginPath(); g.moveTo(hx, hy); g.lineTo(x - q * 46, y - 168); g.stroke() }       // the rod rests on a shoulder

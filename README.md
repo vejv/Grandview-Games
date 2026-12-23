@@ -27,7 +27,7 @@ When a file changes, raise the `?v=` numbers in `index.html` so phones pick up t
 
 What's packed in the tackle box is saved as `equip.t0`, `equip.t1` and so on, and the box itself as `equip.box`. Keep the ids in `catalog.js` when renaming things, because saves refer to them.
 
-A player signs in with a name and 4-digit PIN, which become a Firebase Email/Password account (the address is made up and never mailed). Each account can read and write only its own `players/<uid>` record. `turn` goes up each time a player starts on a device, and the rules refuse saves from an older turn, so a forgotten tab can't overwrite newer progress.
+A player signs in with a name and PIN (4 to 8 numbers), which become a Firebase Email/Password account (the address is made up and never mailed). Each account can read and write only its own `players/<uid>` record. `turn` goes up each time a player starts on a device, and the rules refuse saves from an older turn, so a forgotten tab can't overwrite newer progress.
 
 A forgotten PIN can't be looked up. To rescue a save, have the player make a new name, then in the Firebase console copy the old record's `coins`, `xp`, `lvl`, `owned`, `equip` and `log` into the new record.
 
@@ -35,3 +35,8 @@ A forgotten PIN can't be looked up. To rescue a save, have the player make a new
 `board.js` holds the points, time periods, awards and achievements, and can be tested without a browser. Each player has one record at `board/<uid>` that everyone signed in can read and only its owner can change. The fish log in a player's save stays the source of truth, so a missing or damaged record is filled in from it at sign-in.
 
 To keep a player off everyone else's Leader Board, such as one used for testing, set `board/<uid>/test` to `true` in Firebase > Realtime Database > Data. Players can't change it themselves. Remove it to rank them again.
+
+## Safety
+- Names are the only words players can show each other. There is no chat, no links and no uploads. Names are always drawn as text, never as HTML.
+- Everything read from other players is checked before use (`Net.others()` in `store.js`, `Board.clean()` in `board.js`). Check anything new there too, because the database rules only limit sizes and types. Look names up with `Object.hasOwn`, since a word like `constructor` exists on every plain object.
+- The policy at the top of `index.html` lists the only places the page may load code from or talk to. A new outside service has to be added there.
