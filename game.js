@@ -266,7 +266,7 @@ const boardLose = (why, f) => onBoard(b => { Board.lose(b, why, f); saveBoard() 
 // ---------- HUD ----------
 function hud() {
   if (!P) return;
-  drawFace($('face'), P.av, 'face0'); setText($('hName'), P.name); setText($('hLvl'), 'Level ' + P.lvl); $('xp').firstChild.style.width = Math.min(100, P.xp / need(P.lvl) * 100) + '%'; $('xp').setAttribute('aria-label', `Level ${P.lvl}, ${P.xp} of ${need(P.lvl)} experience`);
+  setText($('bToday'), `Today ${daily().filter(Daily.done).length}/3`); drawFace($('face'), P.av, 'face0'); setText($('hName'), P.name); setText($('hLvl'), 'Level ' + P.lvl); $('xp').firstChild.style.width = Math.min(100, P.xp / need(P.lvl) * 100) + '%'; $('xp').setAttribute('aria-label', `Level ${P.lvl}, ${P.xp} of ${need(P.lvl)} experience`);
   setText($('hCoins'), P.coins + ' coins'); setText($('hBucket'), `Fish ${P.bucket.length}/${cap()}`);
 }
 function mini() {
@@ -356,7 +356,7 @@ function tackleScreen() {
     el('p', { cls: 'soft' }, shelf().length ? `${shelf().length} more on your shelf. Swap them at the Market.` : 'Buy more bait and lures at the Market.'), el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: hide }, 'Back to fishing'))));
 }
 function homeScreen() {
-  const tabs = { sell: 'Turn in fish', board: 'Leader Board', medals: 'Achievements', pole: 'Poles', reel: 'Reels', live: 'Live bait', lures: 'Lures', box: 'Tackle box', extra: 'Accessories' }, kind = tab === 'live' || tab === 'lures' ? 'bait' : tab, items = el('div', { cls: 'items' });
+  const tabs = { sell: 'Turn in fish', today: 'Today', board: 'Leader Board', medals: 'Achievements', pole: 'Poles', reel: 'Reels', live: 'Live bait', lures: 'Lures', box: 'Tackle box', extra: 'Accessories' }, kind = tab === 'live' || tab === 'lures' ? 'bait' : tab, items = el('div', { cls: 'items' });
   if (tab === 'sell') {
     if (!P.bucket.length) items.append(el('p', {}, 'Your bucket is empty. Ride to the lake, catch some fish and bring them here.'));
     else {
@@ -365,7 +365,8 @@ function homeScreen() {
       items.append(el('button', { on: () => { P.coins += sum; P.bucket = []; tune([784, 988, 1175, 1568], .07); toast('+' + sum + ' coins'); save(); hud(); homeScreen() } }, `Turn in ${P.bucket.length} fish for ${sum} coins`));
     }
   } else if (tab === 'board') items.append(...boardRows().flat());
-  else if (tab === 'medals') items.append(...(LB.me ? profile(LB.me) : [el('p', {}, 'Loading your achievements…')]));
+  else if (tab === 'today') items.append(...todayRows());
+   else if (tab === 'medals') items.append(...(LB.me ? profile(LB.me) : [el('p', {}, 'Loading your achievements…')]));
   else items.append(...(ABOUT[tab] ? [el('p', { cls: 'soft' }, ABOUT[tab] + (tab !== 'pole' && tab !== 'reel' ? '' : ` Right now your pole and reel hold ${setup().hold} lb.`))] : []), ...(tab === 'box' ? boxRows() : []), ...GEAR[kind].items.filter(it => kind !== 'bait' || !!it.lure === (tab === 'lures')).map(it => {
     const own = has(it.id), on = own && (kind === 'extra' || P.equip[kind] === it.id), lock = P.lvl < it.lvl, small = kind === 'box' && it.holds < eq('box').holds;
     const buy = () => {
@@ -380,7 +381,7 @@ function homeScreen() {
     return el('div', { cls: 'it' + (lock && !own ? ' locked' : '') }, icon(kind, it), el('div', {}, el('b', {}, it.name), el('p', {}, it.about + (kind === 'bait' && own ? packed().includes(it.id) ? ' It\'s in your box.' : ' It\'s on your shelf.' : '')), it.takes && el('p', { cls: 'soft' }, takers(it)), it.spec && el('p', { cls: 'soft' }, it.spec, el('br'), bestFor(it)), kind !== 'extra' && bars(it, on ? null : eq(kind))), b);
   }));
   show('home', el('div', { cls: 'win wide' }, el('div', { cls: 'rowb' }, el('h2', { cls: 'grow' }, 'Market'), el('span', { cls: 'money' }, P.coins + ' coins')),
-    el('div', { cls: 'tabs', role: 'tablist' }, ...[['sell'], ['pole', 'reel', 'live', 'lures', 'box', 'extra'], ['board', 'medals']].map(row => el('div', { cls: 'trow' + (row.length > 2 ? ' many' : ''), role: 'presentation' }, ...row.map(k => el('button', { role: 'tab', 'aria-selected': k === tab, on: () => { tab = k; homeScreen() } }, tabs[k]))))), items,
+    el('div', { cls: 'tabs', role: 'tablist' }, ...[['sell', 'today'], ['pole', 'reel', 'live', 'lures', 'box', 'extra'], ['board', 'medals']].map(row => el('div', { cls: 'trow' + (row.length > 2 ? ' many' : ''), role: 'presentation' }, ...row.map(k => el('button', { role: 'tab', 'aria-selected': k === tab, on: () => { tab = k; homeScreen() } }, tabs[k]))))), items,
     el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: hide }, 'Back to the bike'))));
 }
 let logBy = false;                                        // the fish log in order of what they pay?
@@ -406,6 +407,26 @@ async function quitGame(e) {
   else if (Store._busy || Store._next) leave('You\'re offline. Your latest progress is kept on this device and saves the next time you sign in here.');
   else leave('Your progress is saved. You can close this page, or pick a player to ride again.', 'done');
 }
+// today's three challenges. They're kept in the save (daily.js says how), and a new day starts at midnight in Indiana
+function daily() {
+  const e = P.equip, day = Board.when(Date.now()).id.d; if (e.day === day && e.d0) return [e.d0, e.d1, e.d2];
+  const can = k => BAITS.some(b => b.takes[k] && (has(b.id) || b.lvl <= P.lvl && b.cost <= 40));
+  const l = Daily.make(day, P.lvl, { can, lure: BAITS.some(b => b.lure && has(b.id)) }); e.day = day; l.forEach((s, i) => e['d' + i] = s); return l;
+}
+function dailyHit(what) {                                // returns the challenges this moved along, as lines of text
+  const l = daily(), was = l.filter(Daily.done).length, out = []; let won = 0;
+  l.forEach((s, i) => { const n = Daily.hit(s, what); if (n === s) return; P.equip['d' + i] = n; const t = Daily.tell(n);
+    if (Daily.done(n)) { won += Daily.each(P.lvl); out.push(t.text + ': done!') } else if (t.of[1] > 1) out.push(`${t.text}: ${t.of[0]} of ${t.of[1]}${t.unit}`) });
+  if (won) { const all = was < 3 && daily().every(Daily.done); if (all) won += Daily.bonus(P.lvl); P.coins += won; setTimeout(() => { tune([784, 988, 1175, 1568, 1976], .07); toast(all ? `All three of today's challenges done! +${won} coins` : `Challenge done! +${won} coins`, 4200) }, 500) }
+  return out;
+}
+function todayRows() {
+  const l = daily(), left = l.filter(s => !Daily.done(s)).length;
+  return [el('p', { cls: 'soft' }, left ? `Three challenges, new every day at midnight. Finish all three for ${Daily.bonus(P.lvl)} more coins.` : 'You finished all three. New ones come at midnight.'), ...l.map(s => { const t = Daily.tell(s), ok = Daily.done(s);
+    return el('div', { cls: 'it goal' }, el('div', {}, el('b', {}, t.text), el('div', { cls: 'track', role: 'img', 'aria-label': `${t.of[0]} of ${t.of[1]}` }, el('i', { style: `width:${Math.min(100, t.of[0] / t.of[1] * 100)}%` })), el('p', {}, ok ? 'Done!' : `${t.of[0]} of ${t.of[1]}${t.unit}`)), el('span', { cls: ok ? 'on' : 'money' }, ok ? 'Done' : Daily.each(P.lvl) + ' coins')) })];
+}
+function todayScreen() { show('today', el('div', { cls: 'win' }, el('h2', {}, 'Today'), el('div', { cls: 'items' }, ...todayRows()), el('div', { cls: 'rowb' }, el('button', { on: hide }, scene === 'lake' ? 'Back to fishing' : 'Back to the bike')))) }
+
 function menuScreen() {
   const os = playing();
   show('menu', el('div', { cls: 'win' }, el('h2', {}, 'Menu'), el('p', {}, os.length ? 'Out riding with you: ' + os.map(o => `${o.name} (level ${o.lv})`).join(', ') : Net.on ? 'Nobody else is out riding right now. Up to 4 can play together.' : 'You\'re offline. Other players show up when the connection is back.'),
@@ -450,7 +471,7 @@ for (const [id, down, up] of [['b1', () => press(), () => release()], ['b2', () 
   $(id).addEventListener('pointerdown', e => { e.preventDefault(); $(id).setPointerCapture(e.pointerId); down() }); if (up) for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $(id).addEventListener(t, up);
 }
 $('bBack').addEventListener('click', () => scene === 'court' ? leaveCourt() : leaveLake()); $('bBox').addEventListener('click', () => scene === 'court' ? courtMenu() : tackleScreen());
-$('bLog').addEventListener('click', () => logScreen()); $('bMenu').addEventListener('click', () => menuScreen());
+$('bLog').addEventListener('click', () => logScreen()); $('bToday').addEventListener('click', () => todayScreen()); $('bMenu').addEventListener('click', () => menuScreen());
 document.addEventListener('contextmenu', e => { if (e.target.tagName !== 'INPUT') e.preventDefault() });
 
 function goTo(i) { here = i; Bank.COVER = Bank.LAKES[i]; F.st = 'idle' }
@@ -639,10 +660,10 @@ let caught = null;
 function land() {
   const f = F.fish, k = FISH[f.k], old = P.log[f.k], best = !old || f.lb > old.best, xp = 10 * k.lvl + Math.round(f.lb * 5);
   F.st = 'yay'; F.t = 0; splash(1.4); held = false; leanB = 0; tune([523, 659, 784, 1047]);
-  P.bucket.push({ k: f.k, lb: f.lb }); P.log[f.k] = { n: (old?.n || 0) + 1, best: best ? f.lb : old.best }; catches++; lastFish = f; gainXp(xp); boardCatch(f); save(); hud(); caught = f;
+  P.bucket.push({ k: f.k, lb: f.lb }); P.log[f.k] = { n: (old?.n || 0) + 1, best: best ? f.lb : old.best }; catches++; lastFish = f; gainXp(xp); boardCatch(f); const goals = dailyHit({ k: f.k, lb: f.lb, lure: !!eq('bait').lure, place: here }); save(); hud(); caught = f;
   setTimeout(() => {
     if (caught !== f || scene !== 'lake') return;
-    show('catch', el('div', { cls: 'win' }, el('div', { cls: 'it' }, icon('fish', f.k), el('div', {}, el('b', {}, k.name), el('p', {}, `${inches(f.k, f.lb)} in, ${f.lb.toFixed(2)} lb, +${xp} XP${best ? (old ? '. New personal best!' : '. First one!') : ''}`)), el('span', { cls: 'money' }, worth(f) + ' coins')), f.won && el('p', { cls: 'soft' }, `+${f.won.sum} points. ${f.won.pts.map(p => p[0] + ' ' + p[1]).join(', ')}.`), el('button', { on: keep }, P.bucket.length >= cap() ? 'Bucket\'s full. Time to ride to the Market' : 'Put it in the bucket')));
+    show('catch', el('div', { cls: 'win' }, el('div', { cls: 'it' }, icon('fish', f.k), el('div', {}, el('b', {}, k.name), el('p', {}, `${inches(f.k, f.lb)} in, ${f.lb.toFixed(2)} lb, +${xp} XP${best ? (old ? '. New personal best!' : '. First one!') : ''}`)), el('span', { cls: 'money' }, worth(f) + ' coins')), f.won && el('p', { cls: 'soft' }, `+${f.won.sum} points. ${f.won.pts.map(p => p[0] + ' ' + p[1]).join(', ')}.`), goals.length > 0 && el('p', { cls: 'goals' }, ...goals.flatMap((t, i) => i ? [el('br'), t] : [t])), el('button', { on: keep }, P.bucket.length >= cap() ? 'Bucket\'s full. Time to ride to the Market' : 'Put it in the bucket')));
   }, 1000);
 }
 function keep() { caught = null; F.st = 'idle'; F.fish = null; hide(); if (P.bucket.length >= cap()) leaveLake() }
@@ -983,7 +1004,7 @@ function crowd() {                                       // five at once: the la
 }
 const touch = matchMedia('(pointer: coarse)').matches; let lakeHint = '';
 function prompt() {
-  $('mini').hidden = $('bLog').hidden = scene === 'court'; if (scene === 'court') return courtPrompt(); $('bb').hidden = true; $('bAct').classList.remove('dim');
+  $('mini').hidden = $('bLog').hidden = $('bToday').hidden = scene === 'court'; if (scene === 'court') return courtPrompt(); $('bb').hidden = true; $('bAct').classList.remove('dim');
   const n = scene === 'ride' ? near() : '', st = F.st;
   let act = 'Go', hint = '';
   if (scene === 'ride') { act = n === 'home' ? 'Go in' : n === 'lake' ? 'Fish' : n === 'court' ? 'Play' : ''; hint = n === 'court' ? touch ? '' : 'Press Space to play basketball' : n === 'home' ? touch ? '' : 'Press Space to turn in fish and shop' : n === 'lake' ? touch ? '' : 'Press Space to fish here' : '' }
@@ -1018,6 +1039,6 @@ async function start() {
   } catch {}
   Net.quit(); Store.signOut();
 }
-window.GG = { me, F, HC, courtOut, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, goTo, gainXp, fishPress, FISH, open, playing };   // for testing in the console
+window.GG = { me, F, HC, courtOut, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, goTo, gainXp, fishPress, land, dailyHit, FISH, open, playing };   // for testing in the console
 start();
 }

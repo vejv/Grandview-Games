@@ -148,3 +148,8 @@ dl{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr
 
 .it .money small{display:block;font-size:.8em;color:#ffb0a8}
 .it.unmet canvas{opacity:.5}
+
+.track{height:14px;background:var(--ink);box-shadow:inset 0 0 0 2px var(--cream);margin:6px 0 2px;overflow:hidden}.track i{display:block;height:100%;background:var(--sun)}
+.it.goal{grid-template-columns:minmax(0,1fr) auto}.it.goal .money,.it.goal .on{grid-column:auto}
+#bToday{pointer-events:auto}
+.goals{color:var(--sun);margin:4px 0 0}
