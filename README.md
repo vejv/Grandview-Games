@@ -13,6 +13,7 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | `hoops.js` | Basketball: shots, steals, blocks, scoring and the computer opponent. The court screen and online matches are under "basketball" in `game.js`. `hoop-art.js` holds the frames. |
 | `bank.js` | The bank and what is in the water: where logs, weeds and trees are, and how often they snag a line. |
 | `pond.js` | Nana's Pond: the water's edge and where a bike can go. The places to ride are listed in PLACES at the top of `game.js`. |
+| `cove.js` | Keegan's Cove, the same for the third place to ride. It opens at level 6. |
 | `walk.js`, `cover-art.js` | Where the walking and cover pictures sit in `img/walk.webp` and `img/cover.webp`. |
 | `board.js` | Leader Board: points, time periods, fun awards and achievements. |
 | `store.js` | Everything that talks to Firebase: signing in, saves, who is online. |

@@ -29,12 +29,14 @@ const GEAR = {
 // HOME is the first Market, where riders start. Each place has its own, listed under market below
 const HOME = [396, 123], RIDE = 118, ZOOM = 2, MAPW = 1287, MAPH = 1222;
 // The places to ride, all drawn at the same size. ways: ride within r of x,y and you come out at to, in place go. bank: the water's edge, where a bike can stop to fish.
-// lvl: the level it opens at. rare: how many times as many of the less common fish live there. market: where to stop to go in; the stand is drawn just right of it. solid: the stand is out in the open, so bikes go around it
+// lvl: the level it opens at. rare: how many times as many of the less common fish live there. big: the smallest the common fish get there, from 0 to 1 of their size range. pier: a box to fish from, out over the water. reach: how near the water's edge you can fish. market: where to stop to go in; the stand is drawn just right of it. solid: the stand is out in the open, so bikes go around it
 const PLACES = [
-  { map: 'map', market: HOME, runs: MASK_RUNS, bank: BANK, fish: [700, 822], sign: [712, 772], water: 'Lake', back: 'back', ways: [{ x: 6, y: 366, r: 17, go: 1, to: [985, 44], dir: 'down', label: 'Nana\'s Pond', at: [34, 340] }],
+  { map: 'map', market: HOME, runs: MASK_RUNS, bank: BANK, fish: [700, 822], sign: [712, 772], water: 'Lake', back: 'back', ways: [{ x: 6, y: 366, r: 17, go: 1, to: [985, 44], dir: 'down', label: 'Nana\'s Pond', at: [34, 340] }, { x: 20, y: 1056, r: 16, go: 2, to: [1236, 327], dir: 'side', flip: true, label: 'Keegan\'s Cove', at: [70, 1004] }],
     deep: ['#0d5c99', '#0a5390', '#084b86', '#07437a', '#063b6d', '#053461'], glint: '#3f8fce' },
   { map: 'pondmap', market: [334, 316], solid: 1, runs: POND_RUNS, bank: POND_BANK, fish: [896, 520], sign: [800, 560], water: 'Nana\'s Pond', lvl: 3, rare: 2.5, back: 'pondback', ways: [{ x: 990, y: 6, r: 22, go: 0, to: [44, 366], dir: 'side', label: 'Grandview', at: [985, 60] }, { x: 24, y: 1204, r: 24, go: 0, to: [44, 366], dir: 'side', label: 'Grandview', at: [66, 1150] }],
-    deep: ['#256b5c', '#1d5f55', '#17534e', '#124746', '#0e3b3d', '#0a3034'], glint: '#5fa890' }
+    deep: ['#256b5c', '#1d5f55', '#17534e', '#124746', '#0e3b3d', '#0a3034'], glint: '#5fa890', shore: 'pondbank', reach: 24, sky: '#0c3420', rays: 1, leave: 'Leave the pond', how: 'Take the road out the west side.' },
+  { map: 'covemap', market: [612, 200], solid: 1, runs: COVE_RUNS, bank: COVE_BANK, pier: [410, 918, 540, 942], fish: [720, 376], sign: [720, 420], water: 'Keegan\'s Cove', lvl: 6, rare: 5, big: .4, reach: 32, back: 'coveback', ways: [{ x: 1284, y: 330, r: 24, go: 0, to: [66, 1056], dir: 'side', label: 'Grandview', at: [1200, 392] }],
+    deep: ['#2482a8', '#1d739c', '#1a6494', '#165687', '#124776', '#0e3b68'], glint: '#8fd8ec', shore: 'covebank', sky: '#2f6fc0', leave: 'Leave the cove', how: 'Take the short road in the southwest corner.' }
 ];
 // ==========================================================================================
 
@@ -71,7 +73,7 @@ let catches = 0, lastFish = null;
 
 // ---------- pictures ----------
 const IMG = {}; let loaded = 0;
-const pics = ['map', ...Object.keys(AVATARS), 'things', 'fish', 'walk', 'hoop', 'cover', 'pondmap', 'pondback', 'pondbank'].map(n => [n, 'img/' + n + '.webp']).concat([['back', 'img/lakeback.png']]);
+const pics = ['map', ...Object.keys(AVATARS), 'things', 'fish', 'walk', 'hoop', 'cover', 'pondmap', 'pondback', 'pondbank', 'covemap', 'coveback', 'covebank'].map(n => [n, 'img/' + n + '.webp']).concat([['back', 'img/lakeback.png']]);
 const loading = Promise.all(pics.map(([n, src]) => new Promise((ok, no) => { const i = IMG[n] = new Image(); i.onload = () => { loaded++; ok() }; i.onerror = () => no(new Error(src)); i.src = src })));
 
 for (const p of PLACES) { p.mask = new Uint8Array(MASK_W * MASK_H); let i = 0, v = 0; for (const r of p.runs) { if (v) p.mask.fill(1, i, i + r); i += r; v ^= 1 }
@@ -140,7 +142,7 @@ function gainXp(n) {
     tune([523, 659, 784, 1047, 1319], .1); toast('Level ' + P.lvl + '!', 4000);
     const f = Object.values(FISH).filter(f => f.lvl === P.lvl).map(f => f.name), n2 = Object.values(GEAR).flatMap(k => k.items).filter(i => i.lvl === P.lvl).length;
     if (f.length) toast(f.join(' and ') + ' will bite now.', 5000);
-    for (const p of PLACES) if (p.lvl === P.lvl) toast(`${p.water} is open! Take the road out the west side.`, 6000);
+    for (const p of PLACES) if (p.lvl === P.lvl) toast(`${p.water} is open! ${p.how}`, 6000);
     if (n2) toast(n2 + (n2 > 1 ? ' new items' : ' new item') + ' unlocked at the Market.', 5000);
   }
 }
@@ -399,7 +401,7 @@ async function quitGame(e) {
 function menuScreen() {
   const os = playing();
   show('menu', el('div', { cls: 'win' }, el('h2', {}, 'Menu'), el('p', {}, os.length ? 'Out riding with you: ' + os.map(o => `${o.name} (level ${o.lv})`).join(', ') : Net.on ? 'Nobody else is out riding right now. Up to 4 can play together.' : 'You\'re offline. Other players show up when the connection is back.'),
-    el('p', { cls: 'soft' }, 'Ride with the arrow keys or WASD, or drag anywhere with a finger. Space is the red button. The basketball court is on the road out the west side. The same road leads to Nana\'s Pond, deep in the woods, where there\'s a second Market. It opens at level 3, and rare fish are easier to find there. At the water, walk along the bank with Left and Right. Hold Cast and let go to throw. The longer you hold, the farther it goes, and the bigger the fish. Fish like logs, weeds and trees, but your line can catch on them. A snag costs you the bait, and the more often you cast into them, the more it happens. With live bait, press Yank when the bobber goes under. With a lure, hold Reel to bring it in, steer it past the fish with Left and Right, and press Yank when one strikes. Your tackle box holds the bait and lures you can switch between at the lake. Once a fish is on, lean Left or Right the same way the fish swims, and keep yanking or reeling to bring it in. Lean the wrong way or pull too hard and the line snaps.'),
+    el('p', { cls: 'soft' }, 'Ride with the arrow keys or WASD, or drag anywhere with a finger. Space is the red button. The basketball court is on the road out the west side. The same road leads to Nana\'s Pond, deep in the woods, where there\'s a second Market. It opens at level 3, and rare fish are easier to find there. Keegan\'s Cove opens at level 6, at the end of the short road in the southwest corner. It has a Market too, the most rare fish, and no small ones. At the water, walk along the bank with Left and Right. Hold Cast and let go to throw. The longer you hold, the farther it goes, and the bigger the fish. Fish like logs, weeds and trees, but your line can catch on them. A snag costs you the bait, and the more often you cast into them, the more it happens. With live bait, press Yank when the bobber goes under. With a lure, hold Reel to bring it in, steer it past the fish with Left and Right, and press Yank when one strikes. Your tackle box holds the bait and lures you can switch between at the lake. Once a fish is on, lean Left or Right the same way the fish swims, and keep yanking or reeling to bring it in. Lean the wrong way or pull too hard and the line snaps.'),
     el('div', { cls: 'rowb' }, el('button', { on: hide }, 'Keep playing'), el('button', { cls: 'alt', on: e => { sound = !sound; e.currentTarget.textContent = sound ? 'Sound: on' : 'Sound: off' } }, sound ? 'Sound: on' : 'Sound: off'), el('button', { cls: 'alt', on: invite }, 'Invite'), el('button', { cls: 'alt', on: quitGame }, 'Save and quit'))));
 }
 
@@ -443,13 +445,13 @@ const shut = i => P.lvl < (PLACES[i].lvl || 1); let told = 0;
 function ways() {
   const w = me.mv && place().ways.find(w => Math.hypot(me.x - w.x, me.y - w.y) < w.r); if (!w) return;
   if (shut(w.go)) { if (T > told) { told = T + 6; tone(180, .2); toast(`${w.label} opens at level ${PLACES[w.go].lvl}. You're level ${P.lvl}. Catch more fish at the lake to level up.`, 5000) } return }
-  goTo(w.go); me.x = w.to[0]; me.y = w.to[1]; me.dir = w.dir; me.flip = false; me.mv = false; stick = null; $('stick').hidden = true; landed = true; fade = 1; tune(w.go ? [523, 659, 784, 1047] : [784, 659, 523], .09); toast(w.go ? 'Welcome to Nana\'s Pond!' : 'Back in Grandview', 3000);
+  goTo(w.go); me.x = w.to[0]; me.y = w.to[1]; me.dir = w.dir; me.flip = !!w.flip; me.mv = false; stick = null; $('stick').hidden = true; landed = true; fade = 1; tune(w.go ? [523, 659, 784, 1047] : [784, 659, 523], .09); toast(w.go ? `Welcome to ${place().water}!` : 'Back in Grandview', 3000);
 }
 const alongside = o => o.place === here;
 function near() {
-  const BANK = place().bank, [mx, my] = place().market; if (Math.hypot(me.x - mx, me.y - my) < 30) return 'home'; if (atCourt()) return 'court';
+  const BANK = place().bank, [mx, my] = place().market; if (Math.hypot(me.x - mx, me.y - my) < 30) return 'home'; const p = place().pier; if (p && me.x > p[0] && me.x < p[2] && me.y > p[1] && me.y < p[3]) return 'lake'; if (atCourt()) return 'court';
   let d = 1e9; for (let i = 1; i < BANK.length; i++) { const [a, b] = BANK[i - 1], [c, e] = BANK[i], t = clamp(((me.x - a) * (c - a) + (me.y - b) * (e - b)) / ((c - a) ** 2 + (e - b) ** 2), 0, 1); d = Math.min(d, Math.hypot(me.x - a - t * (c - a), me.y - b - t * (e - b))) }
-  return d < (here ? 24 : 17) || (!here && me.x > 844 && me.x < 892 && me.y > 895 && me.y < 924) ? 'lake' : '';
+  return d < (place().reach || 17) || (!here && me.x > 844 && me.x < 892 && me.y > 895 && me.y < 924) ? 'lake' : '';
 }
 function press() {
   if (panelKind || !P || held) return; held = true;
@@ -462,7 +464,7 @@ function leaveLake() { if (scene !== 'lake') return; F.st = 'idle'; scene = 'rid
 // ---------- riding ----------
 function ride(dt) {
   let dx = keys.has('r') - keys.has('l'), dy = keys.has('d') - keys.has('u'); if (stick && !dx && !dy) { dx = stick.dx; dy = stick.dy }
-  me.mv = false; if (!dx && !dy) landed = false; if (!dx && !dy || panelKind || landed) return;       // landed: let go first, so nobody rides straight back
+  me.slipT = Math.max(0, (me.slipT || 0) - dt); me.mv = false; if (!dx && !dy) landed = false; if (!dx && !dy || panelKind || landed) return;       // landed: let go first, so nobody rides straight back
   const v = RIDE * (has('tires') ? 1.35 : 1) * dt, a = Math.atan2(dy, dx);
   for (const off of [0, .35, -.35, .7, -.7, 1.05, -1.05, 1.3, -1.3]) {       // steer along the curb instead of stopping dead
     const c = Math.cos(a + off), s = Math.sin(a + off), k = Math.cos(off) * .5 + .5, nx = me.x + c * v * k, ny = me.y + s * v * k;
@@ -471,6 +473,11 @@ function ride(dt) {
       if (Math.abs(dx) > .38) { me.dir = 'side'; me.flip = dx < 0 } else me.dir = dy < 0 ? 'up' : 'down';
       return ways();
     }
+  }
+  for (const q of [1, -1]) if (!(me.slipT > 0 && q !== me.slip)) for (const d of [2, 4]) {                          // a notch in the curb: slip sideways past it, but only if the way ahead is open there
+    const c = Math.cos(a), s = Math.sin(a), sx = -s * q, sy = c * q; if (!open(me.x + sx * d, me.y + sy * d) || !open(me.x + sx * d + c * 3, me.y + sy * d + s * 3)) continue;
+    const m = open(me.x + sx * Math.min(v, d), me.y + sy * Math.min(v, d)) ? Math.min(v, d) : d;
+    me.x += sx * m; me.y += sy * m; me.slip = q; me.slipT = .5; me.mv = true; return ways();
   }
 }
 function rider(av, x, y, dir, flip, ph, name, col) {
@@ -568,7 +575,7 @@ function pickFish(at, more = 0) {
   return sized({ k, deep: FISH[k].deep }, at === null ? FISH[k].deep : F.cast, more);
 }
 // give a fish the size that lives that far out
-function sized(f, d, more = 0) { const [a, z] = FISH[f.k].lb; f.size = sizeAt(d, more, eq('bait').big); f.lb = Math.round((a + (z - a) * f.size) * 100) / 100; return f }
+function sized(f, d, more = 0) { const [a, z] = FISH[f.k].lb; f.size = bigger(FISH[f.k], sizeAt(d, more, eq('bait').big), place().big); f.lb = Math.round((a + (z - a) * f.size) * 100) / 100; return f }
 // how many fish out there want this bait: bait for common fish gets more company and quicker bites
 const plenty = () => Object.entries(eq('bait').takes).reduce((a, [k, n]) => a + (FISH[k].lvl <= P.lvl ? n : 0), 0);
 // the fish that can be seen while a lure is on the line
@@ -679,8 +686,8 @@ function dock(sh, cam) {
 // Nana's Pond: a natural bank, light through the trees, and leaves coming down
 const drift = Array.from({ length: 16 }, () => [Math.random(), Math.random(), rnd(.5, 1.3), Math.random()]);
 function bankside(sh, row, cam) {
-  g.save(); g.globalCompositeOperation = 'lighter'; for (const [x, w, v] of [[260, 90, .5], [820, 130, .35], [1330, 80, .6], [1900, 120, .42]]) { const X = x - cam * .9, q = .035 + .02 * Math.sin(T * v + x); g.fillStyle = `rgba(230,240,150,${q})`; g.beginPath(); g.moveTo(X, 0); g.lineTo(X + w, 0); g.lineTo(X + w - 150, sh); g.lineTo(X - 210, sh); g.fill() } g.restore();
-  g.fillStyle = '#061f20'; g.fillRect(0, sh - 2, VW, 26); g.fillStyle = '#256322'; g.fillRect(0, sh + 60, VW, VH - sh); row(() => g.drawImage(IMG.pondbank, 0, sh - 8, 1440, 340));
+  g.save(); g.globalCompositeOperation = 'lighter'; if (place().rays) for (const [x, w, v] of [[260, 90, .5], [820, 130, .35], [1330, 80, .6], [1900, 120, .42]]) { const X = x - cam * .9, q = .035 + .02 * Math.sin(T * v + x); g.fillStyle = `rgba(230,240,150,${q})`; g.beginPath(); g.moveTo(X, 0); g.lineTo(X + w, 0); g.lineTo(X + w - 150, sh); g.lineTo(X - 210, sh); g.fill() } g.restore();
+  g.fillStyle = '#061f20'; g.fillRect(0, sh - 2, VW, 26); g.fillStyle = '#256322'; g.fillRect(0, sh + 60, VW, VH - sh); row(() => g.drawImage(IMG[place().shore], 0, sh - 8, 1440, 340));
   for (const [x, f] of [[6, 1], [Bank.WIDE - 6, -1]]) {     // the walk ends at a big old tree on each side
     const X = Math.round(x - cam); if (X < -90 || X > VW + 90) continue; const p = (a, w, c, y = 0, h = sh + 34) => { g.fillStyle = c; g.fillRect(X + a, y, w, h) };
     p(-46, 92, '#141224'); p(-42, 84, '#4b3420'); p(-42, 26, '#6d5030'); p(-34, 6, '#8a6a42'); p(-4, 5, '#35230f'); p(14, 6, '#35230f'); p(30, 12, '#2e1d10'); for (let y = 12; y < sh; y += 46) { p(-24 + y % 3 * 9, 5, '#35230f', y, 22); p(6 - y % 4 * 5, 4, '#6d5030', y + 20, 16) } p(-40, 12, '#4f9a3a', sh - 70, 64); p(-36, 20, '#79c04e', sh - 40, 24);
@@ -693,7 +700,7 @@ function drawLake(dt) {
     sh = lake.shore = VH - 118 - up, bw = 1440, W = sh - hz;
   if (me.wx == null) stepUp(); me.cx = me.sx == null ? me.wx : lerp(me.cx, me.wx, Math.min(1, dt * 8)); const cam = lake.cam = VW >= Bank.WIDE ? 0 : Math.round(clamp(me.cx - VW / 2, 0, Bank.WIDE - VW)); me.sx = me.wx - cam;
   g.fillStyle = '#4a90e2'; g.fillRect(0, 0, VW, hz); const row = f => { for (let i = Math.floor(cam / bw); i * bw < cam + VW; i++) { g.save(); g.translate(i * bw - cam + (i % 2 ? bw : 0), 0); if (i % 2) g.scale(-1, 1); f(); g.restore() } };      // every other one is mirrored, so the ends meet
-  const pl = place(), B = IMG[pl.back], bh = B.height * 2; if (here) { g.fillStyle = '#0c3420'; g.fillRect(0, 0, VW, hz) }
+  const pl = place(), B = IMG[pl.back], bh = B.height * 2; if (here) { g.fillStyle = pl.sky; g.fillRect(0, 0, VW, hz) }
   row(() => g.drawImage(B, 0, hz - bh, bw, bh));
   pl.deep.forEach((c, i, a) => { g.fillStyle = c; g.fillRect(0, hz + Math.floor(W * (i / a.length) ** 1.3), VW, W) });
   g.save(); g.beginPath(); g.rect(0, hz, VW, 80); g.clip(); g.globalAlpha = here ? .34 : .26; g.translate(0, hz); g.scale(1, -.7); row(() => g.drawImage(B, 0, B.height - 62, 720, 62, 0, -124, bw, 124)); g.restore();
@@ -930,7 +937,7 @@ function prompt() {
   const lk = scene === 'lake', fight = lk && st === 'fight'; $('pad').className = lk ? 'lake' : ''; $('bLeft').hidden = $('bRight').hidden = !lk;
   for (const [id, d] of [['bLeft', -1], ['bRight', 1]]) $(id).className = lk && (st === 'lure' || st === 'idle') ? lean() === d ? 'good' : '' : !fight ? 'dim' : F.side === d ? lean() === d ? 'good' : 'go' : '';
   $('bAct').classList.toggle('go', lk && st === 'bite');
-  $('bAct').hidden = !act; setText($('bAct'), act || 'Go'); setText($('bBack'), here ? 'Leave the pond' : 'Leave the lake'); $('bBack').hidden = !lk || !!panelKind; $('bBox').hidden = !lk || !!panelKind || st !== 'idle'; if (lk) setText($('bBox'), packed().length ? 'Bait: ' + eq('bait').name : 'No bait left'); lakeHint = scene === 'lake' && !panelKind ? hint : ''; setText($('hint'), panelKind || scene === 'lake' ? '' : hint); $('pad').hidden = !!panelKind;
+  $('bAct').hidden = !act; setText($('bAct'), act || 'Go'); setText($('bBack'), place().leave || 'Leave the lake'); $('bBack').hidden = !lk || !!panelKind; $('bBox').hidden = !lk || !!panelKind || st !== 'idle'; if (lk) setText($('bBox'), packed().length ? 'Bait: ' + eq('bait').name : 'No bait left'); lakeHint = scene === 'lake' && !panelKind ? hint : ''; setText($('hint'), panelKind || scene === 'lake' ? '' : hint); $('pad').hidden = !!panelKind;
 }
 
 // ---------- start, and carry on after a reload ----------
@@ -948,7 +955,7 @@ async function start() {
   if (!Store.uid) return;
   try {
     const [s] = d?.pid === Store.uid ? await Promise.all([Store.load(d.pid), Net.listen()]) : [];
-    if (s && s.sess === d.sess) { if (await enter(d.pid, s, {}, d.sess)) { goTo(d.here === 1 && !shut(1) ? 1 : 0); if (open(d.x, d.y)) { me.x = d.x; me.y = d.y } else goTo(0) } return }
+    if (s && s.sess === d.sess) { if (await enter(d.pid, s, {}, d.sess)) { goTo(PLACES[d.here] && !shut(d.here) ? d.here : 0); if (open(d.x, d.y)) { me.x = d.x; me.y = d.y } else goTo(0) } return }
   } catch {}
   Net.quit(); Store.signOut();
 }

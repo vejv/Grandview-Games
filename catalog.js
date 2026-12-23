@@ -31,6 +31,8 @@ const sizeAt = (d, more = 0, big = 1) => Math.min(1, Math.max(0, (.02 + .42 * d 
 const around = (f, d) => Math.max(.04, 1 - Math.abs(d - f.deep) * 1.35);
 // some waters hold more of the less common fish: times is how many times as many
 const rarer = (f, times) => f.rare <= 2 ? times : 1;
+// and some hold bigger fish. q: the smallest size common fish get there. The less common ones run a little bigger too
+const bigger = (f, size, q = 0) => { const lo = f.rare > 2 ? q : q * .3; return lo + (1 - lo) * size };
 // what a fish brings at the Market: its kind sets the price, its size within that kind moves it from .6 to 1.5 times, and a trophy gets a quarter more on top
 const worth = ({ k, lb }) => { const f = FISH[k], q = Math.min(1, Math.max(0, (lb - f.lb[0]) / (f.lb[1] - f.lb[0]))); return Math.max(1, Math.round(f.coin * (.6 + .9 * q) * (q >= .9 ? 1.25 : 1))) };
 // XP to go from level l to the next: quick at first, then every level takes a good deal longer than the one before

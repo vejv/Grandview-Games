@@ -18,11 +18,16 @@ const Bank = {
     { t: 'dead', x: 170, d: .4 }, { t: 'weeds', x: 330, d: .2, v: 1 }, { t: 'log', x: 480, d: .52, v: 1 }, { t: 'willow', x: 640, d: .93, v: 1 }, { t: 'weeds', x: 700, d: .3 }, { t: 'log', x: 880, d: .24 },
     { t: 'dead', x: 940, d: .78, v: 1 }, { t: 'weeds', x: 1480, d: .2 }, { t: 'log', x: 1560, d: .62 }, { t: 'willow', x: 1690, d: .95 }, { t: 'dead', x: 1760, d: .44, v: 1 }, { t: 'log', x: 1900, d: .3, v: 1 }, { t: 'weeds', x: 2040, d: .24, v: 1 }
   ],
+  // Keegan's Cove: deep and clear, with drowned timber far out where the big ones are
+  COVE: [
+    { t: 'log', x: 200, d: .3, v: 1 }, { t: 'dead', x: 360, d: .7 }, { t: 'weeds', x: 520, d: .16 }, { t: 'log', x: 660, d: .58 }, { t: 'dead', x: 820, d: .84, v: 1 }, { t: 'weeds', x: 900, d: .2, v: 1 },
+    { t: 'log', x: 1440, d: .74, v: 1 }, { t: 'dead', x: 1580, d: .5, v: 1 }, { t: 'weeds', x: 1700, d: .22 }, { t: 'log', x: 1850, d: .4 }, { t: 'dead', x: 2000, d: .78 }
+  ],
   // what's at this place, if anything. half(c): half the width of its picture there
   at(x, d, half) { return this.COVER.find(c => { const k = this.KINDS[c.t]; return Math.abs(x - c.x) < half(c) * 2 * k.r && d > c.d - k.near && d < c.d + k.far }) || null },
   // the chance that going into cover costs the bait. heat: how many of the last casts went in, less the ones that stayed clear.
   // The first time is rare, and doing it over and over soon isn't. slip: bait made to slide through
   risk(c, heat, slip) { const k = this.KINDS[c.t]; return Math.min(.6, k.risk + .09 * heat) * (slip ? .4 : 1) }
 };
-Bank.LAKES = [Bank.COVER, Bank.POND];          // the lake, then the pond. COVER is the one in use
+Bank.LAKES = [Bank.COVER, Bank.POND, Bank.COVE];          // the lake, the pond, the cove. COVER is the one in use
 if (typeof module !== 'undefined') module.exports = Bank;
