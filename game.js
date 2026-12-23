@@ -6,7 +6,7 @@ const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.t
 
 // ================= game tables: change these to rebalance or add things =================
 // avatars: add a row and an img/<id>.webp sheet with the same layout
-window.AVATARS = { jagger: { name: 'Jagger', c: '#ff5a5f' }, cj: { name: 'CJ', c: '#5cb0ff' }, cole: { name: 'Cole', c: '#ffd23e' }, purple: { name: 'Purple', c: '#c98aff' } };
+window.AVATARS = { jagger: { name: 'Jagger', c: '#ff5a5f' }, cj: { name: 'CJ', c: '#5cb0ff' }, cole: { name: 'Cole', c: '#ffd23e' }, jeff: { name: 'Jeff', c: '#8fe08a' } };
 // fish, bait, lures and tackle boxes are in catalog.js
 // hold: lb of fish the line is made for (pole and reel add up). react: seconds to follow a fish that turns.
 // yank: ft of line per yank. cast: how far out. spd: how soon fish bite. hook: chance to keep a fish that shakes the hook
@@ -40,7 +40,7 @@ const PLACES = [
 ];
 // ==========================================================================================
 
-const riderOf = window.riderOf = av => Object.hasOwn(AVATARS, av) ? av : { blue: 'cj', gold: 'cole' }[av] || 'jagger';   // saves made with the stand-ins they replaced
+const riderOf = window.riderOf = av => Object.hasOwn(AVATARS, av) ? av : { blue: 'cj', gold: 'cole', purple: 'jeff' }[av] || 'jagger';   // saves made with the stand-ins they replaced
 const has = id => P.owned.includes(id);
 const eq = k => GEAR[k].items.find(i => i.id === P.equip[k]) || GEAR[k].items[0];
 // everything the gear adds up to
@@ -377,11 +377,13 @@ function homeScreen() {
     el('div', { cls: 'tabs', role: 'tablist' }, ...[['sell'], ['pole', 'reel', 'live', 'lures', 'box', 'extra'], ['board', 'medals']].map(row => el('div', { cls: 'trow' + (row.length > 2 ? ' many' : ''), role: 'presentation' }, ...row.map(k => el('button', { role: 'tab', 'aria-selected': k === tab, on: () => { tab = k; homeScreen() } }, tabs[k]))))), items,
     el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: hide }, 'Back to the bike'))));
 }
+let logBy = false;                                        // the fish log in order of what they pay?
 function logScreen() {
-  show('log', el('div', { cls: 'win' }, el('h2', {}, 'Fish log'), el('p', { cls: 'soft' }, `You've caught ${Object.keys(FISH).filter(k => P.log[k]).length} of ${Object.keys(FISH).length} kinds.`), el('div', { cls: 'items' }, ...Object.entries(FISH).map(([k, f]) => {
+  const pay = (k, q) => { const [a, z] = FISH[k].lb; return worth({ k, lb: a + (z - a) * q }) }, all = Object.entries(FISH); if (logBy) all.sort((a, b) => b[1].coin - a[1].coin);
+  show('log', el('div', { cls: 'win' }, el('h2', {}, 'Fish log'), el('p', { cls: 'soft' }, `You've caught ${Object.keys(FISH).filter(k => P.log[k]).length} of ${Object.keys(FISH).length} kinds. The coins are what an average one pays at the Market.`), el('div', { cls: 'rowb' }, el('button', { cls: logBy ? 'alt' : '', on: () => { logBy = false; logScreen() } }, 'Most common first'), el('button', { cls: logBy ? '' : 'alt', on: () => { logBy = true; logScreen() } }, 'Most coins first')), el('div', { cls: 'items' }, ...all.map(([k, f]) => {
     const r = P.log[k], on = BAITS.filter(b => b.takes[k]).map(b => b.name);
-    return el('div', { cls: 'it' + (r ? '' : ' locked') }, icon('fish', k), el('div', {}, el('b', {}, f.name), el('p', {}, r ? `Caught ${r.n}. Biggest ${inches(k, r.best)} in, ${r.best.toFixed(2)} lb` : 'Not caught yet'),
-      el('p', { cls: 'soft' }, `${COMMON(f)}. ${f.len.join(' to ')} in, ${f.lb.join(' to ')} lb`), el('p', { cls: 'soft' }, 'Takes: ' + on.join(', '))), el('span', { cls: 'on' }, P.lvl >= f.lvl ? '' : 'Level ' + f.lvl));
+    return el('div', { cls: 'it' + (r ? '' : ' unmet') }, icon('fish', k), el('div', {}, el('b', {}, f.name), el('p', {}, r ? `Caught ${r.n}. Biggest ${inches(k, r.best)} in, ${r.best.toFixed(2)} lb` : 'Not caught yet'),
+      el('p', {}, `Pays ${pay(k, 0)} to ${pay(k, 1)} by size`), el('p', { cls: 'soft' }, `${COMMON(f)}. ${f.len.join(' to ')} in, ${f.lb.join(' to ')} lb`), el('p', { cls: 'soft' }, 'Takes: ' + on.join(', '))), el('span', { cls: 'money' }, `${f.coin} coins`, P.lvl < f.lvl && el('small', {}, 'Level ' + f.lvl)));
   })), el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: hide }, 'Close'))));
 }
 async function invite() {
@@ -892,7 +894,7 @@ function drawCourt(dt) {
   const b = m.ball, tags = [], bs = b.by >= 0 && m.p[b.by].pow != null ? -40 : b.by >= 0 ? m.p[b.by].fz < -.3 ? -3 : 3 : 0; shade(b.x, b.z, 13, clamp(1.2 - b.y / 700, .4, 1)); put(b.x, b.z, () => { const p = at(b.x, b.y, b.z); ball(p.x, p.y, p.k); if (p.y < 0) text('▲', p.x, 20, 16, '#ff8a3b') }, b.st === 'net' || b.in ? 6 : -bs || 2);
   (m.vs ? [1 - HC.i, HC.i] : [0]).forEach(i => {
     const p = m.p[i], my = i === HC.i, av = my ? P.av : HC.foe ? HC.foe.av : HC.cpu, has = b.by === i, up = Hoops.lift(p) + (p.yay > 0 && p.land <= 0 ? Math.abs(Math.sin(T * 9)) * 22 : 0), turn = cy * p.fx - sy * p.fz, sh = p.stun > 0 ? Math.sin(T * 50) * 2.5 : 0; if (Math.abs(turn) > .15) p.side = Math.sign(turn);
-    const f = p.yay > 0 || p.jt > 0 || p.land > 0 || p.pow > .2 ? 6 : p.pow != null || p.swipe > 0 || p.stun > 0 ? 1 : p.mv ? 2 + Math.floor(p.ph) % 4 : m.vs && !has ? 1 : 0;
+    const own = HOOPER[av].length > 7, f = own && p.yay <= 0 && has && p.pow == null && (p.dash > 0 || !p.mv) ? 7 : own && p.yay <= 0 && p.land > 0 ? 8 : p.yay > 0 || p.jt > 0 || p.land > 0 || p.pow > .2 ? 6 : p.pow != null || p.swipe > 0 || p.stun > 0 ? 1 : p.mv ? 2 + Math.floor(p.ph) % 4 : m.vs && !has ? 1 : 0;
     shade(p.x, p.z, 34, 1 - up / 260); if (my) { const a = at(p.x, 0, p.z); g.strokeStyle = isMine() ? '#ffd23e' : '#8fd8ff'; g.lineWidth = 3; g.beginPath(); g.ellipse(a.x, a.y, 42 * a.k, 18 * a.k, 0, 0, 7); g.stroke() }
     put(p.x, p.z, () => { const a = at(p.x, up, p.z); if (p.dash > 0) { g.globalAlpha = .35; const o = at(p.x - p.fx * 34, 0, p.z - p.fz * 34); hooper(av, o.x, o.y, f, p.side || 1, o.k); g.globalAlpha = 1 } hooper(av, a.x + sh, a.y, f, p.side || 1, a.k) });
     tags.push(() => { const a = at(p.x, up, p.z), y = a.y - (f === 6 ? 198 : 176) * a.k - 6; if (!my || p.pow == null) text(my ? P.name : them(), a.x, y, 15, my ? '#fff3d6' : AVATARS[av].c); if (!my && p.pow != null) text('!', a.x, y - 20, 30, '#ff5a5f'); if (my) mark(p, a, at(p.x, 0, p.z), need, at) });

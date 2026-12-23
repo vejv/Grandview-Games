@@ -145,3 +145,6 @@ dl{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr
 @media(max-height:480px){#bb{--s:.86}}@media(max-width:400px){#bb{--s:.9}}
 @media(max-width:480px){#pad2{bottom:122px;gap:16px}}
 @media(max-height:560px){#pad2{bottom:84px}#pad2 button{min-height:44px}}
+
+.it .money small{display:block;font-size:.8em;color:#ffb0a8}
+.it.unmet canvas{opacity:.5}
