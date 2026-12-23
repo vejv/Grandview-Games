@@ -976,7 +976,7 @@ function crowd() {                                       // five at once: the la
 }
 const touch = matchMedia('(pointer: coarse)').matches; let lakeHint = '';
 function prompt() {
-  $('mini').hidden = scene === 'court'; if (scene === 'court') return courtPrompt(); $('bb').hidden = true; $('bAct').classList.remove('dim');
+  $('mini').hidden = $('bLog').hidden = scene === 'court'; if (scene === 'court') return courtPrompt(); $('bb').hidden = true; $('bAct').classList.remove('dim');
   const n = scene === 'ride' ? near() : '', st = F.st;
   let act = 'Go', hint = '';
   if (scene === 'ride') { act = n === 'home' ? 'Go in' : n === 'lake' ? 'Fish' : n === 'court' ? 'Play' : ''; hint = n === 'court' ? touch ? '' : 'Press Space to play basketball' : n === 'home' ? touch ? '' : 'Press Space to turn in fish and shop' : n === 'lake' ? touch ? '' : 'Press Space to fish here' : '' }
