@@ -160,3 +160,4 @@ dl{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr
 @media(max-width:480px){#bBox{max-width:calc(100vw - 196px)}}
 .it.goal .on{justify-self:end}
 @media(max-width:480px){body:has(#panel:is(.today,.home,.log,.menu):not(:empty)) #toasts{top:auto;bottom:18px}}
+#race .it button{min-width:84px}

@@ -18,6 +18,7 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | `board.js` | Leader Board: points, time periods, fun awards and achievements. |
 | `daily.js` | Daily challenges: which three a player gets, how catches count toward them, what they pay. |
 | `cup.js` | Fishing tournaments: scoring, standings, and what is accepted from other players. Any player starts one, the rest join, and the winner's trophies are on the Leader Board. |
+| `race.js` | Bike races: the courses, who is ahead, and the shortest time that can be honest. |
 | `names.js` | Which names are refused, and how other players' names are shown. |
 | `store.js` | Everything that talks to Firebase: signing in, saves, who is online. |
 | `firebase-config.js` | Which Firebase project to use. Public by design. |
