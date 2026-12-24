@@ -24,6 +24,7 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | `garage.js` | Garages: what can go in them, how they're shared and the picture of the room. Walking and windows are in `game.js`. |
 | `tricks.js` | The bike park: the course, the rules of a run and its picture. |
 | `finds.js` | Hidden finds: the 15 kinds, and where the day's are. The same for everyone, from the date. |
+| `season.js` | The seasons, by date: how the maps are painted, what falls from the sky, holiday lights, and the season's own fish. Add `?season=spring` to the address to look ahead. |
 | `emotes.js` | The six quick emotes. There is still nothing to type. |
 | `app.js`, `manifest.webmanifest` | The home screen icon (opens full screen and stays signed in), buzzing on phones that allow it, and the text of How to play. |
 | `names.js` | Which names are refused, and how other players' names are shown. |
