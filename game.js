@@ -187,7 +187,7 @@ function el(tag, props = {}, ...kids) {
 }
 const panel = $('panel');
 let panelKind = '';
-function show(kind, ...kids) { const top = panelKind === kind ? panel.scrollTop : 0; panelKind = kind; panel.className = kind; panel.replaceChildren(...kids); panel.scrollTop = top; stopInput() }
+function show(kind, ...kids) { const top = panelKind === kind ? panel.scrollTop : 0; panelKind = kind; panel.className = kind; panel.dataset.lob = ''; panel.replaceChildren(...kids); panel.scrollTop = top; stopInput() }
 function hide() { panelKind = ''; panel.replaceChildren(); panel.className = ''; cv.focus({ preventScroll: true }) }
 function faceCanvas(av, name = 'face0') { const c = el('canvas', { width: 60, height: 60 }); drawFace(c, av, name); return c }
 function drawFace(c, av, name) { const x = c.getContext('2d'), [sx, sy, w] = pose(av, name).r; x.imageSmoothingEnabled = false; x.clearRect(0, 0, 60, 60); x.drawImage(IMG[av], sx + 4, sy, w - 8, w - 8, 0, 0, 60, 60) }
@@ -197,7 +197,7 @@ let slow = false;
 const known = () => (box('gg-known') || []).filter(k => typeof k?.name === 'string');   // players who have signed in on this device
 function remember() { const k = { name: P.name, av: P.av, lvl: P.lvl, coins: P.coins }; box('gg-known', [k, ...known().filter(o => o.name.toLowerCase() !== k.name.toLowerCase())].slice(0, 6)) }
 function titleScreen() {
-  scene = 'title'; GV = PK = null; HC.m = HC.foe = HC.wait = HC.ask = null; $('bb').hidden = true; $('hud').hidden = $('pad').hidden = $('bBack').hidden = true; setText($('hint'), '');
+  scene = 'title'; GV = PK = null; HC.m = HC.foe = HC.wait = HC.ask = HC.lob = null; HC.who = []; HC.duo = false; $('bb').hidden = true; $('hud').hidden = $('pad').hidden = $('bBack').hidden = true; setText($('hint'), '');
   const win = el('div', { cls: 'win' });
   if (Store.error) win.append(el('p', { cls: 'err' }, Store.error), el('button', { on: () => location.reload() }, 'Reload'));
   else if (!Store.ready) win.append(el('p', {}, slow ? 'Still connecting. Check your connection if this doesn\'t finish.' : 'Connecting…'));
@@ -551,7 +551,7 @@ function emoteStep() {
   const os = playing(); const off = !os.length || racing() || waiting(); $('bEmote').hidden = off; if (off) $('emotes').hidden = true;      // a race's clock needs that corner
   for (const o of os) { const e = said.get(o.id); if (!e) { said.set(o.id, { n: 0, c: o.emotes, until: 0 }); continue }
     if (o.emotes === e.c) continue; e.c = o.emotes; if (!o.emote || T < (e.next || 0)) continue; e.next = T + 1; e.n = o.emote; e.until = T + 3.2;      // no more than one a second, whatever their device says
-    tone(o.emote === 3 ? 784 : 660, .1, .05); if (T > (e.told || 0) && !(o.scene === scene && (scene === 'ride' ? alongside(o) : scene === 'lake' ? alongside(o) : scene === 'garage' ? o.door === Garage.door(GV.id) : scene === 'park' ? o.scene === 'park' : HC.foe?.id === o.id))) { e.told = T + 6; toast(`${o.name} ${EMOTES[o.emote - 1].does}!`, 2600) } }
+    tone(o.emote === 3 ? 784 : 660, .1, .05); if (T > (e.told || 0) && !(o.scene === scene && (scene === 'ride' ? alongside(o) : scene === 'lake' ? alongside(o) : scene === 'garage' ? o.door === Garage.door(GV.id) : scene === 'park' ? o.scene === 'park' : HC.who.some(w => w?.id === o.id)))) { e.told = T + 6; toast(`${o.name} ${EMOTES[o.emote - 1].does}!`, 2600) } }
 }
 function bubble(id, x, y) {                              // drawn with its tail at x,y
   const n = saying(id); if (!n) return; const m = tackle(EMOTES[n - 1].id), k = 2, w = m.width * k + 10, h = m.height * k + 8, up = Math.abs(Math.sin(T * 5)) * 4; x = Math.round(x - w / 2); y = Math.round(y - h - 12 - up);
@@ -721,8 +721,9 @@ addEventListener('keydown', e => {
   if (scene === 'title') return;
   if (panelKind) { if (e.key === 'Escape') { panelKind === 'catch' ? keep() : hide() } else if (panelKind === 'catch' && (e.code === 'Space' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); keep() } return }
   if (KEY[e.code]) { keys.add(KEY[e.code]); e.preventDefault() }
-  else if (e.code === 'Space' || e.code === 'Enter') { if (e.target.tagName === 'BUTTON' && !['bAct', 'bLeft', 'bRight', 'b1', 'b2', 'b3'].includes(e.target.id)) return; e.preventDefault(); if (!e.repeat) press() }
+  else if (e.code === 'Space' || e.code === 'Enter') { if (e.target.tagName === 'BUTTON' && !['bAct', 'bLeft', 'bRight', 'b1', 'b2', 'b3', 'b4'].includes(e.target.id)) return; e.preventDefault(); if (!e.repeat) press() }
   else if (scene === 'court' && (e.code === 'KeyX' || e.code === 'KeyF')) { if (!e.repeat) courtTwo() }
+  else if (scene === 'court' && (e.code === 'KeyZ' || e.code === 'KeyV')) { if (!e.repeat) courtPass() }
   else if (scene === 'court' && /^Shift|^KeyC$/.test(e.code)) HC.tb = true;
   else if (/^Digit[1-6]$/.test(e.code) && !e.repeat && playing().length) emote(+e.code[5]);
   else if (e.code === 'KeyT' && scene === 'lake') tackleScreen();
@@ -746,7 +747,7 @@ const joyAt = e => { const r = $('joy').getBoundingClientRect(), R = r.width * .
 $('joy').addEventListener('pointerdown', e => { e.preventDefault(); joy.id = e.pointerId; $('joy').setPointerCapture(e.pointerId); joyAt(e) });
 $('joy').addEventListener('pointermove', e => { if (joy.id === e.pointerId) joyAt(e) });
 for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $('joy').addEventListener(t, e => { if (joy.id === e.pointerId) { joy.id = null; joy.x = joy.y = 0; $('joy').firstElementChild.style.transform = '' } });
-for (const [id, down, up] of [['b1', () => press(), () => release()], ['b2', () => courtTwo()], ['b3', () => { HC.tb = true }, () => { HC.tb = false }]]) {
+for (const [id, down, up] of [['b1', () => press(), () => release()], ['b2', () => courtTwo()], ['b4', () => courtPass()], ['b3', () => { HC.tb = true }, () => { HC.tb = false }]]) {
   $(id).addEventListener('pointerdown', e => { e.preventDefault(); $(id).setPointerCapture(e.pointerId); down() }); if (up) for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $(id).addEventListener(t, up);
 }
 $('bBack').addEventListener('click', () => scene === 'court' ? leaveCourt() : scene === 'garage' ? leaveGarage() : scene === 'park' ? leavePark() : scene === 'ride' ? me.boat ? tieUp() : (R = null, toast('You left the race.')) : leaveLake()); $('bBox').addEventListener('click', () => scene === 'court' ? courtMenu() : scene === 'garage' ? decorScreen() : scene === 'park' ? runTricks() : F.st === 'fight' ? waitHelp() : tackleScreen());
@@ -1294,43 +1295,93 @@ function drawPark(dt) {
 }
 
 // ---------- basketball ----------
-// m: the game being played (rules in hoops.js). i: which of its two players is me. foe: who I'm playing online. ask: who I've invited, or who has invited me
-const HC = { m: null, i: 0, foe: null, host: true, wait: null, ask: null, told: new Set(), level: 0, no: 0, say: null, n: { z: 0, j: 0, l: 0, c: 0, e: 0, x: 0 }, tb: false, pop: null, cam: null, po: 0, ev: 0, lost: 0, hush: 0, end: 0, cpu: 'cj' };
-const COURT = { x: 182, y: 330, sign: [182, 292] }, EVS = ['score', 'win', 'steal', 'reach', 'block', 'clear', 'cleared', 'clock', 'rebound', 'back', 'fooled'], STS = ['held', 'air', 'loose', 'net', 'back'];
+// m: the game being played (rules in hoops.js). i: which of its players is me. who: the others, by place: { id, name, av, j: when they joined, seen, lost } or { cpu, name, av }
+// duo: two on two. line: who is in each of its four places, by when they joined, 0 for the computer. room: when the player running it joined. lob: a two on two that hasn't started yet. foe: who I'm playing one on one online. ask: who I've invited, or who has invited me
+const HC = { m: null, i: 0, foe: null, host: true, wait: null, ask: null, told: new Set(), level: 0, no: 0, say: null, who: [], duo: false, line: [], room: 0, lob: null, news: [], newsAt: 0, calls: {}, stale: new Map(), n: { z: 0, j: 0, l: 0, c: 0, e: 0, x: 0, p: 0, k: 0 }, tb: false, pop: null, cam: null, po: 0, ev: 0, lost: 0, hush: 0, end: 0, cpu: 'cj' };
+const COURT = { x: 182, y: 330, sign: [182, 292] }, EVS = ['score', 'win', 'steal', 'reach', 'block', 'clear', 'cleared', 'clock', 'rebound', 'back', 'fooled', 'pass', 'pick'], STS = ['held', 'air', 'loose', 'net', 'back', 'pass'];
 const atCourt = () => !here && Math.abs(me.x - COURT.x) < 38 && me.y < 350 && me.y > 312;
 const says = (s, c = '#fff3d6', d = 1.4) => { HC.say = { s, c, t: T + d } };
-const foeNow = () => HC.foe && playing().find(o => o.id === HC.foe.id), mine = () => HC.m.p[HC.i], isMine = () => HC.m.ball.by === HC.i;
-const them = () => HC.foe ? HC.foe.name : 'Computer';
-function shootAround() { HC.m = Hoops.start(false); HC.i = 0; HC.foe = null; HC.host = true; HC.end = 0; HC.lost = 0; HC.say = null }
-function enterCourt() { scene = 'court'; HC.wait = null; $('toasts').replaceChildren(); shootAround(); tone(440, .2, .08, 'triangle', 0, 880); courtMenu(); invites() }
-function leaveCourt() { if (HC.foe) toast('You left the game with ' + HC.foe.name + '.'); HC.wait = HC.ask = HC.foe = null; HC.m = null; HC.no = 0; scene = 'ride'; held = false; HC.tb = false; HC.cam = null; if (panelKind === 'court') hide(); cv.focus({ preventScroll: true }) }
-function playCpu(level) { HC.wait = null; shootAround(); HC.level = level; HC.m = Hoops.start(true, Math.random() < .5 ? 0 : 1); HC.m.ai = { level }; HC.cpu = P.av === 'cj' ? 'cole' : 'cj'; hide(); says('First to ' + Hoops.WIN + '!', '#ffd23e', 1.6); tune([523, 659, 784]) }
+const mine = () => HC.m.p[HC.i], isMine = () => HC.m.ball.by === HC.i;
+const nameOf = i => HC.who[i]?.name || 'Computer', avOf = i => i === HC.i ? P.av : HC.who[i]?.av || HC.cpu, them = () => HC.duo ? Hoops.foes(HC.m, HC.i).map(nameOf).join(' and ') : nameOf(1 - HC.i);
+const online = () => HC.who.some(w => w && !w.cpu), ours = i => Hoops.side(i) === Hoops.side(HC.i), mateHas = () => HC.duo && !isMine() && Hoops.holder(HC.m) === Hoops.mate(HC.m, HC.i);
+const movesOf = o => ({ z: o.q.qz, j: o.q.qj, l: o.q.ql, c: o.q.qc, x: o.q.q6, p: o.q.q8, k: o.q.qq });          // how many of each move they've made so far, so I notice the next one
+function shootAround() { HC.m = Hoops.start(false); HC.i = 0; HC.foe = null; HC.who = []; HC.duo = false; HC.boss = null; HC.line = []; HC.room = 0; HC.news = []; HC.calls = {}; HC.host = true; HC.end = 0; HC.say = null }
+function enterCourt() { scene = 'court'; HC.wait = HC.lob = null; $('toasts').replaceChildren(); shootAround(); tone(440, .2, .08, 'triangle', 0, 880); courtMenu(); invites() }
+function leaveCourt() { if (HC.foe) toast('You left the game with ' + HC.foe.name + '.'); else if (HC.duo) toast('You left the game.'); HC.wait = HC.ask = HC.lob = null; shootAround(); HC.m = null; HC.no = 0; scene = 'ride'; held = false; HC.tb = false; HC.cam = null; if (panelKind === 'court') hide(); cv.focus({ preventScroll: true }) }
+function playCpu(level) { HC.wait = HC.lob = null; shootAround(); HC.level = level; HC.m = Hoops.start(true, Math.random() < .5 ? 0 : 1); HC.m.ai = { level }; HC.cpu = P.av === 'cj' ? 'cole' : 'cj'; hide(); says('First to ' + Hoops.WIN + '!', '#ffd23e', 1.6); tune([523, 659, 784]) }
 function playFoe(o) {                                     // the one who has been in the game longest runs the match, the other follows it
-  HC.wait = HC.ask = null; $('toasts').replaceChildren(); shootAround(); HC.foe = { id: o.id, name: o.name, av: o.av, j: o.joined }; HC.host = joined < o.joined || joined === o.joined && pid < o.id; HC.i = HC.host ? 0 : 1; HC.m = Hoops.start(true, HC.host && Math.random() < .5 ? 0 : 1); HC.m.far = HC.host ? 2 : 1; HC.m.resets = HC.host ? 1 : 0;
-  HC.seen = { z: o.q.qz, j: o.q.qj, l: o.q.ql, c: o.q.qc, x: o.q.q6, e: HC.host ? 0 : o.q.qe, r: 0, ball: '' }; HC.hush = 0; HC.end = 0; if (panelKind) hide(); says(`You against ${o.name}. First to ${Hoops.WIN}!`, '#ffd23e', 2); tune([523, 659, 784, 1047]);
+  HC.wait = HC.ask = HC.lob = null; $('toasts').replaceChildren(); shootAround(); HC.foe = { id: o.id, name: o.name, av: o.av, j: o.joined, seen: movesOf(o), lost: 0 }; HC.host = joined < o.joined || joined === o.joined && pid < o.id; HC.i = HC.host ? 0 : 1; HC.who[1 - HC.i] = HC.foe; HC.m = Hoops.start(true, HC.host && Math.random() < .5 ? 0 : 1); HC.m.far = HC.host ? 2 : 1; HC.m.resets = HC.host ? 1 : 0;
+  HC.seen = { e: HC.host ? 0 : o.q.qe, r: 0, ball: '' }; HC.hush = 0; HC.end = 0; if (panelKind) hide(); says(`You against ${o.name}. First to ${Hoops.WIN}!`, '#ffd23e', 2); tune([523, 659, 784, 1047]);
+}
+// ---- two on two. Whoever opens it runs it. Friends pick a place, and the computer plays the empty ones ----
+function openDuo() { HC.wait = HC.ask = null; shootAround(); HC.lob = { host: true, no: 1 + Math.floor(Math.random() * 1e6), line: [joined, 0, 0, 0] }; HC.stale.clear(); invites(); lobbyScreen() }
+function joinDuo(o, again) { HC.wait = HC.ask = null; if (HC.m?.vs || !HC.m) shootAround(); HC.lob = { id: o.id, name: o.name, j: o.joined, spot: 0, again, line: o.q.line, at: T }; lobbyScreen() }
+// the host gives each friend a place: the one they tapped if it's empty, or else the first empty one, beside the host first. Returns whether anything changed
+function seat(line) {
+  const was = line.join(), h = line.indexOf(joined), asks = playing().filter(o => o.scene === 'court' && (o.q.q9 === 5 || o.q.q9 === 6) && o.q.qw === joined && HC.stale.get(o.joined) !== o.q.q3); line.forEach((j, i) => { if (j && i !== h && !asks.some(o => o.joined === j)) line[i] = 0 });
+  for (const o of asks) { const at = line.indexOf(o.joined), want = o.q.qm - 1, to = line[want] === 0 && !HC.duo ? want : at < 0 ? [(h + 2) % 4, (h + 1) % 4, (h + 3) % 4].find(i => !line[i]) : at; if (to != null && to !== at) { if (at >= 0) line[at] = 0; line[to] = o.joined } }
+  return line.join() !== was;
+}
+function lobbyStep(os) {
+  const l = HC.lob; if (HC.duo && HC.host) { if (!HC.m.over && seat(HC.line)) setLine(HC.line); return } if (!l) return;
+  if (l.host) seat(l.line); else {
+    const o = os.find(o => o.id === l.id), on = o && o.scene === 'court' && o.q.qw === o.joined && (o.q.q9 === 4 || o.q.q9 === 6); if (!o || !on && !l.again) { HC.lob = null; if (panelKind === 'court') hide(); toast(l.name + ' closed the game.'); return }
+    l.on = on; if (on) { l.again = false; l.line = o.q.line; l.level = o.q.lv; const at = l.line.indexOf(joined); if (l.spot && (at === l.spot - 1 || T > l.at + 1.5)) l.spot = 0; if (o.q.q9 === 6 && at >= 0) return playDuo(l.line, o) }
+  }
+  if (panelKind === 'court' && panel.dataset.lob === '1') lobbyScreen();
+}
+function lobbyScreen() {
+  const l = HC.lob, os = playing(), h = l.host ? joined : l.j, name = j => j === joined ? 'You' : os.find(o => o.joined === j)?.name || 'Player', key = JSON.stringify([l.line.map(j => j && name(j)), l.on, HC.level, os.map(o => o.id)]); if (l.key === key && panelKind === 'court' && panel.dataset.lob === '1') return; l.key = key;
+  const go = i => { if (l.host) { l.line[l.line.indexOf(joined)] = 0; l.line[i] = joined } else { l.spot = i + 1; l.at = T } l.key = ''; lobbyScreen() };
+  const place = i => { const j = l.line[i]; return el('button', { cls: 'grow' + (j === joined ? '' : ' alt'), 'data-spot': i, disabled: !!j || !l.host && !l.on, on: () => go(i) }, j ? name(j) : 'Computer') };
+  show('court', el('div', { cls: 'win' }, el('h2', {}, 'Two on two'), el('p', {}, l.host ? 'Friends who are playing get an invite. The computer plays any empty spots.' : l.on ? `Waiting for ${l.name} to start the game.` : `Waiting for ${l.name} to pick Play again.`),
+    (l.host || l.on) && el('div', { cls: 'duo' }, ...[0, 1].map(t => el('div', {}, el('h3', {}, t ? 'Team 2' : 'Team 1'), place(t), place(t + 2)))), (l.host || l.on) && el('p', { cls: 'soft' }, 'Tap a computer spot to move there.'),
+    l.host && el('h3', {}, 'How good is the computer?'), l.host && el('div', { cls: 'rowb' }, ...Hoops.LEVELS.map((q, i) => el('button', { cls: (i === HC.level ? '' : 'alt ') + 'grow', on: () => { HC.level = i; lobbyScreen() } }, q.n))),
+    el('div', { cls: 'rowb' }, l.host && el('button', { cls: 'grow', on: () => playDuo(l.line) }, 'Start the game'), el('button', { cls: 'alt', on: () => { HC.lob = null; courtMenu() } }, l.host ? 'Cancel' : 'Never mind'))));
+  panel.dataset.lob = '1';
+}
+// o: the player running it, or nobody if that's me
+function playDuo(line, o) {
+  const level = HC.level; HC.lob = HC.wait = HC.ask = null; $('toasts').replaceChildren(); shootAround(); HC.duo = true; HC.host = !o; HC.room = o ? o.joined : joined; HC.boss = o ? { id: o.id, name: o.name } : null; HC.level = level; HC.i = line.indexOf(joined);
+  HC.m = Hoops.start(true, o || Math.random() < .5 ? 0 : 1, 4); HC.m.resets = o ? 0 : 1; HC.seen = { e: o ? o.q.qe : 0, r: 0, ball: '' }; HC.hush = 0; setLine(line, true); if (panelKind) hide(); says(`You and ${nameOf(Hoops.mate(HC.m, HC.i))}! First to ${Hoops.WIN}`, '#ffd23e', 2.2); tune([523, 659, 784, 1047]);
+}
+// who is in each place now. Someone can leave, and the computer takes over, or ride up and take the computer's place
+function setLine(line, fresh) {
+  const os = playing(), old = HC.who; HC.line = [...line]; const people = line.map((j, i) => i === HC.i || !j ? null : old[i]?.j === j && old[i].id ? old[i] : (o => o ? { id: o.id, name: o.name, av: o.av, j, seen: movesOf(o), lost: 0 } : { name: 'Player', av: 'jagger', j, lost: 0 })(os.find(o => o.joined === j)));
+  const free = CREW.filter(a => a !== P.av && !people.some(w => w?.av === a)); HC.who = people.map((w, i) => w || i === HC.i ? w : (a => ({ cpu: true, av: a, name: AVATARS[a].name }))(free.shift() || CREW[i]));
+  HC.m.far = HC.host ? HC.who.reduce((a, w, i) => a | (w && !w.cpu ? 1 << i : 0), 0) : 15 & ~(1 << HC.i); if (HC.host) HC.m.ai = { level: HC.level, on: HC.who.flatMap((w, i) => w?.cpu ? [i] : []), minds: HC.m.ai?.minds };
+  if (!fresh) HC.who.forEach((w, i) => { if (!w || !old[i] || w.j === old[i].j) return; HC.m.p[i].pow = null; if (w.cpu) toast(`${old[i].name} left. ${w.name} is a computer player.`, 4000); else if (w.id) { toast(`${w.name} is in the game!`, 3000); tune([659, 784]) } });
 }
 function courtMenu() {
-  const os = playing(), busy = HC.m?.vs && !HC.m.over, go = f => () => { f() };
+  if (HC.lob) { HC.lob.key = ''; return lobbyScreen() }
+  const os = playing(), open = os.filter(o => o.scene === 'court' && (o.q.q9 === 4 || o.q.q9 === 6) && o.q.qw === o.joined && o.id !== HC.boss?.id), busy = HC.m?.vs && !HC.m.over, go = f => () => { f() };
   show('court', el('div', { cls: 'win' }, el('h2', {}, 'Basketball'), HC.wait && el('p', {}, `Waiting for ${HC.wait.name} to say yes.`), busy && el('p', {}, `You're playing ${them()}. Picking a new game ends this one.`),
     el('div', { cls: 'rowb' }, el('button', { cls: 'grow', on: go(() => { HC.wait = null; if (busy || !HC.m || HC.m.vs) shootAround(); hide() }) }, HC.wait ? 'Stop waiting and shoot around' : 'Free shooting')),
+    el('h3', {}, 'Two on two'), el('div', { cls: 'rowb' }, ...open.map(o => el('button', { cls: 'grow', on: go(() => joinDuo(o)) }, `Join ${o.name}'s game`)), el('button', { cls: 'alt grow', on: go(openDuo) }, open.length ? 'Start another one' : 'Set up a game')),
     el('h3', {}, 'One on one against the computer'), el('div', { cls: 'rowb' }, ...Hoops.LEVELS.map((l, i) => el('button', { cls: 'alt grow', on: go(() => playCpu(i)) }, l.n))),
     el('h3', {}, 'One on one against a player'), os.length ? el('div', { cls: 'rowb' }, ...os.map(o => el('button', { cls: 'alt grow', on: go(() => challenge(o)) }, `${o.name}${o.scene === 'court' ? '' : o.scene === 'lake' ? ' (fishing)' : ' (riding)'}`))) : el('p', { cls: 'soft' }, 'Nobody else is on right now.'),
-    el('p', { cls: 'soft' }, `Move with the ${touch ? 'round stick' : 'arrow keys'}. ${touch ? 'Hold Shoot' : 'Hold Space'} to jump, and let go when the meter is in the green. The green is bigger close to the hoop and smaller with someone in front of you. ${touch ? 'Crossover' : 'X'} is a quick move to get past them, and ${touch ? 'Sprint' : 'Shift'} makes you faster for a while. When they have the ball, the same buttons are Block, Steal and Guard. Hold Guard to stay between them and the hoop. After you win the ball, take it back past the white line first. Shots from behind it count 2.`),
+    el('p', { cls: 'soft' }, `Move with the ${touch ? 'round stick' : 'arrow keys'}. ${touch ? 'Hold Shoot' : 'Hold Space'} to jump, and let go when the meter is in the green. The green is bigger close to the hoop and smaller with someone in front of you. ${touch ? 'Crossover' : 'X'} is a quick move to get past them, and ${touch ? 'Sprint' : 'Shift'} makes you faster for a while. When they have the ball, the same buttons are Block, Steal and Guard. Hold Guard to stay between them and the hoop. After you win the ball, take it back past the white line first. Shots from behind it count 2. In two on two, ${touch ? 'Pass' : 'Z'} throws the ball to your teammate, and when they have it ${touch ? 'Call' : 'Space'} asks for it.`),
     el('div', { cls: 'rowb' }, el('button', { on: hide }, busy ? 'Keep playing' : 'Close'), el('button', { cls: 'alt', on: leaveCourt }, 'Leave the court'))));
 }
 function challenge(o) {
-  if (HC.foe || HC.m?.vs) shootAround(); hide(); if (o.q.q9 === 1 && o.q.qw === joined) return playFoe(o);
+  HC.lob = null; if (HC.foe || HC.m?.vs) shootAround(); hide(); if (o.q.q9 === 1 && o.q.qw === joined) return playFoe(o);
   HC.wait = { id: o.id, name: o.name, j: o.joined, i: 1 + Math.floor(Math.random() * 1e6) }; toast(o.scene === 'court' ? `Asked ${o.name}. Shoot around until they answer.` : `Told ${o.name} to come to the court. Shoot around until they get here.`, 4500);
 }
 // who has invited me, and has the one I invited answered? Runs in every scene
 function invites() {
-  const os = playing();
+  const os = playing(); lobbyStep(os);
   if (HC.wait && !HC.foe) {
     const o = os.find(o => o.id === HC.wait.id), n = HC.wait.name;
     if (!o) { HC.wait = null; toast(n + ' stopped playing.') } else if (o.q.qw === joined && o.q.q9 === 2 && o.scene === 'court') return playFoe(o); else if (o.q.qn === HC.wait.i) { HC.wait = null; toast(n + ' can\'t play right now.') }
   }
   for (const o of os) {
-    if (o.scene !== 'court' || o.q.q9 !== 1 || o.q.qw !== joined || HC.foe) continue;
+    if (o.scene !== 'court' || o.q.q9 !== 4 || o.q.qw !== o.joined || HC.foe || HC.duo || HC.lob || HC.wait) continue; const key = o.id + 'd' + o.q.qi, far = key + scene; if (HC.told.has(key)) continue;
+    if (scene !== 'court') { if (!HC.told.has(far)) { HC.told.add(far); toast(`${o.name} is starting two on two. Ride to the basketball court!`, 6000); tune([659, 784]) } continue }
+    if (panelKind && panelKind !== 'court' || HC.ask || HC.m?.p[HC.i].pow != null) continue; HC.told.add(key); tune([659, 784, 988]);
+    show('court', el('div', { cls: 'win' }, el('h2', {}, `${o.name} is starting two on two!`), el('p', {}, `Two against two, first to ${Hoops.WIN}.`), el('div', { cls: 'rowb' }, el('button', { on: () => { const q = playing().find(q => q.id === o.id); q && q.scene === 'court' && (q.q.q9 === 4 || q.q.q9 === 6) ? joinDuo(q) : (hide(), toast(o.name + ' closed the game.')) } }, 'Join'), el('button', { cls: 'alt', on: hide }, 'Not now'))));
+  }
+  for (const o of os) {
+    if (o.scene !== 'court' || o.q.q9 !== 1 || o.q.qw !== joined || HC.foe || HC.duo || HC.lob) continue;
     if (HC.wait?.id === o.id) return playFoe(o);
     const key = o.id + o.q.qi, far = key + scene; if (HC.told.has(key)) continue;
     if (scene !== 'court') { if (!HC.told.has(far)) { HC.told.add(far); toast(`${o.name} wants to play one on one. Ride to the basketball court!`, 6000); tune([659, 784]) } continue }
@@ -1343,57 +1394,81 @@ function invites() {
 // what I share: my own moves, and if I run the match, the ball and the score too. Numbers only, two letters each, as the database rules ask
 function courtOut() {
   if (scene !== 'court' || !HC.m) return {};
-  const m = HC.m, p = mine(), r = v => Math.round(v), o = { q9: HC.foe ? 2 : HC.wait ? 1 : m.vs ? 3 : 0, qw: HC.foe?.j ?? HC.wait?.j ?? 0, qi: HC.wait?.i ?? 0, qn: HC.no, q3: Math.floor(T) % 100, qa: r(p.x), q2: r(p.z), q5: r(Math.atan2(p.fz, p.fx) * 20) / 20, qd: p.mv ? 1 : 0, q7: p.turbo ? 1 : 0, qh: p.pow == null ? -1 : r(p.pow * 20) / 20, qj: HC.n.j, ql: HC.n.l, qz: HC.n.z, qo: HC.po, qc: HC.n.c, q6: HC.n.x };
-  if (HC.foe && HC.host) { const b = m.ball; Object.assign(o, { qp: m.live | m.over << 1 | m.clear << 2 | !!b.touch << 3 | !!b.in << 4 | !!b.dead << 5 | (b.who || 0) << 6, q0: m.score[0], q1: m.score[1], qb: b.by + 1, qs: STS.indexOf(b.st), qk: Math.ceil(m.clock), qt: Math.ceil(m.wait * 5) / 5, qr: m.resets, qe: HC.n.e, qf: HC.ev }, b.st === 'held' ? {} : { qx: r(b.x), qy: r(b.y), q4: r(b.z), qv: r(b.vx), qu: r(b.vy), qg: r(b.vz) }) }
+  const m = HC.m, p = mine(), l = HC.lob, line = HC.duo && HC.host ? HC.line : l?.host ? l.line : [0, 0, 0, 0], r = v => Math.round(v), turn = p => r(Math.atan2(p.fz, p.fx) * 20) / 20, up = p => p.pow == null ? -1 : r(p.pow * 20) / 20;
+  const o = { q9: HC.duo ? 6 : l ? l.host ? 4 : 5 : HC.foe ? 2 : HC.wait ? 1 : m.vs ? 3 : 0, qw: HC.duo ? HC.room : l ? l.host ? joined : l.j : HC.foe?.j ?? HC.wait?.j ?? 0, qi: l?.no ?? HC.wait?.i ?? 0, qn: HC.no, q3: Math.floor(T) % 100, qa: r(p.x), q2: r(p.z), q5: turn(p), qd: p.mv ? 1 : 0, q7: p.turbo ? 1 : 0, qh: up(p), qj: HC.n.j, ql: HC.n.l, qz: HC.n.z, qo: HC.po, qc: HC.n.c, q6: HC.n.x, q8: HC.n.p, qq: HC.n.k, qm: l?.spot || 0, l0: line[0], l1: line[1], l2: line[2], l3: line[3], l4: HC.level };
+  if (HC.host && (HC.foe || HC.duo)) {
+    if (HC.news.length && T > HC.newsAt) { HC.ev = HC.news.shift(); HC.n.e++; HC.newsAt = T + .16 }          // one at a time, so the others don't miss any
+    const b = m.ball; Object.assign(o, { qp: m.live | m.over << 1 | m.clear << 2 | !!b.touch << 3 | !!b.in << 4 | !!b.dead << 5 | (b.who || 0) << 6, q0: m.score[0], q1: m.score[1], qb: b.by + 1, qs: STS.indexOf(b.st), qk: Math.ceil(m.clock), qt: Math.ceil(m.wait * 5) / 5, qr: m.resets, qe: HC.n.e, qf: HC.ev }, b.st === 'held' ? {} : { qx: r(b.x), qy: r(b.y), q4: r(b.z), qv: r(b.vx), qu: r(b.vy), qg: r(b.vz) });
+    if (HC.duo && online()) HC.who.forEach((w, i) => { if (!w?.cpu) return; const c = m.p[i], k = 'zkuv'[i]; o[k + 'x'] = r(c.x); o[k + 'z'] = r(c.z); o[k + 'f'] = turn(c); o[k + 'h'] = up(c); o[k + 's'] = !!c.mv | !!c.turbo << 1 | (c.dash > 0) << 2 | (c.jt > 0) << 3 | (c.swipe > 0) << 4 | (c.stun > 0) << 5 });          // the computer players
+  }
   return o;
 }
-function courtIn(dt) {                                    // what the other player shares
-  const o = foeNow(), m = HC.m, s = HC.seen, q = o?.q, f = m.p[1 - HC.i];
-  if (!q || o.scene !== 'court' || q.qw !== joined || q.q3 === s.beat) HC.lost += dt; else { HC.lost = 0; s.beat = q.q3 }
-  if (HC.lost > 6 && !m.over) { const n = HC.foe.name; shootAround(); toast(n + ' left the game. You can keep shooting.', 5000); return }
-  if (!q || q.q9 !== 2 || q.qw !== joined) return;
+// one of the others, player i: where they are and what they just did
+function peerIn(i, w, dt) {
+  const o = playing().find(o => o.id === w.id), m = HC.m, s = w.seen, q = o?.q, f = m.p[i], room = HC.duo ? HC.room : joined, boss = HC.duo && w.id === HC.boss?.id;
+  if (!q || o.scene !== 'court' || q.qw !== room || q.q3 === w.beat) w.lost += dt; else { w.lost = 0; w.beat = q.q3 }
+  if (!m.over && (w.lost > 6 || boss && w.lost > .5 && q?.q9 !== 6)) {
+    if (!HC.duo || boss) { shootAround(); toast(w.name + ' left the game. You can keep shooting.', 5000); return } if (HC.host) { HC.stale.set(w.j, w.beat); HC.line[i] = 0; setLine(HC.line); return }
+  }
+  if (!q || q.q9 !== (HC.duo ? 6 : 2) || q.qw !== room) return;
   if (m.wait < .7) { const k = Math.min(1, dt * 12); f.x += (q.qa - f.x) * k; f.z += (q.q2 - f.z) * k; f.fx = Math.cos(q.q5); f.fz = Math.sin(q.q5); f.mv = !!q.qd; f.turbo = !!q.q7 } else f.mv = false;
-  if (q.qz === s.z || !HC.host) { if (q.qh < 0) f.pow = null; else if (f.pow == null && m.ball.by === 1 - HC.i) f.pow = q.qh }
-  if (q.q6 !== s.x) { s.x = q.q6; f.dash = .24; if (HC.host && m.ball.by === 1) Hoops.fooled(m, 1) }
-  if (q.qj !== s.j) { s.j = q.qj; f.jt = f.stun = f.land = 0; Hoops.jump(m, 1 - HC.i) }
-  if (HC.host) {
-    if (q.qz !== s.z) { s.z = q.qz; if (m.ball.by === 1) { f.x = q.qa; f.z = q.q2; f.pow = clamp(Hoops.SWEET + q.qo * .08, .2, 1); Hoops.shoot(m, 1, q.qo) } }
-    if (q.ql !== s.l) { s.l = q.ql; f.cool = f.jt = 0; Hoops.steal(m, 1) }
-    if (q.qc !== s.c) { s.c = q.qc; if (m.ball.st === 'air' && m.ball.t < 1.1) { m.ball.touch = false; Hoops.block(m, 1) } } return;
+  if (q.qz === s.z || !HC.host) { if (q.qh < 0) f.pow = null; else if (f.pow == null && m.ball.by === i) f.pow = q.qh }
+  if (q.q6 !== s.x) { s.x = q.q6; f.dash = .24; if (HC.host && m.ball.by === i) Hoops.fooled(m, i) }
+  if (q.qj !== s.j) { s.j = q.qj; f.jt = f.stun = f.land = 0; Hoops.jump(m, i) }
+  if (q.qq !== s.k) { s.k = q.qq; wantsIt(i) }
+  if (!HC.host) return;
+  if (q.qz !== s.z) { s.z = q.qz; if (m.ball.by === i) { f.x = q.qa; f.z = q.q2; f.pow = clamp(Hoops.SWEET + q.qo * .08, .2, 1); Hoops.shoot(m, i, q.qo) } }
+  if (q.ql !== s.l) { s.l = q.ql; f.cool = f.jt = 0; Hoops.steal(m, i) }
+  if (q.q8 !== s.p) { s.p = q.q8; f.stun = 0; Hoops.pass(m, i) }
+  if (q.qc !== s.c) { s.c = q.qc; if (m.ball.st === 'air' && m.ball.t < 1.1) { m.ball.touch = false; Hoops.block(m, i) } }
+}
+function wantsIt(i) { HC.calls[i] = T + 1.1; if (HC.host) HC.m.call = i; if (ours(i)) tone(700, .08, .05, 'square', 0, 900) }
+function courtIn(dt) {                                    // what the other players share
+  const m = HC.m, s = HC.seen; for (const [i, w] of HC.who.entries()) if (w && !w.cpu && w.id) { peerIn(i, w, dt); if (HC.m !== m) return } if (HC.host) return;
+  const bossId = HC.duo ? HC.boss.id : HC.foe.id, o = playing().find(o => o.id === bossId), q = o?.q; if (!q || o.scene !== 'court' || q.q9 !== (HC.duo ? 6 : 2) || q.qw !== (HC.duo ? HC.room : joined)) return;
+  if (HC.duo) {
+    if (!q.line.includes(joined)) { shootAround(); toast('You dropped out of the game.', 4000); return } if (q.line.join() !== HC.line.join() || HC.who.some(w => w && !w.cpu && !w.id)) setLine(q.line);
+    HC.who.forEach((w, i) => { if (!w?.cpu) return; const c = q.cpu[i], f = m.p[i], on = b => c.s >> b & 1, was = w.s || 0, k = Math.min(1, dt * 12); if (m.wait < .7) { f.x += (c.x - f.x) * k; f.z += (c.z - f.z) * k; f.fx = Math.cos(c.f); f.fz = Math.sin(c.f); f.mv = !!on(0); f.turbo = !!on(1) } else f.mv = false; if (c.h < 0) f.pow = null; else if (f.pow == null && m.ball.by === i) f.pow = c.h; const fresh = b => on(b) && !(was >> b & 1); if (fresh(2)) f.dash = .24; if (fresh(3)) { f.jt = f.stun = f.land = 0; Hoops.jump(m, i) } if (fresh(4)) f.swipe = .25; if (fresh(5)) f.stun = .4; w.s = c.s });
   }
   // the follower takes the score, the clock and the ball from the one running the match
-  m.score = [q.q0, q.q1]; m.live = !!(q.qp & 1); m.clear = !!(q.qp & 4); m.clock = q.qk; m.wait = m.live ? 0 : q.qt; if (q.qp & 2 && !m.over) { m.over = true; m.win = q.q0 > q.q1 ? 0 : 1; m.p[m.win].yay = 9 }
-  if (q.qr !== s.r) { s.r = q.qr; Hoops.place(m, q.qb - 1 === 1 ? 1 : 0); HC.hush = 0 }
-  if (q.qe !== s.e) { s.e = q.qe; const c = q.qf, k = EVS[Math.floor(c / 10)]; if (k) courtEvent({ k, who: c % 10 >= 5 ? 1 : 0, n: c % 5 }); if (k === 'steal' && c % 10 < 5) mine().stun = .55; if (k === 'reach' && c % 10 >= 5) mine().stun = .38; if (k === 'fooled' && c % 10 < 5) mine().stun = .5 }
+  m.score = [q.q0, q.q1]; m.live = !!(q.qp & 1); m.clear = !!(q.qp & 4); m.clock = q.qk; m.wait = m.live ? 0 : q.qt; if (q.qp & 2 && !m.over) { m.over = true; m.win = q.q0 > q.q1 ? 0 : 1; m.p.forEach((p, i) => { if (Hoops.side(i) === m.win) p.yay = 9 }) }
+  if (q.qr !== s.r) { s.r = q.qr; Hoops.place(m, clamp(q.qb - 1, 0, m.p.length - 1)); HC.hush = 0 }
+  if (q.qe !== s.e) { s.e = q.qe; const E = m.p.length * 5, c = q.qf, k = EVS[Math.floor(c / E)], who = Math.floor(c % E / 5), n = c % 5; if (k) courtEvent({ k, who, n }); if (k === 'steal' && n === HC.i) mine().stun = .55; if (k === 'reach' && who === HC.i) mine().stun = .38; if (k === 'fooled' && n === HC.i) mine().stun = .5 }
   if ((HC.hush -= dt) > 0) return; const b = m.ball, st = STS[q.qs] || 'held';
-  if (st === 'held') { if (b.by !== q.qb - 1 || b.st !== 'held') { Object.assign(b, { by: q.qb - 1, st, in: false, touch: false, dead: false }); mine().pow = null } return }
+  if (st === 'held') { if (b.by !== q.qb - 1 || b.st !== 'held') { Object.assign(b, { by: clamp(q.qb, 1, m.p.length) - 1, st, in: false, touch: false, dead: false }); mine().pow = null } return }
+  if (st === 'pass') { if (b.st !== 'pass') { const who = q.qp >> 6 & 3, to = Math.max(0, Hoops.mate(m, who)), t = clamp(Hoops.gap({ x: q.qx, z: q.q4 }, m.p[to]) / 720, .1, .8); Object.assign(b, { st, who, to, by: -1, x: q.qx, y: q.qy, z: q.q4, vx: 0, vz: 0, vy: q.qu, t: 0, left: t, in: false, touch: false, dead: false }) } return }
   const at = [q.qx, q.qy, q.q4, q.qv, q.qu, q.qp].join(); if (at === s.ball) return; s.ball = at;
   const n = { x: q.qx, y: q.qy, z: q.q4, vx: q.qv, vy: q.qu, vz: q.qg, in: !!(q.qp & 16), dead: !!(q.qp & 32) }; Hoops.fly(n, .1); const far = b.st === 'held' || Math.hypot(n.x - b.x, n.y - b.y, n.z - b.z) > 90, k = far ? 1 : .3;
-  if (b.st !== 'air' || far) b.t = 0; Object.assign(b, { x: lerp(b.x, n.x, k), y: lerp(b.y, n.y, k), z: lerp(b.z, n.z, k), vx: n.vx, vy: n.vy, vz: n.vz, in: n.in, dead: n.dead, touch: !!(q.qp & 8), by: -1, st, who: q.qp >> 6 & 1 });
+  if (b.st !== 'air' || far) b.t = 0; Object.assign(b, { x: lerp(b.x, n.x, k), y: lerp(b.y, n.y, k), z: lerp(b.z, n.z, k), vx: n.vx, vy: n.vy, vz: n.vz, in: n.in, dead: n.dead, touch: !!(q.qp & 8), by: -1, st, who: q.qp >> 6 & 3 });
 }
 function courtEvent(e) {
-  const my = e.who === HC.i, n = HC.m.vs ? them() : '', m = HC.m;
-  if (HC.foe && HC.host && EVS.includes(e.k)) { HC.n.e++; HC.ev = EVS.indexOf(e.k) * 10 + e.who * 5 + (e.n || 0) }
+  const my = e.who === HC.i, us = ours(e.who), n = HC.m.vs ? nameOf(e.who) : '', m = HC.m, good = '#8df08a', bad = '#ffb0a8', c = us ? good : bad;
+  if (HC.host && (HC.foe || HC.duo && online()) && EVS.includes(e.k)) HC.news.push(EVS.indexOf(e.k) * m.p.length * 5 + e.who * 5 + (e.n || 0));
   if (e.k === 'rim') tone(300, .09, .07, 'triangle'); else if (e.k === 'board') tone(170, .08, .09, 'triangle'); else if (e.k === 'bounce') tone(95, .09, .12, 'sine', 0, 60); else if (e.k === 'shot') tone(420, .12, .04, 'triangle', 0, 620); else if (e.k === 'jump') tone(260, .1, .04, 'square', 0, 420);
   if (e.k === 'shot' && my) { const a = Math.abs(e.n); HC.pop = { s: a <= .4 ? 'Perfect!' : a <= 1 ? 'Good release' : e.n < 0 ? a < 2 ? 'A little early' : 'Too early' : a < 2 ? 'A little late' : 'Too late', c: a <= 1 ? '#8df08a' : '#ffd23e', t: T + 1.1 } }
-  if (e.k === 'cross') tone(520, .09, .05, 'square', 0, 300); if (e.k === 'fooled') { says(my ? 'You lost them!' : n + ' got past you!', my ? '#8df08a' : '#ffb0a8', 1); my && tune([784, 988], .06) }
-  if (e.k === 'score') { HC.net = T; if (m.vs) { says(my ? e.n === 2 ? 'Two points!' : 'You scored!' : n + ' scored', my ? '#8df08a' : '#ffb0a8'); my ? tune([659, 784, 988], .07) : tone(196, .25) } else { says(m.row > 2 ? m.row + ' in a row!' : e.n === 2 ? 'From downtown!' : 'Swish!', '#8df08a'); tune([659, 784, 988], .07) } }
+  if (e.k === 'cross') tone(520, .09, .05, 'square', 0, 300); if (e.k === 'fooled') { if (my || e.n === HC.i || !HC.duo) says(my ? 'You lost them!' : n + ' got past you!', c, 1); my && tune([784, 988], .06) }
+  if (e.k === 'score') { HC.net = T; if (m.vs) { says(my ? e.n === 2 ? 'Two points!' : 'You scored!' : n + ' scored' + (HC.duo && e.n === 2 ? ' two' : ''), c); us ? tune([659, 784, 988], .07) : tone(196, .25) } else { says(m.row > 2 ? m.row + ' in a row!' : e.n === 2 ? 'From downtown!' : 'Swish!', '#8df08a'); tune([659, 784, 988], .07) } }
   if (e.k === 'miss') says('Missed!', '#fff3d6', 1);
-  if (e.k === 'steal') { says(my ? 'Steal!' : n + ' stole it!', my ? '#8df08a' : '#ffb0a8'); tune(my ? [523, 784] : [392, 262], .07) }
+  if (e.k === 'steal') { says(my ? 'Steal!' : n + ' stole it!', c); tune(us ? [523, 784] : [392, 262], .07) }
   if (e.k === 'reach') { if (my) says('Missed the ball', '#fff3d6', .8); tone(150, .08) }
-  if (e.k === 'block') { says(my ? 'Blocked it!' : n + ' blocked it!', my ? '#8df08a' : '#ffb0a8'); tone(120, .15, .12, 'sawtooth') }
+  if (e.k === 'block') { says(my ? 'Blocked it!' : n + ' blocked it!', c); tone(120, .15, .12, 'sawtooth') }
+  if (e.k === 'pass') tone(480, .1, .05, 'triangle', 0, 360); if (e.k === 'pick') { says(my ? 'You took the pass!' : n + ' took the pass!', c); tune(us ? [523, 784] : [392, 262], .07) }
   if (e.k === 'clear' && my || e.k === 'back' && my) says('Take it back past the white line', '#ffd23e', 1.8);
   if (e.k === 'clock') says(my ? 'Out of time' : n + ' ran out of time', '#ffd23e');
-  if (e.k === 'win') { HC.end = T + 2.2; my ? tune([523, 659, 784, 1047, 1319], .1) : tune([392, 330, 262], .14); says(my ? 'You win!' : n + ' wins', my ? '#8df08a' : '#ffb0a8', 3) }
+  if (e.k === 'win') { HC.end = T + 2.2; us ? tune([523, 659, 784, 1047, 1319], .1) : tune([392, 330, 262], .14); says(HC.duo ? us ? 'Your team wins!' : 'They win' : my ? 'You win!' : n + ' wins', c, 3) }
 }
 function courtOver() {
-  const m = HC.m, i = HC.i, won = m.win === i, f = HC.foe, lv = HC.level, sc = `${m.score[i]} to ${m.score[1 - i]}`; shootAround();
+  const m = HC.m, me2 = Hoops.side(HC.i), won = m.win === me2, f = HC.foe, lv = HC.level, sc = `${m.score[me2]} to ${m.score[1 - me2]}`, duo = HC.duo && { host: HC.host, boss: HC.boss, mate: nameOf(Hoops.mate(m, HC.i)), them: them() }; shootAround();
+  if (duo) return show('court', el('div', { cls: 'win' }, el('h2', {}, won ? 'Your team wins!' : 'They win'), el('p', {}, `You and ${duo.mate} against ${duo.them}. The score was ${sc}.`),
+    el('div', { cls: 'rowb' }, el('button', { on: () => { if (duo.host) return openDuo(); const o = playing().find(o => o.id === duo.boss.id); o ? joinDuo(o, true) : (hide(), toast(duo.boss.name + ' stopped playing.')) } }, 'Play again'), el('button', { cls: 'alt', on: hide }, 'Free shooting'), el('button', { cls: 'alt', on: courtMenu }, 'Other games'))));
   show('court', el('div', { cls: 'win' }, el('h2', {}, won ? 'You win!' : (f ? f.name : 'Computer') + ' wins'), el('p', {}, `The score was ${sc}.`),
     el('div', { cls: 'rowb' }, el('button', { on: () => { if (!f) return playCpu(lv); const o = playing().find(o => o.id === f.id); o ? challenge(o) : (hide(), toast(f.name + ' stopped playing.')) } }, 'Play again'), !f && won && lv < 2 && el('button', { cls: 'alt', on: () => playCpu(lv + 1) }, `Try ${Hoops.LEVELS[lv + 1].n}`), el('button', { cls: 'alt', on: hide }, 'Free shooting'), el('button', { cls: 'alt', on: courtMenu }, 'Other games'))));
 }
-const defending = () => HC.m.vs && HC.m.ball.by === 1 - HC.i;
-// the three buttons. With the ball: Shoot, Crossover, Sprint. Without it: Block, Steal, Guard
-function courtPress() { const m = HC.m; if (isMine()) { if (Hoops.wind(m, HC.i)) tone(220, .06, .05) } else if (m.vs) courtJump() }
+const defending = () => { const h = Hoops.holder(HC.m); return HC.m.vs && h >= 0 && !ours(h) };
+// the three buttons. With the ball: Shoot, Crossover, Sprint. Without it: Block, Steal, Guard. Two on two adds Pass, and Call when my teammate has it
+function courtPress() { const m = HC.m; if (isMine()) { if (Hoops.wind(m, HC.i)) tone(220, .06, .05) } else if (mateHas()) courtCall(); else if (m.vs) courtJump() }
+function courtPass() { if (panelKind || !HC.duo) return; if (!isMine()) { if (mateHas()) courtCall(); return } if (Hoops.pass(HC.m, HC.i)) { HC.n.p++; HC.hush = .6 } }
+function courtCall() { if ((HC.calls[HC.i] || 0) > T + .5) return; HC.n.k++; wantsIt(HC.i) }
 function courtTwo() { const m = HC.m; if (panelKind) return; if (isMine()) { if (Hoops.cross(m, HC.i)) { HC.n.x++; if (HC.host) Hoops.fooled(m, HC.i) } } else if (defending()) courtSteal() }
 function courtSteal() { const m = HC.m, p = mine(); if (HC.host) { Hoops.steal(m, HC.i); return } if (m.live && p.cool <= 0 && p.jt <= 0) { p.cool = .9; p.swipe = .25; HC.n.l++ } }
 function courtJump() { if (HC.m.vs && !panelKind && Hoops.jump(HC.m, HC.i)) HC.n.j++ }
@@ -1401,7 +1476,7 @@ function courtRelease() { const p = mine(); if (p.pow == null) return; const e =
 // how the court is seen: from above and to one side, turned by yaw and tipped down by tip. A tall phone turns less, so more of the court fits
 const view = () => VW < VH ? { yaw: .36, tip: .6 } : { yaw: .6, tip: .5 };
 function courtStep(dt) {
-  const m = HC.m, p = mine(); if (HC.foe) { courtIn(dt); if (HC.m !== m) return } else if (m.vs && panelKind && !m.over) return;
+  const m = HC.m, p = mine(); if (online()) { courtIn(dt); if (HC.m !== m) return } else if (m.vs && panelKind && !m.over) return;
   let x = joy.x, y = joy.y; if (!x && !y) { x = keys.has('r') - keys.has('l'); y = keys.has('d') - keys.has('u'); if (x && y) { x *= .71; y *= .71 } } if (panelKind) x = y = 0;
   const c = Math.cos(view().yaw), s = Math.sin(view().yaw); p.mx = c * x + s * y; p.mz = -s * x + c * y; p.turbo = HC.tb && !panelKind && (p.turbo || p.gas > .2);          // up on the stick is up on the screen
   Hoops.step(m, dt, HC.host); if (!HC.host && Hoops.canBlock(m, HC.i) && Hoops.block(m, HC.i)) { HC.n.c++; HC.hush = .45 }
@@ -1424,7 +1499,7 @@ function drawCourt(dt) {
   const cam = HC.cam; let ox = VW * .5, oy = VW < VH ? VH * .5 : VH * .6;
   // a spot on the court to a spot on the screen. k: how big things are there. w: how far away
   const at = (x, y, z) => { const dx = x - cam.x, dz = z - cam.z, w = -sy * dx - cy * dz, k = k0 * D / (D + w * ct - (y - 90) * st); return { x: ox + (cy * dx - sy * dz) * k, y: oy - (w * st + (y - 90) * ct) * k, k, w } };
-  { const h = at(0, 390, -42), f = at(me1.x, 0, me1.z), t = at(me1.x, 200, me1.z), L = 60 * k0, low = VH - (tall ? 200 * u : 26), high = tall ? 190 * u : m.vs ? 82 : 62, over = Math.max(0, high - h.y); oy += over; const o = m.vs && m.p[1 - HC.i], y = Math.max(f.y, o ? at(o.x, 0, o.z).y - over : 0) + over; if (y > low) oy -= y - low; if (h.x + 70 * k0 > VW - 8) ox -= h.x + 70 * k0 - VW + 8; if (t.x + ox - VW * .5 < L) ox += L - (t.x + ox - VW * .5); if (t.x + ox - VW * .5 > VW - L) ox -= t.x + ox - VW * .5 - VW + L }
+  { const h = at(0, 390, -42), f = at(me1.x, 0, me1.z), t = at(me1.x, 200, me1.z), L = 60 * k0, low = VH - (tall ? 200 * u : 26), high = tall ? 190 * u : m.vs ? 82 : 62, over = Math.max(0, high - h.y); oy += over; const o = m.vs && m.p[HC.duo ? m.ball.by >= 0 && !isMine() ? m.ball.by : Hoops.nearest(m, HC.i) : 1 - HC.i], y = Math.max(f.y, o ? at(o.x, 0, o.z).y - over : 0) + over; if (y > low) oy -= y - low; if (h.x + 70 * k0 > VW - 8) ox -= h.x + 70 * k0 - VW + 8; if (t.x + ox - VW * .5 < L) ox += L - (t.x + ox - VW * .5); if (t.x + ox - VW * .5 > VW - L) ox -= t.x + ox - VW * .5 - VW + L }
   // the ground, drawn small and blown up so its edges are chunky like the rest
   const Q = 2, lw = Math.ceil(VW / Q), lh = Math.ceil(VH / Q); if (!lot || lot.width !== lw || lot.height !== lh) { lot = document.createElement('canvas'); lot.width = lw; lot.height = lh } const c = lot.getContext('2d'); c.setTransform(1 / Q, 0, 0, 1 / Q, 0, 0); const lawn = Season.now.court; c.fillStyle = lawn[0]; c.fillRect(0, 0, VW, VH);
   const path = a => { c.beginPath(); a.forEach(([x, z], i) => { const p = at(x, 0, z); i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y) }) }, area = (a, f) => { path(a); c.closePath(); c.fillStyle = f; c.fill() }, line = (a, f, w = 5) => { path(a); c.strokeStyle = f; c.lineWidth = w * k0 * 1.15; c.lineJoin = 'round'; c.stroke() };
@@ -1444,25 +1519,27 @@ function drawCourt(dt) {
   const fence = (x0, z0, x1, z1, n) => { for (let i = 0; i < n; i++) { const a = [lerp(x0, x1, i / n), lerp(z0, z1, i / n)], b = [lerp(x0, x1, (i + 1) / n), lerp(z0, z1, (i + 1) / n)]; put((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, () => fencing(at(a[0], 0, a[1]), at(b[0], 0, b[1]), at(a[0], 190, a[1]), at(b[0], 190, b[1]))) } };
   fence(-505, -145, 505, -145, 7); fence(-505, 705, -505, -145, 6);
   // people waiting along the fence
-  playing().filter(o => o.scene === 'court' && o.id !== HC.foe?.id).forEach((o, i) => { const x = -482, z = 120 + i * 150; put(x, z, () => { const p = at(x, 0, z); shade(x, z, 30); hooper(o.av, p.x, p.y, o.q.qh >= 0 ? 1 : 0, 1, p.k * .92); text(o.name + (o.q.q9 > 1 ? ' is in a game' : ' is shooting'), Math.max(p.x, 70), p.y - 172 * p.k, 13, AVATARS[o.av].c) }) });
+  playing().filter(o => o.scene === 'court' && !HC.who.some(w => w?.id === o.id)).forEach((o, i) => { const x = -482, z = 120 + i * 150; put(x, z, () => { const p = at(x, 0, z); shade(x, z, 30); hooper(o.av, p.x, p.y, o.q.qh >= 0 ? 1 : 0, 1, p.k * .92); text(o.name + (o.q.q9 === 4 || o.q.q9 === 5 ? ' is picking teams' : o.q.q9 > 1 ? ' is in a game' : ' is shooting'), Math.max(p.x, 70), p.y - 172 * p.k, 13, AVATARS[o.av].c) }) });
   shade(0, -95, 40); put(0, -80, () => hoopBack(at)); put(0, 24, () => hoopFront(at));
   // Jagger's, Jeff's and CJ's pictures have the ball in them, so it isn't drawn again in their hands
-  const b = m.ball, tags = [], bs = b.by >= 0 && m.p[b.by].pow != null ? -40 : b.by >= 0 ? m.p[b.by].fz < -.3 ? -3 : 3 : 0; const inHand = b.by >= 0 && ART[b.by === HC.i ? P.av : HC.foe ? HC.foe.av : HC.cpu].drib00; shade(b.x, b.z, 13, clamp(1.2 - b.y / 700, .4, 1)); if (!inHand) put(b.x, b.z, () => { const p = at(b.x, b.y, b.z), q = b.by >= 0 && m.p[b.by]; if (q && q.pow > .2 && HOOPER[b.by === HC.i ? P.av : HC.foe ? HC.foe.av : HC.cpu].length > 7) p.x += 24 * p.k * (q.side || 1); ball(p.x, p.y, p.k); if (p.y < 0) text('▲', p.x, 20, 16, '#ff8a3b') }, b.st === 'net' || b.in ? 6 : -bs || 2);
-  (m.vs ? [1 - HC.i, HC.i] : [0]).forEach(i => {
-    const p = m.p[i], my = i === HC.i, av = my ? P.av : HC.foe ? HC.foe.av : HC.cpu, has = b.by === i, up = Hoops.lift(p) + (p.yay > 0 && p.land <= 0 ? Math.abs(Math.sin(T * 9)) * 22 : 0), mv = ART[av].drib00 && courtPose(p, has, cy * p.fx - sy * p.fz, -sy * p.fx - cy * p.fz, b), turn = cy * p.fx - sy * p.fz, sh = p.stun > 0 ? Math.sin(T * 50) * 2.5 : 0; if (Math.abs(turn) > .15) p.side = Math.sign(turn);
+  const b = m.ball, tags = [], bs = b.by >= 0 && m.p[b.by].pow != null ? -40 : b.by >= 0 ? m.p[b.by].fz < -.3 ? -3 : 3 : 0; const inHand = b.by >= 0 && ART[avOf(b.by)].drib00; shade(b.x, b.z, 13, clamp(1.2 - b.y / 700, .4, 1)); if (!inHand) put(b.x, b.z, () => { const p = at(b.x, b.y, b.z), q = b.by >= 0 && m.p[b.by]; if (q && q.pow > .2 && HOOPER[avOf(b.by)].length > 7) p.x += 24 * p.k * (q.side || 1); ball(p.x, p.y, p.k); if (p.y < 0) text('▲', p.x, 20, 16, '#ff8a3b') }, b.st === 'net' || b.in ? 6 : -bs || 2);
+  (m.vs ? [...m.p.keys()].sort((a, b) => (a === HC.i) - (b === HC.i)) : [0]).forEach(i => {
+    const p = m.p[i], my = i === HC.i, av = avOf(i), has = b.by === i, up = Hoops.lift(p) + (p.yay > 0 && p.land <= 0 ? Math.abs(Math.sin(T * 9)) * 22 : 0), mv = ART[av].drib00 && courtPose(p, has, cy * p.fx - sy * p.fz, -sy * p.fx - cy * p.fz, b), turn = cy * p.fx - sy * p.fz, sh = p.stun > 0 ? Math.sin(T * 50) * 2.5 : 0; if (Math.abs(turn) > .15) p.side = Math.sign(turn);
     const own = HOOPER[av].length > 7 && p.yay <= 0, f = own && has && p.pow == null && (p.dash > 0 || !p.mv) ? (b.y < 34 ? 8 : 7) : own && has && p.pow > .2 ? 10 : own && p.land > 0 ? 11 : p.yay > 0 || p.jt > 0 || p.land > 0 || p.pow > .2 ? 6 : p.pow != null || p.swipe > 0 || p.stun > 0 ? 1 : p.mv ? 2 + Math.floor(p.ph) % 4 : m.vs && !has ? 1 : 0;
-    shade(p.x, p.z, 34, 1 - up / 260); if (my) { const a = at(p.x, 0, p.z); g.strokeStyle = isMine() ? '#ffd23e' : '#8fd8ff'; g.lineWidth = 3; g.beginPath(); g.ellipse(a.x, a.y, 42 * a.k, 18 * a.k, 0, 0, 7); g.stroke() }
+    shade(p.x, p.z, 34, 1 - up / 260); if (my || HC.duo) { const a = at(p.x, 0, p.z); g.strokeStyle = my ? isMine() ? '#ffd23e' : '#8fd8ff' : ours(i) ? '#8df08a' : '#ff6b6b'; g.lineWidth = 3; g.beginPath(); g.ellipse(a.x, a.y, 42 * a.k, 18 * a.k, 0, 0, 7); g.stroke() }
     put(p.x, p.z, () => { const a = at(p.x, up, p.z); if (p.dash > 0) { g.globalAlpha = .35; const o = at(p.x - p.fx * 34, 0, p.z - p.fz * 34); mv ? spr(g, av, mv, o.x, o.y, { flip: p.side < 0, k: o.k }) : hooper(av, o.x, o.y, f, p.side || 1, o.k); g.globalAlpha = 1 } mv ? spr(g, av, mv, a.x + sh, a.y, { flip: p.side < 0, k: a.k }) : hooper(av, a.x + sh, a.y, f, p.side || 1, a.k) });
-    tags.push(() => { const a = at(p.x, up, p.z), y = a.y - (f === 6 || f > 9 ? 198 : 176) * a.k - 6; if (!my || p.pow == null) tag(av, my ? P.name : them(), a.x, y, 15, my ? '#fff3d6' : AVATARS[av].c, -1); if (!my && p.pow != null) text('!', a.x, y - 20, 30, '#ff5a5f'); if (my || HC.foe) bubble(my ? pid : HC.foe.id, a.x, y - 14); if (my) mark(p, a, at(p.x, 0, p.z), need, at) });
+    tags.push(() => {
+      const a = at(p.x, up, p.z), w = HC.who[i], y = a.y - (f === 6 || f > 9 ? 198 : 176) * a.k - 6, off = HC.duo && !my && ours(i) && (a.x < 10 ? -1 : a.x > VW - 10 ? 1 : 0); if (!my || p.pow == null) tag(av, (off < 0 ? '◀ ' : '') + (my ? P.name : nameOf(i)) + (off > 0 ? ' ▶' : ''), off ? clamp(a.x, 50, VW - 50) : a.x, y, 15, my ? '#fff3d6' : HC.duo ? ours(i) ? '#8df08a' : '#ffb0a8' : AVATARS[av].c, -1);
+      if (!my && p.pow != null) text('!', a.x, y - 20, 30, ours(i) ? '#8df08a' : '#ff5a5f'); if (HC.calls[i] > T && ours(i)) text('Pass!', clamp(a.x, 40, VW - 40), y - 20, 20, '#ffd23e'); if (my || w?.id) bubble(my ? pid : w.id, a.x, y - 14); if (my) mark(p, a, at(p.x, 0, p.z), need, at) });
   });
   things.sort((a, b) => b[0] - a[0]).forEach(t => t[1]()); tags.forEach(t => t());
   // the score, or how free shooting is going
-  const slim = VW - 435 * u < 300, cx = slim ? (185 * u + VW) / 2 : (255 * u + VW - 180 * u) / 2, top = slim ? (tall ? 138 : 108) * u : 34, low = tall ? VH - 232 * u : VH - 30;       // slim: no room between the name card and the buttons, so it goes under them
+  const slim = VW - 435 * u < 300, cx = slim ? (185 * u + VW) / 2 : (255 * u + VW - 180 * u) / 2, top = slim ? (tall ? playing().length ? 152 : 138 : 108) * u : 34, low = tall ? VH - 232 * u : VH - 30;       // slim: no room between the name card and the buttons, so it goes under them
   if (m.vs) {
-    const s = `${m.score[HC.i]}  to  ${m.score[1 - HC.i]}`, w = 150; boxy(cx - w / 2, top - 22, w, 34, '#0b2350'); text(s, cx, top + 3, 24, '#ffd23e'); text(slim || innerWidth < 760 ? `First to ${Hoops.WIN}` : `You against ${them()}. First to ${Hoops.WIN}`, cx, top + 36, 15);
-    if (m.live && !m.over && b.st === 'held' && m.clock < 8) text(Math.ceil(m.clock) + '', VW / 2, low - 34, 26, '#ff8a3b'); if (!m.live && !m.over) text(b.by === HC.i ? 'Your ball' : `${them()} has the ball`, VW / 2, low - 34, 20, '#ffd23e');
-    if (HC.foe && HC.lost > 2.5) text(`Waiting for ${HC.foe.name}…`, VW / 2, low - 64, 18, '#ffb0a8');
-  } else { text(`Made ${m.made} of ${m.tried}`, cx, top - 4, 21); text(HC.wait ? `Waiting for ${HC.wait.name}…` : `In a row: ${m.row}   Best: ${m.best}`, cx, top + 22, 16, HC.wait ? '#ffd23e' : '#bfe2ff') }
+    const us = Hoops.side(HC.i), late = HC.who.find(w => w?.lost > 2.5), s = `${m.score[us]}  to  ${m.score[1 - us]}`, w = 150; boxy(cx - w / 2, top - 22, w, 34, '#0b2350'); text(s, cx, top + 3, 24, '#ffd23e'); text(slim || innerWidth < 760 ? `First to ${Hoops.WIN}` : HC.duo ? `You and ${nameOf(Hoops.mate(m, HC.i))} against ${them()}` : `You against ${them()}. First to ${Hoops.WIN}`, cx, top + 36, 15);
+    if (m.live && !m.over && b.st === 'held' && m.clock < 8) text(Math.ceil(m.clock) + '', VW / 2, low - 34, 26, '#ff8a3b'); if (!m.live && !m.over) text(b.by === HC.i ? 'Your ball' : `${nameOf(b.by)} has the ball`, VW / 2, low - 34, 20, '#ffd23e');
+    if (late) text(`Waiting for ${late.name}…`, VW / 2, low - 64, 18, '#ffb0a8');
+  } else { text(`Made ${m.made} of ${m.tried}`, cx, top - 4, 21); text(HC.lob ? 'Picking teams' : HC.wait ? `Waiting for ${HC.wait.name}…` : `In a row: ${m.row}   Best: ${m.best}`, cx, top + 22, 16, HC.wait || HC.lob ? '#ffd23e' : '#bfe2ff') }
   if (HC.say && T < HC.say.t) text(HC.say.s, VW * (tall ? .5 : .47), low, tall || innerWidth < 760 ? 19 : 26, HC.say.c);          // below the court, clear of the hoop
 }
 // Jagger's, Jeff's or CJ's picture on the court: which way they're turned, as we see it, then what they're doing. right, away: the way they face on the screen, -1 to 1
@@ -1519,11 +1596,12 @@ function mark(p, a, foot, need, at) {
 // a button's picture: the rider's own outline in white. f: which frame. extra: small lines or a ball beside it
 const padIcon = (id, f, extra) => { const key = P.av + f + extra; if ($(id).dataset.k === key) return; $(id).dataset.k = key; const x = $(id).firstElementChild.getContext('2d'), [sx, sy, w, h] = HOOPER[P.av][f].r, k = 34 / Math.max(w, h); x.clearRect(0, 0, 40, 40); x.globalCompositeOperation = 'source-over'; x.drawImage(IMG.hoop, sx, sy, w, h, 20 - w * k / 2, 38 - h * k, w * k, h * k); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, 40, 40); x.globalCompositeOperation = 'source-over'; for (const [a, b, c, d] of { ball: [[17, 0, 7, 5]], low: [[31, 27, 7, 7]], fast: [[0, 14, 8, 2], [0, 21, 6, 2], [0, 28, 8, 2]], hand: [[33, 12, 6, 3], [33, 18, 6, 3]], up: [[2, 4, 3, 10], [35, 4, 3, 10]], wall: [[36, 4, 3, 34]] }[extra]) x.fillRect(a, b, c, d) };
 function courtPrompt() {
-  const m = HC.m, has = isMine(), d = defending(), loose = m.vs && !has && !d, p = mine(), on = !panelKind, off = !d && !loose;
-  $('pad').hidden = true; $('bb').hidden = $('bBack').hidden = $('bBox').hidden = !on; $('bbs').className = off ? '' : 'def';
+  const m = HC.m, has = isMine(), d = defending(), loose = m.vs && !has && !d, p = mine(), on = !panelKind, mt = mateHas(), off = !d && !loose || mt; $('b4').hidden = !(HC.duo && has); 
+  $('pad').hidden = true; $('bb').hidden = $('bBack').hidden = $('bBox').hidden = !on; $('bbs').className = (off ? '' : 'def') + (HC.duo ? ' duo' : '');
   const set = (id, s, f, x, c) => { setText($(id).children[1], s); padIcon(id, f, x); $(id).className = c };
-  if (off) { set('b1', p.pow != null ? 'Let go' : 'Shoot', 6, 'ball', !has || m.clear || !m.live ? 'dim' : ''); set('b2', 'Crossover', 1, 'low', !has || p.dcool > 0 ? 'dim' : ''); set('b3', 'Sprint', 5, 'fast', p.turbo ? 'on' : p.gas < .2 ? 'dim' : '') }
-  else { set('b1', d ? 'Block' : 'Jump', 6, 'up', d && m.p[1 - HC.i].pow != null ? 'go' : ''); set('b2', 'Steal', 1, 'hand', !d || p.cool > 0 ? 'dim' : ''); set('b3', d ? 'Guard' : 'Sprint', d ? 1 : 5, d ? 'wall' : 'fast', p.turbo ? 'on' : p.gas < .2 ? 'dim' : '') }
+  if (mt) { set('b1', 'Call', 0, 'ball', ''); set('b2', 'Crossover', 1, 'low', 'dim'); set('b3', 'Sprint', 5, 'fast', p.turbo ? 'on' : p.gas < .2 ? 'dim' : '') }
+  else if (off) { set('b4', 'Pass', 1, 'hand', ''); set('b1', p.pow != null ? 'Let go' : 'Shoot', 6, 'ball', !has || m.clear || !m.live ? 'dim' : ''); set('b2', 'Crossover', 1, 'low', !has || p.dcool > 0 ? 'dim' : ''); set('b3', 'Sprint', 5, 'fast', p.turbo ? 'on' : p.gas < .2 ? 'dim' : '') }
+  else { set('b1', d ? 'Block' : 'Jump', 6, 'up', d && m.p.some((q, i) => !ours(i) && q.pow != null && Hoops.gap(p, q) < (HC.duo ? 130 : 1e4)) ? 'go' : ''); set('b2', 'Steal', 1, 'hand', !d || p.cool > 0 ? 'dim' : ''); set('b3', d ? 'Guard' : 'Sprint', d ? 1 : 5, d ? 'wall' : 'fast', p.turbo ? 'on' : p.gas < .2 ? 'dim' : '') }
   setText($('bBack'), 'Leave the court'); setText($('bBox'), 'Change game'); setText($('hint'), '');
 }
 
