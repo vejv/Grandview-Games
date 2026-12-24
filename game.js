@@ -85,9 +85,9 @@ const loading = Promise.all(pics.map(([n, src]) => new Promise((ok, no) => { con
 for (const p of PLACES) { p.mask = new Uint8Array(MASK_W * MASK_H); let i = 0, v = 0; for (const r of p.runs) { if (v) p.mask.fill(1, i, i + r); i += r; v ^= 1 }
   if (p.solid) for (let y = p.market[1] - 5; y < p.market[1] + 9; y += 2) for (let x = p.market[0] + 9; x < p.market[0] + 77; x += 2) p.mask[(y >> 1) * MASK_W + (x >> 1)] = 0 }
 let here = 0, fade = 0, landed = false; const place = () => PLACES[here];          // where I'm riding or fishing
-for (const [a, b, c, d] of [[142, 310, 204, 332], [167, 330, 180, 352]]) for (let y = b >> 1; y <= d >> 1; y++) PLACES[0].mask.fill(1, y * MASK_W + (a >> 1), y * MASK_W + (c >> 1));      // the basketball court and its path
-for (const pts of [[[507, 396], [523, 383], [536, 374], [540, 369]]]) pts.slice(1).forEach(([x1, y1], i) => { const [x0, y0] = pts[i]; for (let t = 0; t <= 1; t += .05) for (let dy = -6; dy <= 6; dy += 2) for (let dx = -6; dx <= 6; dx += 2) PLACES[0].mask[(y0 + (y1 - y0) * t + dy >> 1) * MASK_W + (x0 + (x1 - x0) * t + dx >> 1)] = 1 });      // the drive up to the garage
-for (const [a, b, c, d] of [[676, 240, 772, 318], [718, 318, 730, 352]]) for (let y = b; y <= d; y += 2) for (let x = a; x <= c; x += 2) PLACES[0].mask[(y >> 1) * MASK_W + (x >> 1)] = 1;      // the bike park and the way in
+for (const [a, b, c, d] of [[142, 310, 204, 332], [176, 330, 189, 352]]) for (let y = b >> 1; y <= d >> 1; y++) PLACES[0].mask.fill(1, y * MASK_W + (a >> 1), y * MASK_W + (c >> 1));      // the basketball court and its path
+for (let y = 332; y < 368; y += 2) for (let x = 514; x <= 566; x += 2) PLACES[0].mask[(y >> 1) * MASK_W + (x >> 1)] = 0;      // no riding over the garage roof
+for (const [a, b, c, d] of [[676, 240, 772, 318], [718, 318, 731, 352], [530, 369, 543, 424]]) for (let y = b; y <= d; y += 2) for (let x = a; x <= c; x += 2) PLACES[0].mask[(y >> 1) * MASK_W + (x >> 1)] = 1;      // the bike park, and the short roads to it and to the garage
 const open = (x, y) => place().mask[(y >> 1) * MASK_W + (x >> 1)] === 1;
 
 const pose = (av, name) => ART[av][name];
@@ -747,7 +747,7 @@ function ways() {
   goTo(w.go); me.x = w.to[0]; me.y = w.to[1]; me.dir = w.dir; me.flip = !!w.flip; me.mv = false; stick = null; $('stick').hidden = true; landed = true; fade = 1; tune(w.go ? [523, 659, 784, 1047] : [784, 659, 523], .09); toast(w.go ? `Welcome to ${place().water}!` : 'Back in Grandview', 3000);
 }
 const alongside = o => o.place === here;
-const GARAGE = { x: 540, y: 372, sign: [540, 326] }, atGarage = () => !here && Math.hypot(me.x - GARAGE.x, me.y - GARAGE.y) < 17;
+const GARAGE = { x: 537, y: 373, sign: [540, 326] }, atGarage = () => !here && Math.hypot(me.x - GARAGE.x, me.y - GARAGE.y) < 17;
 const PARK = { x: 724, y: 318, sign: [724, 222] }, atPark = () => !here && me.x > 668 && me.x < 780 && me.y > 236 && me.y < 334;
 function near() {
   const BANK = place().bank, [mx, my] = place().market; if (Math.hypot(me.x - mx, me.y - my) < 30) return 'home'; const p = place().pier; if (p && me.x > p[0] && me.x < p[2] && me.y > p[1] && me.y < p[3]) return 'lake'; if (atCourt()) return 'court'; if (atGarage()) return 'garage'; if (atPark()) return 'park';
