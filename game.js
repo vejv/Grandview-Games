@@ -85,7 +85,7 @@ let catches = 0, lastFish = null;
 // ---------- pictures ----------
 const IMG = {}; let loaded = 0;
 const VER = (document.currentScript?.src.match(/\?v=\d+/) || [''])[0];      // new pictures arrive together with the code that knows where things are in them
-const pics = ['map', ...Object.keys(AVATARS), 'things', 'fish', 'walk', 'hoop', 'spots', 'cover', 'pondmap', 'pondback', 'pondbank', 'covemap', 'coveback', 'covebank', 'autumnmap', 'autumnback', 'autumnbank'].map(n => [n, 'img/' + n + '.webp' + VER]).concat([['back', 'img/lakeback.png' + VER]]);
+const pics = ['map', ...Object.keys(AVATARS), 'things', 'fish', 'walk', 'hoop', 'spots', 'folk', 'cover', 'pondmap', 'pondback', 'pondbank', 'covemap', 'coveback', 'covebank', 'autumnmap', 'autumnback', 'autumnbank'].map(n => [n, 'img/' + n + '.webp' + VER]).concat([['back', 'img/lakeback.png' + VER]]);
 const loading = Promise.all(pics.map(([n, src]) => new Promise((ok, no) => { const i = IMG[n] = new Image(); i.onload = () => { loaded++; ok() }; i.onerror = () => no(new Error(src)); i.src = src })));
 Season.set(Board.when(Date.now()).id.d);
 for (const n of ['map', 'spots', 'pondmap', 'covemap', 'back', 'pondback', 'coveback', 'pondbank', 'covebank', 'autumnmap', 'autumnback', 'autumnbank', 'cover']) { const i = IMG[n]; Object.defineProperty(IMG, n, { get: () => i.complete && i.width ? Season.paint(n, i) : i }) }      // the season's own look
@@ -553,9 +553,9 @@ function finish(e) {
   const told = !e.small && chores()[e.i].n === Folk.DONE, n = chores().filter(s => s.n === Folk.DONE).length; if (told) onBoard(b => { b.x.hood = { v: n }; const got = Board.check(b, Date.now()); saveBoard(); for (const m of got) toast('Achievement: ' + m.n + '!', 5000) });
   return { pay, told, p };
 }
-const face2 = (id, z = 3) => { const c = el('canvas', { width: Folk.W, height: Folk.H, cls: 'who' }); Folk.draw(c.getContext('2d'), id); return c };
+const face2 = (id, call) => { const c = el('canvas', { width: 156, height: 228, cls: 'who' }); Folk.draw(c.getContext('2d'), IMG.folk, id, 70, 226, 222, call, 'big'); return c };
 function talk(i, over) {
-  const p = Folk.LIST[i], drop = bringing(i), e = drop || errand(i), say = (words, note, ...b) => show('talk', el('div', { cls: 'win' }, el('div', { cls: 'who' }, face2(p.id), el('div', {}, el('h2', {}, p.name), el('p', {}, words))), note && el('p', { cls: 'goals' }, note), el('div', { cls: 'rowb' }, ...b)));
+  const p = Folk.LIST[i], drop = bringing(i), e = drop || errand(i), say = (words, note, ...b) => show('talk', el('div', { cls: 'win' }, el('div', { cls: 'who' }, face2(p.id, 1), el('div', {}, el('h2', {}, p.name), el('p', {}, words))), note && el('p', { cls: 'goals' }, note), el('div', { cls: 'rowb' }, ...b)));
   const bye = (t = 'Bye!') => el('button', { cls: 'alt', on: hide }, t), next = () => el('button', { on: () => talk(i) }, 'What else is new?'); tone(over ? 700 : 560, .08, .05);
   if (drop) { const w = finish(drop), from = Folk.LIST[drop.i]; return say(drop.q.got, `You delivered the ${drop.q.what}. +${w.pay} coins${w.told ? `. That's the end of ${from.name}'s story!` : ''}`, next(), bye()) }
   if (!e) return say(p.bye, '', bye()); const q = e.q;
@@ -568,11 +568,10 @@ function errandStep() {
   if (scene !== 'ride' || racing() || waiting() || me.boat) return;
   for (const e of errands()) if (lost(e) && e.q.in === here) { const [x, y] = lostAt(e.q); if (Math.hypot(x - me.x, y - me.y) < 18) { setErrand(e, 2); save(); tune([784, 988, 1319], .08); App.buzz(30); toast(`You found the ${e.q.what}! Take it back to ${Folk.LIST[e.i].name}.`, 5000) } }
 }
-const folkArt = (id, arm, shut) => made['folk' + id + arm + shut] ??= sheet(Folk.W, Folk.H, x => Folk.draw(x, id, arm, shut));
 function drawFolk(i) {
-  const p = Folk.LIST[i], [x, y] = scr(p.x, p.y); if (x < -40 || x > VW + 40 || y < -20 || y > VH + 90) return; const t = T + i * 1.7, close = Math.hypot(p.x - me.x, p.y - me.y) < 60, z = 1.2, arm = close && t % 3 < 1.4 ? 1 + Math.floor(t * 5) % 2 : 0, m = folkArt(p.id, arm, t % 4 < .13), e = errand(i), drop = bringing(i), up = Math.floor(t * 1.6) % 2;
-  g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(x, y, 13, 5, 0, 0, 7); g.fill(); g.drawImage(m, Math.round(x - Folk.W * z / 2), Math.round(y - Folk.H * z + 3 + up), Folk.W * z, Folk.H * z - up); text(p.name, x, y - Folk.H * z - 4, 15, '#fff3d6');
-  const mark = drop || ready(e) ? '?' : e && !e.on && !e.shut ? '!' : ''; if (mark) text(mark, x, y - Folk.H * z - 20 - Math.abs(Math.sin(T * 3)) * 5, 30, mark === '?' ? '#8df08a' : '#ffd23e');
+  const p = Folk.LIST[i], [x, y] = scr(p.x, p.y); if (x < -40 || x > VW + 40 || y < -20 || y > VH + 90) return; const t = T + i * 1.7, close = Math.hypot(p.x - me.x, p.y - me.y) < 60, H = 54, e = errand(i), drop = bringing(i), up = Math.floor(t * 1.6) % 2, call = t % (close ? 2.6 : 9) < 1.3;
+  g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(x, y, 13, 5, 0, 0, 7); g.fill(); Folk.draw(g, IMG.folk, p.id, Math.round(x), Math.round(y + 3), H - up * .8, call); text(p.name, x, y - H - 2, 15, '#fff3d6');
+  const mark = drop || ready(e) ? '?' : e && !e.on && !e.shut ? '!' : ''; if (mark) text(mark, x, y - H - 18 - Math.abs(Math.sin(T * 3)) * 5, 30, mark === '?' ? '#8df08a' : '#ffd23e');
 }
 function drawLost() { for (const e of errands()) if (lost(e) && e.q.in === here) { const [x, y] = scr(...lostAt(e.q)), m = tackle(e.q.art), up = Math.round(Math.sin(T * 3) * 3); g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(x, y + 2, 12, 4, 0, 0, 7); g.fill(); g.drawImage(m, Math.round(x - m.width), Math.round(y - m.height * 2 - 3 + up), m.width * 2, m.height * 2); shine(x + 10, y - 22 + up) } }
 function errandRows() {
