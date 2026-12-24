@@ -192,3 +192,4 @@ dl{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr
 div.who{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:start}div.who canvas{width:130px;height:190px}canvas.who{image-rendering:auto}.it canvas.who{width:52px;height:76px;justify-self:center}div.who p{font-size:1.05em;line-height:1.45}
 @media(max-width:480px){div.who canvas{width:92px;height:134px}}
 @media(min-width:481px){#panel.today .trow button{flex:1 1 auto}}
+.it canvas.deco{float:left;width:76px;height:56px;margin-right:14px;image-rendering:auto}

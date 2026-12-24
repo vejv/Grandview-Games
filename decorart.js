@@ -1,0 +1,2 @@
+// Made by art/scripts/decor.py: where each garage decoration is in img/decor.webp, [x, y, w, h]
+const DECORART = {"arcade": [3, 3, 179, 206], "tank": [185, 3, 267, 181], "poster": [455, 3, 172, 169], "darts": [630, 3, 209, 165], "couch": [3, 212, 280, 136], "hoop": [286, 212, 146, 133], "radio": [435, 212, 223, 132], "rug": [3, 351, 316, 130], "neon": [322, 351, 294, 118], "lights": [3, 484, 270, 102], "note1": [276, 484, 32, 35], "note2": [311, 484, 30, 32]};

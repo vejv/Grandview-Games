@@ -3,9 +3,9 @@
 // Friends see it through three numbers in the player's public record (board.js, x.gar1 to gar3), so it can be visited when its owner is away.
 const Garage = (() => {
 const THINGS = [
-  { n: 'Lake Poster', cost: 80, about: 'Sunset over the lake.' }, { n: 'String Lights', cost: 120, about: 'Warm bulbs all along the ceiling.' }, { n: 'Rug', cost: 150, about: 'Red, with a yellow border.' }, { n: 'Dartboard', cost: 200, about: 'Always a bullseye.' },
-  { n: 'Radio', cost: 250, about: 'It never stops playing.' }, { n: 'Mini Hoop', cost: 300, about: 'For practice between games.' }, { n: 'Couch', cost: 500, about: 'Room for all four of you.' }, { n: 'Neon Sign', cost: 800, about: 'GRANDVIEW, in lights.' },
-  { n: 'Fish Tank', cost: 1200, about: 'With real swimmers.' }, { n: 'Arcade Machine', cost: 2000, about: 'It plays a tiny fishing game.' }
+  { n: 'Lake Poster', pic: 'poster', cost: 80, about: 'Sunset over the lake.' }, { n: 'String Lights', pic: 'lights', cost: 120, about: 'Warm bulbs all along the ceiling.' }, { n: 'Rug', pic: 'rug', cost: 150, about: 'Red, with a yellow border.' }, { n: 'Dartboard', pic: 'darts', cost: 200, about: 'With two darts, ready to throw.' },
+  { n: 'Radio', pic: 'radio', cost: 250, about: 'It never stops playing.' }, { n: 'Mini Hoop', pic: 'hoop', cost: 300, about: 'For practice between games.' }, { n: 'Couch', pic: 'couch', cost: 500, about: 'Soft and blue, with two yellow pillows.' }, { n: 'Neon Sign', pic: 'neon', cost: 800, about: 'GRANDVIEW, in lights.' },
+  { n: 'Fish Tank', pic: 'tank', cost: 1200, about: 'Two swimmers that never need feeding.' }, { n: 'Arcade Machine', pic: 'arcade', cost: 2000, about: 'It plays a tiny fishing game.' }
 ];
 const WALLS = [{ n: 'Plywood', cost: 0, c: ['#b98a55', '#a87a48', '#c99a63'] }, { n: 'Clean White', cost: 100, c: ['#dfe3ea', '#cdd3de', '#eef1f6'] }, { n: 'Sky Blue', cost: 150, c: ['#6fa8dc', '#5f98cd', '#83b8e8'] }, { n: 'Red Brick', cost: 350, c: ['#a8503f', '#7f3a2e', '#bb6350'], brick: 1 }, { n: 'Forest Green', cost: 400, c: ['#3c7a4b', '#326a40', '#4a8c5a'] }, { n: 'Outer Space', cost: 1500, c: ['#1b1740', '#151233', '#241f55'], stars: 1 }];
 const FLOORS = [{ n: 'Concrete', cost: 0, c: ['#8d93a1', '#838998'] }, { n: 'Wood Planks', cost: 200, c: ['#a5673a', '#94592f'], plank: 1 }, { n: 'Checkered', cost: 400, c: ['#e8ecf4', '#2a2d3a'], check: 1 }, { n: 'Gold Tiles', cost: 2500, c: ['#ffd23e', '#e0ae22'], check: 1 }];
@@ -39,6 +39,8 @@ function bike(av, paint) {
 function draw({ q, X, Y, z, d, T, h, art, own }) {
   const R = (x, y, w, H, c) => { const a = Math.round(X + x * z), b = Math.round(Y + (y - WALL) * z); q.fillStyle = c; q.fillRect(a, b, Math.round(X + (x + w) * z) - a, Math.round(Y + (y + H - WALL) * z) - b) }, B = (x, y, w, H, c) => { R(x - 1, y - 1, w + 2, H + 2, '#141224'); R(x, y, w, H, c) };
   const pic = (im, x, y, w, H) => q.drawImage(im, Math.round(X + x * z), Math.round(Y + (y - WALL) * z), Math.round(w * z), Math.round(H * z)), say = (s, x, y, size, c, al = 'center') => { q.font = `400 ${Math.round(size * z)}px 'Jersey 20','Trebuchet MS',sans-serif`; q.textAlign = al; q.lineJoin = 'round'; q.lineWidth = size * z / 5; q.strokeStyle = '#141224'; q.strokeText(s, X + x * z, Y + (y - WALL) * z); q.fillStyle = c; q.fillText(s, X + x * z, Y + (y - WALL) * z) };
+  // one of the decorations from img/decor.webp, w dots wide. a: how bright, H: how high when it isn't the picture's own shape
+  const put = (k, x, y, w, a = 1, H = w * DECORART[k][3] / DECORART[k][2]) => { q.save(); q.globalAlpha = a; q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high'; q.drawImage(art.decor(), ...DECORART[k], X + x * z, Y + (y - WALL) * z, w * z, H * z); q.restore() };
   const top = Math.min(0, WALL - Y / z), wl = WALLS[d.wall], fl = FLOORS[d.floor], deep = h / z; q.imageSmoothingEnabled = false;
   // wall
   R(0, top, W, WALL - top, wl.c[0]);
@@ -64,22 +66,22 @@ function draw({ q, X, Y, z, d, T, h, art, own }) {
   // hats on their pegs
   { const l = d.hats.map((on, i) => on ? i : -1).filter(i => i >= 0).slice(0, 8); if (l.length) { B(178, 107, 98, 2, '#6d4020'); l.forEach((i, k) => { const m = art.hat(i), w = Math.min(12, m.width * 11 / m.height), H = w * m.height / m.width; pic(m, 184 + k * 12 - w / 2, 107 - H, w, H) }) } }
   const on = d.things;
-  if (on[0]) { B(286, 40, 26, 34, '#fff3d6'); R(288, 42, 22, 10, '#ff9a3c'); R(288, 47, 22, 5, '#ff6b4a'); R(296, 45, 6, 6, '#ffe28a'); R(288, 52, 22, 13, '#1a6494'); for (let i = 0; i < 4; i++) R(290 + i * 5, 54 + i * 3, 6, 1, '#ffd23e'); say('LAKE', 299, 72, 7, '#dd1322') }
+  if (on[0]) put('poster', 284, 38, 33);
   // the workbench, always there
   B(284, 98, 64, 5, '#c98d58'); R(286, 104, 5, WALL - 104, '#6d4020'); R(341, 104, 5, WALL - 104, '#6d4020'); B(292, 110, 48, 12, '#a5673a'); R(292, 115, 48, 1, '#6d4020'); B(326, 89, 14, 8, '#dd1322'); R(330, 86, 6, 2, '#141224'); R(326, 92, 14, 1, '#8e1420');
-  if (on[4]) { B(294, 86, 22, 11, '#3b6fc4'); R(296, 88, 7, 7, '#141224'); R(298, 90, 3, 3, '#97a1b5'); R(307, 88, 7, 3, '#ffd23e'); R(307, 93, 3, 2, '#fff3d6'); for (const i of [0, 1]) { const t = (T * .5 + i * .5) % 1; q.globalAlpha = 1 - t; R(306 + i * 6 + Math.sin(T * 3 + i) * 2, 82 - t * 16, 3, 3, '#fff3d6'); R(308 + i * 6 + Math.sin(T * 3 + i) * 2, 76 - t * 16, 1, 7, '#fff3d6'); q.globalAlpha = 1 } }
-  if (on[3]) { const x = 332, y = 64; for (const [r, c] of [[12, '#141224'], [11, '#1c7a4a'], [8, '#fff3d6'], [5, '#dd1322'], [2, '#ffd23e']]) for (let j = -r; j < r; j++) { const w = Math.round(Math.sqrt(r * r - (j + .5) ** 2)); R(x - w, y + j, w * 2, 1, c) } R(x, y - 1, 7, 1, '#141224'); R(x + 6, y - 3, 3, 4, '#5fa8ec') }
-  if (on[7]) { const lit = Math.sin(T * 1.7) > -.96; B(316, 22, 68, 17, '#1a1633'); if (lit) { q.globalAlpha = .25; R(312, 18, 76, 25, '#ff4fa3'); q.globalAlpha = 1 } say('GRANDVIEW', 350, 34, 13, lit ? '#ff8ac8' : '#6b3a58') }
-  if (on[5]) { B(356, 46, 26, 18, '#eef4ff'); R(364, 53, 10, 1, '#dd1322'); R(364, 53, 1, 7, '#dd1322'); R(373, 53, 1, 7, '#dd1322'); R(362, 64, 14, 2, '#ff7a1a'); for (let i = 0; i < 4; i++) R(363 + i * 3.5, 66, 1, 7 - i % 2, '#ffffffcc') }
-  if (on[9]) { B(356, 80, 24, WALL - 78, '#6d3fb0'); R(356, 80, 24, 6, '#ffd23e'); B(359, 89, 18, 14, '#0a1a3a'); const f = (T * 8 % 24) - 4; R(359, 97, 18, 6, '#1a6494'); if (f > 0 && f < 14) { R(360 + f, 98, 4, 2, '#ffd23e'); R(359 + f, 97, 1, 4, '#ffd23e') } R(368, 89, 1, 7 + Math.round(Math.sin(T * 3) * 1.5), '#ffffff'); R(356, 106, 24, 4, '#4b2a80'); R(361, 104, 2, 3, '#dd1322'); R(370, 106, 2, 2, '#8df08a'); R(374, 106, 2, 2, '#ff5a5f') }
+  if (on[4]) { put('radio', 288, 76, 37); for (const i of [0, 1]) { const t = (T * .4 + i * .5) % 1; put('note' + (i + 1), 322 + i * 4 + Math.sin(T * 3 + i) * 2, 76 - t * 16, 5, Math.sin(t * Math.PI)) } }
+  if (on[3]) put('darts', 319, 47, 36);
+  if (on[7]) put('neon', 314, 19, 74, Math.sin(T * 1.7) > -.96 ? 1 : .4);
+  if (on[5]) put('hoop', 360, 48, 29);
+  if (on[9]) put('arcade', 345, 82, 45);
   // the shelf for things found around the maps
   for (const y of [56, 78, 100]) { B(394, y, 76, 2, '#a5673a'); R(394, y, 76, 1, '#c98d58') } R(392, 36, 2, 68, '#6d4020'); R(470, 36, 2, 68, '#6d4020'); art.finds?.(d.found, (im, i) => { const k = 13 / Math.max(im.width, im.height); pic(im, 398 + i % 5 * 15 + (13 - im.width * k) / 2, [56, 78, 100][i / 5 | 0] - 1 - im.height * k, im.width * k, im.height * k) });
-  if (on[8]) { B(398, 107, 68, 21, '#1a78b0'); R(398, 107, 68, 2, '#8fd8ec'); R(398, 124, 68, 4, '#e0c080'); for (const [x, H] of [[404, 10], [408, 7], [456, 12]]) R(x, 124 - H, 2, H, '#2f9e2c'); for (const [i, k] of ['bluegill', 'redear', 'pumpkin'].entries()) { const t = (T * (.05 + i * .017) + i * .37) % 1, back = t > .5, x = back ? 2 - t * 2 : t * 2; art.fish(k, X + (404 + x * 56) * z, Y + (113 + i * 4 + Math.sin(T * 2 + i) - WALL) * z, 11 * z, 8 * z, back) } R(394, 129, 76, 3, '#141224') }
-  if (on[1]) for (let x = 0; x < W; x += 8) { const y = 10 + Math.round(Math.sin((x % 80) / 80 * Math.PI) * 6); R(x, y, 8, 1, '#2a2d3a'); if (x % 16 === 0) { const c = ['#ffe28a', '#ffd23e'][x / 16 % 2]; if ((x / 16 + Math.floor(T * 1.5)) % 5) { q.globalAlpha = .25; R(x + 1, y, 6, 7, c); q.globalAlpha = 1 } R(x + 3, y + 1, 2, 3, c) } }
+  if (on[8]) { put('tank', 396, 105, 48); for (let i = 0; i < 5; i++) { const t = (T * .3 + i * .21) % 1; R(406 + i * 15 % 28 + Math.sin(T * 2 + i), 130 - t * 14, 1, 1, '#d8f3ff') } }
+  if (on[1]) for (let i = 0; i * 66 < W; i++) put('lights', i * 66 - 3, 0, 72, .9 + Math.sin(T * 2 + i * 2) * .1);
   // the bikes: every color that's owned, five at a time
   const l = d.paints.map((p, i) => p ? i + 1 : 0).filter(p => p && p !== d.paint).reverse().slice(0, 4); l.forEach((p, i) => { R(112 + i * 43, 138, 38, 2, '#14122444'); pic(bike(d.av, p), 106 + i * 43, 109, 48, 31) });
-  if (on[2]) { B(128, 147, 150, 21, '#ffd23e'); R(131, 149, 144, 17, '#b8202c'); R(136, 152, 134, 11, '#dd1322'); for (let i = 0; i < 9; i++) R(143 + i * 15, 156, 5, 3, '#ffd23e') }
-  if (on[6]) { B(288, 120, 62, 18, '#2f63b8'); R(288, 120, 62, 2, '#78a6ee'); R(318, 121, 1, 12, '#1f4486'); B(284, 126, 8, 18, '#3b6fc4'); B(346, 126, 8, 18, '#3b6fc4'); B(293, 133, 52, 8, '#4a7fd6'); R(318, 133, 1, 8, '#1f4486'); R(288, 144, 4, 3, '#141224'); R(346, 144, 4, 3, '#141224') }
+  if (on[2]) put('rug', 146, 142, 104, 1, 38);
+  if (on[6]) put('couch', 276, 111, 73);
   R(28, 152, 52, 2, '#14122455'); pic(bike(d.av, d.paint), 29, 122, 48, 31); R(48, 150, 9, 3, '#141224');
 }
 return { THINGS, WALLS, FLOORS, W, WALL, FEET, DOOR, bits, mine, all, keep, share, read, door, bike, draw };
