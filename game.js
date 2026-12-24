@@ -39,9 +39,9 @@ const PLACES = [
     deep: ['#0d5c99', '#0a5390', '#084b86', '#07437a', '#063b6d', '#053461'], glint: '#3f8fce' },
   { map: 'pondmap', market: [338, 305], shop: [345, 296], tree: [278, 330], runs: POND_RUNS, bank: POND_BANK, fish: [896, 520], sign: [800, 560], water: 'Nana\'s Pond', lvl: 3, rare: 2.5, back: 'pondback', ways: [{ x: 990, y: 6, r: 22, go: 0, to: [44, 366], dir: 'side', label: 'Grandview', at: [985, 60] }, { x: 24, y: 1204, r: 24, go: 0, to: [44, 366], dir: 'side', label: 'Grandview', at: [66, 1150] }],
     deep: ['#256b5c', '#1d5f55', '#17534e', '#124746', '#0e3b3d', '#0a3034'], glint: '#5fa890', shore: 'pondbank', reach: 24, sky: '#0c3420', rays: 1, leave: 'Leave the pond', how: 'Take the road out the west side.' },
-  { map: 'covemap', market: [648, 195], shop: [655, 185], tree: [600, 199], runs: COVE_RUNS, bank: COVE_BANK, pier: [410, 918, 540, 942], fish: [720, 376], sign: [720, 420], water: 'Keegan\'s Cove', lvl: 6, rare: 5, big: .4, reach: 32, back: 'coveback', ways: [{ x: 1284, y: 330, r: 24, go: 0, to: [66, 1056], dir: 'side', label: 'Grandview', at: [1200, 392] }],
+  { map: 'covemap', market: [648, 195], shop: [655, 185], tree: [600, 199], runs: COVE_RUNS, bank: COVE_BANK, pier: [410, 918, 540, 942], fish: [720, 376], sign: [720, 420], water: 'Keegan\'s Cove', blind: 1.2, lvl: 6, rare: 5, big: .4, reach: 32, back: 'coveback', ways: [{ x: 1284, y: 330, r: 24, go: 0, to: [66, 1056], dir: 'side', label: 'Grandview', at: [1200, 392] }],
     deep: ['#2482a8', '#1d739c', '#1a6494', '#165687', '#124776', '#0e3b68'], glint: '#8fd8ec', shore: 'covebank', sky: '#2f6fc0', leave: 'Leave the cove', how: 'Take the short road in the southwest corner.' },
-  // the big one. w and h: its size, where it isn't MAPW by MAPH. boats: where a boat can go. wet: where there's water. z: how much bigger its Market is. dock: where you get in and out of a boat, off: where the boat waits. best: the deepest spot. blind: no fish can be seen, so it takes the right choices and some luck
+  // the big one. w and h: its size, where it isn't MAPW by MAPH. boats: where a boat can go. wet: where there's water. z: how much bigger its Market is. dock: where you get in and out of a boat, off: where the boat waits. best: the deepest spot. blind: no fish can be seen, so it takes the right choices and some luck. The higher the number, the kinder the luck
   { map: 'autumnmap', w: AUTUMN_W, h: AUTUMN_H, market: [232, 768], shop: [237, 748], z: 1.4, tree: [140, 752], runs: AUTUMN_RUNS, boats: AUTUMN_BOAT, wet: AUTUMN_WATER, bank: AUTUMN_BANK, pier: [368, 752, 436, 792], dock: [462, 772], off: [508, 772], best: [602, 1070], fish: [410, 772], sign: [410, 806], water: 'Autumn Lake', blind: 1, lvl: 15, rare: 4, big: .5, reach: 26, back: 'autumnback', ways: [{ x: 5, y: 1669, r: 20, go: 0, to: [1226, 569], dir: 'side', flip: true, label: 'Grandview', at: [70, 1630] }],
     deep: ['#2a6fae', '#1f619f', '#18548f', '#12477e', '#0d3b6c', '#092f5a'], glint: '#8fc4ee', shore: 'autumnbank', sky: '#3f7fd0', leave: 'Leave the lake', how: 'Take the short road on the east side.' }
 ];
@@ -814,7 +814,7 @@ const shut = i => P.lvl < (PLACES[i].lvl || 1); let told = 0;
 function ways() {
   const w = me.mv && !racing() && !me.boat && place().ways.find(w => Math.hypot(me.x - w.x, me.y - w.y) < w.r); if (!w) return;
   if (shut(w.go)) { if (T > told) { told = T + 6; tone(180, .2); toast(`${w.label} opens at level ${PLACES[w.go].lvl}. You're level ${P.lvl}. Catch more fish at the lake to level up.`, 5000) } return }
-  goTo(w.go); me.x = w.to[0]; me.y = w.to[1]; me.dir = w.dir; me.flip = !!w.flip; me.mv = false; stick = null; $('stick').hidden = true; landed = true; fade = 1; tune(w.go ? [523, 659, 784, 1047] : [784, 659, 523], .09); toast(w.go ? `Welcome to ${place().water}!` : 'Back in Grandview', 3000);
+  goTo(w.go); me.x = w.to[0]; me.y = w.to[1]; me.dir = w.dir; me.flip = !!w.flip; me.mv = false; stick = null; $('stick').hidden = true; landed = true; fade = 1; tune(w.go ? [523, 659, 784, 1047] : [784, 659, 523], .09); toast(w.go ? `Welcome to ${place().water}!` : 'Back in Grandview', 3000); noShadows();
 }
 const alongside = o => o.place === here, together = o => alongside(o) && !!o.boat === !!me.boat && (!me.boat || Math.hypot(o.x - me.x, o.y - me.y) < 130);      // together: close enough to fish side by side. Boats see only boats
 // ---------- boats ----------
@@ -981,11 +981,16 @@ function drawRide(dt) {
 const F = { st: 'idle', t: 0, pow: 0, cast: 0, ten: 0, dist: 0, full: 0, fx: 0, side: 0, run: false, again: 0, pull: 0, fish: null, school: [], bait: '', ld: 0, lx: 0, roll: 0, chase: null, dips: [], biteAt: 0, dip: 0, splash: [], hit: [], heat: 0, snag: null, walk: 0, dry: 0, meet: 0, felt: false, quit: 0, odds: null };
 // ---------- the bank: walking, and what's in the water ----------
 // screen position = place along the bank - lake.cam
-function stepUp() {
+function stepUp(helping) {
   Bank.COVER = me.boat ? Bank.OPEN : Bank.LAKES[here]; const o = playing().filter(o => o.scene === 'lake' && together(o)).map(o => o.wx), far = x => Math.min(999, ...o.map(q => Math.abs(q - x)));
   const n = playing().filter(o => o.joined < joined).length % 4, S = [...Bank.SPOTS.slice(n), ...Bank.SPOTS.slice(0, n)];      // each player tries a different spot first, in case two step up at once
   me.wx = me.boat ? Bank.BOATAT : S.find(x => far(x) > 60) || S[0]; me.sx = null; F.school = []; F.bait = ''; F.hit = []; F.heat = 0; F.walk = 0; F.walked = 0;
-  if (place().blind && !P.equip.blind) { P.equip.blind = '1'; save(); toast('You can\'t see the fish in this lake. Pick your bait, your depth and your hour, and hope for some luck.', 7000) }
+  if (!helping) noShadows();
+}
+// said once to each player, the first time they come to a water where the fish don't show
+function noShadows() {
+  if (!place().blind || P.equip.blind === '2') return; P.equip.blind = '2'; save(); tone(520); $('toasts').replaceChildren();
+  show('dark', el('div', { cls: 'win' }, el('h2', {}, 'No more fish shadows'), el('p', {}, `At the higher level lakes and ponds, the shadows in the water vanish. You can't see where the fish are at ${place().water}.`), el('p', {}, 'Your bait, how far out you cast and the time of day decide how good your chances are, and the rest is luck. If a cast comes up empty, read the tip and change something.'), el('div', { cls: 'rowb' }, el('button', { on: hide }, 'Got it')))); panel.querySelector('button').focus({ preventScroll: true });
 }
 const reach = d => (VW > 700 ? 170 : 100) * (.55 + .45 * d), mid = (x, d) => clamp(x + 52 + 60 * d * (VW > 700 ? 1.6 : .7), reach(d) + 26 - lake.cam, Bank.WIDE - lake.cam - reach(d) - 26);
 const size = d => 3 * lerp(1, .62, d) * (VH > 700 ? 1 : .8), half = c => COVERART[c.t][c.v || 0][2] * size(c.d) / 2;
@@ -1061,7 +1066,7 @@ function odds() {
   if (!n) return { p: .15, why: `Nothing here wants your ${b.name}. Try something else.` };
   const like = clamp((n / 10) ** .25, .6, 1), far = clamp(sum(([f]) => around(f, F.cast)) / n / .85, .3, 1), hour = clamp((sum(q => q[2]) / n) ** .7, .6, 1.35), want = sum(([f]) => f.deep) / n;
   const worst = Math.min(like, far, hour), why = worst > .85 ? '' : worst === far ? want > F.cast ? 'Try casting farther out.' : 'Try a shorter cast.' : worst === hour ? `Few fish that like your ${b.name} are out at this hour. Try another bait.` : 'Try a bait that more of the fish here like.';
-  return { p: clamp(.58 * like * far * hour * b.spd ** .5 + (F.hit.length ? .12 : 0), .12, .85), why };
+  return { p: clamp(.58 * place().blind * like * far * hour * b.spd ** .5 + (F.hit.length ? .12 : 0), .12, .85), why };
 }
 // each empty cast in a row helps the next one, and the fourth always gets something
 const lucky = () => { F.odds = odds(); return Math.random() < (F.dry >= 3 ? 1 : F.odds.p + F.dry * .12) };
@@ -1128,7 +1133,7 @@ function teamStep() {
 }
 function helpOut(o) {
   o = playing().find(q => q.id === o.id); if (!o || o.team.st !== 1 || o.team.mate) return toast('That one is over already.');
-  const back = { here, x: me.x, y: me.y, boat: me.boat, scene }; hide(); stopInput(); $('toasts').replaceChildren(); goTo(o.place); me.boat = o.boat; me.x = o.x + (o.boat ? 26 : 12); me.y = o.y; me.dir = 'side'; me.mv = false; scene = 'lake'; stepUp();
+  const back = { here, x: me.x, y: me.y, boat: me.boat, scene }; hide(); stopInput(); $('toasts').replaceChildren(); goTo(o.place); me.boat = o.boat; me.x = o.x + (o.boat ? 26 : 12); me.y = o.y; me.dir = 'side'; me.mv = false; scene = 'lake'; stepUp(true);
   me.wx = o.boat ? Bank.BOATAT + 92 : clamp(o.wx + (o.wx > Bank.WIDE - 260 ? -105 : 105), 90, Bank.WIDE - 90); me.sx = null; fade = 1; tune([523, 784], .09);
   F.help = { id: o.id, name: o.name, j: o.joined, n: o.team.id, back, lost: 0 }; TF.pulls = 0; F.st = 'fight'; F.t = 0; F.cool = 0; F.pull = 0; F.fish = { k: o.team.k, lb: o.team.lb }; F.gear = setup(o.team.k); F.splash = []; F.late = 0; helpStep(0);
 }
@@ -1142,7 +1147,7 @@ function helpStep(dt) {                                  // I'm the one helping:
 }
 function helpYank() { if (F.cool > 0) return; F.cool = .26; F.pull = .16; F.again = .5; TF.pulls++; tone(300 + F.ten * 5, .09, .06, 'sawtooth', 0, 180) }
 // back to where I was before I went to help
-function goHome() { const b = F.help.back; caught = null; goTo(b.here); Object.assign(me, { x: b.x, y: b.y, boat: b.boat, mv: false, sx: null }); scene = b.scene; held = false; fade = .8; F.fish = null; if (scene === 'lake') stepUp(); cv.focus({ preventScroll: true }) }
+function goHome() { const b = F.help.back; caught = null; goTo(b.here); Object.assign(me, { x: b.x, y: b.y, boat: b.boat, mv: false, sx: null }); scene = b.scene; held = false; fade = .8; F.fish = null; if (scene === 'lake') stepUp(true); cv.focus({ preventScroll: true }) }
 const teamOut = () => ({ ga: TF.id, gw: TF.st, gs: F.giant ? F.side : 0, gt: F.giant ? Math.round(F.ten) : 0, gd: F.giant ? Math.round(F.dist * 2) / 2 : 0, gr: F.giant ? Math.round(F.ratio * 100) / 100 : 0, gk: Object.keys(FISH).indexOf(TF.k), gl: TF.lb, gj: F.mate ? playing().find(o => o.id === F.mate.id)?.joined || 0 : 0, gz: F.giant && F.rest > 0 ? 1 : 0, hj: F.help?.j || 0, hl: F.help ? lean() : 0, hy: TF.pulls, hh: F.help ? F.gear.hold : 0, hk: F.help ? eq('reel').yank : 0 });
 let caught = null;
 function land() {
@@ -1773,7 +1778,7 @@ async function start() {
   if (!Store.uid) return;
   try {
     const [s] = d?.pid === Store.uid ? await Promise.all([Store.load(d.pid), Net.listen()]) : [];
-    if (s && s.sess === d.sess) { if (await enter(d.pid, s, {}, d.sess)) { goTo(PLACES[d.here] && !shut(d.here) ? d.here : 0); if (open(d.x, d.y)) { me.x = d.x; me.y = d.y } else goTo(0) } return }
+    if (s && s.sess === d.sess) { if (await enter(d.pid, s, {}, d.sess)) { goTo(PLACES[d.here] && !shut(d.here) ? d.here : 0); if (open(d.x, d.y)) { me.x = d.x; me.y = d.y } else goTo(0); noShadows() } return }
     if (s && App.alone) return avatarScreen(d.pid, s);      // the icon stays signed in, even after a ride on another device
   } catch {}
   Net.quit(); Store.signOut();
