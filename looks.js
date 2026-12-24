@@ -26,7 +26,7 @@ function frameShade(av, view, x, y, r, g, b) {
   const hi = Math.max(r, g, b), lo = Math.min(r, g, b);
   if (av === 'cj') return b > 24 && b < 125 && b > r * 1.26 && b - r > 8 && b > g * 1.12 ? .4 + b / 150 : 0;
   if (hi < 60 || (hi - lo) / hi < .5 || b < hi && b < g * .9) return 0;
-  return av === 'jeff' || av === 'jagger' ? b > r * 1.7 && b > g * 1.15 ? Math.min(1.3, hi / 200) : 0 : g > r * 1.6 && b > r * 1.6 && g > b * .75 ? Math.min(1.3, hi / 205) : 0;      // Jeff's and Jagger's are blue, Cole's is teal. Cole's shirt is a plainer blue
+  return av === 'jeff' || av === 'jagger' ? b > r * 1.7 && b > g * 1.15 ? Math.min(1.3, hi / 200) : 0 : b > r * 1.7 && r > g * 1.15 ? Math.min(1.3, hi / 200) : 0;      // Jeff's and Jagger's are blue, Cole's has a touch of violet, which the blue shirt doesn't
 }
 const painted = new Map();
 // a copy of a rider's picture with the bike in another color
