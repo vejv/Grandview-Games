@@ -55,7 +55,7 @@ p{margin:0}
 .err{color:#ffb0a8;font-weight:400}.err:empty{display:none}
 .start{margin:auto;width:min(100%,560px);display:grid;gap:28px}
 .start .win{margin:0}
-.crew{display:flex;justify-content:center;gap:6px;margin-bottom:-14px}.crew canvas{width:clamp(70px,20vw,132px);image-rendering:pixelated}
+.crew{display:flex;justify-content:center;gap:clamp(2px,1vw,6px);margin-bottom:-14px}.crew canvas{width:clamp(54px,16.5vw,132px);image-rendering:pixelated}
 .list{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}
 .pl{display:flex;align-items:center;gap:10px;text-align:start;padding:6px 12px 6px 6px;line-height:1.15}
 .pl canvas{width:48px;height:48px;flex:none;background:#5fa8ec;image-rendering:pixelated}
@@ -221,3 +221,5 @@ input::placeholder{color:#8fa6cf;opacity:1}
 /* a short upright phone: Change game has Leave the court in it, and Menu has the sound, so those two make room for the hoop */
 @media(max-width:480px) and (max-height:600px){.oncourt #bBack,.oncourt #bMute{display:none}.oncourt #bBox{left:16px}}
 .indoors #toasts{top:112px}@media(max-width:480px){.indoors #toasts{top:236px}}
+/* the golf scorecard */
+.golfcard{display:grid;gap:2px;margin:10px 0;font-size:18px}.golfcard>div{display:grid;grid-template-columns:44px repeat(9,1fr) 48px;gap:2px;text-align:center}.golfcard span{background:#12356f;padding:3px 0;min-height:29px}.golfcard>div:first-child span,.golfcard span:first-child{background:#0a1c42}.golfcard .low{background:#2f9e2c}.golfcard .high{background:#8e3a13}@media(max-width:480px){.golfcard{font-size:16px}.golfcard>div{grid-template-columns:36px repeat(9,1fr) 38px}}
