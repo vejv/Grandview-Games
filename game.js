@@ -85,10 +85,10 @@ let catches = 0, lastFish = null;
 // ---------- pictures ----------
 const IMG = {}; let loaded = 0;
 const VER = (document.currentScript?.src.match(/\?v=\d+/) || [''])[0];      // new pictures arrive together with the code that knows where things are in them
-const pics = ['map', ...Object.keys(AVATARS), 'things', 'fish', 'walk', 'hoop', 'spots', 'folk', 'decor', 'cover', 'pondmap', 'pondback', 'pondbank', 'covemap', 'coveback', 'covebank', 'autumnmap', 'autumnback', 'autumnbank'].map(n => [n, 'img/' + n + '.webp' + VER]).concat([['back', 'img/lakeback.png' + VER]]);
+const pics = ['map', ...Object.keys(AVATARS), 'things', 'fish', 'walk', 'hoop', 'spots', 'folk', 'decor', 'court', 'courthoop', 'cover', 'pondmap', 'pondback', 'pondbank', 'covemap', 'coveback', 'covebank', 'autumnmap', 'autumnback', 'autumnbank'].map(n => [n, 'img/' + n + '.webp' + VER]).concat([['back', 'img/lakeback.png' + VER]]);
 const loading = Promise.all(pics.map(([n, src]) => new Promise((ok, no) => { const i = IMG[n] = new Image(); i.onload = () => { loaded++; ok() }; i.onerror = () => no(new Error(src)); i.src = src })));
 Season.set(Board.when(Date.now()).id.d);
-for (const n of ['map', 'spots', 'pondmap', 'covemap', 'back', 'pondback', 'coveback', 'pondbank', 'covebank', 'autumnmap', 'autumnback', 'autumnbank', 'cover']) { const i = IMG[n]; Object.defineProperty(IMG, n, { get: () => i.complete && i.width ? Season.paint(n, i) : i }) }      // the season's own look
+for (const n of ['map', 'spots', 'pondmap', 'covemap', 'back', 'pondback', 'coveback', 'pondbank', 'covebank', 'autumnmap', 'autumnback', 'autumnbank', 'cover', 'court']) { const i = IMG[n]; Object.defineProperty(IMG, n, { get: () => i.complete && i.width ? Season.paint(n, i) : i }) }      // the season's own look
 
 const unroll = (runs, n) => { const m = new Uint8Array(n); let i = 0, v = 0; for (const r of runs) { if (v) m.fill(1, i, i + r); i += r; v ^= 1 } return m };
 for (const p of PLACES) { p.mask = unroll(p.runs, p.mw * p.mh); if (p.boats) p.boatMask = unroll(p.boats, p.mw * p.mh);
@@ -347,7 +347,7 @@ function boardRows() {
     el('h3', {}, 'How to earn points'), el('p', { cls: 'soft' }, `Any fish ${P0.fish}. A kind you've never caught ${P0.kind}. Beating your own record ${P0.best}. Taking the lead for biggest fish of the day ${P0.day} (once a day) or of the month ${P0.month} (once a month). Beating someone else's record for a kind of fish ${P0.record}. Catching all ${Board.COMPLETE} Indiana fish ${P0.all}. Days start at midnight, Indiana time.`)].filter(Boolean);
 }
 // the title next to a name on the Leader Board and in a profile
-const badge = r => { const t = titleOf(r.n, r.av); return t && el('span', { cls: 'title' + (t.fish ? ' fishy' : '') }, t.n) };
+const badge = r => { const t = titleOf(r.n, r.av); return t && el('span', { cls: 'ptitle' + (t.fish ? ' fishy' : '') }, t.n) };
 // a player's totals, achievements and latest catches
 function profile(r) {
   const big = Object.entries(r.a.f).sort((x, y) => y[1] - x[1])[0], long = Object.entries(r.a.f).filter(f => f[1]).map(([k, lb]) => [k, inches(k, lb)]).sort((x, y) => y[1] - x[1])[0], fav = Board.favorite(r.b), n = Object.keys(r.g).length;
@@ -1553,8 +1553,8 @@ function courtTwo() { const m = HC.m; if (panelKind) return; if (isMine()) { if 
 function courtSteal() { const m = HC.m, p = mine(); if (HC.host) { Hoops.steal(m, HC.i); return } if (m.live && p.cool <= 0 && p.jt <= 0) { p.cool = .9; p.swipe = .25; HC.n.l++ } }
 function courtJump() { if (HC.m.vs && !panelKind && Hoops.jump(HC.m, HC.i)) HC.n.j++ }
 function courtRelease() { const p = mine(); if (p.pow == null) return; const e = Hoops.timing(p); if (Hoops.shoot(HC.m, HC.i, e)) { HC.po = Math.round(clamp(e, -9, 9) * 100) / 100; HC.n.z++; HC.hush = .6 } }
-// how the court is seen: from above and to one side, turned by yaw and tipped down by tip. A tall phone turns less, so more of the court fits
-const view = () => VW < VH ? { yaw: .36, tip: .6 } : { yaw: .6, tip: .5 };
+// how the court is seen: the way its picture was drawn. See courtart.js
+const view = () => COURTART;
 function courtStep(dt) {
   const m = HC.m, p = mine(); if (online()) { courtIn(dt); if (HC.m !== m) return } else if (m.vs && panelKind && !m.over) return;
   let x = joy.x, y = joy.y; if (!x && !y) { x = keys.has('r') - keys.has('l'); y = keys.has('d') - keys.has('u'); if (x && y) { x *= .71; y *= .71 } } if (panelKind) x = y = 0;
@@ -1564,43 +1564,33 @@ function courtStep(dt) {
   for (const e of m.ev.splice(0)) if (HC.host || !EVS.includes(e.k) || e.k === 'back') courtEvent(e);
   if (m.over && !HC.end) HC.end = T + 2.2; if (m.over && T > HC.end) courtOver();
 }
-let scenery = null, lot = null;
-// a tree by the court. n picks the shape and color
-const tree = n => made['tree' + n + Season.id] ??= sheet(74, 100, x => {
-  const [a, b, c, d] = [['#1d4a2c', '#2c6e3c', '#439a4c', '#6cc25f'], ['#173f33', '#23604a', '#378760', '#5bb07c'], ['#7a2f10', '#b04a17', '#dd7424', '#f7a549'], ['#1f4d22', '#3a7a2b', '#63a636', '#98cf52']].map((q, i) => Season.now.tree && (Season.id === 'winter' || i === 2) ? [{ winter: '#4d6484', spring: '#8a3a5e', summer: '#17452a' }[Season.id], ...Season.now.tree] : q)[n % 4], o = (cx, cy, r, f) => { x.fillStyle = f; for (let j = -r; j < r; j += 2) { const w = Math.round(Math.sqrt(r * r - (j + 1) ** 2) / 2) * 2; x.fillRect(cx - w, cy + j, w * 2, 2) } };
-  x.fillStyle = '#141224'; x.fillRect(30, 62, 14, 38); x.fillStyle = '#6b4426'; x.fillRect(32, 62, 10, 36); x.fillStyle = '#8f6036'; x.fillRect(32, 62, 4, 36);
-  const L = [[36, 28, 24], [22, 44, 20], [52, 44, 20], [36, 50, 22]]; for (const [i, j, r] of L) o(i, j, r + 2, '#141224'); for (const [i, j, r] of L) o(i, j, r, a); for (const [i, j, r] of L) o(i - 2, j - 3, r - 3, b); for (const [i, j, r] of L) o(i - 5, j - 7, r - 9, c);
-  for (let i = 0; i < 26; i++) { x.fillStyle = i % 3 ? c : d; x.fillRect(14 + (i * 37 + n * 11) % 42 & ~1, 12 + (i * 23 + n * 7) % 44 & ~1, 4, 2) }
-});
+// a spot on the court to a spot in its picture. k: how big things are there. w: how far away
+const CV = (c => ({ cy: Math.cos(c.yaw), sy: Math.sin(c.yaw), ct: Math.cos(c.tip), st: Math.sin(c.tip), cr: Math.cos(c.roll), sr: Math.sin(c.roll) }))(COURTART);
+function inPicture(x, y, z) {
+  const c = COURTART, w = -CV.sy * x - CV.cy * z, k = c.k * c.D / (c.D + w * CV.ct - (y - 90) * CV.st), X = (CV.cy * x - CV.sy * z) * k, Y = -(w * CV.st + (y * c.up - 90) * CV.ct) * k, a = clamp(x, -560, 560) / 500, b = (clamp(z, -200, 760) - 200) / 400; let nx = 0, ny = 0, n = 0;
+  for (let i = 0, p = 1; i < 4; i++, p *= a) for (let j = 0, q = p; j < 4 - i; j++, q *= b) { nx += c.n[n][0] * q; ny += c.n[n++][1] * q }
+  return { x: c.ox + X * CV.cr - Y * CV.sr + nx, y: c.oy + X * CV.sr + Y * CV.cr + ny, k, w };
+}
 function drawCourt(dt) {
-  const m = HC.m, u = VW / innerWidth, tall = innerWidth <= 480, me1 = mine(), { yaw, tip } = view(), cy = Math.cos(yaw), sy = Math.sin(yaw), ct = Math.cos(tip), st = Math.sin(tip), k0 = Math.min(VW < VH ? VW / 660 : clamp(VW / 1120, .64, .84), (VW - 16) / (150 + Math.abs(cy * me1.x - sy * me1.z))), D = 1700;          // never so close that the hoop and I don't both fit
+  const m = HC.m, u = VW / innerWidth, tall = innerWidth <= 480, me1 = mine(), { cy, sy } = CV, C = COURTART;
+  // z: screen dots for one dot of the picture. Never so close that the hoop and I don't both fit, and never so far that the picture doesn't fill the screen
+  const fit = (VW - 16) / (190 + Math.abs(inPicture(0, 285, 0).x - inPicture(me1.x, 0, me1.z).x)), z = Math.max(VW / C.w, Math.min(VW < VH ? .54 : clamp(VW / 1440, .52, .68), fit)), k0 = z * C.k;
   // the camera follows the middle of the hoop and me, or the ball when it's loose
   const who = m.ball.by < 0 && m.vs && m.ball.st !== 'net' ? { x: (me1.x + m.ball.x) / 2, z: (me1.z + m.ball.z) / 2 } : me1, want = { x: who.x * .55, z: who.z * .55 }; HC.cam ??= want; const q = Math.min(1, dt * 3.5); HC.cam = { x: lerp(HC.cam.x, want.x, q), z: lerp(HC.cam.z, want.z, q) };
-  const cam = HC.cam; let ox = VW * .5, oy = VW < VH ? VH * .5 : VH * .6;
-  // a spot on the court to a spot on the screen. k: how big things are there. w: how far away
-  const at = (x, y, z) => { const dx = x - cam.x, dz = z - cam.z, w = -sy * dx - cy * dz, k = k0 * D / (D + w * ct - (y - 90) * st); return { x: ox + (cy * dx - sy * dz) * k, y: oy - (w * st + (y - 90) * ct) * k, k, w } };
+  const cam = HC.cam; let ox = VW * .5, oy = VW < VH ? VH * .5 : VH * .6; const mid = inPicture(cam.x, 90, cam.z);
+  const at = (x, y, h) => { const p = inPicture(x, y, h); return { x: ox + (p.x - mid.x) * z, y: oy + (p.y - mid.y) * z, k: p.k * z, w: p.w } };
   { const h = at(0, 390, -42), f = at(me1.x, 0, me1.z), t = at(me1.x, 200, me1.z), L = 60 * k0, low = VH - (tall ? 200 * u : 26), high = tall ? 190 * u : m.vs ? 82 : 62, over = Math.max(0, high - h.y); oy += over; const o = m.vs && m.p[HC.duo ? m.ball.by >= 0 && !isMine() ? m.ball.by : Hoops.nearest(m, HC.i) : 1 - HC.i], y = Math.max(f.y, o ? at(o.x, 0, o.z).y - over : 0) + over; if (y > low) oy -= y - low; if (h.x + 70 * k0 > VW - 8) ox -= h.x + 70 * k0 - VW + 8; if (t.x + ox - VW * .5 < L) ox += L - (t.x + ox - VW * .5); if (t.x + ox - VW * .5 > VW - L) ox -= t.x + ox - VW * .5 - VW + L }
-  // the ground, drawn small and blown up so its edges are chunky like the rest
-  const Q = 2, lw = Math.ceil(VW / Q), lh = Math.ceil(VH / Q); if (!lot || lot.width !== lw || lot.height !== lh) { lot = document.createElement('canvas'); lot.width = lw; lot.height = lh } const c = lot.getContext('2d'); c.setTransform(1 / Q, 0, 0, 1 / Q, 0, 0); const lawn = Season.now.court; c.fillStyle = lawn[0]; c.fillRect(0, 0, VW, VH);
-  const path = a => { c.beginPath(); a.forEach(([x, z], i) => { const p = at(x, 0, z); i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y) }) }, area = (a, f) => { path(a); c.closePath(); c.fillStyle = f; c.fill() }, line = (a, f, w = 5) => { path(a); c.strokeStyle = f; c.lineWidth = w * k0 * 1.15; c.lineJoin = 'round'; c.stroke() };
-  const box = (x0, x1, z0, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], ring = (x, z, r, a0 = 0, a1 = 6.2832) => Array.from({ length: 41 }, (_, i) => { const a = a0 + (a1 - a0) * i / 40; return [x + Math.sin(a) * r, z + Math.cos(a) * r] });
-  scenery ??= Array.from({ length: 240 }, (_, i) => { const r = n => { const v = Math.sin(i * 127.1 + n * 311.7) * 43758.5; return v - Math.floor(v) }; return [r(1) * 2600 - 1500, r(2) * 1900 - 1000, r(3)] });
-  for (const [x, z, r] of scenery) { if (Math.abs(x) < 520 && z > -160 && z < 720) continue; const p = at(x, 0, z); c.fillStyle = r < .5 ? lawn[1] : r < .9 ? lawn[2] : lawn[3]; c.fillRect(p.x, p.y, r < .9 ? 14 : 4, 4) }
-  area(box(-2000, 2000, -330, -250), '#c9b990'); area(box(-510, 510, -150, 710), lawn[4]); area(box(-500, 500, -140, 700), '#6b7280'); area(box(-460, 460, -100, 650), '#b5533c');
-  for (const [x, z, r] of scenery) { const a = x * .3, b = z * .36 + 270; if (Math.abs(a) < 450 && b > -90 && b < 640) { const p = at(a, 0, b); c.fillStyle = r < .5 ? '#a94c37' : '#bf5c44'; c.fillRect(p.x, p.y, 10, 4) } }
-  const key = box(-105, 105, -100, 215); area(key, '#2a5f9e'); area(ring(0, 215, 105, -Math.PI / 2, Math.PI / 2), '#8f3f2e'); const W = '#fff3d6'; line([...key, key[0]], W); line(ring(0, 215, 105, -Math.PI / 2, Math.PI / 2), W);
-  const need = m.clear && isMine(), A = Math.PI / 2 + Math.asin(98 / Hoops.ARC); if (need && T % .6 < .4) line(ring(0, 0, Hoops.ARC, -A, A), '#ffd23e', 12); line(ring(0, 0, Hoops.ARC, -A, A), W); line([...box(-460, 460, -100, 650), [-460, -100]], W); line(ring(0, 650, 105, Math.PI / 2, Math.PI * 1.5), W);
-  g.drawImage(lot, 0, 0, lw * Q, lh * Q); falling();
+  ox = clamp(ox, VW - (C.w - mid.x) * z, mid.x * z); const px = ox - mid.x * z, py = oy - mid.y * z;          // where the picture's corner goes
+  g.fillStyle = Season.id === 'winter' ? '#8ea5c2' : '#062820'; g.fillRect(0, 0, VW, VH); g.imageSmoothingEnabled = true; const top0 = Math.round(py - C.top * z), all = (C.top + C.h + C.low) * z; if (top0 + all < VH) g.drawImage(IMG.court, 0, C.top + C.h + C.low - 320, C.w, 320, px, top0 + all - 2, C.w * z, 320 * z); if (top0 > 0) { g.save(); g.translate(px, top0 + 1); g.scale(1, -1); g.drawImage(IMG.court, 0, 0, C.w, 380, 0, 0, C.w * z, 380 * z); g.restore() } g.drawImage(IMG.court, px, top0, C.w * z, all);
+  const need = m.clear && isMine(), A = Math.PI / 2 + Math.asin(100 / Hoops.ARC); if (need && T % .6 < .4) { g.strokeStyle = '#ffd23e'; g.lineWidth = 13 * z; g.lineCap = 'round'; g.beginPath(); for (let i = 0; i <= 50; i++) { const a = A * (i / 25 - 1), p = at(Math.sin(a) * Hoops.ARC, 0, Math.cos(a) * Hoops.ARC); g.lineTo(p.x, p.y) } g.stroke(); g.lineCap = 'butt' }
+  const part = (n, dx = 0) => { const [sx, sy, w, h, x, y] = C[n]; g.imageSmoothingEnabled = true; g.save(); g.transform(1, 0, dx / (h * z), 1, px + x * z, py + y * z); g.drawImage(IMG.courthoop, sx, sy, w, h, 0, 0, w * z, h * z); g.restore() };
+  falling();
   const shade = (x, z, w, a = 1) => { const p = at(x, 0, z); g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(p.x, p.y, w * p.k * a, w * p.k * a * .42, 0, 0, 7); g.fill() };
   const things = [], put = (x, z, f, near = 0) => { const p = at(x, 0, z); if (p.x > -260 && p.x < VW + 260) things.push([p.w - near, f]) };
-  // trees outside the fence: behind the hoop and down the left side
-  for (let i = 0; i < 17; i++) { const x = -1080 + i * 128, z = -400 - i * 53 % 90; put(x, z, () => { const p = at(x, 0, z), t = tree(i), s = p.k * 3.5; g.drawImage(t, p.x - 37 * s, p.y - 98 * s, 74 * s, 100 * s) }) }
-  for (let i = 0; i < 8; i++) { const x = -660 - i * 71 % 110, z = -210 + i * 128; put(x, z, () => { const p = at(x, 0, z), t = tree(i * 3 + 1), s = p.k * 3.2; g.drawImage(t, p.x - 37 * s, p.y - 98 * s, 74 * s, 100 * s) }) }
-  const fence = (x0, z0, x1, z1, n) => { for (let i = 0; i < n; i++) { const a = [lerp(x0, x1, i / n), lerp(z0, z1, i / n)], b = [lerp(x0, x1, (i + 1) / n), lerp(z0, z1, (i + 1) / n)]; put((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, () => fencing(at(a[0], 0, a[1]), at(b[0], 0, b[1]), at(a[0], 190, a[1]), at(b[0], 190, b[1]))) } };
-  fence(-505, -145, 505, -145, 7); fence(-505, 705, -505, -145, 6);
   // people waiting along the fence
   playing().filter(o => o.scene === 'court' && !HC.who.some(w => w?.id === o.id)).forEach((o, i) => { const x = -482, z = 120 + i * 150; put(x, z, () => { const p = at(x, 0, z); shade(x, z, 30); hooper(o.av, p.x, p.y, o.q.qh >= 0 ? 1 : 0, 1, p.k * .92); text(o.name + (o.q.q9 === 4 || o.q.q9 === 5 ? ' is picking teams' : o.q.q9 > 1 ? ' is in a game' : ' is shooting'), Math.max(p.x, 70), p.y - 172 * p.k, 13, AVATARS[o.av].c) }) });
-  shade(0, -95, 40); put(0, -80, () => hoopBack(at)); put(0, 24, () => hoopFront(at));
+  // the hoop is in the picture. Its board is drawn again over a ball behind it, and the front of its rim and the net over a ball inside
+  if (m.ball.z < -45 && m.ball.by < 0) put(0, -48, () => part('back')); const swish = T - (HC.net || 0); put(0, 24, () => part('front', swish < .5 ? Math.sin(swish * 30) * 9 * z * (1 - swish * 2) : 0));
   // Jagger's, Jeff's and CJ's pictures have the ball in them, so it isn't drawn again in their hands
   const b = m.ball, tags = [], bs = b.by >= 0 && m.p[b.by].pow != null ? -40 : b.by >= 0 ? m.p[b.by].fz < -.3 ? -3 : 3 : 0; const inHand = b.by >= 0 && ART[avOf(b.by)].drib00; shade(b.x, b.z, 13, clamp(1.2 - b.y / 700, .4, 1)); if (!inHand) put(b.x, b.z, () => { const p = at(b.x, b.y, b.z), q = b.by >= 0 && m.p[b.by]; if (q && q.pow > .2 && HOOPER[avOf(b.by)].length > 7) p.x += 24 * p.k * (q.side || 1); ball(p.x, p.y, p.k); if (p.y < 0) text('▲', p.x, 20, 16, '#ff8a3b') }, b.st === 'net' || b.in ? 6 : -bs || 2);
   (m.vs ? [...m.p.keys()].sort((a, b) => (a === HC.i) - (b === HC.i)) : [0]).forEach(i => {
@@ -1643,25 +1633,6 @@ function hooper(av, x, y, f, dir, k) { const q = HOOPER[av][f], [sx, sy, w, h] =
 function ball(x, y, k) {
   made.ball ??= sheet(26, 26, x => { const d = (r, c) => { x.fillStyle = c; for (let j = -r; j < r; j++) { const w = Math.round(Math.sqrt(r * r - (j + .5) ** 2)); x.fillRect(13 - w, 13 + j, w * 2, 1) } }; d(13, '#141224'); d(11, '#e8682a'); x.globalCompositeOperation = 'source-atop'; x.fillStyle = '#ff9a55'; x.fillRect(6, 4, 7, 4); x.fillStyle = '#7a2c10'; x.fillRect(12, 2, 2, 22); x.fillRect(2, 12, 22, 2); x.fillRect(6, 3, 2, 5); x.fillRect(8, 7, 1, 12); x.fillRect(6, 18, 2, 5); x.fillRect(18, 3, 2, 5); x.fillRect(17, 7, 1, 12); x.fillRect(18, 18, 2, 5) });
   const r = 13 * k; g.save(); g.translate(x, y); g.rotate(HC.m.ball.by < 0 ? T * 7 % 6.283 : 0); g.drawImage(made.ball, -r, -r, r * 2, r * 2); g.restore();
-}
-// one stretch of chain link fence between two posts: bottom and top of each
-function fencing(a, b, c, d) {
-  g.fillStyle = '#d7dfeb1c'; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.lineTo(d.x, d.y); g.lineTo(c.x, c.y); g.fill();
-  g.strokeStyle = '#d7dfeb66'; g.lineWidth = 1.4; g.beginPath(); const n = 12, h = 8, P = (i, j) => [lerp(lerp(a.x, b.x, i / n), lerp(c.x, d.x, i / n), j / h), lerp(lerp(a.y, b.y, i / n), lerp(c.y, d.y, i / n), j / h)];
-  for (let i = -h; i < n; i++) { for (const f of [0, 1]) { const i0 = Math.max(0, i), i1 = Math.min(n, i + h), j0 = i0 - i, j1 = i1 - i; g.moveTo(...P(i0, f ? h - j0 : j0)); g.lineTo(...P(i1, f ? h - j1 : j1)) } } g.stroke();
-  for (const [f, w] of [['#141224', 8], ['#97a1b5', 4]]) { g.strokeStyle = f; g.lineWidth = w * a.k * 1.3; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(c.x, c.y); g.lineTo(d.x, d.y); g.lineTo(b.x, b.y); g.stroke() }
-}
-const bar = (a, b, w, f) => { for (const [c, q] of [['#141224', w + 7], [f, w]]) { g.strokeStyle = c; g.lineWidth = q * a.k; g.lineCap = 'round'; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke() } g.lineCap = 'butt' };
-function hoopBack(at) {
-  const q = (x0, x1, y0, y1, z, f, o) => { g.beginPath(); for (const [x, y] of [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) { const p = at(x, y, z); g.lineTo(p.x, p.y) } g.closePath(); if (f) { g.fillStyle = f; g.fill() } if (o) { g.strokeStyle = o[0]; g.lineWidth = o[1] * at(0, 300, z).k; g.stroke() } };
-  bar(at(0, 0, -100), at(0, 300, -100), 13, '#7f8aa0'); bar(at(0, 30, -100), at(0, 130, -100), 24, '#dd1322'); bar(at(0, 300, -100), at(0, 325, -52), 9, '#97a1b5'); q(-64, 64, 272, 390, -48, '#141224'); q(-60, 60, 276, 386, Hoops.BOARD, '#eef4ff', ['#141224', 5]); q(-60, 60, 276, 386, Hoops.BOARD, null, ['#ffffff', 2]); q(-24, 24, 292, 340, Hoops.BOARD, null, ['#dd1322', 5]);
-  const e = at(0, Hoops.RIM, Hoops.BOARD + 2), f = at(0, Hoops.RIM, -Hoops.RR); bar(e, f, 6, '#ff7a1a'); rim(at, Math.PI / 2, Math.PI * 1.5);
-}
-// the ring from angle a to b. 0 is the side facing half court
-function rim(at, a, b) { const turn = view().yaw; for (const [c, w] of [['#141224', 9], ['#ff7a1a', 5]]) { g.strokeStyle = c; g.beginPath(); let k = 1; for (let i = 0; i <= 14; i++) { const t = a + (b - a) * i / 14 + turn, p = at(Math.sin(t) * 25, Hoops.RIM, Math.cos(t) * 25); k = p.k; g.lineTo(p.x, p.y) } g.lineWidth = w * k; g.stroke() } }
-function hoopFront(at) {
-  const s = T - (HC.net || 0), sw = s < .5 ? Math.sin(s * 30) * 7 * (1 - s * 2) : 0, n = 10, ring = (i, r, y) => { const t = i / n * 6.2832, p = at(Math.sin(t) * r + sw * (Hoops.RIM - y) / 45, y, Math.cos(t) * r); return [p.x, p.y] };
-  g.strokeStyle = '#ffffffd0'; g.lineWidth = 2 * at(0, 280, 0).k; g.beginPath(); for (let i = 0; i < n; i++) for (const d of [-.5, .5]) { g.moveTo(...ring(i, 25, 283)); g.lineTo(...ring(i + d, 18, 260)); g.lineTo(...ring(i, 14, 236)) } g.stroke(); rim(at, -Math.PI / 2, Math.PI / 2);
 }
 // what only I see around my player: the shot meter, how the last shot was timed, sprint left, and the way back to the line
 function mark(p, a, foot, need, at) {
