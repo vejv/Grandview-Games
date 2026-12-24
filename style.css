@@ -137,6 +137,8 @@ dl{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr
 #bbs b{font-weight:400;white-space:nowrap}#bbs kbd{display:none;font:inherit;font-size:13px;opacity:.8}
 #bbs #b1{right:0;bottom:0;width:calc(104px*var(--s));height:calc(104px*var(--s));font-size:calc(21px*var(--s));background:var(--red);box-shadow:inset -5px -5px 0 #8e0913,inset 5px 5px 0 #ff6b6b,0 0 0 4px var(--ink)}
 #bbs #b2{left:0;bottom:0;font-size:calc(16px*var(--s))}#bbs #b3{right:calc(52px*var(--s));top:0}
+#bbs #b4{right:calc(7px*var(--s));top:calc(-16px*var(--s));background:#d08a10;box-shadow:inset -5px -5px 0 #8f5c05,inset 5px 5px 0 #ffcf66,0 0 0 4px var(--ink)}#bbs #b4[hidden]{display:none}#bbs.duo #b3{left:0;right:auto;top:calc(-6px*var(--s))}
+#panel .duo{display:flex;gap:12px}#panel .duo>div{flex:1;display:flex;flex-direction:column;gap:8px}#panel .duo button:disabled{filter:none;cursor:default}
 #bbs.def button{background:#1c7a4a;box-shadow:inset -5px -5px 0 #0f4f2e,inset 5px 5px 0 #58c088,0 0 0 4px var(--ink)}
 #bbs.def #b1{background:#c4660f;box-shadow:inset -5px -5px 0 #854206,inset 5px 5px 0 #f5a04e,0 0 0 4px var(--ink)}
 #bbs button.dim{opacity:.55}#bbs button.on{transform:scale(.94)}
