@@ -38,10 +38,10 @@ const TIPS = [
   ['Nana\'s Pond', 'Take the road out the west side. It opens at level 3, has its own Market, and rare fish are easier to find there.'],
   ['Keegan\'s Cove', 'Take the short road in the southwest corner. It opens at level 6, has a Market too, the most rare fish, and no small ones.'],
   ['Autumn Lake', 'Take the short road on the east side. It opens at level 15 and has the biggest fish anywhere, and some live nowhere else. Buy a boat at a Market, get in at the end of the dock, and head for the dark water in the middle. The deeper it is, the bigger they get. Bring a strong rod and reel.'],
-  ['Bike tricks', 'Ride to the bike park north of the main road. Hold the red button on a ramp and let go to jump. In the air, hold Left or Right to flip and tap the red button to spin. Straighten out before you land. Every trick you land in a row is worth more, up to 5 times.'],
+  ['Bike tricks', 'Ride to the bike park north of the main road. Hold Jump on a ramp and let go to take off. In the air, hold the stick left or right to flip and tap Spin to spin. Sprint goes faster on the ground. Straighten out before you land. Every trick you land in a row is worth more, up to 5 times.'],
   ['Hidden finds', 'Every day, 5 small things are hidden around the neighborhood, and one more each at Nana\'s Pond, Keegan\'s Cove and Autumn Lake. Ride over one to pick it up. The Today button, under Finds, says roughly where to look. There are 15 kinds to collect, and they go on a shelf in your garage.'],
   ['With friends', 'Up to 4 can ride together. Tap Invite in the menu to send the link. The hand button sends a wave, a cheer and more.'],
   ['Team up on a giant', 'When a friend hooks a giant, a Help button appears. Tap it to ride straight over, then lean the way the fish swims and yank along with them. If you hooked it, tap Wait for help and the fish holds still for a while. When it comes in, you both get the fish, the coins and the points.'],
   ['Show off', 'Hats, bike colors and a trophy wall are at the Market, under Show off.'],
-  ['Your garage', 'Ride to the Garage in the middle of the neighborhood. Your trophies, biggest fish, bikes and hats are on show there, and Decorate has more to buy. Tap Visit to look around a friend\'s, even when they\'re away.']
+  ['Your garage', 'Ride to the Garage in the middle of the neighborhood. Your trophies, biggest fish, bikes and hats are on show there, and Decorate has more to buy. Walk with the stick. Tap Visit to look around a friend\'s, even when they\'re away.']
 ];

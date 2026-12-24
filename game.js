@@ -763,16 +763,17 @@ function menuScreen() {
 // ---------- controls ----------
 const keys = new Set(); let stick = null, held = false, leanB = 0;            // leanB: the Left or Right button being held
 const KEY = { ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r' };
-const lean = () => leanB || (keys.has('l') ? -1 : 0) + (keys.has('r') ? 1 : 0);
+const lean = () => leanB || (Math.abs(joy.x) > .3 ? Math.sign(joy.x) : 0) || (keys.has('l') ? -1 : 0) + (keys.has('r') ? 1 : 0);
+const padded = () => scene === 'court' || scene === 'garage' || scene === 'park';      // the places with the round stick and buttons
 function stopInput() { keys.clear(); leanB = 0; joy.x = joy.y = 0; HC.tb = false; if (scene === 'court' && HC.m) mine().pow = null; stick = null; $('joy').firstElementChild.style.transform = ''; $('stick').hidden = true; if (held) release() }
 addEventListener('keydown', e => {
   if (scene === 'title') return;
   if (panelKind) { if (e.key === 'Escape') { panelKind === 'catch' ? keep() : hide() } else if (panelKind === 'catch' && (e.code === 'Space' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); keep() } return }
   if (KEY[e.code]) { keys.add(KEY[e.code]); e.preventDefault() }
   else if (e.code === 'Space' || e.code === 'Enter') { if (e.target.tagName === 'BUTTON' && !['bAct', 'bLeft', 'bRight', 'b1', 'b2', 'b3', 'b4'].includes(e.target.id)) return; e.preventDefault(); if (!e.repeat) press() }
-  else if (scene === 'court' && (e.code === 'KeyX' || e.code === 'KeyF')) { if (!e.repeat) courtTwo() }
+  else if (padded() && (e.code === 'KeyX' || e.code === 'KeyF')) { if (!e.repeat) padTwo() }
   else if (scene === 'court' && (e.code === 'KeyZ' || e.code === 'KeyV')) { if (!e.repeat) courtPass() }
-  else if (scene === 'court' && /^Shift|^KeyC$/.test(e.code)) HC.tb = true;
+  else if (padded() && /^Shift|^KeyC$/.test(e.code)) HC.tb = true;
   else if (/^Digit[1-6]$/.test(e.code) && !e.repeat && playing().length) emote(+e.code[5]);
   else if (e.code === 'KeyT' && scene === 'lake') tackleScreen();
   else if (e.key === 'Escape') scene === 'lake' ? leaveLake() : scene === 'garage' ? leaveGarage() : scene === 'park' ? leavePark() : scene === 'court' ? courtMenu() : menuScreen();
@@ -789,13 +790,13 @@ for (const [id, d] of [['bLeft', -1], ['bRight', 1]]) {
   $(id).addEventListener('pointerdown', e => { e.preventDefault(); $(id).setPointerCapture(e.pointerId); leanB = d });
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $(id).addEventListener(t, () => { if (leanB === d) leanB = 0 });
 }
-// the basketball court: a round stick on the left, three round buttons on the right
+// the basketball court, the garage and the bike park: a round stick on the left, round buttons on the right
 const joy = { id: null, x: 0, y: 0 };
 const joyAt = e => { const r = $('joy').getBoundingClientRect(), R = r.width * .36, x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2, d = Math.hypot(x, y), k = d > R ? R / d : 1, w = d < R * .2 ? 0 : Math.min(1, d / R / .8) / d; joy.x = x * w || 0; joy.y = y * w || 0; $('joy').firstElementChild.style.transform = `translate(${x * k}px,${y * k}px)` };
 $('joy').addEventListener('pointerdown', e => { e.preventDefault(); joy.id = e.pointerId; $('joy').setPointerCapture(e.pointerId); joyAt(e) });
 $('joy').addEventListener('pointermove', e => { if (joy.id === e.pointerId) joyAt(e) });
 for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $('joy').addEventListener(t, e => { if (joy.id === e.pointerId) { joy.id = null; joy.x = joy.y = 0; $('joy').firstElementChild.style.transform = '' } });
-for (const [id, down, up] of [['b1', () => press(), () => release()], ['b2', () => courtTwo()], ['b4', () => courtPass()], ['b3', () => { HC.tb = true }, () => { HC.tb = false }]]) {
+for (const [id, down, up] of [['b1', () => { press(); if (scene === 'park' && PK.s.air > 0) PK.press = false }, () => release()], ['b2', () => padTwo()], ['b4', () => courtPass()], ['b3', () => { HC.tb = true }, () => { HC.tb = false }]]) {
   $(id).addEventListener('pointerdown', e => { e.preventDefault(); $(id).setPointerCapture(e.pointerId); down() }); if (up) for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $(id).addEventListener(t, up);
 }
 $('bBack').addEventListener('click', () => scene === 'court' ? leaveCourt() : scene === 'garage' ? leaveGarage() : scene === 'park' ? leavePark() : scene === 'ride' ? me.boat ? tieUp() : (R = null, toast('You left the race.')) : leaveLake()); $('bBox').addEventListener('click', () => scene === 'court' ? courtMenu() : scene === 'garage' ? decorScreen() : scene === 'park' ? runTricks() : F.st === 'fight' ? waitHelp() : tackleScreen());
@@ -1268,15 +1269,15 @@ function garageStep() {
 }
 const inYard = () => !!GV && GV.x > Aquarium.LEFT;
 function garagePrompt() {
-  const on = !panelKind, own = GV.id === pid; $('bb').hidden = true; $('pad').className = 'lake'; $('pad').hidden = !on; $('bAct').className = ''; $('bAct').hidden = false; $('bLeft').hidden = $('bRight').hidden = false;
-  for (const [id, d] of [['bLeft', -1], ['bRight', 1]]) $(id).className = lean() === d ? 'good' : ''; setText($('bAct'), inYard() ? 'Tank' : 'Visit'); setText($('bBack'), 'Leave the garage'); setText($('bBox'), 'Decorate'); $('bBack').hidden = !on; $('bBox').hidden = !on || !own; setText($('hint'), '');
+  const on = !panelKind, own = GV.id === pid; padShow(on); padSet('b1', inYard() ? 'Tank' : 'Visit', 0, inYard() ? 'fish' : 'door', ''); padSet('b2', 'Decorate', 0, 'brush', ''); $('b2').hidden = !own; padSet('b3', 'Run', 5, 'fast', HC.tb ? 'on' : '');
+  setText($('bBack'), 'Leave the garage'); $('bBack').hidden = !on; $('bBox').hidden = true; setText($('hint'), '');
 }
 const GROUND = { winter: ['#e3ebf4', '#cbd8e6', '#ffffff'], spring: ['#5aa845', '#4a933a', '#f7b6d0'], summer: ['#4f9a3f', '#418535', '#6ab653'], fall: ['#93984a', '#7d823a', '#c8772c'] };      // the backyard's grass
 const garageArt = { back: (x, y, w, z) => { const b = IMG.back, k = z * .6; g2.drawImage(b, x, y - b.height * k, b.width * k, b.height * k) }, fish: (k, x, y, w, h, back) => { const f = FISHART[k], q = f || THG[k], s = Math.min(w / q[2], h / q[3]); g2.save(); g2.translate(x, y); if (back) g2.scale(-1, 1); g2.imageSmoothingEnabled = true; g2.drawImage(f ? IMG.fish : IMG.things, ...q, -q[2] * s / 2, -q[3] * s / 2, q[2] * s, q[3] * s); g2.restore(); g2.imageSmoothingEnabled = false }, hat: i => tackle(HATS[i].id), finds: (l, put) => l.forEach((on, i) => { if (on) put(tackle(Finds.KINDS[i].id), i) }) };
 let g2 = g;                                              // where the garage is being drawn: the screen, or the small picture on the Decorate page
 function drawGarage(dt) {
-  const d = panelKind ? 0 : lean(), up = Math.round((($('pad').offsetHeight || 80) + (VH > 700 ? 34 : 12) + App.safe.bottom) * VH / innerHeight), y = VH - 46 - up, z = Math.min(3, Math.max(2.2, (y - 20) / 160)), Y = Math.round(y - (Garage.FEET - Garage.WALL) * z);
-  GV.go = d; if (d) { GV.dir = d; GV.x = clamp(GV.x + d * 62 * dt, 16, Aquarium.END - 16) }
+  const d = panelKind ? 0 : lean(), up = Math.round(((padRoom()) + App.safe.bottom) * VH / innerHeight), y = VH - 46 - up, z = Math.min(3, Math.max(2.2, (y - 20) / 160)), Y = Math.round(y - (Garage.FEET - Garage.WALL) * z);
+  GV.go = d; if (d) { GV.dir = d; GV.x = clamp(GV.x + d * (HC.tb ? 112 : 62) * dt, 16, Aquarium.END - 16) }
   const full = Aquarium.END * z, want = full <= VW ? (full - VW) / 2 : clamp(GV.x * z - VW / 2, 0, full - VW); GV.cam = GV.cam == null || full <= VW ? want : lerp(GV.cam, want, Math.min(1, dt * 7)); const X = -Math.round(GV.cam);
   g.fillStyle = '#0d0b1a'; g.fillRect(0, 0, VW, VH); g2 = g; Garage.draw({ q: g, X, Y, z, d: GV.d, T, h: VH - Y, art: garageArt, own: GV.id === pid });
   if (X + Aquarium.LEFT * z < VW + 20) Aquarium.draw({ q: g, X, Y, z, d: GV.d, T, h: VH - Y, art: garageArt, sky, ground: GROUND[Season.id] || GROUND.summer, near: inYard() ? GV.x : 0 });
@@ -1326,17 +1327,17 @@ function enterPark() { fade = .6; scene = 'park'; PK = { s: Tricks.start(), go: 
 function leavePark() { if (scene !== 'park') return; PK = null; scene = 'ride'; held = false; fade = .6; if (panelKind === 'park') hide(); cv.focus({ preventScroll: true }) }
 function runTricks() { PK = { s: Tricks.start(), go: true, press: false, pops: [], ph: 0, lift: 0 }; hide(); tune([392, 523, 659], .08); cv.focus({ preventScroll: true }) }
 function parkScreen(end) {
-  const top = Board.rank(LB.all, 'trick', 'a').slice(0, 5), btn = touch ? 'the red button' : 'Space', [l, r] = touch ? ['Left', 'Right'] : ['the left arrow', 'the right arrow'];
+  const top = Board.rank(LB.all, 'trick', 'a').slice(0, 5), btn = touch ? 'Jump' : 'Space', [l, r] = touch ? ['the stick left', 'right'] : ['the left arrow', 'the right arrow'];
   show('park', el('div', { cls: 'win' }, el('h2', {}, end ? `${fine(end.score)} points` : 'Bike park'),
     end ? el('p', {}, end.score > end.was ? end.was ? `A new best! Your old one was ${fine(end.was)}.` : 'That\'s your first score. Can you beat it?' : `Your best is ${fine(end.was)}.`) : myTrick() > 0 && el('p', {}, `Your best is ${fine(myTrick())}.`),
     end ? el('p', { cls: 'soft' }, `${end.tricks} ${end.tricks === 1 ? 'trick' : 'tricks'} landed, ${end.falls} ${end.falls === 1 ? 'fall' : 'falls'}. Best trick: ${fine(end.best)} points.`)
-      : el('p', { cls: 'soft' }, `Hold ${btn} on a ramp and let go at the top to jump. In the air, hold ${l} for a backflip or ${r} for a front flip, and tap ${btn} to spin. Let go in time and the bike levels out for the landing. Jump onto the yellow rails to grind. Each trick you land is worth more than the last, up to 5 times, until you fall.`),
+      : el('p', { cls: 'soft' }, `Hold ${btn} on a ramp and let go at the top to jump. In the air, hold ${l} for a backflip or ${r} for a front flip, and tap ${touch ? 'Spin' : 'X'} to spin. Let go in time and the bike levels out for the landing. Jump onto the yellow rails to grind. Each trick you land is worth more than the last, up to 5 times, until you fall.`),
     el('div', { cls: 'rowb' }, el('button', { cls: 'grow', on: runTricks }, end ? 'Go again' : 'Start')), el('h3', {}, 'High scores'), top.length ? el('div', { cls: 'items' }, ...top.map((q, i) => el('div', { cls: 'rank' + (q.id === pid ? ' me' : '') }, el('span', { cls: 'n n' + (i + 1) }, i + 1), face(q.r), el('span', { cls: 'who' }, q.r.n), el('span', { cls: 'money' }, fine(q.v))))) : el('p', { cls: 'soft' }, 'Nobody has one yet.'),
     el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: leavePark }, 'Leave the park'))));
 }
 function parkPrompt() {
-  const on = PK.go && !panelKind, s = PK.s, air = s.air > 0; $('bb').hidden = true; $('pad').className = 'lake'; $('pad').hidden = !on; $('bAct').hidden = $('bLeft').hidden = $('bRight').hidden = false; for (const [id, d] of [['bLeft', -1], ['bRight', 1]]) $(id).className = lean() === d ? 'good' : '';
-  $('bAct').className = !air && s.charge > 0 ? 'go' : ''; setText($('bAct'), air ? 'Spin' : s.charge > 0 ? 'Let go' : 'Jump'); setText($('bBack'), 'Leave the park'); $('bBack').hidden = !!panelKind; setText($('bBox'), 'Start over'); $('bBox').hidden = !on; setText($('hint'), '');
+  const on = PK.go && !panelKind, s = PK.s, air = s.air > 0; padShow(on); padSet('b1', !air && s.charge > 0 ? 'Let go' : 'Jump', 6, 'up', air ? 'dim' : s.charge > 0 ? 'go' : ''); padSet('b2', 'Spin', 0, 'spin', air ? '' : 'dim'); padSet('b3', 'Sprint', 5, 'fast', air ? 'dim' : HC.tb ? 'on' : '');
+  setText($('bBack'), 'Leave the park'); $('bBack').hidden = !!panelKind; setText($('bBox'), 'Start over'); $('bBox').hidden = !on; setText($('hint'), '');
 }
 const ROUND = [['side'], ['dside'], ['down'], ['dside', 1], ['side', 1], ['uside', 1], ['up'], ['uside']];        // once around, for a spin
 function stunt(av, x, y, a, spin, ph, z, look) {
@@ -1344,7 +1345,7 @@ function stunt(av, x, y, a, spin, ph, z, look) {
 }
 function drawPark(dt) {
   const s = PK.s, z = VW < 500 ? .82 : 1.05, base = VW < 500 ? VH * .66 : VH * .72;
-  if (PK.go && (!panelKind || s.done)) { Tricks.step(s, { lean: panelKind ? 0 : lean(), held: held && !panelKind, press: PK.press }, dt); PK.press = false; PK.ph += s.air > 0 || s.rail ? 0 : s.v * dt / 16 }
+  if (PK.go && (!panelKind || s.done)) { Tricks.step(s, { lean: panelKind ? 0 : lean() || (HC.tb && !(PK.s.air > 0) ? 1 : 0), held: held && !panelKind, press: PK.press }, dt); PK.press = false; PK.ph += s.air > 0 || s.rail ? 0 : s.v * dt / 16 }
   for (const e of s.ev.splice(0)) {
     if (e.k === 'jump') tone(300, .18, .07, 'triangle', 0, 620); if (e.k === 'rail') tone(900, .3, .05, 'sawtooth', 0, 700); if (e.k === 'land') tone(150, .08, .06);
     if (e.k === 'crash') { tone(180, .4, .1, 'sawtooth', 0, 60); App.buzz([40, 40, 80]); PK.pops.push({ t: 0, n: e.n, c: '#ff6b5a' }) }
@@ -1543,6 +1544,7 @@ const defending = () => { const h = Hoops.holder(HC.m); return HC.m.vs && h >= 0
 function courtPress() { const m = HC.m; if (isMine()) { if (Hoops.wind(m, HC.i)) tone(220, .06, .05) } else if (mateHas()) courtCall(); else if (m.vs) courtJump() }
 function courtPass() { if (panelKind || !HC.duo) return; if (!isMine()) { if (mateHas()) courtCall(); return } if (Hoops.pass(HC.m, HC.i)) { HC.n.p++; HC.hush = .6 } }
 function courtCall() { if ((HC.calls[HC.i] || 0) > T + .5) return; HC.n.k++; wantsIt(HC.i) }
+function padTwo() { if (scene === 'court') return courtTwo(); if (panelKind) return; if (scene === 'park') PK.press ||= PK.s.air > 0; else if (GV.id === pid) decorScreen() }
 function courtTwo() { const m = HC.m; if (panelKind) return; if (isMine()) { if (Hoops.cross(m, HC.i)) { HC.n.x++; if (HC.host) Hoops.fooled(m, HC.i) } } else if (defending()) courtSteal() }
 function courtSteal() { const m = HC.m, p = mine(); if (HC.host) { Hoops.steal(m, HC.i); return } if (m.live && p.cool <= 0 && p.jt <= 0) { p.cool = .9; p.swipe = .25; HC.n.l++ } }
 function courtJump() { if (HC.m.vs && !panelKind && Hoops.jump(HC.m, HC.i)) HC.n.j++ }
@@ -1668,11 +1670,14 @@ function mark(p, a, foot, need, at) {
   if (need) { const d = Hoops.far(p) || 1, o = 74 + Math.sin(T * 8) * 7, ux = p.x / d, uz = d < 30 ? 1 : p.z / d, e = at(p.x + ux * (o + 34), 0, p.z + uz * (o + 34)), l = at(p.x + ux * o - uz * 24, 0, p.z + uz * o + ux * 24), r = at(p.x + ux * o + uz * 24, 0, p.z + uz * o - ux * 24); g.beginPath(); g.moveTo(e.x, e.y); g.lineTo(l.x, l.y); g.lineTo(r.x, r.y); g.closePath(); g.lineWidth = 6; g.strokeStyle = '#141224'; g.stroke(); g.fillStyle = '#ffd23e'; g.fill() }
 }
 // a button's picture: the rider's own outline in white. f: which frame. extra: small lines or a ball beside it
-const padIcon = (id, f, extra) => { const key = P.av + f + extra; if ($(id).dataset.k === key) return; $(id).dataset.k = key; const x = $(id).firstElementChild.getContext('2d'), [sx, sy, w, h] = HOOPER[P.av][f].r, k = 34 / Math.max(w, h); x.clearRect(0, 0, 40, 40); x.globalCompositeOperation = 'source-over'; x.drawImage(IMG.hoop, sx, sy, w, h, 20 - w * k / 2, 38 - h * k, w * k, h * k); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, 40, 40); x.globalCompositeOperation = 'source-over'; for (const [a, b, c, d] of { ball: [[17, 0, 7, 5]], low: [[31, 27, 7, 7]], fast: [[0, 14, 8, 2], [0, 21, 6, 2], [0, 28, 8, 2]], hand: [[33, 12, 6, 3], [33, 18, 6, 3]], up: [[2, 4, 3, 10], [35, 4, 3, 10]], wall: [[36, 4, 3, 34]] }[extra]) x.fillRect(a, b, c, d) };
+const ICON = { fish: ['....www.....', '..wwwwwww..w', '.ww.wwwwwwww', 'wwwwwwwwwww.', '.wwwwwwwwwww', '..wwwwwww..w', '....www.....'], door: ['.....ww.....', '...wwwwww...', '.wwwwwwwwww.', 'wwwwwwwwwwww', '.ww......ww.', '.ww.wwww.ww.', '.ww......ww.', '.ww.wwww.ww.', '.ww......ww.'], brush: ['.........ww.', '........wwww', '.......wwww.', '......wwww..', '..www.www...', '.wwwww.w....', '.wwwww......', 'wwwwww......', 'wwwww.......', 'www.........'], spin: ['...wwwww..w.', '..ww...ww.ww', '.ww.....wwww', '.w.....wwwww', '............', 'wwwww.....w.', 'wwww.....ww.', 'ww.ww...ww..', '.w..wwwww...'] };
+const padShow = on => { $('pad').hidden = true; $('bb').hidden = !on; $('bbs').className = ''; $('b2').hidden = false; $('b4').hidden = true }, padSet = (id, s, f, x, c) => { setText($(id).children[1], s); padIcon(id, f, x); $(id).className = c };
+const padRoom = () => innerWidth < 700 && innerHeight > innerWidth ? 196 : 92;      // how much of the screen's foot the round buttons need, where they'd cover the rider
+const padIcon = (id, f, extra) => { const key = P.av + f + extra; if ($(id).dataset.k === key) return; $(id).dataset.k = key; const x = $(id).firstElementChild.getContext('2d'), [sx, sy, w, h] = HOOPER[P.av][f].r, k = 34 / Math.max(w, h); x.clearRect(0, 0, 40, 40); x.globalCompositeOperation = 'source-over'; if (ICON[extra]) { x.fillStyle = '#fff'; return ICON[extra].forEach((r, j) => [...r].forEach((c, i) => { if (c === 'w') x.fillRect(2 + i * 3, 20 - ICON[extra].length * 1.5 + j * 3, 3, 3) })) } x.drawImage(IMG.hoop, sx, sy, w, h, 20 - w * k / 2, 38 - h * k, w * k, h * k); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, 40, 40); x.globalCompositeOperation = 'source-over'; for (const [a, b, c, d] of { ball: [[17, 0, 7, 5]], low: [[31, 27, 7, 7]], fast: [[0, 14, 8, 2], [0, 21, 6, 2], [0, 28, 8, 2]], hand: [[33, 12, 6, 3], [33, 18, 6, 3]], up: [[2, 4, 3, 10], [35, 4, 3, 10]], wall: [[36, 4, 3, 34]] }[extra]) x.fillRect(a, b, c, d) };
 function courtPrompt() {
   const m = HC.m, has = isMine(), d = defending(), loose = m.vs && !has && !d, p = mine(), on = !panelKind, mt = mateHas(), off = !d && !loose || mt; $('b4').hidden = !(HC.duo && has); 
   $('pad').hidden = true; $('bb').hidden = $('bBack').hidden = $('bBox').hidden = !on; $('bbs').className = (off ? '' : 'def') + (HC.duo ? ' duo' : '');
-  const set = (id, s, f, x, c) => { setText($(id).children[1], s); padIcon(id, f, x); $(id).className = c };
+  const set = padSet; $('b2').hidden = false;
   if (mt) { set('b1', 'Call', 0, 'ball', ''); set('b2', 'Crossover', 1, 'low', 'dim'); set('b3', 'Sprint', 5, 'fast', p.turbo ? 'on' : p.gas < .2 ? 'dim' : '') }
   else if (off) { set('b4', 'Pass', 1, 'hand', ''); set('b1', p.pow != null ? 'Let go' : 'Shoot', 6, 'ball', !has || m.clear || !m.live ? 'dim' : ''); set('b2', 'Crossover', 1, 'low', !has || p.dcool > 0 ? 'dim' : ''); set('b3', 'Sprint', 5, 'fast', p.turbo ? 'on' : p.gas < .2 ? 'dim' : '') }
   else { set('b1', d ? 'Block' : 'Jump', 6, 'up', d && m.p.some((q, i) => !ours(i) && q.pow != null && Hoops.gap(p, q) < (HC.duo ? 130 : 1e4)) ? 'go' : ''); set('b2', 'Steal', 1, 'hand', !d || p.cool > 0 ? 'dim' : ''); set('b3', d ? 'Guard' : 'Sprint', d ? 1 : 5, d ? 'wall' : 'fast', p.turbo ? 'on' : p.gas < .2 ? 'dim' : '') }
