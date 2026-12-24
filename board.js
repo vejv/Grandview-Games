@@ -22,7 +22,7 @@ const AWARDS = [
   { id: 'cups', n: 'Tournament Champion', how: 'Most fishing tournaments won', f: v => v + (v === 1 ? ' trophy' : ' trophies') },
   { id: 'racew', n: 'Fastest on Two Wheels', how: 'Most races won against other riders', f: v => v + (v === 1 ? ' race' : ' races') }
 ];
-const kinds = b => Object.keys(b.a.f).filter(k => k !== 'legend').length;
+const kinds = b => Object.keys(b.a.f).filter(k => k !== 'legend' && !FISH[k].season).length;
 // c: what just happened. at: [so far, goal], shown until it's earned
 const MEDALS = [
   { id: 'first', n: 'First Catch', how: 'Catch your first fish', c: '#c98d58', art: 'fish', at: b => [b.a.n, 1] },
@@ -40,7 +40,8 @@ const MEDALS = [
   { id: 'century', n: 'Century Club', how: 'Catch 100 fish', c: '#ffd23e', art: '100', at: b => [b.a.n, 100] },
   { id: 'champ', n: 'Champion', how: 'Win a fishing tournament', c: '#ffd23e', art: 'cup', at: b => [b.x.cups?.v || 0, 1] },
   { id: 'stunt', n: 'Trick Star', how: 'Score 20,000 in one run at the bike park', c: '#ffd23e', art: 'star', at: b => [b.x.trick?.v || 0, 20000] },
-  { id: 'finder', n: 'Treasure Hunter', how: 'Find all 15 kinds of hidden things', c: '#ffd23e', art: '15', at: b => [(b.x.gar3?.v || 0).toString(2).replaceAll('0', '').length, 15] }
+  { id: 'finder', n: 'Treasure Hunter', how: 'Find all 15 kinds of hidden things', c: '#ffd23e', art: '15', at: b => [(b.x.gar3?.v || 0).toString(2).replaceAll('0', '').length, 15] },
+  { id: 'seasons', n: 'Fish for All Seasons', how: 'Catch the special fish of all four seasons', c: '#4fd04a', art: '4', at: b => [Object.keys(b.a.f).filter(k => FISH[k].season).length, 4] }
 ];
 const SUNSET = [17.75, 18.4, 19.8, 20.3, 20.8, 21.25, 21.2, 20.7, 19.8, 19.1, 17.5, 17.3];      // by month, on the Indiana clock
 

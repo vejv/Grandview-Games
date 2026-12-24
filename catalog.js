@@ -23,7 +23,12 @@ window.FISH = {
   smallmouth: { name: 'Smallmouth Bass',   lvl: 5, rare: 2,  len: [10, 18], lb: [.5, 3],   coin: 30, str: 1.45, deep: .6, bait: 'minnow craw crawler tube clawbait jerk' },
   whitebass:  { name: 'White Bass',        lvl: 4, rare: 2,  len: [10, 15], lb: [.5, 2],   coin: 20, str: 1.1, deep: .65, bait: 'minnow crawler spoon bait1 jig' },
   // not on the Indiana list: the lake's own legend. Its two lures are set under takes, below
-  legend:     { name: 'Old Grandview',     lvl: 10, rare: .1, len: [30, 38], lb: [12, 24], coin: 500, str: 2.05, deep: .85, bait: '' }
+  legend:     { name: 'Old Grandview',     lvl: 10, rare: .1, len: [30, 38], lb: [12, 24], coin: 500, str: 2.05, deep: .85, bait: '' },
+  // one for each season, in every lake and on any bait, but only in those months. Keep these last: saves count on the order
+  frost:      { name: 'Frost Pike',        lvl: 1, rare: 1, len: [12, 20], lb: [.5, 2], coin: 30, str: .8, deep: .5, bait: '', season: 'winter' },
+  blossom:    { name: 'Blossom Crappie',   lvl: 1, rare: 1, len: [9, 15],  lb: [.5, 2], coin: 30, str: .8, deep: .5, bait: '', season: 'spring' },
+  firefly:    { name: 'Firefly Bass',      lvl: 1, rare: 1, len: [10, 17], lb: [.5, 2], coin: 30, str: .8, deep: .5, bait: '', season: 'summer' },
+  harvest:    { name: 'Harvest Walleye',   lvl: 1, rare: 1, len: [12, 19], lb: [.5, 2], coin: 30, str: .8, deep: .5, bait: '', season: 'fall' }
 };
 // how far out decides the size: small ones stay by the bank, big ones keep to deep water. d: 0 the bank to 1 the far side. Returns 0 to 1, small to big for its kind
 const sizeAt = (d, more = 0, big = 1) => Math.min(1, Math.max(0, (.02 + .42 * d + Math.random() ** 1.9 * (.28 + .26 * d) + more) * big));
@@ -39,7 +44,8 @@ const worth = ({ k, lb }) => { const f = FISH[k], q = Math.min(1, Math.max(0, (l
 const TOP = 40, NEED = [40, 100, 280, 640, 1400, 2300, 3300, 4500, 6000], need = l => NEED[l - 1] || 6500 + 275 * (l - 10);
 // has a player's level opened it? was: the level it opened at when there were only 10. since: the level they had reached by then, 0 for newer players. What was open to them stays open
 const opened = (it, lvl, since = 0) => lvl >= it.lvl || (it.was || it.lvl) <= since;
-const COMMON = f => f.rare >= 10 ? 'Very common' : f.rare >= 5 ? 'Common' : f.rare >= 2 ? 'Less common' : 'Legendary';
+const SEASONAL = .04;                                   // how many of the fish that turn up are the season's own
+const COMMON = f => f.season ? f.season[0].toUpperCase() + f.season.slice(1) + ' only' : f.rare >= 10 ? 'Very common' : f.rare >= 5 ? 'Common' : f.rare >= 2 ? 'Less common' : 'Legendary';
 // how long a fish of that weight is
 const inches = (k, lb) => { const f = FISH[k], q = Math.max(0, (lb - f.lb[0]) / (f.lb[1] - f.lb[0])); return Math.round((f.len[0] + (f.len[1] - f.len[0]) * q ** .6) * 2) / 2 };
 
