@@ -197,3 +197,9 @@ canvas.swims{width:64px;height:48px}canvas.swims,.it canvas.swims{image-renderin
 #panel.catch .it{grid-template-columns:112px minmax(0,1fr) auto}#panel.catch .it canvas{width:112px;height:84px}@media(max-width:480px){#panel.catch .it{grid-template-columns:84px minmax(0,1fr)}#panel.catch .it canvas{width:84px;height:63px}}
 .ptitle{display:inline-block;margin-left:8px;padding:1px 7px;font-size:14px;line-height:1.25;vertical-align:middle;white-space:nowrap;background:#ffc21e;color:#141224;box-shadow:0 0 0 2px var(--ink)}.ptitle.fishy{background:#0f8f8a;color:#fff}
 input::placeholder{color:#8fa6cf;opacity:1}
+/* a pole lies across the top of its card */
+.it canvas.rod{grid-column:1/-1;width:100%;height:auto;image-rendering:auto;padding:4px 6px 2px}.it.pole{grid-template-columns:minmax(0,1fr) auto}
+@media(max-width:480px){.it.pole{grid-template-columns:minmax(0,1fr)}}
+/* gear is worth a closer look at the Market */
+.it:not(.slim):has(>canvas.gear){grid-template-columns:96px minmax(0,1fr) auto}.it:not(.slim)>canvas.gear{width:96px;height:72px}
+@media(max-width:480px){.it:not(.slim):has(>canvas.gear){grid-template-columns:76px minmax(0,1fr)}.it:not(.slim)>canvas.gear{width:76px;height:57px}}
