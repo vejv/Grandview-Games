@@ -20,7 +20,8 @@ const AWARDS = [
   { id: 'stole', n: 'Bait Bandit', how: 'Most bait stolen by fish', f: v => v + (v === 1 ? ' time' : ' times') }, { id: 'trips', n: 'Hooked on Fishing', how: 'Most fishing sessions', f: v => v + (v === 1 ? ' session' : ' sessions') },
   { id: 'skunk', n: 'Skunked Award', how: 'Most sessions fishing with no catch', f: v => v + (v === 1 ? ' session' : ' sessions') }, { id: 'rookie', n: 'The Rookie Award', how: 'Most points by a player in their first week', f: v => v + ' points' },
   { id: 'cups', n: 'Tournament Champion', how: 'Most fishing tournaments won', f: v => v + (v === 1 ? ' trophy' : ' trophies') },
-  { id: 'racew', n: 'Fastest on Two Wheels', how: 'Most races won against other riders', f: v => v + (v === 1 ? ' race' : ' races') }
+  { id: 'racew', n: 'Fastest on Two Wheels', how: 'Most races won against other riders', f: v => v + (v === 1 ? ' race' : ' races') },
+  { id: 'team', n: 'Dream Team', how: 'Most giants landed with a friend', f: v => v + (v === 1 ? ' giant' : ' giants') }
 ];
 const kinds = b => Object.keys(b.a.f).filter(k => k !== 'legend' && !FISH[k].season && !FISH[k].at).length;
 // c: what just happened. at: [so far, goal], shown until it's earned
@@ -39,6 +40,7 @@ const MEDALS = [
   { id: 'collect', n: 'Species Collector', how: 'Catch all 19 Indiana fish', c: '#ffd23e', art: '19', at: b => [kinds(b), COMPLETE] },
   { id: 'century', n: 'Century Club', how: 'Catch 100 fish', c: '#ffd23e', art: '100', at: b => [b.a.n, 100] },
   { id: 'champ', n: 'Champion', how: 'Win a fishing tournament', c: '#ffd23e', art: 'cup', at: b => [b.x.cups?.v || 0, 1] },
+  { id: 'team', n: 'Team Player', how: 'Land a giant with a friend', c: '#4fd04a', art: 'fish', at: b => [b.x.team?.v || 0, 1] },
   { id: 'stunt', n: 'Trick Star', how: 'Score 20,000 in one run at the bike park', c: '#ffd23e', art: 'star', at: b => [b.x.trick?.v || 0, 20000] },
   { id: 'finder', n: 'Treasure Hunter', how: 'Find all 15 kinds of hidden things', c: '#ffd23e', art: '15', at: b => [(b.x.gar3?.v || 0).toString(2).replaceAll('0', '').length, 15] },
   { id: 'seasons', n: 'Fish for All Seasons', how: 'Catch the special fish of all four seasons', c: '#4fd04a', art: '4', at: b => [Object.keys(b.a.f).filter(k => FISH[k].season).length, 4] }
@@ -113,6 +115,7 @@ function land(b, c, rest, log, now) {
 }
 // a run at the bike park. Only the best is kept. Returns the best before this one and new achievements
 function trick(b, v, now) { const was = b.x.trick?.v || 0; if (v > was) b.x.trick = { v }; return { was, got: medals(b, {}, now) } }
+const team = (b, now) => { add(b, 'team'); return medals(b, {}, now) };        // landed one with a friend. Returns new achievements
 const check = (b, now) => medals(b, {}, now);           // anything new, now that the record has changed
 const win = (b, now) => { add(b, 'cups'); return medals(b, {}, now) };         // won a tournament. Returns new achievements
 // finished a race. Returns the best time before this one, or 0 for the first
@@ -137,6 +140,6 @@ function holders(all, now) {
     return { ...a, win };
   });
 }
-return { POINTS, PERIODS, BOARDS, AWARDS, MEDALS, COMPLETE, when, clean, join, cast, lose, land, win, trick, check, add, raced, rank, holders, top, favorite, kinds };
+return { POINTS, PERIODS, BOARDS, AWARDS, MEDALS, COMPLETE, when, clean, join, cast, lose, land, win, team, trick, check, add, raced, rank, holders, top, favorite, kinds };
 })();
 if (typeof module !== 'undefined') module.exports = Board;
