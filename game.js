@@ -6,7 +6,7 @@ const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.t
 
 // ================= game tables: change these to rebalance or add things =================
 // avatars: add a row, an img/<id>.webp sheet and its frames in riders.js
-window.AVATARS = { jagger: { name: 'Jagger', c: '#ff5a5f' }, cj: { name: 'CJ', c: '#5cb0ff' }, cole: { name: 'Cole', c: '#ffd23e' }, jeff: { name: 'Jeff', c: '#8fe08a' }, timbs: { name: 'Timbs', c: '#c98a3c' }, erick: { name: 'Erick', c: '#ffc21e' } };
+window.AVATARS = { jagger: { name: 'Jagger', c: '#ff5a5f' }, cj: { name: 'CJ', c: '#5cb0ff' }, cole: { name: 'Cole', c: '#ffd23e' }, jeff: { name: 'Jeff', c: '#8fe08a' }, keegan: { name: 'Keegan', c: '#c98a3c' }, erick: { name: 'Erick', c: '#ffc21e' } };
 const CREW = Object.keys(AVATARS).filter(a => a !== 'erick');          // the riders anyone can pick. Erick is only for CREATOR, see looks.js
 // fish, bait, lures and tackle boxes are in catalog.js
 // hold: lb of fish the line is made for (pole and reel add up). react: seconds to follow a fish that turns.
@@ -1165,7 +1165,7 @@ function keep() { caught = null; F.st = 'idle'; F.fish = null; hide(); if (F.hel
 // how each state looks: [frames, frames per second]
 const POSE = { idle: [['idle', 'idle', 'idle2'], 1.2], charge: [['charge'], 1], cast: [['cast', 'after'], 2.6], wait: [['wait', 'wait', 'idle2'], .9], bite: [['bite'], 1], lure: [['reel1', 'reel2', 'reel3', 'reel2'], 6], slack: [['wait'], 1], hold: [['reel1', 'reel2', 'reel3', 'reel2'], 6], run: [['pull1', 'pull2', 'pull3'], 4], snag: [['pull1', 'pull2', 'pull3', 'pull2'], 5], yay: [['yay1', 'yay2'], 3] };
 // Every rider has six pictures of each move. They stand sideways on the bank, and are seen from behind from the wind-up until the line is in. A third number: play up to there once, then go round from there
-const SIX = (() => { const f = (n, ...i) => i.map(i => n + i); return { idle: [f('idle', 1, 2, 3, 4, 5, 6, 5, 4, 3, 2), 3.5], charge: [f('throw', 1, 2, 3, 4), 11, 3], cast: [f('throw', 4, 5, 6), 9, 2], wait: [f('wait', 1, 2, 3, 4, 5, 6, 5, 4, 3, 2), 3], bite: [f('pull', 1), 1], lure: [f('reel', 1, 2, 3, 4, 5, 6), 9], slack: [f('wait', 1, 2, 3, 4, 5, 6, 5, 4, 3, 2), 3], hold: [f('reel', 1, 2, 3, 4, 5, 6), 9], run: [f('pull', 1, 2, 3, 4, 5, 4, 3, 2), 8], snag: [f('pull', 1, 2, 3, 2), 8], yay: [f('yay', 1, 2, 3, 4, 5, 6, 5), 9, 5] } })(), MOVES = { jagger: SIX, jeff: SIX, cj: SIX, cole: SIX, timbs: SIX, erick: SIX };
+const SIX = (() => { const f = (n, ...i) => i.map(i => n + i); return { idle: [f('idle', 1, 2, 3, 4, 5, 6, 5, 4, 3, 2), 3.5], charge: [f('throw', 1, 2, 3, 4), 11, 3], cast: [f('throw', 4, 5, 6), 9, 2], wait: [f('wait', 1, 2, 3, 4, 5, 6, 5, 4, 3, 2), 3], bite: [f('pull', 1), 1], lure: [f('reel', 1, 2, 3, 4, 5, 6), 9], slack: [f('wait', 1, 2, 3, 4, 5, 6, 5, 4, 3, 2), 3], hold: [f('reel', 1, 2, 3, 4, 5, 6), 9], run: [f('pull', 1, 2, 3, 4, 5, 4, 3, 2), 8], snag: [f('pull', 1, 2, 3, 2), 8], yay: [f('yay', 1, 2, 3, 4, 5, 6, 5), 9, 5] } })(), MOVES = { jagger: SIX, jeff: SIX, cj: SIX, cole: SIX, keegan: SIX, erick: SIX };
 // where on the screen the water is that lies d out and fx to the side of someone standing at x
 const spot = (x, d, fx) => [mid(x, d) + fx * reach(d), lerp(lake.shore - 46, lake.hz + 26, d)];
 function shade(x, y, L, d, c) {                           // a fish seen from above, L long, facing d
