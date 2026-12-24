@@ -29,7 +29,7 @@ const HELP = [
 ];
 // the rest, for anyone who wants it
 const TIPS = [
-  ['Lures', 'A lure has no bobber. Cast it, hold Reel to bring it in, and steer it past a fish with Left and Right. Yank when one strikes. Your tackle box holds the bait and lures you can switch between at the water.'],
+  ['Lures', 'A lure has no bobber. Cast it, hold Reel to bring it in, and steer it past a fish with Left and Right (at Autumn Lake you can\'t see them). Yank when one strikes. Your tackle box holds the bait and lures you can switch between at the water.'],
   ['Snags', 'Fish like logs, weeds and trees, but your line can catch on them. A snag costs you the bait, and the more often you cast into them, the more it happens.'],
   ['When fish bite', 'Different fish bite at dawn, day, dusk and night, and in rain or fog. The Fish log says when each one bites best.'],
   ['Music and sounds', 'Every place has its own tune. The speaker button mutes everything, and the Menu turns the music or the sounds off on their own. If a phone stays silent, check its ring switch.'],
@@ -37,7 +37,7 @@ const TIPS = [
   ['Fishing at night', 'Four fish only bite after dark, which comes for 8 minutes of every half hour. Buy the Lantern under Accessories at the Market: they come to its light three times as often, and one of them won\'t come without it.'],
   ['Nana\'s Pond', 'Take the road out the west side. It opens at level 3, has its own Market, and rare fish are easier to find there.'],
   ['Keegan\'s Cove', 'Take the short road in the southwest corner. It opens at level 6, has a Market too, the most rare fish, and no small ones.'],
-  ['Autumn Lake', 'Take the short road on the east side. It opens at level 15 and has the biggest fish anywhere, and some live nowhere else. Buy a boat at a Market, get in at the end of the dock, and head for the dark water in the middle. The deeper it is, the bigger they get. Bring a strong rod and reel.'],
+  ['Autumn Lake', 'Take the short road on the east side. It opens at level 15 and has the biggest fish anywhere, and some live nowhere else. Buy a boat at a Market, get in at the end of the dock, and head for the dark water in the middle. The deeper it is, the bigger they get. Bring a strong rod and reel. You can\'t see the fish there. The right bait, how far out you cast and the time of day all help, and the rest is luck. If a cast comes up empty, read the tip and change something. With a lure, keep reeling until you feel a bump, then wiggle it.'],
   ['Bike tricks', 'Ride to the bike park north of the main road. Hold Jump on a ramp and let go to take off. In the air, hold the stick left or right to flip and tap Spin to spin. Sprint goes faster on the ground. Straighten out before you land. Every trick you land in a row is worth more, up to 5 times.'],
   ['Hidden finds', 'Every day, 5 small things are hidden around the neighborhood, and one more each at Nana\'s Pond, Keegan\'s Cove and Autumn Lake. Ride over one to pick it up. The Today button, under Finds, says roughly where to look. There are 15 kinds to collect, and they go on a shelf in your garage.'],
   ['With friends', 'Up to 4 can ride together. Tap Invite in the menu to send the link. The hand button sends a wave, a cheer and more.'],
