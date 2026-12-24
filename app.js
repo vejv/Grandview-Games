@@ -32,6 +32,7 @@ const TIPS = [
   ['Lures', 'A lure has no bobber. Cast it, hold Reel to bring it in, and steer it past a fish with Left and Right. Yank when one strikes. Your tackle box holds the bait and lures you can switch between at the water.'],
   ['Snags', 'Fish like logs, weeds and trees, but your line can catch on them. A snag costs you the bait, and the more often you cast into them, the more it happens.'],
   ['When fish bite', 'Different fish bite at dawn, day, dusk and night, and in rain or fog. The Fish log says when each one bites best.'],
+  ['Fishing at night', 'Four fish only bite after dark, which comes for 8 minutes of every half hour. Buy the Lantern under Accessories at the Market: they come to its light three times as often, and one of them won\'t come without it.'],
   ['Nana\'s Pond', 'Take the road out the west side. It opens at level 3, has its own Market, and rare fish are easier to find there.'],
   ['Keegan\'s Cove', 'Take the short road in the southwest corner. It opens at level 6, has a Market too, the most rare fish, and no small ones.'],
   ['Autumn Lake', 'Take the short road on the east side. It opens at level 15 and has the biggest fish anywhere, and some live nowhere else. Buy a boat at a Market, get in at the end of the dock, and head for the dark water in the middle. The deeper it is, the bigger they get. Bring a strong rod and reel.'],

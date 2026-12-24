@@ -9,7 +9,7 @@ const read = s => { const [t, a, n, d, x = ''] = String(s || '').split(':'); ret
 const round = v => v < 1 ? Math.max(.1, Math.round(v * 10) / 10) : Math.round(v * 2) / 2;
 // race: how many bike races are open to this player. can: whether a kind of fish can be caught with bait this player has or can easily buy. lure: do they own a lure?
 function make(day, lvl, { can = () => true, lure = false, race = 0 } = {}) {
-  const kinds = Object.keys(FISH).filter(k => k !== 'legend' && !FISH[k].season && !FISH[k].at && FISH[k].lvl <= lvl && can(k)), pick = (s, l) => l[hash(day + s) % l.length], few = k => FISH[k].rare >= 10 ? 3 : FISH[k].rare >= 5 ? 2 : 1;
+  const kinds = Object.keys(FISH).filter(k => k !== 'legend' && !FISH[k].season && !FISH[k].at && !FISH[k].night && FISH[k].lvl <= lvl && can(k)), pick = (s, l) => l[hash(day + s) % l.length], few = k => FISH[k].rare >= 10 ? 3 : FISH[k].rare >= 5 ? 2 : 1;
   const usual = k => (FISH[k].lb[0] + FISH[k].lb[1] * .5) * .7, middling = kinds.reduce((a, k) => a + usual(k) * FISH[k].rare, 0) / kinds.reduce((a, k) => a + FISH[k].rare, 0), tops = kinds.map(k => FISH[k].lb[1]).sort((a, b) => b - a);
   const a = [['n', '', 5 + hash(day + 'n') % 4], ['w', '', round(middling * 7)]]; if (kinds.length > 4) a.push(['v', '', lvl > 2 ? 4 : 3]);
   const some = kinds.filter(k => FISH[k].rare >= 5), b = [['k', pick('k', some), 0]]; b[0][2] = few(b[0][1]);

@@ -7,7 +7,7 @@ const SUN = ['bluegill', 'greensun', 'redear', 'pumpkin', 'hybrid', 'warmouth'],
 // who bites more, or less, than usual. The numbers multiply how likely each kind is
 const LIKES = { dawn: [[['bass', 'smallmouth', 'walleye', 'pike'], 1.6]], day: [[SUN, 1.25], [['perch', 'carp'], 1.25], [['walleye'], .7], [CATS, .8]], dusk: [[['bass', 'smallmouth', 'whitebass', ...CRAP], 1.7], [['walleye'], 1.4]],
   night: [[CATS, 2.2], [CRAP, 1.5], [['walleye'], 1.5], [SUN, .5], [['pike', 'perch', 'smallmouth', 'whitebass'], .6]], clear: [], rain: [[['bass', 'carp', 'drum', ...CATS], 1.6], [SUN, .7]], fog: [[['pike', 'walleye', 'perch', ...CRAP], 1.4]] };
-const SAY = { dawn: 'bass, walleye and pike', day: 'sunfish, perch and carp', dusk: 'bass and crappie', night: 'catfish, bullheads and crappie', rain: 'bass, carp and catfish', fog: 'pike, walleye and crappie' };
+const SAY = { dawn: 'bass, walleye and pike', day: 'sunfish, perch and carp', dusk: 'bass and crappie', night: 'catfish, crappie and the night fish', rain: 'bass, carp and catfish', fog: 'pike, walleye and crappie' };
 const hash = n => { n = Math.imul(n ^ n >>> 15, 2246822507); n = Math.imul(n ^ n >>> 13, 3266489909); return ((n ^ n >>> 16) >>> 0) / 4294967296 };
 const kind = i => { const r = hash(i + 7717); return r < .6 ? 'clear' : r < .86 ? 'rain' : 'fog' }, ramp = (v, a, b) => Math.min(1, Math.max(0, (v - a) / (b - a)));
 function at(now) {
