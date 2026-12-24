@@ -28,7 +28,7 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | `aquarium.js` | The backyard behind the garage and its tank: sizes, how the fish are saved and shared, and the picture. Its window is `tankScreen` in `game.js`. |
 | `tricks.js` | The bike park: the course, the rules of a run and its picture. |
 | `finds.js` | Hidden finds: the 15 kinds, and where the day's are. The same for everyone, from the date. |
-| `neighbors.js` | The neighbors: who they are, their stories and errands, the daily ones, how it is saved, and their pictures. Talking to them is under "the neighbors" in `game.js`. |
+| `neighbors.js` | The neighbors: who they are, their stories and errands, the daily ones, and how it is saved. Their pictures are `img/folk.webp`, cut by `folk.py`, with the places in `folkart.js`. Talking to them is under "the neighbors" in `game.js`. |
 | `spotart.js` | Where the Market, garage, bike park and court are in `img/spots.webp`. |
 | `season.js` | The seasons, by date: how the maps are painted, what falls from the sky, holiday lights, and the season's own fish. Add `?season=spring` to the address to look ahead. |
 | `emotes.js` | The six quick emotes. There is still nothing to type. |
