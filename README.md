@@ -26,6 +26,7 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | `looks.js`, `heads.js` | Hats, bike colors and the trophy wall. `heads.js` says where the head is in each frame; it is generated. `TITLES` gives a player a title by name. `CREATOR` is the one player who can ride as Erick, on the gold bike; `database.rules.json` holds the same id. |
 | `garage.js` | Garages: what can go in them, how they're shared and the picture of the room. Walking and windows are in `game.js`. |
 | `fishart.js` | Where each fish is in `img/fish.webp`, both made by `fishsheets.py`. |
+| `courtart.js` | How the basketball court's picture was seen, so the game's lines, feet and rim land on it. It, `img/court.webp` and `img/courthoop.webp` are made by `courtart.py`. |
 | `decorart.js` | Where each garage decoration is in `img/decor.webp`, both made by `decor.py`. |
 | `aquarium.js` | The aquarium at the far end of the garage: sizes, how the fish are saved and shared, and the picture. Its window is `tankScreen` in `game.js`. |
 | `tricks.js` | The bike park: the course, the rules of a run and its picture. |

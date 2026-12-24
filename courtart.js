@@ -1,0 +1,3 @@
+// Made by courtart.py from the court picture, img/court.webp: how it was seen (the camera), a small nudge by x and z where a camera alone is off (n), and the parts of the hoop in img/courthoop.webp, [x, y, w, h, where it goes]
+// top: how many rows were added above the picture. All places are in the picture's own dots
+const COURTART = {"yaw": 0.64005, "tip": 0.44721, "D": 1729.38, "k": 1.19846, "ox": 982.43, "oy": 358.09, "roll": 0.01535, "up": 0.92749, "n": [[-1.55, 0.26], [0.411, 1.16], [11.513, -4.776], [15.609, -8.622], [2.905, -1.758], [-16.087, -6.723], [-7.688, -0.695], [6.379, -2.468], [2.73, -3.642], [-11.909, 1.492]], "w": 1670, "h": 941, "top": 420, "low": 660, "back": [0, 0, 163, 419, 939, 10], "front": [167, 0, 84, 72, 942, 158]};
