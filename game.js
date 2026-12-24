@@ -393,7 +393,7 @@ function styleRows() {
     return el('div', { cls: 'it slim' + (trying[slot] === i + 1 ? ' try' : '') }, el('button', { cls: 'pic', 'aria-label': 'Try on ' + it.name, on: look }, pic), el('b', {}, it.name), on ? el('button', { cls: 'alt', on: () => set() }, slot === 'hat' ? 'Take off' : 'Undo') : own ? el('button', { cls: 'alt', on: () => set(it.id) }, 'Use') : el('button', { disabled: P.coins < it.cost, on: () => buy(it, () => { P.equip[slot] = it.id }) }, it.cost + ' coins')) };
   const pic = draw => { const c = el('canvas', { width: 64, height: 48 }), x = c.getContext('2d'); x.imageSmoothingEnabled = false; draw(x); return c }, n = plaques(), next = PLAQUES[n];
   return [el('p', { cls: 'soft' }, 'Just for looks. Everyone out riding sees them. Tap a picture to try it on.'), mirror(), el('h3', {}, 'Hats'), ...HATS.map((h, i) => row(h, i, 'hat', pic(x => { const m = tackle(h.id), k = Math.min(60 / m.width, 46 / m.height); x.drawImage(m, 32 - m.width * k / 2, 24 - m.height * k / 2, m.width * k, m.height * k) }))),
-    el('h3', {}, 'Bike colors'), ...PAINTS.map((p, i) => row(p, i, 'paint', pic(x => spr(x, P.av, 'side0', 32, 47, { paint: i + 1, k: P.av === 'jeff' ? 1.05 : P.av === 'jagger' ? .95 : .62 })))),
+    el('h3', {}, 'Bike colors'), ...PAINTS.map((p, i) => row(p, i, 'paint', pic(x => spr(x, P.av, 'side0', 32, 47, { paint: i + 1, k: P.av === 'jeff' ? 1.1 : P.av === 'jagger' ? .95 : .62 })))),
     el('h3', {}, 'Trophy wall'), el('p', { cls: 'soft' }, `Hang your best fish where everyone can see them. Your wall is under Achievements, and others find it by tapping your name on the Leader Board. It holds ${n} of ${PLAQUES.length} fish now.`),
     next ? el('button', { disabled: P.coins < next, on: () => buy({ id: 'wall' + (n + 1), name: 'A new plaque', cost: next }, () => hangWall()) }, `Add a plaque for ${next} coins`) : el('p', {}, 'Your wall is full.')];
 }
@@ -880,8 +880,8 @@ function keep() { caught = null; F.st = 'idle'; F.fish = null; hide(); if (P.buc
 
 // how each state looks: [frames, frames per second]
 const POSE = { idle: [['idle', 'idle', 'idle2'], 1.2], charge: [['charge'], 1], cast: [['cast', 'after'], 2.6], wait: [['wait', 'wait', 'idle2'], .9], bite: [['bite'], 1], lure: [['reel1', 'reel2', 'reel3', 'reel2'], 6], slack: [['wait'], 1], hold: [['reel1', 'reel2', 'reel3', 'reel2'], 6], run: [['pull1', 'pull2', 'pull3'], 4], snag: [['pull1', 'pull2', 'pull3', 'pull2'], 5], yay: [['yay1', 'yay2'], 3] };
-// Jagger stands sideways on the bank, and is seen from behind from the wind-up until the line is in. A third number: play up to there once, then go round from there
-const MOVES = { jagger: { ...Object.fromEntries(Object.entries(POSE).map(([st, [fr, fps]]) => [st, [fr.map(n => 'back_' + (n === 'idle' ? 'wait' : n)), fps]])), idle: [[1, 2, 3, 4, 5, 6, 5, 4, 3, 2].map(i => 'idle' + i), 3.5], yay: [[1, 2, 3, 4, 5, 6, 5].map(i => 'yay' + i), 8, 4] } };
+// Jagger and Jeff have six pictures of each move. They stand sideways on the bank, and are seen from behind from the wind-up until the line is in. A third number: play up to there once, then go round from there
+const SIX = (() => { const f = (n, ...i) => i.map(i => n + i); return { idle: [f('idle', 1, 2, 3, 4, 5, 6, 5, 4, 3, 2), 3.5], charge: [f('throw', 1, 2, 3, 4), 11, 3], cast: [f('throw', 4, 5, 6), 9, 2], wait: [f('wait', 1, 2, 3, 4, 5, 6, 5, 4, 3, 2), 3], bite: [f('pull', 1), 1], lure: [f('reel', 1, 2, 3, 4, 5, 6), 9], slack: [f('wait', 1, 2, 3, 4, 5, 6, 5, 4, 3, 2), 3], hold: [f('reel', 1, 2, 3, 4, 5, 6), 9], run: [f('pull', 1, 2, 3, 4, 5, 4, 3, 2), 8], snag: [f('pull', 1, 2, 3, 2), 8], yay: [f('yay', 1, 2, 3, 4, 5, 6, 5), 9, 5] } })(), MOVES = { jagger: SIX, jeff: SIX };
 // where on the screen the water is that lies d out and fx to the side of someone standing at x
 const spot = (x, d, fx) => [mid(x, d) + fx * reach(d), lerp(lake.shore - 46, lake.hz + 26, d)];
 function shade(x, y, L, d, c) {                           // a fish seen from above, L long, facing d
@@ -1134,7 +1134,7 @@ function drawCourt(dt) {
   // people waiting along the fence
   playing().filter(o => o.scene === 'court' && o.id !== HC.foe?.id).forEach((o, i) => { const x = -482, z = 120 + i * 150; put(x, z, () => { const p = at(x, 0, z); shade(x, z, 30); hooper(o.av, p.x, p.y, o.q.qh >= 0 ? 1 : 0, 1, p.k * .92); text(o.name + (o.q.q9 > 1 ? ' is in a game' : ' is shooting'), Math.max(p.x, 70), p.y - 172 * p.k, 13, AVATARS[o.av].c) }) });
   shade(0, -95, 40); put(0, -80, () => hoopBack(at)); put(0, 24, () => hoopFront(at));
-  // Jagger's pictures have the ball in them, so it isn't drawn again in Jagger's hands
+  // Jagger's and Jeff's pictures have the ball in them, so it isn't drawn again in their hands
   const b = m.ball, tags = [], bs = b.by >= 0 && m.p[b.by].pow != null ? -40 : b.by >= 0 ? m.p[b.by].fz < -.3 ? -3 : 3 : 0; const inHand = b.by >= 0 && ART[b.by === HC.i ? P.av : HC.foe ? HC.foe.av : HC.cpu].drib00; shade(b.x, b.z, 13, clamp(1.2 - b.y / 700, .4, 1)); if (!inHand) put(b.x, b.z, () => { const p = at(b.x, b.y, b.z), q = b.by >= 0 && m.p[b.by]; if (q && q.pow > .2 && HOOPER[b.by === HC.i ? P.av : HC.foe ? HC.foe.av : HC.cpu].length > 7) p.x += 24 * p.k * (q.side || 1); ball(p.x, p.y, p.k); if (p.y < 0) text('▲', p.x, 20, 16, '#ff8a3b') }, b.st === 'net' || b.in ? 6 : -bs || 2);
   (m.vs ? [1 - HC.i, HC.i] : [0]).forEach(i => {
     const p = m.p[i], my = i === HC.i, av = my ? P.av : HC.foe ? HC.foe.av : HC.cpu, has = b.by === i, up = Hoops.lift(p) + (p.yay > 0 && p.land <= 0 ? Math.abs(Math.sin(T * 9)) * 22 : 0), mv = ART[av].drib00 && courtPose(p, has, cy * p.fx - sy * p.fz, -sy * p.fx - cy * p.fz, b), turn = cy * p.fx - sy * p.fz, sh = p.stun > 0 ? Math.sin(T * 50) * 2.5 : 0; if (Math.abs(turn) > .15) p.side = Math.sign(turn);
@@ -1153,7 +1153,7 @@ function drawCourt(dt) {
   } else { text(`Made ${m.made} of ${m.tried}`, cx, top - 4, 21); text(HC.wait ? `Waiting for ${HC.wait.name}…` : `In a row: ${m.row}   Best: ${m.best}`, cx, top + 22, 16, HC.wait ? '#ffd23e' : '#bfe2ff') }
   if (HC.say && T < HC.say.t) text(HC.say.s, VW * (tall ? .5 : .47), low, tall || innerWidth < 760 ? 19 : 26, HC.say.c);          // below the court, clear of the hoop
 }
-// Jagger's picture on the court: which way they're turned, as we see it, then what they're doing. right, away: the way they face on the screen, -1 to 1
+// Jagger's or Jeff's picture on the court: which way they're turned, as we see it, then what they're doing. right, away: the way they face on the screen, -1 to 1
 // The number after a move is the view: 0 toward us, 1 toward us on the slant, 2 side, 3 away on the slant, 4 away
 const BOUNCE = [[0, 1, 2, 3, 4, 5], [1, 2, 3, 4], [5, 1, 2, 3, 4], [0, 1, 2, 3, 4, 5], [0, 1, 2, 3, 4, 5]];        // one dribble, from the hand to the floor and back
 function courtPose(p, has, right, away, b) {
