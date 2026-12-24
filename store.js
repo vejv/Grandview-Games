@@ -13,8 +13,8 @@ const Store = {
       const [app, auth, db] = await Promise.all(['app', 'auth', 'database'].map(m => import(SDK + m + '.js')));
       fb = { ...auth, ...db };
       const a = app.initializeApp(firebaseConfig);
-      // each tab signs in by itself, and a reload keeps it signed in
-      A = fb.initializeAuth(a, { persistence: fb.browserSessionPersistence }); D = fb.getDatabase(a);
+      // each tab signs in by itself, and a reload keeps it signed in. From a home screen icon it stays signed in until Save and quit
+      A = fb.initializeAuth(a, { persistence: App.alone ? fb.browserLocalPersistence : fb.browserSessionPersistence }); D = fb.getDatabase(a);
       await A.authStateReady(); this.uid = A.currentUser?.uid || null;
       Net.start(); this.ready = true;
     } catch { this.error = 'Can\'t connect right now. Check the connection, then reload the page.' }

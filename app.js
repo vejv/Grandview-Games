@@ -1,0 +1,39 @@
+// The phone side of the game: opened from a home screen icon, buzzing, and the pages of How to play.
+const App = {
+  // opened from an icon on the home screen, so there's no browser around it
+  alone: navigator.standalone === true || ['fullscreen', 'standalone'].some(m => matchMedia(`(display-mode: ${m})`).matches),
+  // iPads say they're Macs, but no Mac has a touch screen
+  ios: /iPhone|iPad|iPod/.test(navigator.userAgent) || /Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1,
+  offer: null, onOffer() {},                             // Android and Chrome hand over their own install window, to open when the player asks
+  // Android phones can buzz from a web page. No iPhone browser can
+  buzzes: !!navigator.vibrate && matchMedia('(pointer: coarse)').matches, buzzOn: true,
+  buzz(p) { if (this.buzzes && this.buzzOn) try { navigator.vibrate(p) } catch {} },
+  // how far the notch, the rounded corners and the home bar reach in, as the page measured it
+  safe: { top: 0, left: 0, bottom: 0 }, fit() { const r = document.body.getBoundingClientRect(); this.safe = { top: Math.max(0, r.top), left: Math.max(0, r.left), bottom: Math.max(0, innerHeight - r.bottom) } }
+};
+try { App.buzzOn = localStorage.getItem('gg-buzz') !== 'off' } catch {}
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); App.offer = e; App.onOffer() });
+addEventListener('appinstalled', () => { App.offer = null; App.onOffer() });
+addEventListener('resize', () => App.fit()); App.fit();
+// where the game keeps its place between visits. A tab forgets when it's closed; the icon remembers, like any app on the phone
+const placeKeeper = () => App.alone ? localStorage : sessionStorage;
+
+// How to play: one card at a time. pic is drawn by helpPic in game.js. The first text is for a finger, the second for a keyboard
+const HELP = [
+  { t: 'Ride around', pic: 'ride', say: ['Touch the map and drag to ride. The small map in the corner shows where everything is.', 'Ride with the arrow keys or WASD. The small map in the corner shows where everything is.'] },
+  { t: 'Cast your line', pic: 'cast', say: ['Stop at the water and tap Fish. Hold Cast, then let go. The longer you hold, the farther it goes, and the bigger the fish.', 'Stop at the water and press Space. Hold Space, then let go. The longer you hold, the farther it goes, and the bigger the fish.'] },
+  { t: 'Yank!', pic: 'yank', say: ['When the bobber goes under, tap Yank right away.', 'When the bobber goes under, press Space right away.'] },
+  { t: 'Bring it in', pic: 'fight', say: ['Hold Left or Right, the same way the fish swims, and keep yanking. If the bar turns red, ease off or the line snaps.', 'Hold the left or right arrow, the same way the fish swims, and keep yanking. If the bar turns red, ease off or the line snaps.'] },
+  { t: 'Sell and shop', pic: 'market', say: ['Ride to the Market to trade your fish for coins. Buy better poles, reels and bait to land bigger fish. Each new level unlocks more.'] },
+  { t: 'There\'s more to do', pic: 'more', say: ['The Today button has challenges, tournaments and bike races. Play basketball on the court out west. Everything saves by itself, so you can stop any time.'] }
+];
+// the rest, for anyone who wants it
+const TIPS = [
+  ['Lures', 'A lure has no bobber. Cast it, hold Reel to bring it in, and steer it past a fish with Left and Right. Yank when one strikes. Your tackle box holds the bait and lures you can switch between at the water.'],
+  ['Snags', 'Fish like logs, weeds and trees, but your line can catch on them. A snag costs you the bait, and the more often you cast into them, the more it happens.'],
+  ['When fish bite', 'Different fish bite at dawn, day, dusk and night, and in rain or fog. The Fish log says when each one bites best.'],
+  ['Nana\'s Pond', 'Take the road out the west side. It opens at level 3, has its own Market, and rare fish are easier to find there.'],
+  ['Keegan\'s Cove', 'Take the short road in the southwest corner. It opens at level 6, has a Market too, the most rare fish, and no small ones.'],
+  ['With friends', 'Up to 4 can ride together. Tap Invite in the menu to send the link. The hand button sends a wave, a cheer and more.'],
+  ['Show off', 'Hats, bike colors and a trophy wall are at the Market, under Show off.']
+];
