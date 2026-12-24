@@ -25,6 +25,7 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | `sound.js` | The tune for each place, written out as notes, plus splashes, reel clicks, crowds and the mute button. Nothing is recorded: it is all made as the game runs. |
 | `looks.js`, `heads.js` | Hats, bike colors and the trophy wall. `heads.js` says where the head is in each frame; it is generated. `CREATOR` is the one player who can ride as Erick, on the gold bike; `database.rules.json` holds the same id. |
 | `garage.js` | Garages: what can go in them, how they're shared and the picture of the room. Walking and windows are in `game.js`. |
+| `fishart.js` | Where each fish is in `img/fish.webp`, both made by `fishsheets.py`. |
 | `decorart.js` | Where each garage decoration is in `img/decor.webp`, both made by `decor.py`. |
 | `aquarium.js` | The aquarium at the far end of the garage: sizes, how the fish are saved and shared, and the picture. Its window is `tankScreen` in `game.js`. |
 | `tricks.js` | The bike park: the course, the rules of a run and its picture. |
@@ -38,7 +39,7 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | `store.js` | Everything that talks to Firebase: signing in, saves, who is online. |
 | `firebase-config.js` | Which Firebase project to use. Public by design. |
 | `database.rules.json` | Who can read and write what. Paste into Firebase > Realtime Database > Rules after changing it. |
-| `data.js`, `riders.js`, `fishart.js`, `img/` | Generated sprites, ride mask and pictures. `riders.js` holds each rider's frames. They include slanted rides and five views on the court: `MOVES` and `courtPose` in `game.js` pick those. |
+| `data.js`, `riders.js`, `img/` | Generated sprites, ride mask and pictures. `riders.js` holds each rider's frames. They include slanted rides and five views on the court: `MOVES` and `courtPose` in `game.js` pick those. |
 
 When a file changes, raise the `?v=` numbers in `index.html` so phones pick up the new version together.
 
