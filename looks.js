@@ -2,6 +2,10 @@
 // Each is bought once and kept in owned. The one in use is equip.paint and equip.hat; other players hear only its place in these lists, counted from 1
 // The player who made the game. Only this player can ride as Erick, on the gold bike and with the Creator tag. The database rules hold the same id and refuse that rider from anyone else
 const CREATOR = 'TqH57r2YPuUQtjzVH6eWT8Qz7dt2';
+// Titles shown with a name. Creator goes with the Erick rider. The others go by player name, small letters: a name belongs to one player, whatever the capitals
+const CREATOR_TITLE = { n: 'CREATOR', name: '#ffd23e', c: ['#ffc21e', '#ffe88a', '#c98a10'], ink: '#141224' };
+const TITLES = { jeff: { n: 'FISHING LEGEND', name: '#7ff0e0', c: ['#0f8f8a', '#3fd0c0', '#0a5f62'], ink: '#ffffff', fish: 1 } };
+const titleOf = (name, av) => { const k = String(name).normalize('NFKC').replace(/^◀ | ▶$/g, '').toLowerCase(); return av === 'erick' ? CREATOR_TITLE : Object.hasOwn(TITLES, k) ? TITLES[k] : null };
 const PAINTS = [
   { id: 'p-red', name: 'Fire Red', cost: 120, c: '#ff3b3b' }, { id: 'p-orange', name: 'Pumpkin Orange', cost: 120, c: '#ff8f2b' }, { id: 'p-yellow', name: 'School Bus Yellow', cost: 120, c: '#ffd92e' }, { id: 'p-lime', name: 'Lime Green', cost: 150, c: '#7dea3c' },
   { id: 'p-green', name: 'Forest Green', cost: 150, c: '#2fae5a' }, { id: 'p-teal', name: 'Lake Teal', cost: 150, c: '#2fd3e0' }, { id: 'p-blue', name: 'Royal Blue', cost: 150, c: '#3f78ff' }, { id: 'p-purple', name: 'Grape Purple', cost: 200, c: '#a657ff' },

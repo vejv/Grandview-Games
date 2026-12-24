@@ -339,13 +339,15 @@ function boardRows() {
   if (LB.err) { LB.err = false; return [el('p', {}, 'The Leader Board can\'t be reached right now. Your catches still count.'), el('button', { cls: 'alt', on: homeScreen }, 'Try again')] }
   if (!LB.at) return [el('p', {}, 'Loading the Leader Board…')];
   const all = Object.fromEntries(Object.entries(LB.all).map(([id, r]) => [id, id === pid ? r : Board.clean(r, Date.now())])), q = Board.BOARDS.find(b => b.id === LB.cat), rows = Board.rank(all, LB.cat, LB.per), P0 = Board.POINTS, at = rows.findIndex(r => r.id === pid), again = () => { tone(520); homeScreen() };
-  const line = (r, i) => el('button', { cls: 'rank' + (r.id === pid ? ' me' : ''), on: () => profileScreen(r.r) }, el('span', { cls: 'n n' + (i + 1) }, i + 1), face(r.r), el('span', { cls: 'who' }, r.r.n, el('small', {}, r.k ? FISH[r.k].name : 'Level ' + r.r.lv)), el('span', { cls: 'money' }, SCORE[q.by](r.v)));
+  const line = (r, i) => el('button', { cls: 'rank' + (r.id === pid ? ' me' : ''), on: () => profileScreen(r.r) }, el('span', { cls: 'n n' + (i + 1) }, i + 1), face(r.r), el('span', { cls: 'who' }, r.r.n, badge(r.r), el('small', {}, r.k ? FISH[r.k].name : 'Level ' + r.r.lv)), el('span', { cls: 'money' }, SCORE[q.by](r.v)));
   return [el('div', { cls: 'picks' }, pick('Leader board', Board.BOARDS.map(b => [b.id, b.n]), LB.cat, v => { LB.cat = v; again() }), pick('Time period', Object.entries(Board.PERIODS), 'ts'.includes(q.by) ? 'a' : LB.per, v => { LB.per = v; again() })),
     ...(rows.length ? rows.slice(0, 10).map(line) : [el('p', {}, q.by === 't' ? 'Nobody has finished this race yet. Find it under Today, Races.' : q.by === 's' ? 'Nobody has a score yet. Ride to the bike park and set one.' : LB.per === 'a' ? 'Nobody is on this board yet. Catch one and take first place.' : 'Nothing caught yet. Catch one and take first place.')]), at > 9 && line(rows[at], at),
     el('p', { cls: 'soft' }, LB.me?.test ? 'You made the game and have everything in it, so you aren\'t ranked here. Your achievements and fun awards still count.' : 'Tap a player to see their achievements.'),
     el('h3', {}, 'Fun awards, all time'), ...Board.holders(all, Date.now()).map(a => el('div', { cls: 'award' }, el('div', {}, el('b', {}, a.n), el('p', { cls: 'soft' }, a.how)), el('div', { cls: 'won' }, ...(a.win ? [el('b', {}, a.win.r.n), el('p', { cls: 'soft' }, a.f(a.win.v) + (a.win.k ? ', ' + FISH[a.win.k].name : ''))] : [el('p', { cls: 'soft' }, 'Nobody yet')])))),
     el('h3', {}, 'How to earn points'), el('p', { cls: 'soft' }, `Any fish ${P0.fish}. A kind you've never caught ${P0.kind}. Beating your own record ${P0.best}. Taking the lead for biggest fish of the day ${P0.day} (once a day) or of the month ${P0.month} (once a month). Beating someone else's record for a kind of fish ${P0.record}. Catching all ${Board.COMPLETE} Indiana fish ${P0.all}. Days start at midnight, Indiana time.`)].filter(Boolean);
 }
+// the title next to a name on the Leader Board and in a profile
+const badge = r => { const t = titleOf(r.n, r.av); return t && el('span', { cls: 'title' + (t.fish ? ' fishy' : '') }, t.n) };
 // a player's totals, achievements and latest catches
 function profile(r) {
   const big = Object.entries(r.a.f).sort((x, y) => y[1] - x[1])[0], long = Object.entries(r.a.f).filter(f => f[1]).map(([k, lb]) => [k, inches(k, lb)]).sort((x, y) => y[1] - x[1])[0], fav = Board.favorite(r.b), n = Object.keys(r.g).length;
@@ -354,7 +356,7 @@ function profile(r) {
     el('div', { cls: 'medals' }, ...Board.MEDALS.map(m => { const t = r.g[m.id], at = !t && m.at?.(r); return el('div', { cls: 'medal' + (t ? '' : ' locked') }, medal(m, t), el('div', {}, el('b', {}, m.n), el('p', { cls: 'soft' }, m.how), el('p', { cls: 'soft' }, t ? 'Earned ' + day(t) : at ? `${Math.min(...at)} of ${at[1]}` : 'Not yet'))) })),
     r.r.length && el('h3', {}, 'Latest catches'), ...r.r.map(c => el('div', { cls: 'it slim' }, icon('fish', c.k), el('div', {}, el('b', {}, FISH[c.k].name), el('p', { cls: 'soft' }, `${BAITS.find(b => b.id === c.b).name}, ${day(c.t)}`)), el('span', { cls: 'on' }, `${inches(c.k, c.lb)} in, ${c.lb.toFixed(2)} lb`)))].filter(Boolean);
 }
-function profileScreen(r) { tone(660); show('profile', el('div', { cls: 'win wide' }, el('div', { cls: 'rowb' }, face(r), el('h2', { cls: 'grow' }, r.n), el('span', { cls: 'money' }, (r.av === 'erick' ? 'Creator, level ' : 'Level ') + r.lv)), el('div', { cls: 'items' }, ...profile(r)), el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: homeScreen }, 'Back to the Leader Board')))) }
+function profileScreen(r) { tone(660); show('profile', el('div', { cls: 'win wide' }, el('div', { cls: 'rowb' }, face(r), el('h2', { cls: 'grow' }, r.n, badge(r)), el('span', { cls: 'money' }, 'Level ' + r.lv)), el('div', { cls: 'items' }, ...profile(r)), el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: homeScreen }, 'Back to the Leader Board')))) }
 function icon(kind, it) {
   const c = el('canvas', { width: 64, height: 48 }), x = c.getContext('2d'); x.imageSmoothingEnabled = false;
   const px = (X, Y, w, h, col) => { x.fillStyle = col; x.fillRect(X, Y, w, h) };
@@ -860,7 +862,7 @@ const across = dir => dir.endsWith('side'), wayOf = (av, dir) => ART[av][dir + 0
 function rider(av, x, y, dir, flip, ph, name, col, look, id) {
   const v = wayOf(av, dir);
   g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(x, y - 1, (v === 'side' ? 30 : across(v) ? 24 : 12) * SMALL, 5 * SMALL, 0, 0, 7); g.fill();
-  spr(g, av, v + (Math.floor(ph) % (ART[av][v + 7] ? 8 : 4)), x, y, { flip: across(v) && flip, k: SMALL, ...look }); const f = pose(av, v + 0), top = y - (f.a[1] * (f.k || 1) + (look?.hat ? 22 : 0)) * SMALL; tag(av, name, x, top - 6, 15, col, -1); bubble(id, x, top - (av === 'erick' ? 41 : 19));
+  spr(g, av, v + (Math.floor(ph) % (ART[av][v + 7] ? 8 : 4)), x, y, { flip: across(v) && flip, k: SMALL, ...look }); const f = pose(av, v + 0), top = y - (f.a[1] * (f.k || 1) + (look?.hat ? 22 : 0)) * SMALL; tag(av, name, x, top - 6, 15, col, -1); bubble(id, x, top - (titleOf(name, av) ? 41 : 19));
   if (av === 'erick' && !look?.paint) for (let i = 0; i < 3; i++) { const t = (T * .7 + i / 3) % 1, n = Math.floor(T * .7 + i / 3) * 7 + i * 5, X = x + (n * 13 % 41 - 20) * (across(v) ? 1 : .3), Y = y - 4 - n * 11 % 24, s = Math.sin(t * Math.PI) * 5; g.fillStyle = '#fffbe0'; g.fillRect(X - s, Y - .75, s * 2, 1.5); g.fillRect(X - .75, Y - s, 1.5, s * 2) }      // the gold glints
 }
 // a rider out in a boat, with its wake behind it
@@ -870,13 +872,15 @@ function sailor(n, av, x, y, a, go, dir, flip, name, col, hat, id) {
   Boat.draw(g, b, x, y, a); const k = SMALL * .5, Y = y - b.H + 2, side = across(dir), w = side && WALK[av]?.[0], h = 160 * k;
   if (w) { const [sx, sy, sw, sh] = w.r; g.save(); g.imageSmoothingEnabled = true; g.translate(Math.round(x), Math.round(Y)); g.scale(flip ? -k : k, k); g.drawImage(IMG.walk, sx, sy, sw, sh, -w.a[0], -w.a[1], sw, sh); if (hat) wear(g, av, 'walk0', hat, w.a); g.restore() }
   else spr(g, av, dir === 'up' && ART[av].wait1 ? 'wait1' : 'stand', x, Y, { k, hat });
-  Boat.draw(g, b, x, y, a, 1, true); tag(av, name, x, Y - h - 2, 15, col, -1); bubble(id, x, Y - h - (av === 'erick' ? 37 : 15));
+  Boat.draw(g, b, x, y, a, 1, true); tag(av, name, x, Y - h - 2, 15, col, -1); bubble(id, x, Y - h - (titleOf(name, av) ? 37 : 15));
 }
-// a rider's name. Erick's is gold and has a Creator tag, above it (up -1) or after it (up 1)
-function tag(av, name, x, y, size, col, up) {
-  text(name, x, y, size, av === 'erick' ? '#ffd23e' : col); if (av !== 'erick') return;
-  const h = 14, half = g.measureText(name).width / 2, Y = Math.round(up < 0 ? y - size - h - 3 : y - 13); g.font = "400 13px 'Jersey 20','Trebuchet MS',sans-serif"; const w = Math.ceil(g.measureText('CREATOR').width) + 12, X = Math.round(up < 0 ? x - w / 2 : x + half + 8), s = (T * 60) % 180;
-  g.fillStyle = '#141224'; g.fillRect(X - 2, Y - 2, w + 4, h + 4); g.fillStyle = '#ffc21e'; g.fillRect(X, Y, w, h); g.fillStyle = '#ffe88a'; g.fillRect(X, Y, w, 3); if (s < w - 6) g.fillRect(X + s, Y, 6, h); g.fillStyle = '#c98a10'; g.fillRect(X, Y + h - 2, w, 2); g.fillStyle = '#141224'; g.textAlign = 'center'; g.fillText('CREATOR', X + w / 2, Y + 11);
+// a rider's name, with their title above it (up -1) or, when they're standing (up 1), after it for a short one and under it for a long one. real: false for the computer's players
+function tag(av, name, x, y, size, col, up, real = true) {
+  const t = real && titleOf(name, av), low = up > 0 && t?.fish; if (low) y -= 10; text(name, x, y, size, t ? t.name : col); if (!t) return;
+  const h = 14, half = g.measureText(name).width / 2, Y = Math.round(up < 0 ? y - size - h - 3 : low ? y + 6 : y - 13), F = t.fish ? 15 : 0; g.font = "400 13px 'Jersey 20','Trebuchet MS',sans-serif"; const w = Math.ceil(g.measureText(t.n).width) + 12 + F, s = (T * 60) % 180; let X = Math.round(up < 0 || low ? clamp(x - w / 2, 4, Math.max(4, VW - w - 4)) : x + half + 8); if (X + w > VW - 4) X = Math.round(x - half - 8 - w);
+  g.fillStyle = '#141224'; g.fillRect(X - 2, Y - 2, w + 4, h + 4); g.fillStyle = t.c[0]; g.fillRect(X, Y, w, h); g.fillStyle = t.c[1]; g.fillRect(X, Y, w, 3); if (s < w - 6) g.fillRect(X + s, Y, 6, h); g.fillStyle = t.c[2]; g.fillRect(X, Y + h - 2, w, 2);
+  if (F) { g.fillStyle = t.ink; for (const [a, b, c, d] of [[5, 6, 8, 3], [6, 5, 6, 5], [13, 5, 2, 5], [15, 4, 1, 7]]) g.fillRect(X + a, Y + b - 1, c, d); g.fillStyle = t.c[0]; g.fillRect(X + 7, Y + 6, 1, 1) }
+  g.fillStyle = t.ink; g.textAlign = 'center'; g.fillText(t.n, X + F + (w - F) / 2, Y + 11);
 }
 function sign(label, x, y) {
   const b = Math.round(Math.sin(T * 3) * 4); g.font = "400 22px 'Jersey 20','Trebuchet MS',sans-serif"; const w = Math.ceil(g.measureText(label).width) + 20;
@@ -1605,8 +1609,8 @@ function drawCourt(dt) {
     shade(p.x, p.z, 34, 1 - up / 260); if (my || HC.duo) { const a = at(p.x, 0, p.z); g.strokeStyle = my ? isMine() ? '#ffd23e' : '#8fd8ff' : ours(i) ? '#8df08a' : '#ff6b6b'; g.lineWidth = 3; g.beginPath(); g.ellipse(a.x, a.y, 42 * a.k, 18 * a.k, 0, 0, 7); g.stroke() }
     put(p.x, p.z, () => { const a = at(p.x, up, p.z); if (p.dash > 0) { g.globalAlpha = .35; const o = at(p.x - p.fx * 34, 0, p.z - p.fz * 34); mv ? spr(g, av, mv, o.x, o.y, { flip: p.side < 0, k: o.k }) : hooper(av, o.x, o.y, f, p.side || 1, o.k); g.globalAlpha = 1 } mv ? spr(g, av, mv, a.x + sh, a.y, { flip: p.side < 0, k: a.k }) : hooper(av, a.x + sh, a.y, f, p.side || 1, a.k) });
     tags.push(() => {
-      const a = at(p.x, up, p.z), w = HC.who[i], y = a.y - (f === 6 || f > 9 ? 198 : 176) * a.k - 6, off = HC.duo && !my && ours(i) && (a.x < 10 ? -1 : a.x > VW - 10 ? 1 : 0); if (!my || p.pow == null) tag(av, (off < 0 ? '◀ ' : '') + (my ? P.name : nameOf(i)) + (off > 0 ? ' ▶' : ''), off ? clamp(a.x, 50, VW - 50) : a.x, y, 15, my ? '#fff3d6' : HC.duo ? ours(i) ? '#8df08a' : '#ffb0a8' : AVATARS[av].c, -1);
-      if (!my && p.pow != null) text('!', a.x, y - 20, 30, ours(i) ? '#8df08a' : '#ff5a5f'); if (HC.calls[i] > T && ours(i)) text('Pass!', clamp(a.x, 40, VW - 40), y - 20, 20, '#ffd23e'); if (my || w?.id) bubble(my ? pid : w.id, a.x, y - 14); if (my) mark(p, a, at(p.x, 0, p.z), need, at) });
+      const a = at(p.x, up, p.z), w = HC.who[i], y = a.y - (f === 6 || f > 9 ? 198 : 176) * a.k - 6, off = HC.duo && !my && ours(i) && (a.x < 10 ? -1 : a.x > VW - 10 ? 1 : 0); if (!my || p.pow == null) tag(av, (off < 0 ? '◀ ' : '') + (my ? P.name : nameOf(i)) + (off > 0 ? ' ▶' : ''), off ? clamp(a.x, 50, VW - 50) : a.x, y, 15, my ? '#fff3d6' : HC.duo ? ours(i) ? '#8df08a' : '#ffb0a8' : AVATARS[av].c, -1, my || !!w?.id);
+      if (!my && p.pow != null) text('!', a.x, y - 20, 30, ours(i) ? '#8df08a' : '#ff5a5f'); if (HC.calls[i] > T && ours(i)) text('Pass!', clamp(a.x, 40, VW - 40), y - 20, 20, '#ffd23e'); if (my || w?.id) bubble(my ? pid : w.id, a.x, y - (titleOf(my ? P.name : nameOf(i), av) ? 36 : 14)); if (my) mark(p, a, at(p.x, 0, p.z), need, at) });
   });
   things.sort((a, b) => b[0] - a[0]).forEach(t => t[1]()); tags.forEach(t => t());
   // the score, or how free shooting is going
