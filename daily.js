@@ -1,19 +1,19 @@
 // Daily challenges: three a day, the same kind of day for everyone but sized to each player's level. No drawing here, so it can be tested by itself.
 // Each one is kept in the save as a short text in equip.d0, d1 and d2: kind:what:goal:done, plus the kinds already counted for v. equip.day is the day they're for.
 const Daily = (() => {
-const GROUPS = { cats: ['catfish or bullhead', ['catfish', 'yellowbull', 'brownbull']], sun: ['sunfish', ['bluegill', 'greensun', 'redear', 'pumpkin', 'hybrid', 'warmouth']], crap: ['crappie', ['crappie', 'whitecrap']], bass: ['bass', ['bass', 'smallmouth', 'whitebass']] };
-const WATER = [, 'Nana\'s Pond', 'Keegan\'s Cove'];
+const GROUPS = { cats: ['catfish or bullhead', ['catfish', 'yellowbull', 'brownbull', 'flathead', 'bluecat']], sun: ['sunfish', ['bluegill', 'greensun', 'redear', 'pumpkin', 'hybrid', 'warmouth']], crap: ['crappie', ['crappie', 'whitecrap']], bass: ['bass', ['bass', 'smallmouth', 'whitebass']] };
+const WATER = [, 'Nana\'s Pond', 'Keegan\'s Cove', 'Autumn Lake'];
 const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); return (h ^ h >>> 13) >>> 0 };
 const each = lvl => 5 + 2 * lvl, bonus = lvl => 10 + 3 * lvl;       // coins for one, and for finishing all three
 const read = s => { const [t, a, n, d, x = ''] = String(s || '').split(':'); return { t, a, n: +n || 1, d: +d || 0, x } }, write = q => [q.t, q.a, q.n, Math.round(q.d * 10) / 10, q.x].join(':').replace(/:$/, '');
 const round = v => v < 1 ? Math.max(.1, Math.round(v * 10) / 10) : Math.round(v * 2) / 2;
 // race: how many bike races are open to this player. can: whether a kind of fish can be caught with bait this player has or can easily buy. lure: do they own a lure?
 function make(day, lvl, { can = () => true, lure = false, race = 0 } = {}) {
-  const kinds = Object.keys(FISH).filter(k => k !== 'legend' && !FISH[k].season && FISH[k].lvl <= lvl && can(k)), pick = (s, l) => l[hash(day + s) % l.length], few = k => FISH[k].rare >= 10 ? 3 : FISH[k].rare >= 5 ? 2 : 1;
+  const kinds = Object.keys(FISH).filter(k => k !== 'legend' && !FISH[k].season && !FISH[k].at && FISH[k].lvl <= lvl && can(k)), pick = (s, l) => l[hash(day + s) % l.length], few = k => FISH[k].rare >= 10 ? 3 : FISH[k].rare >= 5 ? 2 : 1;
   const usual = k => (FISH[k].lb[0] + FISH[k].lb[1] * .5) * .7, middling = kinds.reduce((a, k) => a + usual(k) * FISH[k].rare, 0) / kinds.reduce((a, k) => a + FISH[k].rare, 0), tops = kinds.map(k => FISH[k].lb[1]).sort((a, b) => b - a);
   const a = [['n', '', 5 + hash(day + 'n') % 4], ['w', '', round(middling * 7)]]; if (kinds.length > 4) a.push(['v', '', lvl > 2 ? 4 : 3]);
   const some = kinds.filter(k => FISH[k].rare >= 5), b = [['k', pick('k', some), 0]]; b[0][2] = few(b[0][1]);
-  const g = Object.keys(GROUPS).filter(q => GROUPS[q][1].some(k => some.includes(k))); b.push(['g', pick('g', g), 3]); for (const p of [1, 2]) if (lvl >= [, 3, 6][p]) b.push(['p', p, 3]);
+  const g = Object.keys(GROUPS).filter(q => GROUPS[q][1].some(k => some.includes(k))); b.push(['g', pick('g', g), 3]); for (const p of [1, 2, 3]) if (lvl >= [, 3, 6, 15][p]) b.push(['p', p, 3]);
   const c = [['b', '', round((tops[1] || tops[0]) * .35)], ['s', '', 2]]; if (lure) c.push(['l', '', 3]); if (race) c.push(['r', hash(day + 'c') % race, 1]);
   return [a, b, c].map((l, i) => write({ t: '', ...Object.fromEntries(['t', 'a', 'n'].map((q, j) => [q, pick('slot' + i, l)[j]])), d: 0, x: '' }));
 }

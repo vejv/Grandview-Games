@@ -32,7 +32,7 @@ function today(day, reach, far) {
   }
   return out;
 }
-const read = (s, day) => { const [d, m] = String(s || '').split(':'); return d === day ? (+m || 0) % 128 : 0 }, bit = (m, i) => Math.floor(m / 2 ** i) % 2 === 1, count = m => { let n = 0; for (let i = 0; i < KINDS.length; i++) n += bit(m, i); return n };
+const read = (s, day) => { const [d, m] = String(s || '').split(':'); return d === day ? (+m || 0) % 256 : 0 }, bit = (m, i) => Math.floor(m / 2 ** i) % 2 === 1, count = m => { let n = 0; for (let i = 0; i < KINDS.length; i++) n += bit(m, i); return n };
 const worth = lvl => 10 + lvl, bonus = lvl => 25 + 3 * lvl;          // coins for one, and for all five
 // which part of the map, in words
 const part = (x, y, w, h) => { const v = y < h / 3 ? 'north' : y > h * 2 / 3 ? 'south' : '', u = x < w / 3 ? 'west' : x > w * 2 / 3 ? 'east' : ''; return v + u ? v + u : 'middle' };

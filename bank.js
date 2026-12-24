@@ -23,11 +23,17 @@ const Bank = {
     { t: 'log', x: 200, d: .3, v: 1 }, { t: 'dead', x: 360, d: .7 }, { t: 'weeds', x: 520, d: .16 }, { t: 'log', x: 660, d: .58 }, { t: 'dead', x: 820, d: .84, v: 1 }, { t: 'weeds', x: 900, d: .2, v: 1 },
     { t: 'log', x: 1440, d: .74, v: 1 }, { t: 'dead', x: 1580, d: .5, v: 1 }, { t: 'weeds', x: 1700, d: .22 }, { t: 'log', x: 1850, d: .4 }, { t: 'dead', x: 2000, d: .78 }
   ],
+  // Autumn Lake: wide and open, with sunken trees farther out
+  AUTUMN: [
+    { t: 'weeds', x: 210, d: .2 }, { t: 'log', x: 370, d: .44 }, { t: 'dead', x: 520, d: .72, v: 1 }, { t: 'log', x: 700, d: .26, v: 1 }, { t: 'willow', x: 850, d: .95 },
+    { t: 'weeds', x: 1450, d: .18, v: 1 }, { t: 'dead', x: 1540, d: .8 }, { t: 'log', x: 1690, d: .5 }, { t: 'willow', x: 1830, d: .93, v: 1 }, { t: 'log', x: 1970, d: .3, v: 1 }, { t: 'dead', x: 2060, d: .6 }
+  ],
+  BOATAT: 1100, OPEN: [{ t: 'log', x: 830, d: .5 }, { t: 'dead', x: 1390, d: .74, v: 1 }],      // out in a boat: where it sits, and the little that floats out there
   // what's at this place, if anything. half(c): half the width of its picture there
   at(x, d, half) { return this.COVER.find(c => { const k = this.KINDS[c.t]; return Math.abs(x - c.x) < half(c) * 2 * k.r && d > c.d - k.near && d < c.d + k.far }) || null },
   // the chance that going into cover costs the bait. heat: how many of the last casts went in, less the ones that stayed clear.
   // The first time is rare, and doing it over and over soon isn't. slip: bait made to slide through
   risk(c, heat, slip) { const k = this.KINDS[c.t]; return Math.min(.6, k.risk + .09 * heat) * (slip ? .4 : 1) }
 };
-Bank.LAKES = [Bank.COVER, Bank.POND, Bank.COVE];          // the lake, the pond, the cove. COVER is the one in use
+Bank.LAKES = [Bank.COVER, Bank.POND, Bank.COVE, Bank.AUTUMN];          // the lake, the pond, the cove, Autumn Lake. COVER is the one in use
 if (typeof module !== 'undefined') module.exports = Bank;

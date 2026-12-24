@@ -3,7 +3,7 @@
 //   a all time, y year, e season, m month, w week, d day, o this session. Block: { i: which one, n: fish, w: lb, p: points, c: casts, f: { fish: best lb } }
 if (typeof module !== 'undefined') { globalThis.Names = require('./names.js'); globalThis.Race = require('./race.js') }
 const Board = (() => {
-const SUN = ['bluegill', 'greensun', 'redear', 'pumpkin', 'hybrid', 'warmouth'], BASS = ['bass', 'smallmouth'], CATS = ['catfish', 'yellowbull', 'brownbull'], CRAP = ['crappie', 'whitecrap'];
+const SUN = ['bluegill', 'greensun', 'redear', 'pumpkin', 'hybrid', 'warmouth'], BASS = ['bass', 'smallmouth'], CATS = ['catfish', 'yellowbull', 'brownbull', 'flathead', 'bluecat'], CRAP = ['crappie', 'whitecrap'];
 const COMPLETE = 19;                                     // kinds on the Indiana list. The legendary fish isn't needed
 const POINTS = { fish: 5, kind: 15, best: 20, day: 25, month: 50, record: 50, all: 100 };
 const PERIODS = { d: 'Today', w: 'This week', m: 'This month', e: 'This season', y: 'This year', a: 'All time' };
@@ -22,7 +22,7 @@ const AWARDS = [
   { id: 'cups', n: 'Tournament Champion', how: 'Most fishing tournaments won', f: v => v + (v === 1 ? ' trophy' : ' trophies') },
   { id: 'racew', n: 'Fastest on Two Wheels', how: 'Most races won against other riders', f: v => v + (v === 1 ? ' race' : ' races') }
 ];
-const kinds = b => Object.keys(b.a.f).filter(k => k !== 'legend' && !FISH[k].season).length;
+const kinds = b => Object.keys(b.a.f).filter(k => k !== 'legend' && !FISH[k].season && !FISH[k].at).length;
 // c: what just happened. at: [so far, goal], shown until it's earned
 const MEDALS = [
   { id: 'first', n: 'First Catch', how: 'Catch your first fish', c: '#c98d58', art: 'fish', at: b => [b.a.n, 1] },
