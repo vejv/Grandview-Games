@@ -26,7 +26,7 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | `store.js` | Everything that talks to Firebase: signing in, saves, who is online. |
 | `firebase-config.js` | Which Firebase project to use. Public by design. |
 | `database.rules.json` | Who can read and write what. Paste into Firebase > Realtime Database > Rules after changing it. |
-| `data.js`, `riders.js`, `fishart.js`, `img/` | Generated sprites, ride mask and pictures. `riders.js` holds each rider's frames. Jagger and Jeff have more of them (slanted rides, five views on the court): `MOVES` and `courtPose` in `game.js` pick those. |
+| `data.js`, `riders.js`, `fishart.js`, `img/` | Generated sprites, ride mask and pictures. `riders.js` holds each rider's frames. Jagger, Jeff and CJ have more of them (slanted rides, five views on the court): `MOVES` and `courtPose` in `game.js` pick those. |
 
 When a file changes, raise the `?v=` numbers in `index.html` so phones pick up the new version together.
 

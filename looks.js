@@ -21,11 +21,10 @@ for (const h of HATS) PIX[h.id] = h.px;
 const PLAQUES = [60, 150, 300, 500, 800, 1200];
 
 // The colored parts of a bike, so they can be painted: a pixel's shade from 0 to 1.3, or 0 when it isn't frame.
-// CJ's electric bike is as dark as his pants, so its tubes are found by where they are: x,y in a frame, on lines between these points
-const TUBES = { side: [[18, 64, 31, 47], [31, 47, 37, 63], [31, 47, 54, 45], [60, 64, 54, 39], [18, 64, 37, 63], [40, 61, 53, 49]], down: [[35, 46, 35, 58], [43, 46, 43, 58]], up: [[35, 47, 35, 60], [43, 47, 43, 60]] };
+// CJ's electric bike is black with a hint of blue, which nothing else in the picture has
 function frameShade(av, view, x, y, r, g, b) {
   const hi = Math.max(r, g, b), lo = Math.min(r, g, b);
-  if (av === 'cj') { if (hi < 50 || hi > 150 || hi - lo > 40 || b < r) return 0; return TUBES[view].some(([a, c, d, e]) => { const L = (d - a) ** 2 + (e - c) ** 2, t = Math.min(1, Math.max(0, ((x - a) * (d - a) + (y - c) * (e - c)) / L)); return Math.hypot(x - a - t * (d - a), y - c - t * (e - c)) < 1.9 }) ? .45 + hi / 170 : 0 }
+  if (av === 'cj') return b > 24 && b < 125 && b > r * 1.26 && b - r > 8 && b > g * 1.12 ? .4 + b / 150 : 0;
   if (hi < 60 || (hi - lo) / hi < .5 || b < hi && b < g * .9) return 0;
   return av === 'jeff' || av === 'jagger' ? b > r * 1.7 && b > g * 1.15 ? Math.min(1.3, hi / 200) : 0 : g > r * 1.6 && b > r * 1.6 && g > b * .75 ? Math.min(1.3, hi / 205) : 0;      // Jeff's and Jagger's are blue, Cole's is teal. Cole's shirt is a plainer blue
 }

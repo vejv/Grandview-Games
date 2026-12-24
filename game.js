@@ -393,7 +393,7 @@ function styleRows() {
     return el('div', { cls: 'it slim' + (trying[slot] === i + 1 ? ' try' : '') }, el('button', { cls: 'pic', 'aria-label': 'Try on ' + it.name, on: look }, pic), el('b', {}, it.name), on ? el('button', { cls: 'alt', on: () => set() }, slot === 'hat' ? 'Take off' : 'Undo') : own ? el('button', { cls: 'alt', on: () => set(it.id) }, 'Use') : el('button', { disabled: P.coins < it.cost, on: () => buy(it, () => { P.equip[slot] = it.id }) }, it.cost + ' coins')) };
   const pic = draw => { const c = el('canvas', { width: 64, height: 48 }), x = c.getContext('2d'); x.imageSmoothingEnabled = false; draw(x); return c }, n = plaques(), next = PLAQUES[n];
   return [el('p', { cls: 'soft' }, 'Just for looks. Everyone out riding sees them. Tap a picture to try it on.'), mirror(), el('h3', {}, 'Hats'), ...HATS.map((h, i) => row(h, i, 'hat', pic(x => { const m = tackle(h.id), k = Math.min(60 / m.width, 46 / m.height); x.drawImage(m, 32 - m.width * k / 2, 24 - m.height * k / 2, m.width * k, m.height * k) }))),
-    el('h3', {}, 'Bike colors'), ...PAINTS.map((p, i) => row(p, i, 'paint', pic(x => spr(x, P.av, 'side0', 32, 47, { paint: i + 1, k: P.av === 'jeff' ? 1.1 : P.av === 'jagger' ? .95 : .62 })))),
+    el('h3', {}, 'Bike colors'), ...PAINTS.map((p, i) => row(p, i, 'paint', pic(x => spr(x, P.av, 'side0', 32, 47, { paint: i + 1, k: P.av === 'jeff' ? 1.1 : P.av === 'cole' ? .62 : .95 })))),
     el('h3', {}, 'Trophy wall'), el('p', { cls: 'soft' }, `Hang your best fish where everyone can see them. Your wall is under Achievements, and others find it by tapping your name on the Leader Board. It holds ${n} of ${PLAQUES.length} fish now.`),
     next ? el('button', { disabled: P.coins < next, on: () => buy({ id: 'wall' + (n + 1), name: 'A new plaque', cost: next }, () => hangWall()) }, `Add a plaque for ${next} coins`) : el('p', {}, 'Your wall is full.')];
 }
@@ -702,7 +702,7 @@ const across = dir => dir.endsWith('side'), wayOf = (av, dir) => ART[av][dir + 0
 function rider(av, x, y, dir, flip, ph, name, col, look, id) {
   const v = wayOf(av, dir);
   g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(x, y - 1, (v === 'side' ? 30 : across(v) ? 24 : 12) * SMALL, 5 * SMALL, 0, 0, 7); g.fill();
-  spr(g, av, v + (Math.floor(ph) % (ART[av][v + 7] ? 8 : 4)), x, y, { flip: across(v) && flip, k: SMALL, ...look }); text(name, x, y - 76 * SMALL - 7, 15, col); bubble(id, x, y - 76 * SMALL - 20);
+  spr(g, av, v + (Math.floor(ph) % (ART[av][v + 7] ? 8 : 4)), x, y, { flip: across(v) && flip, k: SMALL, ...look }); const f = pose(av, v + 0), top = y - (f.a[1] * (f.k || 1) + (look?.hat ? 22 : 0)) * SMALL; text(name, x, top - 6, 15, col); bubble(id, x, top - 19);
 }
 function sign(label, x, y) {
   const b = Math.round(Math.sin(T * 3) * 4); g.font = "400 22px 'Jersey 20','Trebuchet MS',sans-serif"; const w = Math.ceil(g.measureText(label).width) + 20;
@@ -880,8 +880,8 @@ function keep() { caught = null; F.st = 'idle'; F.fish = null; hide(); if (P.buc
 
 // how each state looks: [frames, frames per second]
 const POSE = { idle: [['idle', 'idle', 'idle2'], 1.2], charge: [['charge'], 1], cast: [['cast', 'after'], 2.6], wait: [['wait', 'wait', 'idle2'], .9], bite: [['bite'], 1], lure: [['reel1', 'reel2', 'reel3', 'reel2'], 6], slack: [['wait'], 1], hold: [['reel1', 'reel2', 'reel3', 'reel2'], 6], run: [['pull1', 'pull2', 'pull3'], 4], snag: [['pull1', 'pull2', 'pull3', 'pull2'], 5], yay: [['yay1', 'yay2'], 3] };
-// Jagger and Jeff have six pictures of each move. They stand sideways on the bank, and are seen from behind from the wind-up until the line is in. A third number: play up to there once, then go round from there
-const SIX = (() => { const f = (n, ...i) => i.map(i => n + i); return { idle: [f('idle', 1, 2, 3, 4, 5, 6, 5, 4, 3, 2), 3.5], charge: [f('throw', 1, 2, 3, 4), 11, 3], cast: [f('throw', 4, 5, 6), 9, 2], wait: [f('wait', 1, 2, 3, 4, 5, 6, 5, 4, 3, 2), 3], bite: [f('pull', 1), 1], lure: [f('reel', 1, 2, 3, 4, 5, 6), 9], slack: [f('wait', 1, 2, 3, 4, 5, 6, 5, 4, 3, 2), 3], hold: [f('reel', 1, 2, 3, 4, 5, 6), 9], run: [f('pull', 1, 2, 3, 4, 5, 4, 3, 2), 8], snag: [f('pull', 1, 2, 3, 2), 8], yay: [f('yay', 1, 2, 3, 4, 5, 6, 5), 9, 5] } })(), MOVES = { jagger: SIX, jeff: SIX };
+// Jagger, Jeff and CJ have six pictures of each move. They stand sideways on the bank, and are seen from behind from the wind-up until the line is in. A third number: play up to there once, then go round from there
+const SIX = (() => { const f = (n, ...i) => i.map(i => n + i); return { idle: [f('idle', 1, 2, 3, 4, 5, 6, 5, 4, 3, 2), 3.5], charge: [f('throw', 1, 2, 3, 4), 11, 3], cast: [f('throw', 4, 5, 6), 9, 2], wait: [f('wait', 1, 2, 3, 4, 5, 6, 5, 4, 3, 2), 3], bite: [f('pull', 1), 1], lure: [f('reel', 1, 2, 3, 4, 5, 6), 9], slack: [f('wait', 1, 2, 3, 4, 5, 6, 5, 4, 3, 2), 3], hold: [f('reel', 1, 2, 3, 4, 5, 6), 9], run: [f('pull', 1, 2, 3, 4, 5, 4, 3, 2), 8], snag: [f('pull', 1, 2, 3, 2), 8], yay: [f('yay', 1, 2, 3, 4, 5, 6, 5), 9, 5] } })(), MOVES = { jagger: SIX, jeff: SIX, cj: SIX };
 // where on the screen the water is that lies d out and fx to the side of someone standing at x
 const spot = (x, d, fx) => [mid(x, d) + fx * reach(d), lerp(lake.shore - 46, lake.hz + 26, d)];
 function shade(x, y, L, d, c) {                           // a fish seen from above, L long, facing d
@@ -895,9 +895,9 @@ function drawSchool(x) {
 function angler(av, x, y, st, t, o) {                    // st: idle charge cast wait lure slack bite hold run yay
   const all = MOVES[av] || POSE, [fr, fps, from = st === 'cast' ? fr.length - 1 : 0] = Object.hasOwn(all, st) ? all[st] : all.idle, i = Math.max(0, Math.floor(t * fps)), n = fr[i < from ? i : from + (i - from) % (fr.length - from)], f = pose(av, n), hz = lake.hz;
   if (st === 'walk') {
-    const w = WALK[av][Math.floor(t * 7) % 4], [sx, sy, sw, sh] = w.r, q = o.dir, hx = x + q * 16, hy = y - 66;
+    const w = WALK[av][Math.floor(t * WALK[av].length * 1.75) % WALK[av].length], [sx, sy, sw, sh] = w.r, q = o.dir, hx = x + q * (av === 'cj' ? 3 : 16), hy = y - (av === 'cj' ? 84 : 66);
     for (const [c, k] of [['#141224', 7], [GEAR.pole.items[o.pole]?.c || '#8a5a2c', 3]]) { g.strokeStyle = c; g.lineWidth = k; g.lineCap = 'round'; g.beginPath(); g.moveTo(hx, hy); g.lineTo(x - q * 46, y - 168); g.stroke() }       // the rod rests on a shoulder
-    g.save(); g.translate(Math.round(x), y); g.scale(q, 1); g.drawImage(IMG.walk, sx, sy, sw, sh, -w.a[0], -w.a[1], sw, sh); if (o.hat) wear(g, av, 'walk' + Math.floor(t * 7) % 4, o.hat, w.a); g.restore();
+    g.save(); g.translate(Math.round(x), y); g.scale(q, 1); g.drawImage(IMG.walk, sx, sy, sw, sh, -w.a[0], -w.a[1], sw, sh); if (o.hat) wear(g, av, 'walk' + Math.floor(t * WALK[av].length * 1.75) % WALK[av].length, o.hat, w.a); g.restore();
   } else if (st === 'yay') { spr(g, av, n, x, y, { hat: o.hat }); if (o.fish) { thing(g, o.fish, x, y - 200 - Math.abs(Math.sin(T * 5)) * 8, 56 + 84 * clamp(o.lb / 12, 0, 1) ** .5) } }
   else {
     const hx = x + (o.lean || 0) * 6 - f.a[0] + f.h[0], hy = y - f.a[1] + f.h[1], ux = f.t[0] - f.h[0], uy = f.t[1] - f.h[1], L = Math.hypot(ux, uy), k = 1.25 * 86 / L, b = o.bend || 0;
@@ -1134,7 +1134,7 @@ function drawCourt(dt) {
   // people waiting along the fence
   playing().filter(o => o.scene === 'court' && o.id !== HC.foe?.id).forEach((o, i) => { const x = -482, z = 120 + i * 150; put(x, z, () => { const p = at(x, 0, z); shade(x, z, 30); hooper(o.av, p.x, p.y, o.q.qh >= 0 ? 1 : 0, 1, p.k * .92); text(o.name + (o.q.q9 > 1 ? ' is in a game' : ' is shooting'), Math.max(p.x, 70), p.y - 172 * p.k, 13, AVATARS[o.av].c) }) });
   shade(0, -95, 40); put(0, -80, () => hoopBack(at)); put(0, 24, () => hoopFront(at));
-  // Jagger's and Jeff's pictures have the ball in them, so it isn't drawn again in their hands
+  // Jagger's, Jeff's and CJ's pictures have the ball in them, so it isn't drawn again in their hands
   const b = m.ball, tags = [], bs = b.by >= 0 && m.p[b.by].pow != null ? -40 : b.by >= 0 ? m.p[b.by].fz < -.3 ? -3 : 3 : 0; const inHand = b.by >= 0 && ART[b.by === HC.i ? P.av : HC.foe ? HC.foe.av : HC.cpu].drib00; shade(b.x, b.z, 13, clamp(1.2 - b.y / 700, .4, 1)); if (!inHand) put(b.x, b.z, () => { const p = at(b.x, b.y, b.z), q = b.by >= 0 && m.p[b.by]; if (q && q.pow > .2 && HOOPER[b.by === HC.i ? P.av : HC.foe ? HC.foe.av : HC.cpu].length > 7) p.x += 24 * p.k * (q.side || 1); ball(p.x, p.y, p.k); if (p.y < 0) text('▲', p.x, 20, 16, '#ff8a3b') }, b.st === 'net' || b.in ? 6 : -bs || 2);
   (m.vs ? [1 - HC.i, HC.i] : [0]).forEach(i => {
     const p = m.p[i], my = i === HC.i, av = my ? P.av : HC.foe ? HC.foe.av : HC.cpu, has = b.by === i, up = Hoops.lift(p) + (p.yay > 0 && p.land <= 0 ? Math.abs(Math.sin(T * 9)) * 22 : 0), mv = ART[av].drib00 && courtPose(p, has, cy * p.fx - sy * p.fz, -sy * p.fx - cy * p.fz, b), turn = cy * p.fx - sy * p.fz, sh = p.stun > 0 ? Math.sin(T * 50) * 2.5 : 0; if (Math.abs(turn) > .15) p.side = Math.sign(turn);
@@ -1153,7 +1153,7 @@ function drawCourt(dt) {
   } else { text(`Made ${m.made} of ${m.tried}`, cx, top - 4, 21); text(HC.wait ? `Waiting for ${HC.wait.name}…` : `In a row: ${m.row}   Best: ${m.best}`, cx, top + 22, 16, HC.wait ? '#ffd23e' : '#bfe2ff') }
   if (HC.say && T < HC.say.t) text(HC.say.s, VW * (tall ? .5 : .47), low, tall || innerWidth < 760 ? 19 : 26, HC.say.c);          // below the court, clear of the hoop
 }
-// Jagger's or Jeff's picture on the court: which way they're turned, as we see it, then what they're doing. right, away: the way they face on the screen, -1 to 1
+// Jagger's, Jeff's or CJ's picture on the court: which way they're turned, as we see it, then what they're doing. right, away: the way they face on the screen, -1 to 1
 // The number after a move is the view: 0 toward us, 1 toward us on the slant, 2 side, 3 away on the slant, 4 away
 const BOUNCE = [[0, 1, 2, 3, 4, 5], [1, 2, 3, 4], [5, 1, 2, 3, 4], [0, 1, 2, 3, 4, 5], [0, 1, 2, 3, 4, 5]];        // one dribble, from the hand to the floor and back
 function courtPose(p, has, right, away, b) {
