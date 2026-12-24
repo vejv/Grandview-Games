@@ -206,3 +206,18 @@ input::placeholder{color:#8fa6cf;opacity:1}
 
 .it canvas.sw{width:52px;height:40px;vertical-align:middle;image-rendering:auto}
 .it.goal b:has(>.sw){display:flex;align-items:center;gap:10px}.it canvas.sw{flex:none;margin:0}
+
+/* the basketball court: the score takes the name card's place, and the two buttons sit in a row under it */
+#score{display:grid;grid-template-columns:1fr 1fr;width:206px;box-sizing:border-box;padding:7px 10px 6px;text-align:center;line-height:1;background:var(--night);box-shadow:0 0 0 4px var(--cream),0 0 0 8px var(--ink)}
+#score[hidden],.oncourt #card{display:none}
+#score small{display:block;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#score b{display:block;font-size:26px;line-height:36px;font-weight:400;color:var(--sun);white-space:nowrap}
+#score.vs b{font-size:40px}#score div+div{border-left:3px solid #2b4f8f}
+#score p{grid-column:1/-1;margin:4px 0 0;display:flex;justify-content:center;gap:14px;font-size:17px;white-space:nowrap;color:#cfe0fb}
+#score p span:empty{display:none}#score.late #sClock{color:#ffa24d}
+.oncourt #bBack{top:124px;width:72px;padding:4px 0}.oncourt #bBox{top:124px;left:100px}
+.oncourt #toasts{top:24px;left:252px;right:122px;width:auto;transform:none}
+@media(max-width:480px){.oncourt #toasts{top:176px;left:16px;right:16px}}
+/* a short upright phone: Change game has Leave the court in it, and Menu has the sound, so those two make room for the hoop */
+@media(max-width:480px) and (max-height:600px){.oncourt #bBack,.oncourt #bMute{display:none}.oncourt #bBox{left:16px}}
+.indoors #toasts{top:112px}@media(max-width:480px){.indoors #toasts{top:236px}}
