@@ -260,7 +260,7 @@ const playing = () => { const m = new Map(); for (const o of Net.others()) if (o
 // Erick made the game and has all of it, whatever gets added later too. Lost lures come back the next time
 function everything() {
   if (P.lvl < TOP) delete P.equip.paint; for (const k of ['pole', 'reel', 'box', 'boat']) { const it = GEAR[k].items.at(-1); if (!has(it.id)) P.equip[k] = it.id }      // the newest best is put to use once, and after that it's their choice
-  P.lvl = TOP; P.xp = 0; const all = [...Object.values(GEAR).flatMap(k => k.items.map(i => i.id)), ...PAINTS.map(p => p.id), ...HATS.map(h => h.id), ...PLAQUES.map((_, i) => 'wall' + (i + 1)), ...Garage.all()]; P.owned = [...new Set([...P.owned, ...all])];
+  P.lvl = TOP; P.xp = 0; const all = [...Object.values(GEAR).flatMap(k => k.items.map(i => i.id)), ...PAINTS.map(p => p.id), ...HATS.map(h => h.id), ...PLAQUES.map((_, i) => 'wall' + (i + 1)), ...Garage.all(), ...Aquarium.all()]; P.owned = [...new Set([...P.owned, ...all])];
 }
 async function enter(id, d, err, resume) {
   pid = id;
@@ -837,7 +837,7 @@ function near() {
 function press() {
   if (panelKind || !P || held) return; held = true;
   if (scene === 'ride') { held = false; if (racing() || waiting()) return racePush(); const n = near(); if (n === 'court') enterCourt(); else if (n === 'garage') enterGarage(pid); else if (n === 'park') enterPark(); else if (n === 'folk') talk(folkNear()); else if (n === 'boat') shove(); else if (n === 'dock') tieUp(); else if (n === 'home') { tab = 'sell'; trying = {}; $('toasts').replaceChildren(); tone(520); if (!packed().length) { setPack(['bait0']); save(); toast('Fresh Red Worms are in your tackle box. They\'re always free.', 4500) } homeScreen() } else if (n === 'lake') { scene = 'lake'; F.st = 'idle'; stepUp(); tone(440, .2, .08, 'triangle', 0, 880); if (P.bucket.length >= cap()) toast('Your bucket is full. Ride to the Market to turn in your fish.') } }
-  else if (scene === 'lake') fishPress(); else if (scene === 'court') courtPress(); else if (scene === 'garage') { held = false; visitScreen() } else if (scene === 'park') PK.press = true;
+  else if (scene === 'lake') fishPress(); else if (scene === 'court') courtPress(); else if (scene === 'garage') { held = false; inYard() ? tankScreen() : visitScreen() } else if (scene === 'park') PK.press = true;
 }
 function release() { if (!held) return; held = false; if (scene === 'lake') fishRelease(); else if (scene === 'court') courtRelease() }
 function leaveLake() { if (scene !== 'lake') return; if (F.help) return goHome(); F.st = 'idle'; scene = 'ride'; held = false; cv.focus({ preventScroll: true }) }
@@ -1132,7 +1132,7 @@ function land() {
   const pal = F.help ? F.help.name : F.pal; F.pal = ''; if (pal) onBoard(b => { const got = Board.team(b, Date.now()); saveBoard(); for (const m of got) toast('Achievement: ' + m.n + '!', 5000) });
   setTimeout(() => {
     if (caught !== f || scene !== 'lake') return;
-    show('catch', el('div', { cls: 'win' }, el('div', { cls: 'it' }, icon('fish', f.k), el('div', {}, el('b', {}, k.name), el('p', {}, `${inches(f.k, f.lb)} in, ${f.lb.toFixed(2)} lb, +${xp} XP${best ? (old ? '. New personal best!' : '. First one!') : ''}`)), el('span', { cls: 'money' }, worth(f) + ' coins')), pal && el('p', { cls: 'goals' }, `You and ${pal} landed it together! You each get the fish.`), f.won && el('p', { cls: 'soft' }, `+${f.won.sum} points. ${f.won.pts.map(p => p[0] + ' ' + p[1]).join(', ')}.`), wants(f).length > 0 && el('p', { cls: 'goals' }, `${wants(f).join(' and ')} ${wants(f).length > 1 ? 'are' : 'is'} hoping for one like this. Keep it for them!`), goals.length > 0 && el('p', { cls: 'goals' }, ...goals.flatMap((t, i) => i ? [el('br'), t] : [t])), el('button', { on: keep }, P.bucket.length >= cap() ? 'Bucket\'s full. Time to ride to the Market' : 'Put it in the bucket')));
+    show('catch', el('div', { cls: 'win' }, el('div', { cls: 'it' }, icon('fish', f.k), el('div', {}, el('b', {}, k.name), el('p', {}, `${inches(f.k, f.lb)} in, ${f.lb.toFixed(2)} lb, +${xp} XP${best ? (old ? '. New personal best!' : '. First one!') : ''}`)), el('span', { cls: 'money' }, worth(f) + ' coins')), pal && el('p', { cls: 'goals' }, `You and ${pal} landed it together! You each get the fish.`), f.won && el('p', { cls: 'soft' }, `+${f.won.sum} points. ${f.won.pts.map(p => p[0] + ' ' + p[1]).join(', ')}.`), wants(f).length > 0 && el('p', { cls: 'goals' }, `${wants(f).join(' and ')} ${wants(f).length > 1 ? 'are' : 'is'} hoping for one like this. Keep it for them!`), goals.length > 0 && el('p', { cls: 'goals' }, ...goals.flatMap((t, i) => i ? [el('br'), t] : [t])), el('button', { on: keep }, P.bucket.length >= cap() ? 'Bucket\'s full. Time to ride to the Market' : 'Put it in the bucket'), tankRoom() > 0 && el('button', { cls: 'alt', on: () => { const i = P.bucket.findLastIndex(q => q.k === f.k && q.lb === f.lb); if (caught === f && tankIn(i)) toast(`Your ${k.name} is swimming in your aquarium, behind your garage.`, 5000); keep() } }, 'Keep it for my aquarium')));
   }, 1000);
 }
 function keep() { caught = null; F.st = 'idle'; F.fish = null; hide(); if (F.help) return goHome(); if (P.bucket.length >= cap()) leaveLake() }
@@ -1260,29 +1260,33 @@ function drawLake(dt) {
 // The room, what's for sale and how it's shared are in garage.js. Anyone's can be visited, whether they're playing or not
 const recordOf = id => id === pid ? LB.me : LB.all[id] && Board.clean(LB.all[id], Date.now());
 function garageOf(id) {
-  const r = recordOf(id), x = id === pid ? Object.fromEntries(Object.entries(Garage.share(P, paintNo(), hatNo())).map(([k, v]) => [k, { v }])) : r?.x || {}, n = k => r?.x[k]?.v || 0, slots = id === pid ? plaques() : n('wall');
-  return { ...Garage.read(x), av: id === pid ? P.av : riderOf(r?.av), name: id === pid ? P.name : r?.n || 'Player', cups: n('cups'), races: n('racew'), tricks: n('trick'), slots, fish: r ? wallFish(r.a.f, slots) : []};
+  const r = recordOf(id), x = id === pid ? Object.fromEntries(Object.entries(shared()).map(([k, v]) => [k, { v }])) : r?.x || {}, n = k => r?.x[k]?.v || 0, slots = id === pid ? plaques() : n('wall');
+  return { ...Garage.read(x), ...Aquarium.read(x), av: id === pid ? P.av : riderOf(r?.av), name: id === pid ? P.name : r?.n || 'Player', cups: n('cups'), races: n('racew'), tricks: n('trick'), slots, fish: r ? wallFish(r.a.f, slots) : []};
 }
-function shareGarage() { if (!P || !LB.me) return; const q = Garage.share(P, paintNo(), hatNo()); if (Object.entries(q).every(([k, v]) => (LB.me.x[k]?.v || 0) === v)) return; for (const k in q) LB.me.x[k] = { v: q[k] }; saveBoard() }
+const shared = () => ({ ...Garage.share(P, paintNo(), hatNo()), ...Aquarium.share(P) });
+function shareGarage() { if (!P || !LB.me) return; const q = shared(); if (Object.entries(q).every(([k, v]) => (LB.me.x[k]?.v || 0) === v)) return; for (const k in q) LB.me.x[k] = { v: q[k] }; saveBoard() }
 function enterGarage(id) { if (racing() || waiting()) return; if (scene === 'garage' && GV.id !== id) fade = 1; else if (scene !== 'garage') fade = .6; GV = { id, x: Garage.DOOR, dir: 1, go: 0, cam: null, d: garageOf(id), at: T, met: new Set() }; scene = 'garage'; hide(); stopInput(); tone(150, .5, .07, 'sawtooth', 0, 240); toast(id === pid ? 'Your garage' : `${GV.d.name}'s garage`, 2200); if (id !== pid && Date.now() - LB.at > 4000 && !LB.busy) readBoard() }
-function leaveGarage() { if (scene !== 'garage') return; GV = null; scene = 'ride'; held = false; fade = .6; tone(240, .4, .07, 'sawtooth', 0, 150); if (panelKind === 'decor' || panelKind === 'visit') hide(); cv.focus({ preventScroll: true }) }
+function leaveGarage() { if (scene !== 'garage') return; GV = null; scene = 'ride'; held = false; fade = .6; tone(240, .4, .07, 'sawtooth', 0, 150); if (['decor', 'visit', 'tank'].includes(panelKind)) hide(); cv.focus({ preventScroll: true }) }
 const guests = () => playing().filter(o => o.scene === 'garage' && o.door === Garage.door(GV.id));
 const called2 = new Map();                               // who I've been told about, visiting my garage while I'm somewhere else
 function garageStep() {
   if (GV) { GV.d = garageOf(GV.id); if (GV.id !== pid && Date.now() - LB.at > 20000 && !LB.busy && !LB.err) readBoard(); for (const o of guests()) if (!GV.met.has(o.id)) { GV.met.add(o.id); if (T - GV.at > 1) { toast(`${o.name} came in.`); tone(620, .1) } } for (const id of GV.met) if (!guests().some(o => o.id === id)) GV.met.delete(id) }
   const mineNo = Garage.door(pid); for (const o of playing()) if (o.scene === 'garage' && o.door === mineNo && GV?.id !== pid && T > (called2.get(o.id) || 0)) { called2.set(o.id, T + 300); toast(`${o.name} is looking around your garage.`, 4000) }
 }
+const inYard = () => !!GV && GV.x > Aquarium.LEFT;
 function garagePrompt() {
   const on = !panelKind, own = GV.id === pid; $('bb').hidden = true; $('pad').className = 'lake'; $('pad').hidden = !on; $('bAct').className = ''; $('bAct').hidden = false; $('bLeft').hidden = $('bRight').hidden = false;
-  for (const [id, d] of [['bLeft', -1], ['bRight', 1]]) $(id).className = lean() === d ? 'good' : ''; setText($('bAct'), 'Visit'); setText($('bBack'), 'Leave the garage'); setText($('bBox'), 'Decorate'); $('bBack').hidden = !on; $('bBox').hidden = !on || !own; setText($('hint'), '');
+  for (const [id, d] of [['bLeft', -1], ['bRight', 1]]) $(id).className = lean() === d ? 'good' : ''; setText($('bAct'), inYard() ? 'Tank' : 'Visit'); setText($('bBack'), 'Leave the garage'); setText($('bBox'), 'Decorate'); $('bBack').hidden = !on; $('bBox').hidden = !on || !own; setText($('hint'), '');
 }
-const garageArt = { fish: (k, x, y, w, h, back) => { const f = FISHART[k], q = f || THG[k], s = Math.min(w / q[2], h / q[3]); g2.save(); g2.translate(x, y); if (back) g2.scale(-1, 1); g2.imageSmoothingEnabled = true; g2.drawImage(f ? IMG.fish : IMG.things, ...q, -q[2] * s / 2, -q[3] * s / 2, q[2] * s, q[3] * s); g2.restore(); g2.imageSmoothingEnabled = false }, hat: i => tackle(HATS[i].id), finds: (l, put) => l.forEach((on, i) => { if (on) put(tackle(Finds.KINDS[i].id), i) }) };
+const GROUND = { winter: ['#e3ebf4', '#cbd8e6', '#ffffff'], spring: ['#5aa845', '#4a933a', '#f7b6d0'], summer: ['#4f9a3f', '#418535', '#6ab653'], fall: ['#93984a', '#7d823a', '#c8772c'] };      // the backyard's grass
+const garageArt = { back: (x, y, w, z) => { const b = IMG.back, k = z * .6; g2.drawImage(b, x, y - b.height * k, b.width * k, b.height * k) }, fish: (k, x, y, w, h, back) => { const f = FISHART[k], q = f || THG[k], s = Math.min(w / q[2], h / q[3]); g2.save(); g2.translate(x, y); if (back) g2.scale(-1, 1); g2.imageSmoothingEnabled = true; g2.drawImage(f ? IMG.fish : IMG.things, ...q, -q[2] * s / 2, -q[3] * s / 2, q[2] * s, q[3] * s); g2.restore(); g2.imageSmoothingEnabled = false }, hat: i => tackle(HATS[i].id), finds: (l, put) => l.forEach((on, i) => { if (on) put(tackle(Finds.KINDS[i].id), i) }) };
 let g2 = g;                                              // where the garage is being drawn: the screen, or the small picture on the Decorate page
 function drawGarage(dt) {
   const d = panelKind ? 0 : lean(), up = Math.round((($('pad').offsetHeight || 80) + (VH > 700 ? 34 : 12) + App.safe.bottom) * VH / innerHeight), y = VH - 46 - up, z = Math.min(3, Math.max(2.2, (y - 20) / 160)), Y = Math.round(y - (Garage.FEET - Garage.WALL) * z);
-  GV.go = d; if (d) { GV.dir = d; GV.x = clamp(GV.x + d * 62 * dt, 16, Garage.W - 16) }
-  const full = Garage.W * z, want = full <= VW ? (full - VW) / 2 : clamp(GV.x * z - VW / 2, 0, full - VW); GV.cam = GV.cam == null || full <= VW ? want : lerp(GV.cam, want, Math.min(1, dt * 7)); const X = -Math.round(GV.cam);
+  GV.go = d; if (d) { GV.dir = d; GV.x = clamp(GV.x + d * 62 * dt, 16, Aquarium.END - 16) }
+  const full = Aquarium.END * z, want = full <= VW ? (full - VW) / 2 : clamp(GV.x * z - VW / 2, 0, full - VW); GV.cam = GV.cam == null || full <= VW ? want : lerp(GV.cam, want, Math.min(1, dt * 7)); const X = -Math.round(GV.cam);
   g.fillStyle = '#0d0b1a'; g.fillRect(0, 0, VW, VH); g2 = g; Garage.draw({ q: g, X, Y, z, d: GV.d, T, h: VH - Y, art: garageArt, own: GV.id === pid });
+  if (X + Aquarium.LEFT * z < VW + 20) Aquarium.draw({ q: g, X, Y, z, d: GV.d, T, h: VH - Y, art: garageArt, sky, ground: GROUND[Season.id] || GROUND.summer, near: inYard() ? GV.x : 0 });
   if (Season.lights) { const y = Math.max(26, Y - 122 * z); for (let i = 0; i < 6; i++) wire(X + (-15 + i * 85) * z, y, X + (70 + i * 85) * z, y, 7 * z, 22, 5); const t = X + 442 * z; xmas(t, Y + 14 * z, z * .85) }
   for (const o of guests()) { const s = smooth(o, dt); s.gx = s.gx == null || Math.abs(s.gx - o.wx) > 200 ? o.wx : lerp(s.gx, o.wx, Math.min(1, dt * 10)); stroller(o.av, X + s.gx * z, y, o.st === 'walk', o.fx < 0 ? -1 : 1, { name: o.name, hat: o.hat, col: AVATARS[o.av].c, id: o.id }) }
   stroller(P.av, X + GV.x * z, y, !!d, GV.dir, { name: P.name, hat: hatNo(), col: '#fff3d6', id: pid });
@@ -1304,6 +1308,18 @@ function decorScreen(part) {
     return el('div', { cls: 'it goal' + (peek === i ? ' try' : '') }, el('div', {}, el('b', {}, it.c && sw, it.n), it.about && el('p', { cls: 'soft' }, it.about)), el('div', { cls: 'rowb duo' }, !on && peek !== i && el('button', { cls: 'alt', on: () => { peek = i; tone(520); decorScreen() } }, 'Look'), on ? dtab === 'gd' ? el('button', { cls: 'alt', on: use }, 'Put away') : el('span', { cls: 'on' }, 'Using') : own ? el('button', { on: use }, dtab === 'gd' ? 'Put out' : 'Use') : el('button', { disabled: P.coins < it.cost, on: buy }, it.cost + ' coins'))) });
   show('decor', el('div', { cls: 'win' }, el('div', { cls: 'rowb' }, el('h2', { cls: 'grow' }, 'Decorate'), el('span', { cls: 'money' }, P.coins + ' coins')), c, el('div', { cls: 'tabs', role: 'tablist' }, el('div', { cls: 'trow', role: 'presentation' }, ...[['gd', 'Things'], ['gw', 'Walls'], ['gf', 'Floors']].map(([k, n]) => el('button', { role: 'tab', 'aria-selected': k === dtab, on: () => { tone(520); decorScreen(k) } }, n)))),
     el('p', { cls: 'soft' }, 'Friends see all of this when they visit. Trophies, bikes and hats show up by themselves. Get more room for fish at the Market, under Show off.'), el('div', { cls: 'items' }, ...rows), el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: () => { peek = null; hide() } }, 'Back to the garage'))));
+}
+// the aquarium's window: what's swimming, what's in the bucket that could, and a bigger tank. Visitors only look
+const tankRoom = () => Aquarium.TANKS[Aquarium.tankNo(P)].holds - Aquarium.mine(P).length;
+function tankIn(i) { const f = P.bucket[i]; if (!f || tankRoom() <= 0) return false; P.bucket = P.bucket.filter((_, j) => j !== i); Aquarium.keep(P, [...Aquarium.mine(P), { k: f.k, lb: f.lb }]); tone(420, .25, .07, 'sine', 0, 700); save(); shareGarage(); hud(); return true }
+function tankOut(i) { const l = Aquarium.mine(P), f = l[i]; if (!f || P.bucket.length >= cap()) return; P.bucket.push({ k: f.k, lb: f.lb }); Aquarium.keep(P, l.filter((_, j) => j !== i)); tone(620, .2, .07, 'sine', 0, 320); save(); shareGarage(); hud(); tankScreen() }
+function tankScreen() {
+  const own = GV.id === pid, d = GV.d = garageOf(GV.id), t = Aquarium.TANKS[d.tank], next = Aquarium.TANKS[d.tank + 1], full = P.bucket.length >= cap(), row = (f, b) => el('div', { cls: 'it slim' }, icon('fish', f.k), el('div', {}, el('b', {}, FISH[f.k].name), el('p', { cls: 'soft' }, `${inches(f.k, f.lb)} in, ${f.lb.toFixed(2)} lb`)), b);
+  tone(520); show('tank', el('div', { cls: 'win' }, el('div', { cls: 'rowb' }, el('h2', { cls: 'grow' }, own ? 'Your aquarium' : `${d.name}'s aquarium`), own && el('span', { cls: 'money' }, P.coins + ' coins')), el('p', { cls: 'soft' }, `${t.name}: ${d.swim.length} of ${t.holds} fish.${own ? ' Friends see them when they visit your garage.' : ''}`),
+    el('div', { cls: 'items' }, ...d.swim.map((f, i) => row(f, own && el('button', { cls: 'alt', disabled: full, on: () => tankOut(i) }, full ? 'Bucket\'s full' : 'Take out'))), !d.swim.length && el('p', {}, own ? P.bucket.length ? 'Nobody\'s swimming yet. Put in a fish from your bucket.' : 'Nobody\'s swimming yet. Catch a fish, then choose "Keep it for my aquarium", or bring your bucket here.' : 'Nobody\'s swimming yet.'),
+      own && P.bucket.length > 0 && el('h3', {}, 'In your bucket'), ...(own ? P.bucket.map((f, i) => row(f, el('button', { disabled: tankRoom() <= 0, on: () => { if (tankIn(i)) tankScreen() } }, tankRoom() > 0 ? 'Put in' : 'Tank\'s full'))) : []),
+      own && next && el('h3', {}, 'A bigger tank'), own && next && el('div', { cls: 'it goal' }, el('div', {}, el('b', {}, `${next.name}, for ${next.holds} fish`), el('p', { cls: 'soft' }, next.about)), el('button', { disabled: P.coins < next.cost, on: () => { if (P.coins < next.cost || has(next.id)) return; P.coins -= next.cost; P.owned.push(next.id); tune([523, 784, 1047]); toast(next.name + ' is yours!'); save(); shareGarage(); hud(); tankScreen() } }, next.cost + ' coins'))),
+    el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: hide }, 'Back to the yard'))));
 }
 function visitScreen() {
   const fill = () => { if (panelKind !== 'visit') return; const ids = Object.keys(LB.all).filter(id => id !== pid).sort((a, b) => LB.all[b].up - LB.all[a].up).slice(0, 30), out = playing(); list.replaceChildren(...(GV.id !== pid ? [el('button', { on: () => enterGarage(pid) }, 'Go back to mine')] : []), ...ids.map(id => { const r = LB.all[id], here = GV.id === id, on = out.some(o => o.id === id); return el('button', { cls: 'pl', disabled: here, on: () => enterGarage(id) }, face(r), el('span', {}, r.n, el('small', {}, here ? 'You\'re here' : on ? 'Playing now' : 'Level ' + r.lv))) }), ...(ids.length ? [] : [el('p', {}, LB.at ? 'Nobody else has a garage yet. Invite a friend from the menu.' : 'Loading…')])) };
@@ -1728,6 +1744,6 @@ async function start() {
   } catch {}
   Net.quit(); Store.signOut();
 }
-window.GG = { lives, talk, errands, errand, folkNear, lostAt, errandStep, pickFish, myth, PL: PLACES, IMG, goTo,  hide, me, spr, courtPose, F, HC, courtOut, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, get GV() { return GV }, enterGarage, get PK() { return PK }, finds, reachable, findStep, enterPark, runTricks, save, goTo, gainXp, fishPress, land, near, depth, lives, helpOut, TF, shove, tieUp, Boat,  dailyHit, get C() { return C }, get R() { return R }, FISH, open, playing };   // for testing in the console
+window.GG = { tankScreen, shareGarage, lives, talk, errands, errand, folkNear, lostAt, errandStep, pickFish, myth, PL: PLACES, IMG, goTo,  hide, me, spr, courtPose, F, HC, courtOut, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, get GV() { return GV }, enterGarage, get PK() { return PK }, finds, reachable, findStep, enterPark, runTricks, save, goTo, gainXp, fishPress, land, near, depth, lives, helpOut, TF, shove, tieUp, Boat,  dailyHit, get C() { return C }, get R() { return R }, FISH, open, playing };   // for testing in the console
 start();
 }
