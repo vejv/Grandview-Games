@@ -75,7 +75,7 @@ const cap = () => has('cooler2') ? 20 : has('cooler') ? 10 : 5;
 const freshPlayer = name => ({ name, av: 'jagger', coins: 0, xp: 0, lvl: 1, owned: ['pole0', 'reel0', 'bait0', 'box0'], equip: { pole: 'pole0', reel: 'reel0', bait: 'bait0', box: 'box0', t0: 'bait0', old: '0' }, bucket: [], log: {}, sess: '', turn: 0, made: Date.now(), seen: Date.now() });
 
 let P = null, pid = null, sess = null, joined = 0;      // the signed-in player
-let scene = 'title', VW = 960, VH = 540, S = 1, T = 0, sound = true;
+let scene = 'title', VW = 960, VH = 540, S = 1, T = 0;
 let PK = null;                                          // my run at the bike park: { s: the run, see tricks.js, go: is it on, press: tapped since the last frame }
 let GV = null;                                          // the garage I'm in: { id: whose, x, dir, go: walking }
 const me = { x: HOME[0], y: HOME[1], dir: 'down', flip: false, mv: false, ph: 0, boat: 0, a: 0, sp: 0 };      // boat: 0, or which one of BOATS I'm in, from 1. a: where its bow points. sp: how fast it's going
@@ -150,15 +150,8 @@ function text(s, x, y, size = 16, c = '#fff3d6', al = 'center') {
 function boxy(x, y, w, h, c, edge = '#fff3d6') { x |= 0; y |= 0; g.fillStyle = '#141224'; g.fillRect(x - 6, y - 6, w + 12, h + 12); g.fillStyle = edge; g.fillRect(x - 3, y - 3, w + 6, h + 6); g.fillStyle = c; g.fillRect(x, y, w, h) }
 
 // ---------- sound ----------
-let ac;
-function tone(f, d = .1, v = .08, type = 'square', at = 0, to) {
-  if (!sound) return;
-  try {
-    ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
-    const o = ac.createOscillator(), a = ac.createGain(), t = ac.currentTime + at; o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
-    a.gain.setValueAtTime(v, t); a.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(a).connect(ac.destination); o.start(t); o.stop(t + d);
-  } catch {}
-}
+// how it's all made, and the tune for each place, is in sound.js
+const tone = Sound.tone;
 const tune = (n, gap = .09, type = 'square') => n.forEach((f, i) => tone(f, .16, .07, type, i * gap));
 
 // ---------- little messages ----------
@@ -603,7 +596,7 @@ function emote(n) {
   $('emotes').hidden = true; if (!P || !EMOTES[n - 1] || T - emoteAt < 1.2) return; emoteAt = T; emoted++; said.set(pid, { n, c: emoted, until: T + 3.2 }); tone(n === 3 ? 784 : 660, .1); cv.focus({ preventScroll: true });
 }
 function emoteStep() {
-  const os = playing(); const off = !os.length || racing() || waiting(); $('bEmote').hidden = off; if (off) $('emotes').hidden = true;      // a race's clock needs that corner
+  const os = playing(); const off = !os.length || racing() || waiting(); $('bEmote').hidden = off; $('bMute').hidden = racing() || waiting(); if (off) $('emotes').hidden = true;      // a race's clock needs that corner
   for (const o of os) { const e = said.get(o.id); if (!e) { said.set(o.id, { n: 0, c: o.emotes, until: 0 }); continue }
     if (o.emotes === e.c) continue; e.c = o.emotes; if (!o.emote || T < (e.next || 0)) continue; e.next = T + 1; e.n = o.emote; e.until = T + 3.2;      // no more than one a second, whatever their device says
     tone(o.emote === 3 ? 784 : 660, .1, .05); if (T > (e.told || 0) && !(o.scene === scene && (scene === 'ride' ? alongside(o) : scene === 'lake' ? alongside(o) : scene === 'garage' ? o.door === Garage.door(GV.id) : scene === 'park' ? o.scene === 'park' : HC.who.some(w => w?.id === o.id)))) { e.told = T + 6; toast(`${o.name} ${EMOTES[o.emote - 1].does}!`, 2600) } }
@@ -764,7 +757,7 @@ App.onOffer = () => { if (scene === 'title' && panelKind === 'title' && panel.qu
 function menuScreen() {
   const os = playing();
   show('menu', el('div', { cls: 'win' }, el('h2', {}, 'Menu'), el('p', {}, os.length ? 'Out riding with you: ' + os.map(o => `${o.name} (level ${o.lv})`).join(', ') : Net.on ? 'Nobody else is out riding right now. Up to 4 can play together.' : 'You\'re offline. Other players show up when the connection is back.'),
-    el('div', { cls: 'rowb' }, el('button', { on: hide }, 'Keep playing'), el('button', { cls: 'alt', on: () => helpScreen(0) }, 'How to play'), el('button', { cls: 'alt', on: e => { sound = !sound; e.currentTarget.textContent = sound ? 'Sound: on' : 'Sound: off' } }, sound ? 'Sound: on' : 'Sound: off'), App.buzzes && el('button', { cls: 'alt', on: e => { App.buzzOn = !App.buzzOn; try { localStorage.setItem('gg-buzz', App.buzzOn ? 'on' : 'off') } catch {} App.buzz(60); e.currentTarget.textContent = App.buzzOn ? 'Buzz: on' : 'Buzz: off' } }, App.buzzOn ? 'Buzz: on' : 'Buzz: off'), el('button', { cls: 'alt', on: invite }, 'Invite'), canInstall() && el('button', { cls: 'alt', on: installScreen }, 'Put it on your home screen'), el('button', { cls: 'alt', on: quitGame }, 'Save and quit'))));
+    el('div', { cls: 'rowb' }, el('button', { on: hide }, 'Keep playing'), el('button', { cls: 'alt', on: () => helpScreen(0) }, 'How to play'), ...[['m', 'Music'], ['f', 'Sounds']].map(([k, n]) => el('button', { cls: 'alt', on: e => { Sound.set(k, !Sound.on(k)); e.currentTarget.textContent = `${n}: ${Sound.on(k) ? 'on' : 'off'}`; tone(660) } }, `${n}: ${Sound.on(k) ? 'on' : 'off'}`)), App.buzzes && el('button', { cls: 'alt', on: e => { App.buzzOn = !App.buzzOn; try { localStorage.setItem('gg-buzz', App.buzzOn ? 'on' : 'off') } catch {} App.buzz(60); e.currentTarget.textContent = App.buzzOn ? 'Buzz: on' : 'Buzz: off' } }, App.buzzOn ? 'Buzz: on' : 'Buzz: off'), el('button', { cls: 'alt', on: invite }, 'Invite'), canInstall() && el('button', { cls: 'alt', on: installScreen }, 'Put it on your home screen'), el('button', { cls: 'alt', on: quitGame }, 'Save and quit'))));
 }
 
 // ---------- controls ----------
@@ -1014,9 +1007,9 @@ function fishPress() {
   } else if (F.st === 'fight' && (!luring() || F.rest > 0)) yank();
 }
 const luring = () => !F.help && !!eq('bait').lure;
-function yank() { if (F.help) return helpYank(); if (F.rest > 0) { F.rest = 0; return } if (Fight.yank(F, lean())) { F.pull = .16; F.again = .5; tone(300 + F.ten * 5, .09, .06, 'sawtooth', 0, 180) } }
+function yank() { if (F.help) return helpYank(); if (F.rest > 0) { F.rest = 0; return } if (Fight.yank(F, lean())) { for (let i = 0; i < 5; i++) setTimeout(() => Sound.fx('click', .5 + F.ten / 110), i * 34); F.pull = .16; F.again = .5; tone(300 + F.ten * 5, .09, .06, 'sawtooth', 0, 180) } }
 const LOST = { snap: 'Snap! The line broke. Lean the way the fish swims, and ease off when the bar turns red.', hook: 'It shook the hook and got away.', line: 'It took all your line and got away.' };
-function fishRelease() { if (F.st === 'charge') { F.pow = charge(); F.cast = Math.max(.08, F.pow * eq('pole').cast); F.st = 'cast'; F.t = 0; if (!F.hit.length) F.heat = Math.max(0, F.heat - 1); F.hit = []; onBoard(b => { if (Board.cast(b, Date.now())) saveBoard() }); tone(300, .25, .06, 'sawtooth', 0, 900) } }
+function fishRelease() { if (F.st === 'charge') { F.pow = charge(); F.cast = Math.max(.08, F.pow * eq('pole').cast); F.st = 'cast'; F.t = 0; if (!F.hit.length) F.heat = Math.max(0, F.heat - 1); F.hit = []; onBoard(b => { if (Board.cast(b, Date.now())) saveBoard() }); Sound.fx('whip') } }
 const charge = () => Math.min(1, F.t / 1.4);           // the longer it's held, the farther it goes
 // can this kind be hooked here, by me? Some are only in one lake, and some of those only out in deep water
 const lives = k => { const f = FISH[k]; return f.lvl <= P.lvl && (!f.at || f.at === here) && (!f.boat || !!me.boat && depth() > .4) && (!f.night || sky.part === 'night' && (!f.lamp || has('lantern'))) };
@@ -1051,7 +1044,7 @@ function stock(dt) {
   }
   Lure.swim(F.school, dt);
 }
-function splash(k = 1) { F.splash.push({ t: 0, k }); tone(520, .25, .05, 'sawtooth', 0, 90) }
+function splash(k = 1) { F.splash.push({ t: 0, k }); Sound.fx('splash', k) }
 function fail(msg) { F.st = 'idle'; F.fish = null; toast(msg, 4600); tune([330, 262, 196], .12, 'triangle') }
 function fishStep(dt) {
   walk(dt); stock(dt);
@@ -1060,10 +1053,10 @@ function fishStep(dt) {
   else if (F.st === 'cast' && F.t > .95) {
     F.st = 'wait'; F.t = 0; splash(.8); if (touch1(coverAt(F.cast, 0))) return; const w = (F.hit.length ? .6 : 1) * rnd(3, 8.5) / eq('bait').spd * clamp((25 / Math.max(1, plenty())) ** .3, .8, 1.7); F.biteAt = w; F.dip = 0; F.dips = Array.from({ length: Math.random() * 2.4 | 0 }, () => rnd(.8, w - .7)).sort((a, b) => a - b);
   } else if (F.st === 'wait') {
-    F.dip = Math.max(0, F.dip - dt); if (F.dips.length && F.t > F.dips[0]) { F.dips.shift(); F.dip = .32; tone(260, .06, .05); App.buzz(20) }
+    F.dip = Math.max(0, F.dip - dt); if (F.dips.length && F.t > F.dips[0]) { F.dips.shift(); F.dip = .32; Sound.fx('plop'); App.buzz(20) }
     if (F.t > F.biteAt) { F.st = 'bite'; F.t = 0; splash(1); tune([988, 988], .1); App.buzz([90, 50, 90]) }
   } else if (F.st === 'lure') {
-    const b = eq('bait'); if (held) { F.roll += dt * 2.4; if (F.t % .16 < dt) tone(150, .02, .025, 'square') }
+    const b = eq('bait'); if (held) { F.roll += dt * 2.4; if (F.t % .16 < dt) Sound.fx('click', .3) }
     const ev = Lure.step(F, F.school, { reel: held, lean: lean(), yank: eq('reel').yank, spd: b.spd }, dt); F.cast = F.ld;
     if (ev !== 'strike' && ev !== 'in' && touch1(coverAt(F.ld, F.lx))) return;
     if (ev === 'follow') tone(620, .08, .05); else if (ev === 'lost') toast('It lost interest. Keep the lure moving.');
@@ -1076,7 +1069,7 @@ function fishStep(dt) {
   else if (F.st === 'fight' && F.help) helpStep(dt);
   else if (F.st === 'fight' && F.rest > 0) { F.rest -= dt; if (F.rest <= 0) toast('It\'s on the move again!'); mateStep() }
   else if (F.st === 'fight') {
-    mateStep(); if (luring()) { if (held) { Fight.reel(F, lean(), dt); F.roll += dt * 2.4; if (F.t % .16 < dt) tone(170 + F.ten * 2, .02, .03, 'square') } }
+    mateStep(); if (luring()) { if (held) { Fight.reel(F, lean(), dt); F.roll += dt * 2.4; if (F.t % .13 < dt) Sound.fx('click', .3 + F.ten / 90) } }
     else if (held && (F.again -= dt) <= 0) yank();        // holding the button yanks slowly by itself
     F.pull = Math.max(0, F.pull - dt);
     if (Fight.step(F, lean(), dt) === 'turn') { splash(.6 + .5 * F.ratio); tone(160, .15, .06); App.buzz(35) }
@@ -1526,6 +1519,8 @@ function courtEvent(e) {
   if (e.k === 'rim') tone(300, .09, .07, 'triangle'); else if (e.k === 'board') tone(170, .08, .09, 'triangle'); else if (e.k === 'bounce') tone(95, .09, .12, 'sine', 0, 60); else if (e.k === 'shot') tone(420, .12, .04, 'triangle', 0, 620); else if (e.k === 'jump') tone(260, .1, .04, 'square', 0, 420);
   if (e.k === 'shot' && my) { const a = Math.abs(e.n); HC.pop = { s: a <= .4 ? 'Perfect!' : a <= 1 ? 'Good release' : e.n < 0 ? a < 2 ? 'A little early' : 'Too early' : a < 2 ? 'A little late' : 'Too late', c: a <= 1 ? '#8df08a' : '#ffd23e', t: T + 1.1 } }
   if (e.k === 'cross') tone(520, .09, .05, 'square', 0, 300); if (e.k === 'fooled') { if (my || e.n === HC.i || !HC.duo) says(my ? 'You lost them!' : n + ' got past you!', c, 1); my && tune([784, 988], .06) }
+  if (e.k === 'score') { Sound.fx('swish'); if (m.vs || m.row > 2) Sound.fx('cheer', !m.vs ? .35 : us ? 1 : .5) }
+  if (m.vs && (e.k === 'block' || e.k === 'miss' || e.k === 'steal')) Sound.fx('ooh'); if (e.k === 'win') Sound.fx('cheer', us ? 1.6 : .7);
   if (e.k === 'score') { HC.net = T; if (m.vs) { says(my ? e.n === 2 ? 'Two points!' : 'You scored!' : n + ' scored' + (HC.duo && e.n === 2 ? ' two' : ''), c); us ? tune([659, 784, 988], .07) : tone(196, .25) } else { says(m.row > 2 ? m.row + ' in a row!' : e.n === 2 ? 'From downtown!' : 'Swish!', '#8df08a'); tune([659, 784, 988], .07) } }
   if (e.k === 'miss') says('Missed!', '#fff3d6', 1);
   if (e.k === 'steal') { says(my ? 'Steal!' : n + ' stole it!', c); tune(us ? [523, 784] : [392, 262], .07) }
@@ -1692,15 +1687,23 @@ function frame(ms) {
   const w = innerWidth, h = innerHeight, d = Math.min(2, devicePixelRatio || 1), a = w / h; VH = 540; VW = VH * a; if (VW < 430) { VW = 430; VH = VW / a }
   const pw = Math.round(w * d), ph = Math.round(h * d); if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph }
   g.setTransform(pw / VW, 0, 0, ph / VH, 0, 0); g.imageSmoothingEnabled = false;
-  if (!P) { const p = T * .05; if (panelKind === 'help') helpPic(); return drawWorld(dt, 640 + Math.cos(p) * 330, 640 + Math.sin(p * 1.3) * 300) }
+  if (!P) { if ((slowT += dt) > .12) { slowT = 0; Sound.at({}) } const p = T * .05; if (panelKind === 'help') helpPic(); return drawWorld(dt, 640 + Math.cos(p) * 330, 640 + Math.sin(p * 1.3) * 300) }
   if (scene === 'ride') { ride(dt); raceStep(dt); drawRide(dt) } else if (scene === 'court') { courtStep(dt); drawCourt(dt) } else if (scene === 'garage') drawGarage(dt); else if (scene === 'park') drawPark(dt); else { fishStep(dt); const j = F.st === 'bite' && F.t < .3 && !still ? (.3 - F.t) * 26 : 0; g.save(); g.translate(Math.sin(F.t * 70) * j, Math.cos(F.t * 55) * j * .5); drawLake(dt); g.restore() }
   if (panelKind === 'help') helpPic();
   if (fade > 0) { g.globalAlpha = Math.min(1, fade * 1.4); g.fillStyle = '#141224'; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; fade -= dt * 1.7 }
   if (scene !== 'lake') me.sx = null;
-  if ((slowT += dt) > .12) { slowT = 0; App.fit(); mini(); prompt(); invites(); garageStep(); findStep(); errandStep(); skyStep(); emoteStep(); teamStep(); cupStep(); crowd() }
+  if ((slowT += dt) > .12) { slowT = 0; App.fit(); mini(); prompt(); invites(); garageStep(); findStep(); errandStep(); skyStep(); emoteStep(); teamStep(); cupStep(); crowd(); listen() }
   Net.share({ id: pid, n: P.name, a: P.av, l: P.lvl, j: joined, x: Math.round(me.x * 10) / 10, y: Math.round(me.y * 10) / 10, d: me.dir, f: me.flip, m: me.mv, s: scene, wx: Math.round((GV ? GV.x : me.wx) || 0), gh: GV ? Garage.door(GV.id) : 0, st: GV ? GV.go ? 'walk' : 'idle' : F.walk ? 'walk' : F.st, c: Math.round(out() * 50) / 50, h: held, fx: GV ? GV.dir : F.walk ? F.walk : F.snag ? F.snag.fx : F.st === 'fight' ? Math.round(F.fx * 10) / 10 : F.st === 'lure' || F.st === 'bite' && luring() ? Math.round(F.lx * 20) / 20 : 0, bt: GEAR.bait.items.indexOf(eq('bait')),
     b: F.st === 'fight' ? Math.round((F.run ? .75 : .3 + F.ten / 300) * 100) / 100 : 0, p: GEAR.pole.items.indexOf(eq('pole')), nc: catches, fi: lastFish?.k ?? null, lb: lastFish?.lb ?? 0, mp: here, bo: me.boat, ...teamOut(), ct: C?.at || 0, ck: C?.k || 0, cs: C?.s || 0, em: said.get(pid)?.n || 0, et: emoted, pa: paintNo(), ha: hatNo(), la: +has('lantern'), rt: R?.at || 0, rc: R?.c || 0, rp: R?.gate || 0, rf: R?.done || 0, ...courtOut(), ...(PK ? { tx: Math.round(PK.s.x), ty: Math.round(PK.s.h), tr: Math.round(PK.s.a * 20) / 20, ts: Math.round((PK.s.left > 0 ? 1 - PK.s.left % 1 : 0) * 20) / 20, tp: PK.s.score } : {}) }, ms);
 }
+// tells sound.js where I am, so it plays that place's tune and what can be heard there
+function listen() {
+  const out = scene === 'ride' || scene === 'lake' || scene === 'park' || inYard(), warm = Season.id !== 'winter', race = racing() || waiting();
+  Sound.at({ place: scene !== 'ride' && scene !== 'lake' ? scene : race ? 'park' : scene === 'lake' && !here ? 'lake' : ['town', 'pond', 'cove', 'autumn'][here], hot: race || F.st === 'fight' && scene === 'lake', night: sky.dark > .6 && out && !race && scene !== 'park', water: scene === 'lake' ? 1 : me.boat ? .7 : 0,
+    rain: warm && out ? sky.rain : 0, birds: warm && out && sky.dark < .2 && sky.rain < .3, bugs: warm && out && sky.dark > .6 && sky.rain < .3, crowd: scene === 'court' ? HC.m?.vs ? 1 : .25 : 0 });
+}
+const muteLook = () => { const b = $('bMute'), x = b.firstElementChild.getContext('2d'), m = tackle(Sound.quiet() ? 'm-off' : 'm-on'); x.clearRect(0, 0, 28, 26); x.imageSmoothingEnabled = false; x.drawImage(m, 0, 0, m.width * 2, m.height * 2); b.setAttribute('aria-label', Sound.quiet() ? 'Turn the sound on' : 'Mute'); b.className = Sound.quiet() ? 'alt' : '' };
+Sound.onChange = muteLook; muteLook(); $('bMute').addEventListener('click', () => { Sound.mute(); tone(660); if (!panelKind) cv.focus({ preventScroll: true }) });
 function crowd() {                                       // five at once: the last one in steps out
   const ahead = playing().filter(o => o.joined < joined || (o.joined === joined && o.id < pid)).length; full = ahead >= 4 ? full + 1 : 0;
   if (full > 8) { full = 0; save(); leave('Four players were already out riding, so you\'re back here. Your progress is saved.') }
