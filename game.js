@@ -5,7 +5,7 @@ const rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.min
 const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join('');
 
 // ================= game tables: change these to rebalance or add things =================
-// avatars: add a row and an img/<id>.webp sheet with the same layout
+// avatars: add a row, an img/<id>.webp sheet and its frames in riders.js
 window.AVATARS = { jagger: { name: 'Jagger', c: '#ff5a5f' }, cj: { name: 'CJ', c: '#5cb0ff' }, cole: { name: 'Cole', c: '#ffd23e' }, jeff: { name: 'Jeff', c: '#8fe08a' } };
 // fish, bait, lures and tackle boxes are in catalog.js
 // hold: lb of fish the line is made for (pole and reel add up). react: seconds to follow a fish that turns.
@@ -85,12 +85,12 @@ let here = 0, fade = 0, landed = false; const place = () => PLACES[here];       
 for (const [a, b, c, d] of [[142, 310, 204, 332], [167, 330, 180, 352]]) for (let y = b >> 1; y <= d >> 1; y++) PLACES[0].mask.fill(1, y * MASK_W + (a >> 1), y * MASK_W + (c >> 1));      // the basketball court and its path
 const open = (x, y) => place().mask[(y >> 1) * MASK_W + (x >> 1)] === 1;
 
-const pose = (av, name) => (ART[av] || SPR)[name];      // a rider's own frames, or the shared ones
+const pose = (av, name) => ART[av][name];
 function spr(ctx, av, name, x, y, o = {}) {              // draw a figure standing at x,y
   const f = pose(av, name), [sx, sy, w, h] = f.r, k = (o.k || 1) * (f.k || 1);
   ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(o.flip ? -k : k, k);
   if (k < 1) { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high' }       // drawn smaller than on the sheet, so it's shrunk smoothly
-  ctx.drawImage(o.paint ? paintBike(av, o.paint, IMG[av], ART[av] || SPR) : IMG[av], sx, sy, w, h, -f.a[0], -f.a[1], w, h); if (o.hat) wear(ctx, av, name, o.hat, f.a); ctx.restore();
+  ctx.drawImage(o.paint ? paintBike(av, o.paint, IMG[av], ART[av]) : IMG[av], sx, sy, w, h, -f.a[0], -f.a[1], w, h); if (o.hat) wear(ctx, av, name, o.hat, f.a); ctx.restore();
 }
 // a hat on the head in this frame. a: the frame's standing point
 function wear(ctx, av, name, n, a) {
@@ -393,7 +393,7 @@ function styleRows() {
     return el('div', { cls: 'it slim' + (trying[slot] === i + 1 ? ' try' : '') }, el('button', { cls: 'pic', 'aria-label': 'Try on ' + it.name, on: look }, pic), el('b', {}, it.name), on ? el('button', { cls: 'alt', on: () => set() }, slot === 'hat' ? 'Take off' : 'Undo') : own ? el('button', { cls: 'alt', on: () => set(it.id) }, 'Use') : el('button', { disabled: P.coins < it.cost, on: () => buy(it, () => { P.equip[slot] = it.id }) }, it.cost + ' coins')) };
   const pic = draw => { const c = el('canvas', { width: 64, height: 48 }), x = c.getContext('2d'); x.imageSmoothingEnabled = false; draw(x); return c }, n = plaques(), next = PLAQUES[n];
   return [el('p', { cls: 'soft' }, 'Just for looks. Everyone out riding sees them. Tap a picture to try it on.'), mirror(), el('h3', {}, 'Hats'), ...HATS.map((h, i) => row(h, i, 'hat', pic(x => { const m = tackle(h.id), k = Math.min(60 / m.width, 46 / m.height); x.drawImage(m, 32 - m.width * k / 2, 24 - m.height * k / 2, m.width * k, m.height * k) }))),
-    el('h3', {}, 'Bike colors'), ...PAINTS.map((p, i) => row(p, i, 'paint', pic(x => spr(x, P.av, 'side0', 32, 47, { paint: i + 1, k: P.av === 'jeff' ? 1.05 : .62 })))),
+    el('h3', {}, 'Bike colors'), ...PAINTS.map((p, i) => row(p, i, 'paint', pic(x => spr(x, P.av, 'side0', 32, 47, { paint: i + 1, k: P.av === 'jeff' ? 1.05 : P.av === 'jagger' ? .95 : .62 })))),
     el('h3', {}, 'Trophy wall'), el('p', { cls: 'soft' }, `Hang your best fish where everyone can see them. Your wall is under Achievements, and others find it by tapping your name on the Leader Board. It holds ${n} of ${PLAQUES.length} fish now.`),
     next ? el('button', { disabled: P.coins < next, on: () => buy({ id: 'wall' + (n + 1), name: 'A new plaque', cost: next }, () => hangWall()) }, `Add a plaque for ${next} coins`) : el('p', {}, 'Your wall is full.')];
 }
@@ -687,7 +687,7 @@ function ride(dt) {
     const c = Math.cos(a + off), s = Math.sin(a + off), k = Math.cos(off) * .5 + .5, nx = me.x + c * v * k, ny = me.y + s * v * k;
     if (open(nx, ny) && open(nx + c * 3, ny + s * 3)) {
       me.x = nx; me.y = ny; me.mv = true; me.ph += v * k * .16;
-      if (Math.abs(dx) > .38) { me.dir = 'side'; me.flip = dx < 0 } else me.dir = dy < 0 ? 'up' : 'down';
+      const l = Math.hypot(dx, dy), w = Math.abs(dx) / l; if (w > .38) { me.dir = w > .92 ? 'side' : dy < 0 ? 'uside' : 'dside'; me.flip = dx < 0 } else me.dir = dy < 0 ? 'up' : 'down';
       return ways();
     }
   }
@@ -697,9 +697,12 @@ function ride(dt) {
     me.x += sx * m; me.y += sy * m; me.slip = q; me.slipT = .5; me.mv = true; return ways();
   }
 }
+// dir: side, up, down, or on the slant: uside away from us, dside toward us. Riders without slanted pictures are drawn from the side
+const across = dir => dir.endsWith('side'), wayOf = (av, dir) => ART[av][dir + 0] ? dir : 'side';
 function rider(av, x, y, dir, flip, ph, name, col, look, id) {
-  g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(x, y - 1, (dir === 'side' ? 30 : 12) * SMALL, 5 * SMALL, 0, 0, 7); g.fill();
-  spr(g, av, dir + (Math.floor(ph) % (dir === 'side' ? 8 : 4)), x, y, { flip: dir === 'side' && flip, k: SMALL, ...look }); text(name, x, y - 76 * SMALL - 7, 15, col); bubble(id, x, y - 76 * SMALL - 20);
+  const v = wayOf(av, dir);
+  g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(x, y - 1, (v === 'side' ? 30 : across(v) ? 24 : 12) * SMALL, 5 * SMALL, 0, 0, 7); g.fill();
+  spr(g, av, v + (Math.floor(ph) % (ART[av][v + 7] ? 8 : 4)), x, y, { flip: across(v) && flip, k: SMALL, ...look }); text(name, x, y - 76 * SMALL - 7, 15, col); bubble(id, x, y - 76 * SMALL - 20);
 }
 function sign(label, x, y) {
   const b = Math.round(Math.sin(T * 3) * 4); g.font = "400 22px 'Jersey 20','Trebuchet MS',sans-serif"; const w = Math.ceil(g.measureText(label).width) + 20;
@@ -754,7 +757,7 @@ function drawRide(dt) {
   for (const o of playing()) { const s = smooth(o, dt); if (alongside(o)) list.push({ y: s.y, o, s }) }
   const [mx, my] = place().market; list.push({ y: my + 6, stall: 1 }); const run = racing() || waiting(); if (run) drawGates();
   sign(place().water, ...scr(...place().sign)); for (const w of place().ways) { const [x, y] = scr(...w.at), k = Math.min(VW / 2, shut(w.go) ? 130 : 84); if (x > -60 && x < VW + 60 && y > -60 && y < VH + 60) sign(shut(w.go) ? `${w.label}: Level ${PLACES[w.go].lvl}` : w.label, clamp(x, k, VW - k), y) }
-  { const [x, y] = scr(mx + 31, my); glow(x, y, 120); const [a, b] = scr(me.x, me.y); glow(a + (me.dir === 'side' ? me.flip ? -26 : 26 : 0), b + (me.dir === 'up' ? -24 : me.dir === 'down' ? 16 : 0), 74, .8) }
+  { const [x, y] = scr(mx + 31, my); glow(x, y, 120); const [a, b] = scr(me.x, me.y); glow(a + (across(me.dir) ? me.flip ? -26 : 26 : 0), b + (me.dir[0] === 'u' ? -24 : me.dir[0] === 'd' ? 16 : 0), 74, .8) }
   for (const q of list) if (q.o) { const [x, y] = scr(q.s.x, q.s.y); glow(x, y, 56, .6) }
   for (const q of list.sort((a, b) => a.y - b.y)) {
     if (q.stall) { const [x, y] = scr(mx + 31, my + 6); g.save(); g.translate(x, y); g.scale(.8, .8); stall(0, 0); g.restore() } else if (q.me) rider(P.av, ...scr(me.x, me.y), me.dir, me.flip, me.ph, P.name, '#fff3d6', { paint: paintNo(), hat: hatNo() }, pid);
@@ -877,6 +880,8 @@ function keep() { caught = null; F.st = 'idle'; F.fish = null; hide(); if (P.buc
 
 // how each state looks: [frames, frames per second]
 const POSE = { idle: [['idle', 'idle', 'idle2'], 1.2], charge: [['charge'], 1], cast: [['cast', 'after'], 2.6], wait: [['wait', 'wait', 'idle2'], .9], bite: [['bite'], 1], lure: [['reel1', 'reel2', 'reel3', 'reel2'], 6], slack: [['wait'], 1], hold: [['reel1', 'reel2', 'reel3', 'reel2'], 6], run: [['pull1', 'pull2', 'pull3'], 4], snag: [['pull1', 'pull2', 'pull3', 'pull2'], 5], yay: [['yay1', 'yay2'], 3] };
+// Jagger has six pictures of each move. A third number: play up to there once, then go round from there
+const MOVES = { jagger: (() => { const f = (n, ...i) => i.map(i => n + i); return { idle: [f('idle', 1, 2, 3, 4, 5, 6, 5, 4, 3, 2), 3.5], charge: [f('throw', 1, 2, 3), 9, 2], cast: [f('throw', 3, 4, 5, 6), 8, 3], wait: [f('reel', 1, 2, 3, 2), 1.4], bite: [f('pull', 1), 1], lure: [f('reel', 1, 2, 3, 4, 5, 6), 9], slack: [f('reel', 1, 2, 3, 2), 1.4], hold: [f('reel', 1, 2, 3, 4, 5, 6), 9], run: [f('pull', 1, 2, 3, 4, 5, 6, 5, 4, 3, 2), 9], snag: [f('pull', 6, 4, 3, 2, 1, 2, 3, 4), 9], yay: [f('yay', 1, 2, 3, 4, 5, 6, 5), 8, 4] } })() };
 // where on the screen the water is that lies d out and fx to the side of someone standing at x
 const spot = (x, d, fx) => [mid(x, d) + fx * reach(d), lerp(lake.shore - 46, lake.hz + 26, d)];
 function shade(x, y, L, d, c) {                           // a fish seen from above, L long, facing d
@@ -888,7 +893,7 @@ function drawSchool(x) {
   g.globalAlpha = 1;
 }
 function angler(av, x, y, st, t, o) {                    // st: idle charge cast wait lure slack bite hold run yay
-  const [fr, fps] = Object.hasOwn(POSE, st) ? POSE[st] : POSE.idle, i = Math.floor(t * fps), n = fr[st === 'cast' ? Math.min(i, fr.length - 1) : i % fr.length], f = pose(av, n), hz = lake.hz;
+  const all = MOVES[av] || POSE, [fr, fps, from = st === 'cast' ? fr.length - 1 : 0] = Object.hasOwn(all, st) ? all[st] : all.idle, i = Math.max(0, Math.floor(t * fps)), n = fr[i < from ? i : from + (i - from) % (fr.length - from)], f = pose(av, n), hz = lake.hz;
   if (st === 'walk') {
     const w = WALK[av][Math.floor(t * 7) % 4], [sx, sy, sw, sh] = w.r, q = o.dir, hx = x + q * 16, hy = y - 66;
     for (const [c, k] of [['#141224', 7], [GEAR.pole.items[o.pole]?.c || '#8a5a2c', 3]]) { g.strokeStyle = c; g.lineWidth = k; g.lineCap = 'round'; g.beginPath(); g.moveTo(hx, hy); g.lineTo(x - q * 46, y - 168); g.stroke() }       // the rod rests on a shoulder
@@ -1129,12 +1134,13 @@ function drawCourt(dt) {
   // people waiting along the fence
   playing().filter(o => o.scene === 'court' && o.id !== HC.foe?.id).forEach((o, i) => { const x = -482, z = 120 + i * 150; put(x, z, () => { const p = at(x, 0, z); shade(x, z, 30); hooper(o.av, p.x, p.y, o.q.qh >= 0 ? 1 : 0, 1, p.k * .92); text(o.name + (o.q.q9 > 1 ? ' is in a game' : ' is shooting'), Math.max(p.x, 70), p.y - 172 * p.k, 13, AVATARS[o.av].c) }) });
   shade(0, -95, 40); put(0, -80, () => hoopBack(at)); put(0, 24, () => hoopFront(at));
-  const b = m.ball, tags = [], bs = b.by >= 0 && m.p[b.by].pow != null ? -40 : b.by >= 0 ? m.p[b.by].fz < -.3 ? -3 : 3 : 0; shade(b.x, b.z, 13, clamp(1.2 - b.y / 700, .4, 1)); put(b.x, b.z, () => { const p = at(b.x, b.y, b.z), q = b.by >= 0 && m.p[b.by]; if (q && q.pow > .2 && HOOPER[b.by === HC.i ? P.av : HC.foe ? HC.foe.av : HC.cpu].length > 7) p.x += 24 * p.k * (q.side || 1); ball(p.x, p.y, p.k); if (p.y < 0) text('▲', p.x, 20, 16, '#ff8a3b') }, b.st === 'net' || b.in ? 6 : -bs || 2);
+  // Jagger's pictures have the ball in them, so it isn't drawn again in Jagger's hands
+  const b = m.ball, tags = [], bs = b.by >= 0 && m.p[b.by].pow != null ? -40 : b.by >= 0 ? m.p[b.by].fz < -.3 ? -3 : 3 : 0; const inHand = b.by >= 0 && ART[b.by === HC.i ? P.av : HC.foe ? HC.foe.av : HC.cpu].drib00; shade(b.x, b.z, 13, clamp(1.2 - b.y / 700, .4, 1)); if (!inHand) put(b.x, b.z, () => { const p = at(b.x, b.y, b.z), q = b.by >= 0 && m.p[b.by]; if (q && q.pow > .2 && HOOPER[b.by === HC.i ? P.av : HC.foe ? HC.foe.av : HC.cpu].length > 7) p.x += 24 * p.k * (q.side || 1); ball(p.x, p.y, p.k); if (p.y < 0) text('▲', p.x, 20, 16, '#ff8a3b') }, b.st === 'net' || b.in ? 6 : -bs || 2);
   (m.vs ? [1 - HC.i, HC.i] : [0]).forEach(i => {
-    const p = m.p[i], my = i === HC.i, av = my ? P.av : HC.foe ? HC.foe.av : HC.cpu, has = b.by === i, up = Hoops.lift(p) + (p.yay > 0 && p.land <= 0 ? Math.abs(Math.sin(T * 9)) * 22 : 0), turn = cy * p.fx - sy * p.fz, sh = p.stun > 0 ? Math.sin(T * 50) * 2.5 : 0; if (Math.abs(turn) > .15) p.side = Math.sign(turn);
+    const p = m.p[i], my = i === HC.i, av = my ? P.av : HC.foe ? HC.foe.av : HC.cpu, has = b.by === i, up = Hoops.lift(p) + (p.yay > 0 && p.land <= 0 ? Math.abs(Math.sin(T * 9)) * 22 : 0), mv = ART[av].drib00 && courtPose(p, has, cy * p.fx - sy * p.fz, -sy * p.fx - cy * p.fz, b), turn = cy * p.fx - sy * p.fz, sh = p.stun > 0 ? Math.sin(T * 50) * 2.5 : 0; if (Math.abs(turn) > .15) p.side = Math.sign(turn);
     const own = HOOPER[av].length > 7 && p.yay <= 0, f = own && has && p.pow == null && (p.dash > 0 || !p.mv) ? (b.y < 34 ? 8 : 7) : own && has && p.pow > .2 ? 10 : own && p.land > 0 ? 11 : p.yay > 0 || p.jt > 0 || p.land > 0 || p.pow > .2 ? 6 : p.pow != null || p.swipe > 0 || p.stun > 0 ? 1 : p.mv ? 2 + Math.floor(p.ph) % 4 : m.vs && !has ? 1 : 0;
     shade(p.x, p.z, 34, 1 - up / 260); if (my) { const a = at(p.x, 0, p.z); g.strokeStyle = isMine() ? '#ffd23e' : '#8fd8ff'; g.lineWidth = 3; g.beginPath(); g.ellipse(a.x, a.y, 42 * a.k, 18 * a.k, 0, 0, 7); g.stroke() }
-    put(p.x, p.z, () => { const a = at(p.x, up, p.z); if (p.dash > 0) { g.globalAlpha = .35; const o = at(p.x - p.fx * 34, 0, p.z - p.fz * 34); hooper(av, o.x, o.y, f, p.side || 1, o.k); g.globalAlpha = 1 } hooper(av, a.x + sh, a.y, f, p.side || 1, a.k) });
+    put(p.x, p.z, () => { const a = at(p.x, up, p.z); if (p.dash > 0) { g.globalAlpha = .35; const o = at(p.x - p.fx * 34, 0, p.z - p.fz * 34); mv ? spr(g, av, mv, o.x, o.y, { flip: p.side < 0, k: o.k }) : hooper(av, o.x, o.y, f, p.side || 1, o.k); g.globalAlpha = 1 } mv ? spr(g, av, mv, a.x + sh, a.y, { flip: p.side < 0, k: a.k }) : hooper(av, a.x + sh, a.y, f, p.side || 1, a.k) });
     tags.push(() => { const a = at(p.x, up, p.z), y = a.y - (f === 6 || f > 9 ? 198 : 176) * a.k - 6; if (!my || p.pow == null) text(my ? P.name : them(), a.x, y, 15, my ? '#fff3d6' : AVATARS[av].c); if (!my && p.pow != null) text('!', a.x, y - 20, 30, '#ff5a5f'); if (my || HC.foe) bubble(my ? pid : HC.foe.id, a.x, y - 14); if (my) mark(p, a, at(p.x, 0, p.z), need, at) });
   });
   things.sort((a, b) => b[0] - a[0]).forEach(t => t[1]()); tags.forEach(t => t());
@@ -1146,6 +1152,23 @@ function drawCourt(dt) {
     if (HC.foe && HC.lost > 2.5) text(`Waiting for ${HC.foe.name}…`, VW / 2, low - 64, 18, '#ffb0a8');
   } else { text(`Made ${m.made} of ${m.tried}`, cx, top - 4, 21); text(HC.wait ? `Waiting for ${HC.wait.name}…` : `In a row: ${m.row}   Best: ${m.best}`, cx, top + 22, 16, HC.wait ? '#ffd23e' : '#bfe2ff') }
   if (HC.say && T < HC.say.t) text(HC.say.s, VW * (tall ? .5 : .47), low, tall || innerWidth < 760 ? 19 : 26, HC.say.c);          // below the court, clear of the hoop
+}
+// Jagger's picture on the court: which way they're turned, as we see it, then what they're doing. right, away: the way they face on the screen, -1 to 1
+// The number after a move is the view: 0 toward us, 1 toward us on the slant, 2 side, 3 away on the slant, 4 away
+const BOUNCE = [[0, 1, 2, 3, 4, 5], [1, 2, 3, 4], [5, 1, 2, 3, 4], [0, 1, 2, 3, 4, 5], [0, 1, 2, 3, 4, 5]];        // one dribble, from the hand to the floor and back
+function courtPose(p, has, right, away, b) {
+  const deg = Math.atan2(away, Math.abs(right)) * 57.3, raw = (deg + 90) / 45; p.view ??= Math.round(raw); if (Math.abs(raw - p.view) > .62) p.view = Math.round(raw);          // a little past halfway, so it doesn't flicker between two
+  const v = clamp(p.view, 0, 4), aim = Math.max(2, v), m = HC.m, step = Math.floor(p.ph);
+  if (p.pow != null) return `shot${aim}${p.pow < .1 ? 0 : p.pow < .22 ? 1 : p.pow < .4 ? 2 : 3}`;
+  if (p.land > 0) { p.shot = T; return `shot${aim}${p.land > .16 ? 4 : 5}` }
+  if (T - p.shot < .22 && !p.mv) return `shot${aim}6`;
+  if (p.yay > 0) return v > 2 ? 'cheer4' : 'cheer0';
+  if (p.jt > 0) return p.jt < .1 || p.jt > .5 ? 'block0' : v > 2 ? 'block2' : 'block1';
+  if (p.swipe > 0) return `steal${p.swipe > .19 ? 1 : p.swipe > .07 ? 2 : 0}`;
+  if (has) { const q = BOUNCE[v], h = Hoops.bounce(p); return `drib${v}${q[Math.floor((h + .5) % 1 * q.length)]}` }
+  const guard = m.vs && b.by >= 0;
+  if (guard && (v === 0 || v === 4)) return `slide${v}${p.mv ? step % 6 : 0}`;
+  return p.mv && p.stun <= 0 ? `run${v}${step % 4}` : v === 4 ? 'slide40' : `ready${v}`;
 }
 function hooper(av, x, y, f, dir, k) { const q = HOOPER[av][f], [sx, sy, w, h] = q.r; g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(dir < 0 ? -k : k, k); g.drawImage(IMG.hoop, sx, sy, w, h, -q.a[0], -q.a[1], w, h); g.restore() }
 function ball(x, y, k) {
@@ -1250,6 +1273,6 @@ async function start() {
   } catch {}
   Net.quit(); Store.signOut();
 }
-window.GG = { me, spr, F, HC, courtOut, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, goTo, gainXp, fishPress, land, dailyHit, get C() { return C }, get R() { return R }, FISH, open, playing };   // for testing in the console
+window.GG = { me, spr, courtPose, F, HC, courtOut, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, goTo, gainXp, fishPress, land, dailyHit, get C() { return C }, get R() { return R }, FISH, open, playing };   // for testing in the console
 start();
 }
