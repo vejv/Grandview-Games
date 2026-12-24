@@ -6,7 +6,7 @@ const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.t
 
 // ================= game tables: change these to rebalance or add things =================
 // avatars: add a row, an img/<id>.webp sheet and its frames in riders.js
-window.AVATARS = { jagger: { name: 'Jagger', c: '#ff5a5f' }, cj: { name: 'CJ', c: '#5cb0ff' }, cole: { name: 'Cole', c: '#ffd23e' }, jeff: { name: 'Jeff', c: '#8fe08a' }, erick: { name: 'Erick', c: '#ffc21e' } };
+window.AVATARS = { jagger: { name: 'Jagger', c: '#ff5a5f' }, cj: { name: 'CJ', c: '#5cb0ff' }, cole: { name: 'Cole', c: '#ffd23e' }, jeff: { name: 'Jeff', c: '#8fe08a' }, keegan: { name: 'Keegan', c: '#c98a3c' }, erick: { name: 'Erick', c: '#ffc21e' } };
 const CREW = Object.keys(AVATARS).filter(a => a !== 'erick');          // the riders anyone can pick. Erick is only for CREATOR, see looks.js
 // fish, bait, lures and tackle boxes are in catalog.js
 // hold: lb of fish the line is made for (pole and reel add up). react: seconds to follow a fish that turns.
@@ -203,7 +203,7 @@ function titleScreen() {
     win.append(el('div', { cls: 'rowb' }, el('button', { on: newScreen }, 'New player'), el('button', { cls: 'alt', on: () => signInScreen('') }, list.length ? 'Someone else' : 'I\'ve played before')),
       el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: () => helpScreen(0) }, 'How to play'), canInstall() && el('button', { cls: 'alt', on: installScreen }, 'Put it on your home screen')));
   }
-  const crew = CREW.map((a, i) => { const c = el('canvas', { width: 78, height: 76 }); spr(c.getContext('2d'), a, 'side' + i * 2, 39, 74); return c });
+  const crew = CREW.map((a, i) => { const c = el('canvas', { width: 78, height: 76 }); spr(c.getContext('2d'), a, 'side' + i * 2 % 8, 39, 74); return c });
   show('title', el('div', { cls: 'start' }, el('div', { cls: 'crew', 'aria-hidden': 'true' }, ...crew), el('h1', {}, 'Grandview Games'), win));
 }
 // the PINs people try first: all one number, a pair twice, counting up or down, and years
@@ -736,7 +736,7 @@ function helpPic() {
   const map = (X, Y) => x.drawImage(IMG.map, X - 120, Y - 60, 240, 120, 0, 0, W, H) || drawSpots(x, 0, (120 - X) * 2, (60 - Y) * 2, 2), button = (s, X, Y, on) => { x.fillStyle = '#141224'; x.fillRect(X - 48, Y - 20, 96, 40); x.fillStyle = on ? '#ff6b6b' : '#dd1322'; x.fillRect(X - 44, Y - 16, 88, 32); say(s, X, Y + 8, 24, '#fff') };
   if (k === 'ride') { const X = 940 + Math.sin(t * .9) * 60, right = Math.cos(t * .9) > 0; map(X, 420); spr(x, av, 'side' + Math.floor(t * 10) % 8, 240, 138, { flip: !right, k: .9 }); if (touch) { x.fillStyle = '#14122466'; x.beginPath(); x.arc(390, 180, 42, 0, 7); x.fill(); x.fillStyle = '#fff3d6'; x.beginPath(); x.arc(390 + (right ? 22 : -22), 180, 18, 0, 7); x.fill() } }
   else if (k === 'market') { map(440, 112); spr(x, av, 'side' + Math.floor(t * 8) % 8, 196, 196, { k: 1.4 }); for (let i = 0; i < 3; i++) thing(x, ['bluegill', 'bass', 'crappie'][i], 62, 50 + i * 62, 92); const a = t * 1.2 % 1; x.globalAlpha = 1 - a; say('+36 coins', 330, 56 - a * 24, 30, '#ffd23e'); x.globalAlpha = 1 }
-  else if (k === 'more') { map(182, 330); const all = CREW; all.forEach((a, i) => spr(x, a, i < 2 ? 'side' + (Math.floor(t * 9) + i * 3) % 8 : ['cheer0', 'drib0' + Math.floor(t * 8) % 6][i - 2], [96, 190, 300, 400][i], 214, { k: i < 2 ? 1.15 : .8 })) }
+  else if (k === 'more') { map(182, 330); const all = CREW; all.forEach((a, i) => spr(x, a, i < 2 ? 'side' + (Math.floor(t * 9) + i * 3) % 8 : ['cheer0', 'drib0' + Math.floor(t * 8) % 6, 'ready1'][i - 2], [66, 158, 256, 342, 428][i], 214, { k: i < 2 ? 1.05 : .75 })) }
   else {                                                 // the water
     const B = IMG.back; x.drawImage(B, 0, 0, B.width, B.height, 0, 84 - B.height * W / B.width, W, B.height * W / B.width); PLACES[0].deep.forEach((q, i) => { x.fillStyle = q; x.fillRect(0, 84 + i * 16, W, 200) }); x.fillStyle = '#b37443'; x.fillRect(0, 196, W, 44); x.fillStyle = '#6d4020'; for (let i = 0; i < 9; i++) x.fillRect(i * 60 - 20, 196, 3, 44); x.fillStyle = '#c98d58'; x.fillRect(0, 196, W, 4);
     const u = t % 3, st = k === 'cast' ? u < 1.2 ? 'throw' + Math.min(4, 1 + Math.floor(u * 5)) : u < 1.6 ? 'throw6' : 'wait1' : k === 'yank' ? u < 1.8 ? 'wait' + (1 + Math.floor(u * 3) % 6) : 'pull2' : 'pull' + (2 + Math.floor(t * 6) % 3), f = pose(av, st), z = .86, X = 170, Y = 232, side = Math.sin(t * 1.3) > 0 ? 1 : -1;
@@ -1165,7 +1165,7 @@ function keep() { caught = null; F.st = 'idle'; F.fish = null; hide(); if (F.hel
 // how each state looks: [frames, frames per second]
 const POSE = { idle: [['idle', 'idle', 'idle2'], 1.2], charge: [['charge'], 1], cast: [['cast', 'after'], 2.6], wait: [['wait', 'wait', 'idle2'], .9], bite: [['bite'], 1], lure: [['reel1', 'reel2', 'reel3', 'reel2'], 6], slack: [['wait'], 1], hold: [['reel1', 'reel2', 'reel3', 'reel2'], 6], run: [['pull1', 'pull2', 'pull3'], 4], snag: [['pull1', 'pull2', 'pull3', 'pull2'], 5], yay: [['yay1', 'yay2'], 3] };
 // Every rider has six pictures of each move. They stand sideways on the bank, and are seen from behind from the wind-up until the line is in. A third number: play up to there once, then go round from there
-const SIX = (() => { const f = (n, ...i) => i.map(i => n + i); return { idle: [f('idle', 1, 2, 3, 4, 5, 6, 5, 4, 3, 2), 3.5], charge: [f('throw', 1, 2, 3, 4), 11, 3], cast: [f('throw', 4, 5, 6), 9, 2], wait: [f('wait', 1, 2, 3, 4, 5, 6, 5, 4, 3, 2), 3], bite: [f('pull', 1), 1], lure: [f('reel', 1, 2, 3, 4, 5, 6), 9], slack: [f('wait', 1, 2, 3, 4, 5, 6, 5, 4, 3, 2), 3], hold: [f('reel', 1, 2, 3, 4, 5, 6), 9], run: [f('pull', 1, 2, 3, 4, 5, 4, 3, 2), 8], snag: [f('pull', 1, 2, 3, 2), 8], yay: [f('yay', 1, 2, 3, 4, 5, 6, 5), 9, 5] } })(), MOVES = { jagger: SIX, jeff: SIX, cj: SIX, cole: SIX, erick: SIX };
+const SIX = (() => { const f = (n, ...i) => i.map(i => n + i); return { idle: [f('idle', 1, 2, 3, 4, 5, 6, 5, 4, 3, 2), 3.5], charge: [f('throw', 1, 2, 3, 4), 11, 3], cast: [f('throw', 4, 5, 6), 9, 2], wait: [f('wait', 1, 2, 3, 4, 5, 6, 5, 4, 3, 2), 3], bite: [f('pull', 1), 1], lure: [f('reel', 1, 2, 3, 4, 5, 6), 9], slack: [f('wait', 1, 2, 3, 4, 5, 6, 5, 4, 3, 2), 3], hold: [f('reel', 1, 2, 3, 4, 5, 6), 9], run: [f('pull', 1, 2, 3, 4, 5, 4, 3, 2), 8], snag: [f('pull', 1, 2, 3, 2), 8], yay: [f('yay', 1, 2, 3, 4, 5, 6, 5), 9, 5] } })(), MOVES = { jagger: SIX, jeff: SIX, cj: SIX, cole: SIX, keegan: SIX, erick: SIX };
 // where on the screen the water is that lies d out and fx to the side of someone standing at x
 const spot = (x, d, fx) => [mid(x, d) + fx * reach(d), lerp(lake.shore - 46, lake.hz + 26, d)];
 function shade(x, y, L, d, c) {                           // a fish seen from above, L long, facing d
