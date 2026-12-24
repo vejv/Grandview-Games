@@ -980,19 +980,19 @@ function drawRide(dt) {
 }
 
 // ---------- fishing ----------
-const F = { st: 'idle', t: 0, pow: 0, cast: 0, ten: 0, dist: 0, full: 0, fx: 0, side: 0, run: false, again: 0, pull: 0, fish: null, school: [], bait: '', ld: 0, lx: 0, roll: 0, chase: null, dips: [], biteAt: 0, dip: 0, splash: [], hit: [], heat: 0, snag: null, walk: 0, dry: 0, meet: 0, felt: false, quit: 0, odds: null };
+const F = { st: 'idle', t: 0, pow: 0, cast: 0, ten: 0, dist: 0, full: 0, fx: 0, side: 0, run: false, again: 0, pull: 0, fish: null, school: [], bait: '', ld: 0, lx: 0, roll: 0, chase: null, dips: [], biteAt: 0, dip: 0, splash: [], hit: [], heat: 0, snag: null, walk: 0, dry: 0, meet: 0, felt: false, quit: 0, odds: null, clue: null, next: 0, slump: 0 };
 // ---------- the bank: walking, and what's in the water ----------
 // screen position = place along the bank - lake.cam
 function stepUp(helping) {
   Bank.COVER = me.boat ? Bank.OPEN : Bank.LAKES[here]; const o = playing().filter(o => o.scene === 'lake' && together(o)).map(o => o.wx), far = x => Math.min(999, ...o.map(q => Math.abs(q - x)));
   const n = playing().filter(o => o.joined < joined).length % 4, S = [...Bank.SPOTS.slice(n), ...Bank.SPOTS.slice(0, n)];      // each player tries a different spot first, in case two step up at once
-  me.wx = me.boat ? Bank.BOATAT : S.find(x => far(x) > 60) || S[0]; me.sx = null; F.school = []; F.bait = ''; F.hit = []; F.heat = 0; F.walk = 0; F.walked = 0;
+  me.wx = me.boat ? Bank.BOATAT : S.find(x => far(x) > 60) || S[0]; me.sx = null; F.school = []; F.bait = ''; F.hit = []; F.heat = 0; F.walk = 0; F.walked = 0; F.clue = null; F.next = rnd(20, 40);
   if (!helping) noShadows();
 }
 // said once to each player, the first time they come to a water where the fish don't show
 function noShadows() {
-  if (!place().blind || P.equip.blind === '2') return; P.equip.blind = '2'; save(); tone(520); $('toasts').replaceChildren();
-  show('dark', el('div', { cls: 'win' }, el('h2', {}, 'No more fish shadows'), el('p', {}, `At the higher level lakes and ponds, the shadows in the water vanish. You can't see where the fish are at ${place().water}.`), el('p', {}, 'Your bait, how far out you cast and the time of day decide how good your chances are, and the rest is luck. If a cast comes up empty, read the tip and change something.'), el('div', { cls: 'rowb' }, el('button', { on: hide }, 'Got it')))); panel.querySelector('button').focus({ preventScroll: true });
+  if (!place().blind || P.equip.blind >= 2) return; P.equip.blind = '2'; save(); tone(520); $('toasts').replaceChildren();
+  show('dark', el('div', { cls: 'win' }, el('h2', {}, 'No more fish shadows'), el('p', {}, `At the higher level lakes and ponds, the shadows in the water vanish. You can't see where the fish are at ${place().water}.`), el('p', {}, 'Your bait, how far out you cast and the time of day decide how good your chances are, and the rest is luck. If a cast comes up empty, read the tip and change something. Now and then a small splash gives away where fish may be, so try casting near it.'), el('div', { cls: 'rowb' }, el('button', { on: hide }, 'Got it')))); panel.querySelector('button').focus({ preventScroll: true });
 }
 const reach = d => (VW > 700 ? 170 : 100) * (.55 + .45 * d), mid = (x, d) => clamp(x + 52 + 60 * d * (VW > 700 ? 1.6 : .7), reach(d) + 26 - lake.cam, Bank.WIDE - lake.cam - reach(d) - 26);
 const size = d => 3 * lerp(1, .62, d) * (VH > 700 ? 1 : .8), half = c => COVERART[c.t][c.v || 0][2] * size(c.d) / 2;
@@ -1071,15 +1071,40 @@ function odds() {
   return { p: clamp(.58 * place().blind * like * far * hour * b.spd ** .5 + (F.hit.length ? .12 : 0), .12, .85), why };
 }
 // each empty cast in a row helps the next one, and the fourth always gets something
-const lucky = () => { F.odds = odds(); return Math.random() < (F.dry >= 3 ? 1 : F.odds.p + F.dry * .12) };
-function noBite() { F.dry++; F.st = 'idle'; held = false; toast('Nothing this time. ' + (F.odds.why || 'Good cast, just no luck. Try again.'), 4200); tone(240, .16, .05, 'triangle') }
+const lucky = () => { F.odds = odds(); return Math.random() < (F.dry >= 3 ? 1 : Math.max(F.odds.p, Math.min(.85, F.odds.p + .2 * nearClue())) + F.dry * .12) };
+// now and then a small splash gives away where fish may be. Rare, but sooner for someone who has had empty casts since their last catch (F.slump).
+// x and d: about where the fish are, along the bank and out from it. sx and sd: where it splashes, close to that but not right on it
+const CLUE = 22;                                         // seconds that casting near one helps
+function clues(dt) {
+  if (F.clue && (F.clue.t += dt) > CLUE) F.clue = null;
+  if (!place().blind || F.help || F.st === 'fight' || F.st === 'bite' || F.st === 'yay' || (F.next -= dt) > 0) return;
+  F.next = F.slump > 1 ? rnd(12, 20) : F.slump ? rnd(28, 45) : rnd(50, 95);
+  const all = Object.keys(FISH).filter(k => lives(k) && !MYTHS[k]).map(k => [k, outThere(k) * Sky.bites(k, sky)]), far = eq('pole').cast * .95; let n = Math.random() * all.reduce((a, q) => a + q[1], 0); const k = (all.find(q => (n -= q[1]) <= 0) || all[0])[0];
+  for (let i = 0; i < 8; i++) {                          // on the screen, within a cast, and not on top of a log
+    const d = clamp(FISH[k].deep + rnd(-.15, .15), .15, far), x = clamp(lake.cam + rnd(.12, .88) * VW, 120, Bank.WIDE - 120), sd = clamp(d + rnd(-.07, .07), .12, .95), sx = x + rnd(-.3, .3) * reach(d);
+    if (Bank.at(sx, sd, half) || Bank.at(x, d, half)) continue; F.clue = { x, d, sx, sd, t: 0 }; Sound.fx('splash', .2);
+    if (P.equip.blind === '2') { P.equip.blind = '3'; save(); toast('A splash! There may be fish near it. Try casting there.', 5000) } return;
+  }
+}
+// how near this cast is to the last splash's fish, from 0 to 1. A lure only has to pass them on its way in
+const nearClue = () => { const c = F.clue; if (!c) return 0; const X = mid(me.wx - lake.cam, F.cast) + lake.cam, out = F.cast - c.d; return clamp(1.3 - Math.hypot((X - c.x) / reach(c.d), (luring() ? Math.min(0, out) : out) / .22), 0, 1) };
+function drawClue() {
+  const c = F.clue; if (!c || c.t > 3.2) return; const [, Y] = spot(0, c.sd, 0), X = c.sx - lake.cam, s = lerp(1, .55, c.sd), t = c.t; g.save(); g.lineWidth = 2;
+  for (const w of [0, .35, .7]) { const a = (t - w) / 2.4; if (a <= 0 || a >= 1) continue; g.strokeStyle = `rgba(230,246,255,${(1 - a) * .7})`; g.beginPath(); g.ellipse(X, Y, (6 + 34 * a) * s, (2 + 12 * a) * s, 0, 0, 7); g.stroke() }
+  if (t < .75) for (let i = 0; i < 11; i++) {             // drops thrown up, the middle ones highest
+    const q = i * 7 % 11 / 5 - 1, up = (62 - 34 * Math.abs(q) + i * 5 % 13) * s, a = t / (.5 + (i % 3) * .11), z = (i % 3 ? 4 : 6) * s; if (a >= 1) continue;
+    g.fillStyle = i % 2 ? '#e6f6ff' : '#9fd0f0'; g.fillRect(Math.round(X + q * 30 * s * (.3 + a)), Math.round(Y - 4 * up * a * (1 - a)), z, z);
+  }
+  if (t < .3) { g.fillStyle = '#e6f6ff'; g.beginPath(); g.ellipse(X, Y, 15 * s, 5 * s, 0, 0, 7); g.fill() } g.restore();
+}
+function noBite() { F.dry++; F.slump++; F.st = 'idle'; held = false; toast('Nothing this time. ' + (F.odds.why || 'Good cast, just no luck. Try again.'), 4200); tone(240, .16, .05, 'triangle') }
 function splash(k = 1) { F.splash.push({ t: 0, k }); Sound.fx('splash', k) }
 function fail(msg) { F.st = 'idle'; F.fish = null; toast(msg, 4600); tune([330, 262, 196], .12, 'triangle') }
 function fishStep(dt) {
-  walk(dt); stock(dt);
+  walk(dt); stock(dt); clues(dt);
   F.t += dt; for (const s of F.splash) s.t += dt; F.splash = F.splash.filter(s => s.t < .5);
   if (F.st === 'cast' && F.t > .95 && luring()) { F.st = 'lure'; F.t = 0; splash(.6); myth(); Lure.cast(F, F.cast); if (touch1(coverAt(F.cast, 0)) || !place().blind) return;
-    F.felt = false; F.meet = 0; if (F.school.length) for (const f of F.school) f.x = rnd(-.15, .15); else if (lucky()) F.meet = F.cast * rnd(.45, .95) }
+    F.felt = false; F.meet = 0; if (F.school.length) for (const f of F.school) f.x = rnd(-.15, .15); else if (lucky()) F.meet = nearClue() ? clamp(F.clue.d + rnd(-.05, .05), .1, F.cast * .95) : F.cast * rnd(.45, .95) }
   else if (F.st === 'cast' && F.t > .95) {
     F.st = 'wait'; F.t = 0; splash(.8); if (touch1(coverAt(F.cast, 0))) return;
     if (place().blind) { const yes = lucky(), w = yes ? rnd(3, 12) / eq('bait').spd ** .5 : rnd(9, 13); F.biteAt = yes ? w : Infinity; F.quit = w; F.dip = 0; F.dips = Array.from({ length: Math.random() * 3 | 0 }, () => rnd(1.2, w - .7)).sort((a, b) => a - b); return }
@@ -1154,7 +1179,7 @@ const teamOut = () => ({ ga: TF.id, gw: TF.st, gs: F.giant ? F.side : 0, gt: F.g
 let caught = null;
 function land() {
   const f = F.fish, k = FISH[f.k], old = P.log[f.k], best = !old || f.lb > old.best, xp = 10 * (k.at ? Math.min(10, k.lvl) : k.lvl) + Math.round((k.at ? Math.min(16, f.lb) : f.lb) * 5);      // the giants pay in coins, not in a rush of levels
-  F.st = 'yay'; F.t = 0; splash(1.4); App.buzz([40, 40, 40, 40, 120]); held = false; leanB = 0; tune([523, 659, 784, 1047]);
+  F.st = 'yay'; F.t = 0; F.slump = 0; splash(1.4); App.buzz([40, 40, 40, 40, 120]); held = false; leanB = 0; tune([523, 659, 784, 1047]);
   P.bucket.push({ k: f.k, lb: f.lb }); P.log[f.k] = { n: (old?.n || 0) + 1, best: best ? f.lb : old.best }; catches++; lastFish = f; gainXp(xp); boardCatch(f); cupCatch(f); const goals = dailyHit({ k: f.k, lb: f.lb, lure: !!eq('bait').lure, place: here }); save(); hud(); caught = f;
   const pal = F.help ? F.help.name : F.pal; F.pal = ''; if (pal) onBoard(b => { const got = Board.team(b, Date.now()); saveBoard(); for (const m of got) toast('Achievement: ' + m.n + '!', 5000) });
   setTimeout(() => {
@@ -1271,7 +1296,7 @@ function drawLake(dt) {
   else if (here) bankside(sh, row, cam); else dock(sh, cam);
   drawSchool(me.sx); for (const c of [...Bank.COVER].sort((a, b) => b.d - a.d)) drawCover(c);
   if (F.st === 'charge') { const d = Math.max(.08, charge() * eq('pole').cast), [X, Y] = spot(me.sx, d, 0), c = coverAt(d, 0), w = 20 * lerp(1, .6, d); for (const [k, W] of [['#141224', 7], [c ? '#ff8a3b' : '#fff3d6', 3]]) { g.strokeStyle = k; g.lineWidth = W; g.beginPath(); g.ellipse(X, Y, w, w * .42, 0, 0, 7); g.stroke() } }      // where it will land
-  shadeSky(); if (has('lantern')) { glow(me.sx + 62, VH - 90 - up, 330, 1); glow(me.sx + 62, VH - 90 - up, 130, .9) } else glow(me.sx, VH - 150 - up, 230, .5);
+  shadeSky(); drawClue(); if (has('lantern')) { glow(me.sx + 62, VH - 90 - up, 330, 1); glow(me.sx + 62, VH - 90 - up, 130, .9) } else glow(me.sx, VH - 150 - up, 230, .5);
   if (sky.rain > 0 && Season.id !== 'winter') for (const [x, y, v] of drops) { const a = (T * v * 1.6 + x * 7) % 1, d = y ** 1.4; g.strokeStyle = `rgba(220,238,255,${(1 - a) * .5 * sky.rain})`; g.lineWidth = 1.5; g.beginPath(); g.ellipse((x * 7.3 % 1) * VW, hz + 8 + d * (W - 24), (3 + 12 * a) * (.4 + d), (1 + 4 * a) * (.4 + d), 0, 0, 7); g.stroke() }
   // everyone fishing here
   const mine = { me: 1, j: joined, id: pid }, all = [mine, ...playing().filter(o => o.scene === 'lake' && together(o)).map(o => ({ o, j: o.joined, id: o.id }))].sort((a, b) => a.j - b.j || (a.id < b.id ? -1 : 1)).slice(0, 4), y = VH - 46 - up;
@@ -1840,6 +1865,6 @@ async function start() {
   } catch {}
   Net.quit(); Store.signOut();
 }
-window.GG = { get GF() { return GF }, enterGolf, runGolf, golfScreen, tankScreen, shareGarage, lives, talk, errands, errand, folkNear, lostAt, errandStep, pickFish, myth, PL: PLACES, IMG, goTo,  hide, me, spr, courtPose, F, HC, courtOut, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, get GV() { return GV }, enterGarage, get PK() { return PK }, finds, reachable, findStep, enterPark, runTricks, save, goTo, gainXp, fishPress, land, near, depth, lives, helpOut, TF, shove, tieUp, Boat,  dailyHit, get C() { return C }, get R() { return R }, FISH, open, playing };   // for testing in the console
+window.GG = { eq, lucky, mid, lake, get VW() { return VW }, get GF() { return GF }, enterGolf, runGolf, golfScreen, tankScreen, shareGarage, lives, talk, errands, errand, folkNear, lostAt, errandStep, pickFish, myth, PL: PLACES, IMG, goTo,  hide, me, spr, courtPose, F, HC, courtOut, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, get GV() { return GV }, enterGarage, get PK() { return PK }, finds, reachable, findStep, enterPark, runTricks, save, goTo, gainXp, fishPress, land, near, depth, lives, helpOut, TF, shove, tieUp, Boat,  dailyHit, get C() { return C }, get R() { return R }, FISH, open, playing };   // for testing in the console
 start();
 }
