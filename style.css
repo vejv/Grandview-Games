@@ -55,7 +55,7 @@ p{margin:0}
 .err{color:#ffb0a8;font-weight:400}.err:empty{display:none}
 .start{margin:auto;width:min(100%,560px);display:grid;gap:28px}
 .start .win{margin:0}
-.crew{display:flex;justify-content:center;gap:6px;margin-bottom:-14px}.crew canvas{width:clamp(70px,20vw,132px);image-rendering:pixelated}
+.crew{display:flex;justify-content:center;gap:clamp(2px,1vw,6px);margin-bottom:-14px}.crew canvas{width:clamp(54px,16.5vw,132px);image-rendering:pixelated}
 .list{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}
 .pl{display:flex;align-items:center;gap:10px;text-align:start;padding:6px 12px 6px 6px;line-height:1.15}
 .pl canvas{width:48px;height:48px;flex:none;background:#5fa8ec;image-rendering:pixelated}
