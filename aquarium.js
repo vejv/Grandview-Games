@@ -1,9 +1,9 @@
-// The backyard behind everyone's garage, and the aquarium in it. Walk right through the garage to get there. The window for it is in game.js.
+// The aquarium at the far end of everyone's garage. Walk right to get there. The window for it is in game.js.
 // Fish are kept in the save as equip.aqa, aqb and aqc, five letters and digits each: two for the kind, three for hundredths of a pound. Bigger tanks are ids in owned.
 // Friends see them through x.aq0 to aq4 in the player's public record (board.js), two fish to a number.
 const Aquarium = (() => {
 const TANKS = [{ id: 'aq0', name: 'Starter Tank', holds: 3, cost: 0, w: 130 }, { id: 'aq1', name: 'Family Tank', holds: 5, cost: 400, w: 170, about: 'More room, with a sunken boat.' }, { id: 'aq2', name: 'Show Tank', holds: 7, cost: 2000, w: 215, about: 'Adds a castle.' }, { id: 'aq3', name: 'Giant Tank', holds: 10, cost: 7500, w: 262, about: 'Room for your ten favorites, and a treasure chest.' }];
-const SLOTS = ['aqa', 'aqb', 'aqc'], ROW = 4, LEFT = 480, WIDE = 330, END = LEFT + WIDE, MID = 648;       // in the garage's room dots: where the yard starts, how wide it is, and the middle of the tank
+const SLOTS = ['aqa', 'aqb', 'aqc'], ROW = 4, LEFT = 480, WIDE = Garage.W - LEFT, END = Garage.W, MID = 636;       // in the garage's room dots: where its part of the room starts, how wide that is, and the middle of the tank
 const tankNo = p => Math.max(0, TANKS.findLastIndex(t => !t.cost || p.owned.includes(t.id))), all = () => TANKS.filter(t => t.cost).map(t => t.id), names = () => Object.keys(FISH);
 // is that a fish there could be? Anything else is left out
 const real = (k, lb) => Object.hasOwn(FISH, k ?? '') && lb >= 0 && lb <= FISH[k].lb[1] + .005 ? { k, lb } : null;
@@ -22,16 +22,12 @@ function places(d, T) {
   const w = TANKS[d.tank].w, x0 = MID - w / 2;
   return d.swim.map((f, i) => { const L = long(f), run = Math.max(4, w - L - 10), t = (T * (7 + i * 37 % 6) / run + i * .377) % 2, back = t > 1, u = back ? 2 - t : t; return { f, L, back, x: x0 + 5 + L / 2 + run * (.5 - Math.cos(u * Math.PI) / 2 * .55 + (u - .5) * .45), y: 44 + (i * 5 % 11) / 10.5 * 58 + Math.sin(T * .9 + i * 2) * 2.5 } });
 }
-// the yard. The same letters as Garage.draw, and sky: from sky.js, back: draws the lake's trees along a line, ground: the season's grass, dark: shades a piece of the screen. near: which fish has its name showing
-function draw({ q, X, Y, z, d, T, h, art, sky, ground, near }) {
+// the tank, drawn over the room. The same letters as Garage.draw, and near: which fish has its name showing
+function draw({ q, X, Y, z, d, T, h, art, near }) {
   const WALL = Garage.WALL, R = (x, y, w, H, c) => { const a = Math.round(X + x * z), b = Math.round(Y + (y - WALL) * z); q.fillStyle = c; q.fillRect(a, b, Math.round(X + (x + w) * z) - a, Math.round(Y + (y + H - WALL) * z) - b) }, B = (x, y, w, H, c) => { R(x - 1, y - 1, w + 2, H + 2, '#141224'); R(x, y, w, H, c) };
-  const top = Math.min(0, WALL - Y / z), deep = h / z, tank = TANKS[d.tank], w = tank.w, x0 = MID - w / 2, y0 = 34, H = 78;
+  const tank = TANKS[d.tank], w = tank.w, x0 = MID - w / 2, y0 = 34, H = 78;
   q.save(); q.beginPath(); q.rect(X + LEFT * z, 0, WIDE * z, Y + h); q.clip(); q.imageSmoothingEnabled = false;
-  R(LEFT, top, WIDE, WALL - top, '#5fa8ec'); art.back(X + LEFT * z, Y + (92 - WALL) * z, WIDE * z, z);
-  for (let x = LEFT; x < END; x += 14) { R(x, 82, 13, 44, '#141224'); R(x + 1, 84, 11, 42, '#a5673a'); R(x + 1, 84, 3, 42, '#c98d58'); R(x + 3, 81, 7, 4, '#141224'); R(x + 4, 82, 5, 3, '#c98d58') } for (const y of [92, 112]) { R(LEFT, y, WIDE, 5, '#141224'); R(LEFT, y + 1, WIDE, 3, '#8a5a2c') }      // the fence
-  R(LEFT, 124, WIDE, deep + 8, ground[0]); for (let i = 0; i < 130; i++) R(LEFT + i * 67 % WIDE, 125 + i * 31 % Math.max(20, deep), 2 + i % 3, 1 + i % 2, ground[1 + i % 2]);
-  for (const [a, k] of [[sky.warm * .2, '255,120,40'], [sky.rain * .22, '40,58,92'], [sky.dark * .55, '8,14,58']]) if (a > 0) R(LEFT, top, WIDE, WALL - top + deep, `rgba(${k},${a})`);
-  if (sky.dark > .05) { const cx = X + MID * z, cy = Y + (80 - WALL) * z, r = (w * .5 + 70) * z, l = q.createRadialGradient(cx, cy, 0, cx, cy, r); l.addColorStop(0, `rgba(90,200,255,${.55 * sky.dark})`); l.addColorStop(1, 'rgba(60,150,255,0)'); q.fillStyle = l; q.fillRect(cx - r, cy - r, r * 2, r * 2) }      // it's lit at night
+  { const cx = X + MID * z, cy = Y + (76 - WALL) * z, r = Math.min(w * .5 + 60, MID - LEFT) * z, l = q.createRadialGradient(cx, cy, 0, cx, cy, r); l.addColorStop(0, 'rgba(150,225,255,.42)'); l.addColorStop(1, 'rgba(110,190,255,0)'); q.fillStyle = l; q.fillRect(cx - r, cy - r, r * 2, r * 2) }      // its lamp lights the wall
   // the stand and the glass
   R(x0 - 8, 138, w + 16, 5, '#14122455'); B(x0 - 5, y0 + H + 4, w + 10, 22, '#8d93a1'); R(x0 - 5, y0 + H + 4, w + 10, 3, '#b9bfcc'); for (let x = x0 - 5, r = 0; x < x0 + w + 4; x += 18, r++) { R(x, y0 + H + 7, 1, 19, '#5d6272'); if (x + 9 < x0 + w + 4) R(x + 9, y0 + H + 14, 1, 12, '#5d6272') } R(x0 - 5, y0 + H + 14, w + 10, 1, '#5d6272');
   B(x0 - 2, y0 - 2, w + 4, H + 6, '#2a2d3a'); R(x0, y0, w, H, '#1c86bd'); R(x0, y0 + 20, w, H - 20, '#1876aa'); R(x0, y0 + 46, w, H - 46, '#136493'); R(x0, y0, w, 2, '#a8e6f5');
@@ -47,9 +43,7 @@ function draw({ q, X, Y, z, d, T, h, art, sky, ground, near }) {
   const say = (s, x, y, size, c) => { q.font = `400 ${Math.round(size * z)}px 'Jersey 20','Trebuchet MS',sans-serif`; q.textAlign = 'center'; q.lineJoin = 'round'; q.lineWidth = size * z / 5; q.strokeStyle = '#141224'; q.strokeText(s, X + x * z, Y + (y - WALL) * z); q.fillStyle = c; q.fillText(s, X + x * z, Y + (y - WALL) * z) };
   const p = near && places(d, T).map((p, i) => ({ ...p, i })).sort((a, b) => Math.abs(a.x - near) - Math.abs(b.x - near))[0]; if (p) say(`${FISH[p.f.k].name}, ${p.f.lb.toFixed(2)} lb`, MID, y0 - 10, 9, '#fff3d6'); else if (!d.swim.length) say('No fish yet', MID, 74, 9, '#fff3d6');
   q.restore();
-  // the way out: the end of the garage wall
-  R(LEFT - 3, top, 9, WALL - top + 3, '#141224'); R(LEFT - 2, top, 7, WALL - top + 2, '#8a5a2c'); R(LEFT - 2, top, 2, WALL - top + 2, '#b07a44');
-  B(418, 18, 50, 13, '#2f7d34'); say('Backyard', 440, 27.5, 9, '#fff3d6'); for (let i = 0; i < 4; i++) R(460 + i, 21 + i, 1, 7 - i * 2, '#ffd23e');
+  B(418, 18, 50, 13, '#2f7d34'); say('Aquarium', 440, 27.5, 9, '#fff3d6'); for (let i = 0; i < 4; i++) R(460 + i, 21 + i, 1, 7 - i * 2, '#ffd23e');
 }
 return { TANKS, LEFT, END, MID, tankNo, all, mine, keep, share, read, places, draw };
 })();
