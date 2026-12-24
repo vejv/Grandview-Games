@@ -27,6 +27,7 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | `garage.js` | Garages: what can go in them, how they're shared and the picture of the room. Walking and windows are in `game.js`. |
 | `fishart.js` | Where each fish is in `img/fish.webp`, both made by `fishsheets.py`. |
 | `img/park.webp`, `img/parksky.webp` | The bike park's background: a strip that repeats, and the sky behind it. Made by `bikepark.py`. |
+| `rampart.js` | Where each bike park obstacle is in `img/ramps.webp`, already fitted to the course in `tricks.js`. Made by `ramps.py`; run it again if the course changes. |
 | `courtart.js` | How the basketball court's picture was seen, so the game's lines, feet and rim land on it. It, `img/court.webp` and `img/courthoop.webp` are made by `courtart.py`. |
 | `decorart.js` | Where each garage decoration is in `img/decor.webp`, both made by `decor.py`. |
 | `aquarium.js` | The aquarium at the far end of the garage: sizes, how the fish are saved and shared, and the picture. Its window is `tankScreen` in `game.js`. |
