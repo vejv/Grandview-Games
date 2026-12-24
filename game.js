@@ -115,7 +115,7 @@ function wear(ctx, av, name, n, a) {
   ctx.drawImage(m, Math.round(q[0] - a[0] - w / 2), Math.round(q[1] - a[1] - H * (1 - h.down)), Math.round(w), Math.round(H));
 }
 const paintNo = () => PAINTS.findIndex(p => p.id === P.equip.paint && has(p.id)) + 1, hatNo = () => HATS.findIndex(h => h.id === P.equip.hat && has(h.id)) + 1;
-function thing(ctx, name, x, y, w) { const f = FISHART[name], [sx, sy, sw, sh] = f || THG[name], k = w / sw; ctx.drawImage(f ? IMG.fish : IMG.things, sx, sy, sw, sh, Math.round(x - w / 2), Math.round(y - sh * k / 2), Math.round(w), Math.round(sh * k)) }
+function thing(ctx, name, x, y, w) { const f = FISHART[name], [sx, sy, sw, sh] = f || THG[name], k = w / sw, was = ctx.imageSmoothingEnabled; if (f) { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high' } ctx.drawImage(f ? IMG.fish : IMG.things, sx, sy, sw, sh, Math.round(x - w / 2), Math.round(y - sh * k / 2), Math.round(w), Math.round(sh * k)); ctx.imageSmoothingEnabled = was }
 const made = {}, sheet = (w, h, draw) => { const c = el('canvas', { width: w, height: h }); draw(c.getContext('2d')); return c };
 // bait and lure pictures: pixel art from catalog.js with a dark outline, or the crankbait drawing in its own colors
 const tackle = id => made[id] ??= PIX[id] ? sheet(PIX[id][0].length + 2, PIX[id].length + 2, x => {
@@ -358,7 +358,7 @@ function profileScreen(r) { tone(660); show('profile', el('div', { cls: 'win wid
 function icon(kind, it) {
   const c = el('canvas', { width: 64, height: 48 }), x = c.getContext('2d'); x.imageSmoothingEnabled = false;
   const px = (X, Y, w, h, col) => { x.fillStyle = col; x.fillRect(X, Y, w, h) };
-  if (kind === 'fish') { const f = FISHART[it], q = f || THG[it], [, , w, h] = q, k = Math.min(60 / w, 44 / h); x.drawImage(f ? IMG.fish : IMG.things, ...q, 32 - w * k / 2, 24 - h * k / 2, w * k, h * k); return c }
+  if (kind === 'fish') { const f = FISHART[it], q = f || THG[it], [, , w, h] = q, k = Math.min(188 / w, 140 / h); c.width = 192; c.height = 144; c.className = 'swims'; x.imageSmoothingQuality = 'high'; x.drawImage(f ? IMG.fish : IMG.things, ...q, 96 - w * k / 2, 72 - h * k / 2, w * k, h * k); return c }
   if (kind === 'bait') { if (it.id === 'bait1') drawLure(x, it, 32, 24, 54, 0); else { const m = tackle(it.id), z = Math.min(60 / m.width, 46 / m.height), k = PIX[it.id] ? Math.floor(z) : z; x.drawImage(m, Math.round(32 - m.width * k / 2), Math.round(24 - m.height * k / 2), m.width * k, m.height * k) } return c }
   if (kind === 'box') { const h = 26 + BOXES.indexOf(it) * 7, m = boxArt(it), w = h * m.width / m.height; x.drawImage(m, 32 - w / 2, 47 - h, w, h); return c }
   if (kind === 'boat') { Boat.draw(x, it, 32, 30, .35, .66); Boat.draw(x, it, 32, 30, .35, .66, true); return c }
@@ -1271,7 +1271,7 @@ function garagePrompt() {
   const on = !panelKind, own = GV.id === pid; padShow(on); padSet('b1', byTank() ? 'Tank' : 'Visit', 0, byTank() ? 'fish' : 'door', ''); padSet('b2', 'Decorate', 0, 'brush', ''); $('b2').hidden = !own; padSet('b3', 'Run', 5, 'fast', HC.tb ? 'on' : '');
   setText($('bBack'), 'Leave the garage'); $('bBack').hidden = !on; $('bBox').hidden = true; setText($('hint'), '');
 }
-const garageArt = { decor: () => IMG.decor, fish: (k, x, y, w, h, back) => { const f = FISHART[k], q = f || THG[k], s = Math.min(w / q[2], h / q[3]); g2.save(); g2.translate(x, y); if (back) g2.scale(-1, 1); g2.imageSmoothingEnabled = true; g2.drawImage(f ? IMG.fish : IMG.things, ...q, -q[2] * s / 2, -q[3] * s / 2, q[2] * s, q[3] * s); g2.restore(); g2.imageSmoothingEnabled = false }, hat: i => tackle(HATS[i].id), finds: (l, put) => l.forEach((on, i) => { if (on) put(tackle(Finds.KINDS[i].id), i) }) };
+const garageArt = { decor: () => IMG.decor, fish: (k, x, y, w, h, back) => { const f = FISHART[k], q = f || THG[k], s = Math.min(w / q[2], h / q[3]); g2.save(); g2.translate(x, y); if (back) g2.scale(-1, 1); g2.imageSmoothingEnabled = true; g2.imageSmoothingQuality = 'high'; g2.drawImage(f ? IMG.fish : IMG.things, ...q, -q[2] * s / 2, -q[3] * s / 2, q[2] * s, q[3] * s); g2.restore(); g2.imageSmoothingEnabled = false }, hat: i => tackle(HATS[i].id), finds: (l, put) => l.forEach((on, i) => { if (on) put(tackle(Finds.KINDS[i].id), i) }) };
 let g2 = g;                                              // where the garage is being drawn: the screen, or the small picture on the Decorate page
 function drawGarage(dt) {
   const d = panelKind ? 0 : lean(), up = Math.round(((padRoom()) + App.safe.bottom) * VH / innerHeight), y = VH - 46 - up, z = Math.min(3, Math.max(2.2, (y - 20) / 160)), Y = Math.round(y - (Garage.FEET - Garage.WALL) * z);

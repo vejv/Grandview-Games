@@ -193,3 +193,5 @@ div.who{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-ite
 @media(max-width:480px){div.who canvas{width:92px;height:134px}}
 @media(min-width:481px){#panel.today .trow button{flex:1 1 auto}}
 .it canvas.deco{float:left;width:76px;height:56px;margin-right:14px;image-rendering:auto}
+canvas.swims{width:64px;height:48px}canvas.swims,.it canvas.swims{image-rendering:auto}
+#panel.catch .it{grid-template-columns:112px minmax(0,1fr) auto}#panel.catch .it canvas{width:112px;height:84px}@media(max-width:480px){#panel.catch .it{grid-template-columns:84px minmax(0,1fr)}#panel.catch .it canvas{width:84px;height:63px}}
