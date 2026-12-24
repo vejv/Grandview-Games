@@ -6,20 +6,21 @@ const YD = 2, W = 960, BOT = 170, TOP = 170, OVER = 4;    // OVER: how far over 
 // path: the middle of the fairway, in yards [right of the tee, up from it], the last one is the flag. wide: half the fairway, in yards. green: its half width and half height. sand, water: [x, y, half width, half height]. trees: extra ones in play
 const HOLES = [
   { n: 'Front Porch', par: 3, path: [[0, 0], [0, 128]], wide: 17, green: [25, 20], sand: [[-32, 118, 11, 9]] },
-  { n: 'Paper Route', par: 4, path: [[0, 0], [0, 165], [38, 272]], wide: 21, green: [24, 20], sand: [[8, 262, 9, 11], [-27, 172, 9, 13]] },
-  { n: 'Duck Crossing', par: 3, path: [[0, 0], [-6, 142]], wide: 18, green: [26, 20], water: [[-4, 76, 50, 25]], sand: [[31, 146, 9, 12]] },
-  { n: 'Biscuit\'s Backyard', par: 4, path: [[0, 0], [-14, 150], [-10, 296]], wide: 21, green: [24, 20], sand: [[22, 186, 11, 9], [-44, 200, 10, 9], [23, 292, 9, 12]] },
-  { n: 'The Long Way Home', par: 5, path: [[0, 0], [22, 160], [-16, 300], [6, 408]], wide: 22, green: [25, 21], water: [[-58, 226, 34, 20]], sand: [[38, 250, 11, 10], [-24, 398, 9, 11]] },
-  { n: 'Lily Pad', par: 3, path: [[0, 0], [0, 104]], wide: 15, green: [25, 21], water: [[0, 98, 52, 42]], isle: 1 },
-  { n: 'Tall Timber', par: 4, path: [[0, 0], [0, 150], [-46, 246]], wide: 20, green: [24, 20], trees: [[-44, 146], [-56, 152], [-38, 160]], sand: [[-20, 236, 9, 10]] },
-  { n: 'Two Traps', par: 3, path: [[0, 0], [8, 158]], wide: 17, green: [26, 20], sand: [[-26, 146, 10, 11], [42, 150, 10, 11]] },
-  { n: 'Last Light', par: 4, path: [[0, 0], [10, 170], [-8, 318]], wide: 22, green: [26, 22], water: [[48, 288, 26, 34]], sand: [[-43, 310, 9, 13]] }
+  { n: 'Paper Route', par: 4, path: [[0, 0], [0, 165], [38, 272]], wide: 20, green: [22, 18], sand: [[8, 262, 9, 11], [-27, 172, 9, 13]], water: [[70, 262, 16, 22]] },
+  { n: 'Duck Crossing', par: 3, path: [[0, 0], [-6, 142]], wide: 18, green: [23, 18], water: [[-4, 80, 50, 28]], sand: [[29, 146, 9, 12], [-39, 138, 9, 10]] },
+  { n: 'Biscuit\'s Backyard', par: 4, path: [[0, 0], [-14, 150], [-10, 296]], wide: 20, green: [22, 18], sand: [[20, 186, 11, 9], [-44, 200, 10, 9], [21, 292, 9, 12], [-42, 290, 8, 12]] },
+  { n: 'The Long Way Home', par: 5, path: [[0, 0], [22, 160], [-16, 300], [6, 408]], wide: 21, green: [23, 18], water: [[-54, 226, 34, 20], [6, 362, 34, 13]], sand: [[38, 250, 11, 10], [-26, 404, 9, 11]] },
+  { n: 'Lily Pad', par: 3, path: [[0, 0], [0, 104]], wide: 15, green: [24, 20], water: [[0, 98, 52, 42]], isle: 1 },
+  { n: 'Tall Timber', par: 4, path: [[0, 0], [0, 150], [-46, 246]], wide: 19, green: [22, 18], trees: [[-44, 146], [-56, 152], [-38, 160]], sand: [[-20, 236, 9, 10], [-76, 244, 8, 12]] },
+  { n: 'Two Traps', par: 3, path: [[0, 0], [8, 158]], wide: 17, green: [22, 18], sand: [[-24, 150, 10, 12], [40, 150, 10, 12]] },
+  { n: 'Last Light', par: 4, path: [[0, 0], [10, 170], [-8, 318]], wide: 21, green: [23, 19], water: [[42, 298, 24, 36]], sand: [[-41, 312, 9, 13]] }
 ];
 const PAR = HOLES.reduce((a, h) => a + h.par, 0), LEAST = HOLES.length;
 // max: yards on a full swing. carry: how much of that is in the air. up: how high it goes
 const CLUBS = [{ n: 'Driver', max: 225, carry: .88, up: 62 }, { n: 'Iron', max: 165, carry: .92, up: 78 }, { n: 'Wedge', max: 100, carry: .95, up: 84 }, { n: 'Chip', max: 45, carry: .62, up: 26 }, { n: 'Putter', max: 0, carry: 0, up: 0 }], PUTT = 4;
-const LIE = { tee: ['Tee', 1, .065], fair: ['Fairway', 1, .065], green: ['Green', 1, .065], fringe: ['Fringe', 1, .065], rough: ['Rough', .9, .06], sand: ['Sand', .75, .05], water: ['Water', 1, .06] };      // name, how much of the power is left, how wide the green part of the dial is
-const CLIMB = 1.15, CUP = 3.4;                             // seconds from no power to full, and the size of the hole
+const LIE = { tee: ['Tee', 1, .042], fair: ['Fairway', 1, .042], green: ['Green', 1, .06], fringe: ['Fringe', 1, .06], rough: ['Rough', .86, .044], sand: ['Sand', .7, .038], water: ['Water', 1, .06] };      // name, how much of the power is left, how wide the green part of the dial is
+const CLIMB = 1.15, CUP = 2.2, WIND = 8;                   // seconds from no power to full, the size of the hole, and how hard the wind pushes
+const climb = s => s.club === PUTT ? clamp(.95 + s.D / YD * .03, 1, 1.6) : CLIMB;      // longer putts take longer to wind up
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t, hash = (x, y) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296 };
 
 // how far a point is from the middle of the fairway
@@ -74,7 +75,7 @@ function plan(s) {
 function line(s, [x, y], c) { s.club = c; s.a = Math.atan2(y - s.y, x - s.x); s.D = Math.hypot(x - s.x, y - s.y); dial(s) }
 // sets the green part of the dial for this club and distance
 function dial(s) {
-  if (s.club === PUTT) { s.need = .6; s.band = clamp(.085 - s.D / YD * .0034, .028, .07) } else { s.D = Math.min(s.D, far(s, s.club) * .96); s.need = Math.max(.1, s.D / far(s, s.club)); s.band = LIE[s.lie][2] }
+  if (s.club === PUTT) { s.need = .7; s.tap = s.D <= 8; s.band = s.tap ? 1 : Math.max(clamp(.115 - s.D / YD * .0046, .045, .1), s.need * 2.8 / s.D) } else { s.D = Math.min(s.D, far(s, s.club) * .96); s.need = Math.max(.1, s.D / far(s, s.club)); s.band = LIE[s.lie][2] }
 }
 const target = s => [s.x + Math.cos(s.a) * s.D, s.y + Math.sin(s.a) * s.D];
 // the next club, for a shot as near the flag as it can get
@@ -82,7 +83,7 @@ function club(s, by = 1) { if (s.st !== 'aim') return false; const l = s.lie ===
 const bell = s => (s.rnd() + s.rnd() + s.rnd()) * 2 / 3 - 1;       // from -1 to 1, mostly near 0
 function hit(s) {
   const o = s.pow - s.need, over = Math.max(0, Math.abs(o) - s.band), good = !over, putt = s.club === PUTT; let d = putt ? s.D * s.pow / s.need : far(s, s.club) * s.pow, a = s.a;
-  if (good) { d = putt ? s.D * (1 + .08 * Math.max(0, o / s.band)) + 5 : lerp(d, s.D, .3) * (1 + bell(s) * .15); a += putt ? 0 : bell(s) * .13 + o / s.band * .05 } else a += Math.sign(o) * Math.min(putt ? .3 : .2, (putt ? .06 : .05) + over * (putt ? 1.6 : .9)) + (putt ? 0 : bell(s) * .13);
+  if (good) { d = putt ? s.D * (1 + .08 * clamp(o / s.band, 0, 1)) + 5 : lerp(d, s.D, 0) * (1 + bell(s) * .16); a += putt ? 0 : bell(s) * .15 + o / s.band * .18 } else if (!putt) a += Math.sign(o) * Math.min(.24, .1 + over * .9) + bell(s) * .13;      // a putt always goes where it's aimed, only too far or not far enough
   s.shots++; s.from = [s.x, s.y, s.lie]; s.dir = [Math.cos(a), Math.sin(a)]; s.dist = d; s.good = good; s.u = 0; s.trail = []; s.ev.push({ k: putt ? 'putt' : 'hit', good, late: o > 0 });
   if (putt) { s.st = 'roll'; s.left = d; s.v = d * 1.5 + 14 } else { s.st = 'fly'; s.carry = d * CLUBS[s.club].carry; s.air = .55 + s.carry / 420; s.top = high(s.club, d) } s.t = 0;
 }
@@ -91,15 +92,15 @@ function step(s, inp, dt) {
   const h = HOLES[s.i]; s.t += dt; s.look = !!inp.look && s.st === 'aim';
   if (s.st === 'intro') { if (s.t > 2 || inp.held && s.t > .3) { s.st = 'aim'; s.t = 0; s.wait = inp.held } }
   else if (s.st === 'aim') { if (!inp.held) s.wait = false; if (inp.lean) { s.turn = Math.min(1, (s.turn || .25) + dt * 1.6); s.a += inp.lean * (Math.sin(s.a) > .3 ? -1 : 1) * dt * s.turn * (s.club === PUTT ? .5 : .55) } else s.turn = 0; if (inp.held && !s.wait) { s.st = 'power'; s.t = 0; s.p = 0 } }
-  else if (s.st === 'power') { const u = s.t / CLIMB % 2; s.p = u < 1 ? u : 2 - u; if (!inp.held) { if (s.t < .1) { s.st = 'aim'; s.p = 0 } else { s.pow = Math.max(.04, s.p); s.st = 'swing'; s.t = 0 } } }
+  else if (s.st === 'power') { const u = s.t / climb(s) % 2; s.p = u < 1 ? u : 2 - u; if (!inp.held) { if (s.t < .1) { s.st = 'aim'; s.p = 0 } else { s.pow = Math.max(.04, s.p); s.st = 'swing'; s.t = 0 } } }
   else if (s.st === 'swing') { if (s.t > .22) hit(s) }
   else if (s.st === 'fly') {
-    s.u = Math.min(1, s.t / s.air); const u = s.u, [fx, fy] = s.from, push = s.carry / 400 * 3.2 * u * u; s.x = fx + s.dir[0] * s.carry * u + s.wind.x * push; s.y = fy + s.dir[1] * s.carry * u + s.wind.y * push; s.h = s.top * 4 * u * (1 - u); s.trail.push([s.x, s.y, s.h]); if (s.trail.length > 26) s.trail.shift();
+    s.u = Math.min(1, s.t / s.air); const u = s.u, [fx, fy] = s.from, push = s.carry / 400 * WIND * u * u; s.x = fx + s.dir[0] * s.carry * u + s.wind.x * push; s.y = fy + s.dir[1] * s.carry * u + s.wind.y * push; s.h = s.top * 4 * u * (1 - u); s.trail.push([s.x, s.y, s.h]); if (s.trail.length > 26) s.trail.shift();
     if (s.h < 58 && s.h > 0 && Math.hypot(s.x - fx, s.y - fy) > 24 && inWood(h, s.x, s.y)) { s.ev.push({ k: 'tree' }); s.h = 0; s.left = 10; s.v = 40; s.dir = [-s.dir[0] * .6, -s.dir[1] * .6]; s.st = 'roll'; s.t = 0 }
     else if (u >= 1) { s.h = 0; const g = ground(h, s.x, s.y); if (g === 'water') return splash(s); s.ev.push({ k: 'land', g }); const m = { sand: 0, rough: .35, green: .9 }[g] ?? 1; s.left = (s.dist - s.carry) * m; s.v = s.left * 2 + 12; s.st = 'roll'; s.t = 0; if (g === 'sand') { s.ev.push({ k: 'sand' }) } }
   } else if (s.st === 'roll') {
     const putt = s.club === PUTT, v = Math.max(16, Math.min(s.v, s.left * 1.9 + 12)); let n = Math.min(s.left, v * dt); s.left -= n;
-    for (; n > 0; n -= 1) { const q = Math.min(1, n); s.x += s.dir[0] * q; s.y += s.dir[1] * q; if (Math.hypot(s.x - h.pin[0], s.y - h.pin[1]) < (putt ? CUP : 1.3) && s.left < (putt ? 12 + s.dist * .15 : 9)) return sink(s) }
+    for (; n > 0; n -= 1) { const q = Math.min(1, n); s.x += s.dir[0] * q; s.y += s.dir[1] * q; if (Math.hypot(s.x - h.pin[0], s.y - h.pin[1]) < (putt ? CUP : 1.3) && s.left < (putt ? s.good ? 99 : Math.max(2, s.D * s.band / s.need) : 9)) return sink(s) }
     const g = ground(h, s.x, s.y); if (g === 'water') return splash(s); if (g === 'sand' && s.from[2] !== 'sand' && s.left > 3) { s.left = 3; s.ev.push({ k: 'sand' }) } if (g === 'rough' && s.left > 12) s.left -= s.left * dt * 2.5;
     if (s.left <= .01) { s.st = 'rest'; s.t = 0 }
   } else if (s.st === 'splash') { if (s.t > .9) { [s.x, s.y] = s.drop; s.shots++; settle(s) } }
@@ -125,7 +126,7 @@ const total = s => s.card.reduce((a, n) => a + n, 0), over = s => total(s) - s.c
 // Drawn dot by dot, the first time each is needed, in the season's colors. One dot of the picture is two on the hole
 const LOOK = {
   fall: { rough: ['#4d7a2a', '#446e25', '#578632'], fair: ['#7fae3c', '#74a236'], green: ['#a4d052', '#98c64a'], fringe: '#8aba42', sand: ['#ead9a0', '#dcc688', '#f4e8bc'], lip: '#b79a5c', water: ['#2b78b8', '#256ca9', '#3f8fce'], bank: '#8a7a45', dark: '#2f4f1d', trees: [['#2f5a22', '#437a2a', '#5f9a36', '#86bd4a'], ['#8a3a18', '#b8541e', '#e07a2a', '#f7a944'], ['#8a6a14', '#b8921e', '#e0bb2e', '#f8de62'], ['#24502a', '#316a32', '#4a8a3c', '#6fae4e']], speck: ['#e07a2a', '#e0bb2e'] },
-  winter: { rough: ['#dfe8f4', '#d2deed', '#eef4fb'], fair: ['#a9c78a', '#9ebd80'], green: ['#8fc75c', '#83bc52'], fringe: '#bcd3a2', sand: ['#e6d3a0', '#d6bf88', '#f2e5be'], lip: '#a9946a', water: ['#2f6d9e', '#29628f', '#5b9ac4'], bank: '#9fb3cc', dark: '#a5b8d1', trees: [['#5f7896', '#9db3cc', '#d5e2f0', '#ffffff'], ['#546d8c', '#8ea5c2', '#c9d8ea', '#f7fbff'], ['#2a5a48', '#3f7a5c', '#c9d8ea', '#ffffff'], ['#6a82a0', '#a9bcd4', '#dfe9f5', '#ffffff']], speck: ['#c3d1e4', '#ffffff'] },
+  winter: { rough: ['#dfe8f4', '#d2deed', '#eef4fb'], fair: ['#a9c78a', '#9ebd80'], green: ['#8fc75c', '#83bc52'], fringe: '#bcd3a2', sand: ['#e6d3a0', '#d6bf88', '#f2e5be'], lip: '#a9946a', water: ['#2f6d9e', '#29628f', '#5b9ac4'], bank: '#9fb3cc', dark: '#a5b8d1', dot: '#ccd8e8', trees: [['#5f7896', '#9db3cc', '#d5e2f0', '#ffffff'], ['#546d8c', '#8ea5c2', '#c9d8ea', '#f7fbff'], ['#2a5a48', '#3f7a5c', '#c9d8ea', '#ffffff'], ['#6a82a0', '#a9bcd4', '#dfe9f5', '#ffffff']], speck: ['#c3d1e4', '#ffffff'] },
   spring: { rough: ['#55963a', '#4b8a33', '#62a444'], fair: ['#8ac84a', '#7fbd42'], green: ['#b2e05e', '#a6d656'], fringe: '#97d050', sand: ['#eeddA6', '#e0cb8e', '#f8ecc2'], lip: '#b99d60', water: ['#3187c6', '#2a7ab6', '#4fa0dc'], bank: '#8f8a4a', dark: '#336b25', trees: [['#2f7a35', '#48984a', '#6bbf5a', '#9adf7e'], ['#b04f80', '#d977a6', '#f5a6c9', '#ffd6e8'], ['#3a8a3f', '#58a94f', '#7fcb64', '#b0e888'], ['#2a6b33', '#3f8a42', '#5fae54', '#8ed074']], speck: ['#ffc4dd', '#ffe98a'] },
   summer: { rough: ['#3f7f2c', '#377426', '#4a8c34'], fair: ['#6fb03a', '#65a433'], green: ['#97d04e', '#8bc546'], fringe: '#7cbc40', sand: ['#f0dfa4', '#e2cc8a', '#faeec0'], lip: '#b99d5c', water: ['#2a80c4', '#2473b3', '#4a9adb'], bank: '#8a8444', dark: '#275a1c', trees: [['#1f5a2a', '#2f7a34', '#459a40', '#6fbd54'], ['#24683a', '#358545', '#4fa552', '#7cc76a'], ['#4a8a20', '#69a82c', '#8fc93e', '#bbe660'], ['#1c5030', '#2a6b3a', '#3f8a48', '#62ab5c']], speck: ['#ffe98a', '#ffffff'] }
 };
@@ -141,7 +142,7 @@ function turf(h, season) {
       else if (t === 'fair') k = r < .012 ? L.fringe : L.fair[(y + Math.round((x - w / 2) * .35)) / 11 & 1];
       else if (t === 'sand') k = up !== 'sand' || is[i - 2 * w] !== 'sand' ? L.lip : r < .1 ? L.sand[1] : r > .93 ? L.sand[2] : L.sand[0];
       else if (t === 'water') k = up !== 'water' || is[i - 2 * w] !== 'water' ? L.dark : is[i - 4 * w] !== 'water' ? L.water[1] : r > .985 ? L.water[2] : L.water[(y >> 3) + (big > .5) & 1];
-      else k = r < .012 ? L.speck[x & 1] : hash(x >> 1, y >> 1) < .07 ? L.dark : big < .22 ? L.rough[1] : big > .84 ? L.rough[2] : L.rough[0];
+      else k = r < .012 ? L.speck[x & 1] : hash(x >> 1, y >> 1) < .05 ? L.dot || L.dark : big < .22 ? L.rough[1] : big > .84 ? L.rough[2] : L.rough[0];
       if (t !== 'sand' && t !== 'water' && (up === 'water' || dn === 'water' || side && (is[i - 1] === 'water' || is[i + 1] === 'water'))) k = L.bank;
       else if (t === 'rough' && (up === 'fair' || up === 'tee')) k = L.dark; else if ((t === 'rough' || t === 'fair') && up === 'fringe') k = L.rough[1];
       const [R, G, B] = col(k); a[i * 4] = R; a[i * 4 + 1] = G; a[i * 4 + 2] = B; a[i * 4 + 3] = 255;
@@ -203,8 +204,9 @@ function pose(what, p = 0, t = 0) {
   if (what === 'pputt') return ['shot26', 1.05 + p * .5]; if (what === 'sputt') return ['shot26', lerp(1.5, .7, clamp(t / .22, 0, 1))]; if (what === 'aputt') return ['shot26', .72];
   return ['shot26', 1.05 + Math.sin(t * 2.4) * .03];
 }
-// x, y: the ball at their feet, or where it was. spr draws a rider
+// x, y: the ball at their feet, or where it was. spr draws a rider. o.left: they stand on the other side of the ball, for a putt that goes left
 function golfer(q, spr, av, x, y, k, what, p, t, iron, o = {}) {
+  if (o.left) { q.save(); q.translate(x * 2, 0); q.scale(-1, 1); golfer(q, spr, av, x, y, k, what, p, t, iron, { ...o, left: false }); return q.restore() }
   const X = x - REACH * k, Y = y + 5 * k, man = f => spr(q, av, f, X, Y - (what === 'yay' ? Math.abs(Math.sin(t * 7)) * 12 * k : 0), { ...o, k, head: TOPS[av]?.[f] }); q.fillStyle = '#14122455'; q.beginPath(); q.ellipse(X, Y - 1, 34 * k, 9 * k, 0, 0, 7); q.fill();
   if (what === 'yay') return man(Math.floor(t * 5) % 2 ? 'cheer0' : 'cheer4');
   let [f, a, back] = pose(what, p, t); const [hx, hy] = (HANDS[av] || HANDS.jagger)[f], ax = X + hx * k, ay = Y + hy * k; let L = SHAFT; if (what === 'aim' || f === 'shot26') { const d = Math.atan2(-hy - 3, REACH - hx - 6); a += d - 1.05; L = Math.hypot(REACH - hx - 6, hy + 3) }
@@ -216,12 +218,15 @@ function golfer(q, spr, av, x, y, k, what, p, t, iron, o = {}) {
 // what the player on this round is doing, as golfer wants it
 const act = s => { const putt = s.club === PUTT; return s.st === 'power' ? [putt ? 'pputt' : 'power', s.p, 0] : s.st === 'swing' ? [putt ? 'sputt' : 'swing', 0, s.t] : s.st === 'fly' ? ['after', 0, s.t] : s.st === 'sunk' ? s.last.n <= s.last.par ? ['yay', 0, s.t] : ['aim', 0, 0] : s.st === 'roll' || s.st === 'rest' || s.st === 'splash' ? [putt ? 'aputt' : 'after', 0, 9] : ['aim', 0, s.t] };
 
+// putting to the left, they stand on the right of the ball, so they aren't on top of the line
+const leftie = s => s.club === PUTT && s.st !== 'fly' && (aims(s) ? Math.cos(s.a) : s.dir?.[0] ?? 0) < -.2, aims = s => ['aim', 'power', 'swing'].includes(s.st);
+
 // the camera: what should be on the screen. top, foot: how much of it is behind buttons
 function view(s, cam, dt, VW, VH, top, foot) {
   const h = HOLES[s.i], mid = (top + VH - foot) / 2, room = VH - foot - top; let x, y, z;
   if (s.st === 'intro') { const t = clamp((s.t - .5) / 1.3, 0, 1), e = t * t * (3 - 2 * t); x = lerp(h.pin[0], h.tee[0], e); y = lerp(h.pin[1], h.tee[1] - 60, e); z = 1 }
   else if (s.look) { [x, y] = h.pin; z = 1.2 }
-  else if (['aim', 'power', 'swing'].includes(s.st)) { const [tx, ty] = target(s), low = Math.max(s.y, ty) + 16, high = Math.min(s.y - 60, ty) - 14; z = clamp(Math.min(room / (low - high), (VW - 70) / (Math.abs(tx - s.x) + 60)), .74, s.club === PUTT ? 2.1 : 1.35); x = (s.x + tx) / 2; y = Math.max((low + high) / 2, low - room / z / 2 - 0) }
+  else if (['aim', 'power', 'swing'].includes(s.st)) { const [ax, ay] = target(s), more = s.club === PUTT ? 1.25 : 1, tx = lerp(s.x, ax, more), ty = lerp(s.y, ay, more), low = Math.max(s.y, ty) + 16, high = Math.min(s.y - (s.club === PUTT ? 28 : 60), ty) - 14; z = clamp(Math.min(room / (low - high), (VW - (s.club === PUTT ? 190 : 70)) / (Math.abs(tx - s.x) + (s.club === PUTT ? 6 : 60))), .74, s.club === PUTT ? 5 : 1.35); x = (s.x + tx) / 2; y = Math.max((low + high) / 2, low - room / z / 2 - 0) }
   else if (s.st === 'sunk') { [x, y] = h.pin; y -= 20; z = 1.7 }
   else { x = s.x; y = s.y - s.h * .4; z = s.club === PUTT ? cam.z || 1.6 : Math.max(.9, Math.min(1.2, cam.z || 1)) }
   z = Math.max(z, VW / 2600); if (cam.x == null || s.st === 'intro' && s.t < .06) { cam.x = x; cam.y = y; cam.z = z } const k = Math.min(1, dt * (s.st === 'fly' ? 6 : 4)); cam.x = lerp(cam.x, x, k); cam.y = lerp(cam.y, y, k); cam.z = lerp(cam.z, z, k); cam.my = mid; return cam;
@@ -233,25 +238,32 @@ function draw({ q, s, cam, VW, VH, T, dt, season, words, me, others = [], top, f
   q.fillStyle = L.rough[0]; q.fillRect(0, 0, VW, VH); q.imageSmoothingEnabled = false; q.drawImage(G, X(0), Y(0), W * z, h.H * z);
   for (const [a, b, w, v] of h.waters) for (let i = 0; i < 9; i++) { const t = (T * .35 + hash(i, a)) % 1, x = a + (hash(i, 3) - .5) * w * 1.3, y = b + (hash(4, i) - .4) * v * 1.2; if (ground(h, x, y) !== 'water') continue; q.fillStyle = `rgba(230,246,255,${Math.sin(t * Math.PI) * .7})`; q.fillRect(X(x - 7), Y(y), 14 * z, 2 * z) }
   const aiming = s.st === 'aim' || s.st === 'power' || s.st === 'swing', list = [];
-  if (aiming) { const [tx, ty] = target(s), n = Math.max(3, s.D / 15 | 0), run = T * 1.5 % 1; for (let i = 1; i < n; i++) { const t = (i - 1 + run) / n, x = X(lerp(s.x, tx, t)), y = Y(lerp(s.y, ty, t)); q.fillStyle = '#141224aa'; q.fillRect(x - 3, y - 3, 6, 6); q.fillStyle = '#ffffff'; q.fillRect(x - 2, y - 2, 4, 4) }
-    if (s.club !== PUTT) { const r = (13 + Math.sin(T * 5) * 1.5) * z; for (const [c, w] of [['#141224', 6], ['#ffd23e', 3]]) { q.strokeStyle = c; q.lineWidth = w; q.beginPath(); q.ellipse(X(tx), Y(ty), r, r * .7, 0, 0, 7); q.stroke() } } }
+  if (aiming && s.club === PUTT) meter(q, s, X, Y, z); else if (aiming) { const [tx, ty] = target(s), n = Math.max(3, s.D / 15 | 0), run = T * 1.5 % 1; for (let i = 1; i < n; i++) { const t = (i - 1 + run) / n, x = X(lerp(s.x, tx, t)), y = Y(lerp(s.y, ty, t)); q.fillStyle = '#141224aa'; q.fillRect(x - 3, y - 3, 6, 6); q.fillStyle = '#ffffff'; q.fillRect(x - 2, y - 2, 4, 4) }
+    { const r = (13 + Math.sin(T * 5) * 1.5) * z; for (const [c, w] of [['#141224', 6], ['#ffd23e', 3]]) { q.strokeStyle = c; q.lineWidth = w; q.beginPath(); q.ellipse(X(tx), Y(ty), r, r * .7, 0, 0, 7); q.stroke() } } }
   for (const t of h.wood) { const x = X(t[0]), y = Y(t[1]); if (x > -60 * z && x < VW + 60 * z && y > -20 && y < VH + 140 * z) list.push([t[1], () => { const m = wood(t[2], season), w = m.width * 2 * z, H = m.height * 2 * z, hide = Math.abs(t[0] - s.x) < 52 && t[1] > s.y && t[1] - s.y < 120 || aiming && Math.abs(t[0] - s.x + 30) < 80 && t[1] > s.y && t[1] - s.y < 120; if (hide) q.globalAlpha = .35; q.fillStyle = '#14122444'; q.beginPath(); q.ellipse(x + 6 * z, y, w * .4, 9 * z, 0, 0, 7); q.fill(); q.drawImage(m, Math.round(x - w / 2), Math.round(y - H + 4 * z), Math.round(w), Math.round(H)); q.globalAlpha = 1 }]) }
-  const pin = [h.pin[1], () => { const k = Math.max(.75, z * .8); if (aiming && s.club === PUTT && Math.abs(h.pin[0] - s.x) < 50) q.globalAlpha = .55; const [a, b] = flagPole(q, X(h.pin[0]), Y(h.pin[1]), k, T); words(s.i + 1 + '', a, b, 17 * k, '#fff3d6'); q.globalAlpha = 1 }];
-  q.fillStyle = '#141224'; q.beginPath(); q.ellipse(X(h.pin[0]), Y(h.pin[1]), 4.6 * z, 3.4 * z, 0, 0, 7); q.fill(); if (!(s.club === PUTT && (s.st === 'roll' || s.st === 'sunk'))) list.push(pin);
+  const pin = [h.pin[1], () => { const k = Math.max(.75, z * .8), [a, b] = flagPole(q, X(h.pin[0]), Y(h.pin[1]), k, T); words(s.i + 1 + '', a, b, 17 * k, '#fff3d6') }];
+  q.fillStyle = '#141224'; q.beginPath(); q.ellipse(X(h.pin[0]), Y(h.pin[1]), (s.club === PUTT ? 2 : 4.6) * z, (s.club === PUTT ? 1.6 : 3.4) * z, 0, 0, 7); q.fill(); if (s.club !== PUTT || s.st === 'intro') list.push(pin);      // out of the hole for putts
   for (const o of others) list.push([o.y, () => o.draw(X(o.x), Y(o.y), z)]);
-  const stand = s.from && ['fly', 'roll', 'rest', 'splash'].includes(s.st) ? s.from : s.st === 'sunk' ? [h.pin[0] + 4, h.pin[1] + 16] : [s.x, s.y]; list.push([stand[1] + .5, () => me(X(stand[0]), Y(stand[1]), clamp(.42 * z, .36, .62))]);
-  const bx = X(s.x), by = Y(s.y), br = clamp(3.4 * z, 3, 6); if (s.st !== 'sunk' && s.st !== 'splash') list.push([s.y + (s.h > 40 ? 200 : 1), () => { q.fillStyle = '#14122477'; q.beginPath(); q.ellipse(bx, by + 1, br, br * .6, 0, 0, 7); q.fill(); const k = br * (1 + s.h / 90); s.trail.forEach(([a, b, c], i) => { if (i % 3) return; q.fillStyle = `rgba(255,255,255,${i / 40})`; q.fillRect(X(a) - 2, Y(b) - c * z - 2, 4, 4) }); q.fillStyle = '#141224'; q.beginPath(); q.arc(bx, by - s.h * z - br * .5, k + 1.5, 0, 7); q.fill(); q.fillStyle = '#ffffff'; q.beginPath(); q.arc(bx, by - s.h * z - br * .5, k, 0, 7); q.fill() }]);
+  const stand = s.from && ['fly', 'roll', 'rest', 'splash'].includes(s.st) ? s.from : s.st === 'sunk' ? [h.pin[0] + 4, h.pin[1] + 16] : [s.x, s.y]; list.push([stand[1] + .5, () => me(X(stand[0]), Y(stand[1]), clamp(.42 * z, .36, .66), s.st !== 'sunk' && leftie(s))]);
+  const bx = X(s.x), by = Y(s.y), br = clamp(3.4 * z, 3, 7); if (s.st !== 'sunk' && s.st !== 'splash') list.push([s.y + (s.h > 40 ? 200 : 1), () => { q.fillStyle = '#14122477'; q.beginPath(); q.ellipse(bx, by + 1, br, br * .6, 0, 0, 7); q.fill(); const k = br * (1 + s.h / 90); s.trail.forEach(([a, b, c], i) => { if (i % 3) return; q.fillStyle = `rgba(255,255,255,${i / 40})`; q.fillRect(X(a) - 2, Y(b) - c * z - 2, 4, 4) }); q.fillStyle = '#141224'; q.beginPath(); q.arc(bx, by - s.h * z - br * .5, k + 1.5, 0, 7); q.fill(); q.fillStyle = '#ffffff'; q.beginPath(); q.arc(bx, by - s.h * z - br * .5, k, 0, 7); q.fill() }]);
   for (const [, f] of list.sort((a, b) => a[0] - b[0])) f();
   if (s.st === 'splash') { const t = s.t / .9, x = X(s.wet[0]), y = Y(s.wet[1]); q.globalAlpha = 1 - t; q.strokeStyle = '#dff2ff'; q.lineWidth = 3; for (const r of [10, 22]) { q.beginPath(); q.ellipse(x, y, r * z * (.5 + t), r * z * .55 * (.5 + t), 0, 0, 7); q.stroke() } for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI; q.fillStyle = '#ffffff'; q.fillRect(x + Math.cos(a) * 24 * t * z - 2, y - Math.sin(a) * 70 * t * (1 - t) * z * 1.6 - 2, 5, 5) } q.globalAlpha = 1 }
   if (s.look || s.st === 'intro' || !aiming) return; const [px, py] = [X(h.pin[0]), Y(h.pin[1])]; if (py < top - 34 || px < 10 || px > VW - 10) { const a = Math.atan2(py - by, px - bx), x = clamp(px, 40, VW - 40), y = Math.max(py, top - 32); q.save(); q.translate(x, y); q.rotate(a); q.fillStyle = '#141224'; q.beginPath(); q.moveTo(15, 0); q.lineTo(-10, -13); q.lineTo(-10, 13); q.fill(); q.fillStyle = '#dd1322'; q.beginPath(); q.moveTo(10, 0); q.lineTo(-7, -8); q.lineTo(-7, 8); q.fill(); q.restore(); words('Flag', x, y + 26, 15, '#fff3d6') }
+}
+// putting has no dial. The power runs along the green, from the ball to past the hole, and where it is when they let go is how far the ball rolls
+function meter(q, s, X, Y, z) {
+  const at = p => { const d = s.D * p / s.need; return [X(s.x + Math.cos(s.a) * d), Y(s.y + Math.sin(s.a) * d)] }, line = (a, b, c, w) => { q.strokeStyle = c; q.lineWidth = w; q.beginPath(); q.moveTo(...at(a)); q.lineTo(...at(b)); q.stroke() }, w = clamp(4 * z, 6, 9); q.save(); q.lineCap = 'butt';
+  if (s.tap) { q.setLineDash([4, 4]); line(0, s.need, '#ffffff', 3); return q.restore() }
+  const lo = s.need - s.band, hi = Math.min(1, s.need + s.band); q.globalAlpha = .9; line(-.01, 1.01, '#141224', w + 5); line(0, 1, '#3a4a70', w); line(lo - .008, hi + .008, '#141224', w + 17); line(lo, hi, '#4fe04a', w + 12); q.globalAlpha = 1;
+  const p = s.st === 'power' ? s.p : s.st === 'swing' ? s.pow : 0; if (p) { line(0, p, '#ffffff', w * .5); const [x, y] = at(p), c = -Math.sin(s.a), d = Math.cos(s.a), r = w + 9; for (const [k, l, m] of [['#141224', 10, r + 2], ['#ffffff', 5, r]]) { q.strokeStyle = k; q.lineWidth = l; q.beginPath(); q.moveTo(x - c * m, y - d * m); q.lineTo(x + c * m, y + d * m); q.stroke() } } q.restore();
 }
 // the dial: power goes round it, and the green part is where to let go
 function gauge(q, s, x, y, r, words) {
   const at = p => Math.PI * (.75 + p * 1.5), arc = (a, b, c, w) => { q.strokeStyle = c; q.lineWidth = w; q.beginPath(); q.arc(x, y, r, at(a), at(b)); q.stroke() }; q.save(); q.lineCap = 'butt'; arc(-.02, 1.02, '#141224', 24); arc(0, 1, '#3a4a70', 16);
   const lo = clamp(s.need - s.band, 0, 1), hi = clamp(s.need + s.band, 0, 1); arc(clamp(lo - .07, 0, 1), clamp(hi + .07, 0, 1), '#ffb02e', 16); arc(lo, hi, '#4fd04a', 16); arc(clamp(s.need - .008, 0, 1), clamp(s.need + .008, 0, 1), '#e9ffe4', 16);
   const p = s.st === 'power' ? s.p : s.st === 'swing' ? s.pow : 0; if (p) { const a = at(p); if (p > .02) { q.globalAlpha = .45; arc(0, p, '#ffffff', 6); q.globalAlpha = 1 } for (const [c, w] of [['#141224', 9], ['#ffffff', 5]]) { q.strokeStyle = c; q.lineWidth = w; q.beginPath(); q.moveTo(x + Math.cos(a) * (r - 13), y + Math.sin(a) * (r - 13)); q.lineTo(x + Math.cos(a) * (r + 13), y + Math.sin(a) * (r + 13)); q.stroke() } }
-  q.restore(); const d = Math.round(s.D / YD); words(CLUBS[s.club].n, x, y - 4, 17, '#ffd23e'); words(s.club === PUTT ? Math.max(1, Math.round(toPin(s) / YD * 3)) + ' ft' : d + ' yd', x, y + 15, 17, '#fff3d6');
+  q.restore(); const d = Math.round(s.D / YD); words(CLUBS[s.club].n, x, y - 4, 17, '#ffd23e'); words(d + ' yd', x, y + 15, 17, '#fff3d6');
 }
-return { mapArt, turf, wood, clubhouse, golfer, act, draw, gauge, HOLES, PAR, LEAST, YD, W, CLUBS, PUTT, LIE, CLIMB, CUP, start, step, club, plan, target, toPin, total, over, vs, name, ground, off, oval, hash, OVER };
+return { mapArt, turf, wood, clubhouse, golfer, act, draw, gauge, HOLES, PAR, LEAST, YD, W, CLUBS, PUTT, LIE, CLIMB, CUP, climb, leftie, start, step, club, plan, target, toPin, total, over, vs, name, ground, off, oval, hash, OVER };
 })();
 if (typeof module !== 'undefined') module.exports = Golf;
