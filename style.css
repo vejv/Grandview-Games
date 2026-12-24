@@ -177,3 +177,9 @@ dl{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr
 .dots{display:flex;gap:8px;justify-content:center}.dots i{width:12px;height:12px;background:#33456f}.dots i.on{background:var(--sun)}
 #panel.help .win>p{min-height:4.9em}.tips p{color:#cfe0fb}
 .steps{margin:0;padding:0;list-style:none;display:grid;gap:12px;counter-reset:n}.steps li{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:center;background:#12346e;padding:10px 12px}.steps li::before{counter-increment:n;content:counter(n);background:var(--sun);color:var(--ink);text-align:center;line-height:40px;font-size:25px}
+
+/* the garage */
+.room{max-width:none;aspect-ratio:720/330}.sw{display:inline-block;width:26px;height:20px;margin-right:10px;vertical-align:-3px;box-shadow:0 0 0 2px var(--ink)}.it.goal.try{box-shadow:inset 0 0 0 3px var(--sun)}
+.duo{gap:12px;flex-wrap:nowrap}.duo button{min-width:0!important;white-space:nowrap}
+@media(max-width:480px){.duo{gap:10px}.duo button{padding:6px 9px;font-size:18px}}
+.indoors #card{visibility:hidden}.indoors #bBack{top:16px}.indoors #bBox{top:70px}@media(max-width:480px){.indoors #toasts{top:140px}}
