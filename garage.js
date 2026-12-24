@@ -50,17 +50,15 @@ function draw({ q, X, Y, z, d, T, h, art, own }) {
   const put = (k, x, y, w, a = 1, H = w * DECORART[k][3] / DECORART[k][2]) => { q.save(); q.globalAlpha = a; q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high'; q.drawImage(art.decor(), ...DECORART[k], X + x * z, Y + (y - WALL) * z, w * z, H * z); q.restore() };
   const top = Math.min(0, WALL - Y / z), wl = WALLS[d.wall], fl = FLOORS[d.floor], deep = h / z; q.imageSmoothingEnabled = false;
   // wall
-  R(0, top, W, WALL - top, wl.c[0]);
-  if (wl.brick) for (let y = WALL - 6, r = 0; y > top - 6; y -= 6, r++) { R(0, y, W, 1, wl.c[1]); for (let x = r % 2 * 7; x < W; x += 14) { R(x, y, 1, 6, wl.c[1]); if ((x * 7 + r * 5) % 11 < 2) R(x + 2, y + 2, 10, 3, wl.c[2]) } }
-  else if (wl.stars) for (let i = 0; i < 150; i++) { const x = i * 83 % W, y = WALL - 4 - i * 47 % (WALL - top - 6), tw = Math.sin(T * 2 + i) > .2; R(x, y, i % 9 ? 1 : 2, i % 9 ? 1 : 2, tw ? '#ffffff' : '#8f9ad8') }
-  else for (let x = 0; x < W; x += 40) { R(x, top, 1, WALL - top, wl.c[1]); R(x + 1, top, 1, WALL - top, wl.c[2]) }
+  // one of Erick's walls or floors from img/room.webp, repeated over a w by H part of the room. up: count its rows from the bottom
+  const tile = (a, y, H, up) => { const [sx, sy, sw, sh, wide] = a, tall = wide * sh / sw, im = art.room(); q.save(); q.beginPath(); q.rect(Math.round(X), Math.round(Y + (y - WALL) * z), Math.round(W * z), Math.ceil(H * z)); q.clip(); q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high';
+    for (let r = 0; r * tall < H; r++) for (let c = -1; c * wide < W; c++) { const x0 = X + (c * wide + (up ? 0 : r * .37 % 1 * wide * (a.loose || 0))) * z, y0 = Y + ((up ? y + H - (r + 1) * tall : y + r * tall) - WALL) * z, x1 = Math.round(x0), y1 = Math.round(y0), x2 = Math.round(x0 + wide * z), y2 = Math.round(y0 + tall * z); if (x2 > 0 && x1 < q.canvas.width) q.drawImage(im, sx, sy, sw, sh, x1, y1, x2 - x1, y2 - y1) } q.restore() };
+  tile(ROOMART.w[d.wall], top, WALL - top, true);
+  if (wl.stars) for (let i = 0; i < 40; i++) { const x = i * 83 % W, y = WALL - 4 - i * 47 % (WALL - top - 6), tw = Math.sin(T * 2 + i); if (tw > .5) { R(x, y, 1, 1, '#ffffff'); if (tw > .9) { R(x - 1, y, 3, 1, '#ffffff66'); R(x, y - 1, 1, 3, '#ffffff66') } } }
   if (top < -8) { for (let x = 20; x < W; x += 80) R(x, top, 5, 8 - top - 8, '#6d4020'); R(0, -8, W, 7, '#6d4020'); R(0, -8, W, 1, '#8a5a2c') }
   R(0, WALL - 5, W, 5, '#141224'); R(0, WALL - 4, W, 3, '#f0e4cc');
   // floor
-  R(0, WALL, W, deep, fl.c[0]);
-  if (fl.check) for (let y = 0, r = 0; y < deep; y += 5 + r * 1.5, r++) for (let x = (r % 2) * 20; x < W; x += 40) R(x, WALL + y, 20, 5 + r * 1.5, fl.c[1]);
-  else if (fl.plank) for (let y = 0, r = 0; y < deep; y += 6, r++) { R(0, WALL + y, W, 1, '#6d4020'); for (let x = r * 37 % 60; x < W; x += 60) R(x, WALL + y, 1, 6, '#6d4020'); for (let x = r * 23 % 90; x < W; x += 90) R(x, WALL + y + 1, 34, 5, fl.c[1]) }
-  else for (let i = 0; i < 100; i++) R(i * 71 % W, WALL + i * 29 % Math.max(20, deep), 6 + i % 5 * 2, 1, fl.c[1]);
+  { const a = ROOMART.f[d.floor]; a.loose = fl.check ? 0 : 1; tile(a, WALL, deep) }
   R(0, WALL, W, 2, '#14122455');
   // the roll-up door you came in by
   B(12, 44, 80, WALL - 44, '#e6eaf2'); for (let y = 44; y < WALL; y += 14) { R(12, y, 80, 1, '#aeb6c8'); R(12, y + 1, 80, 1, '#ffffff') } for (let i = 0; i < 4; i++) { B(17 + i * 19, 49, 12, 6, '#5fa8ec'); R(18 + i * 19, 50, 4, 2, '#bfe2ff') } R(48, 112, 8, 2, '#141224');
@@ -86,7 +84,7 @@ function draw({ q, X, Y, z, d, T, h, art, own }) {
   if (on[8]) { put('tank', 396, 105, 48); for (let i = 0; i < 5; i++) { const t = (T * .3 + i * .21) % 1; R(406 + i * 15 % 28 + Math.sin(T * 2 + i), 130 - t * 14, 1, 1, '#d8f3ff') } }
   // the rack for poles and reels. What's in use is out with its owner, so only its shadow is left
   { const x = RACK; B(x, 18, 99, 108, '#8a5a2c'); for (let i = 0; i < 6; i++) R(x, 18 + i * 18, 99, 1, '#75491f'); for (const y of [36, 104]) { B(x, y, 99, 5, '#a5673a'); R(x, y, 99, 1, '#c98d58') } B(x, 120, 99, 6, '#a5673a'); R(x, 120, 99, 1, '#c98d58');
-    B(x + 104, 18, 70, 5, '#a5673a'); R(x + 104, 18, 70, 1, '#c98d58'); say('REELS', x + 139, 24.5, 7, '#ffd23e'); say('POLES', x + 49, 24.5, 7, '#ffd23e'); for (const y of [54, 84, 114]) { B(x + 104, y, 70, 3, '#a5673a'); R(x + 104, y, 70, 1, '#c98d58') }
+    say('REELS', x + 139, 126.5, 7, '#ffd23e'); say('POLES', x + 49, 126, 7, '#ffd23e'); for (const y of [54, 84, 114]) { B(x + 104, y, 70, 3, '#a5673a'); R(x + 104, y, 70, 1, '#c98d58') }
     for (const s of HANGS) if (d.rack[s.kind + 's'][s.i]) { const out = d.rack[s.kind] === s.i; q.save(); q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high'; art.gear(s.kind, s.i, X + (s.x + s.w / 2) * z, Y + (s.y + s.h - WALL) * z, (s.kind === 'pole' ? 92 : 16) * z, out); q.restore() }
     for (const y of [36, 104]) for (let i = 0; i < RODS.length; i++) if (d.rack.poles[i] && d.rack.pole !== i) R(HANGS[i].x + 1.6, y + 2, 5.4, 1.4, '#141224') }
   if (on[1]) for (let i = 0; i * 66 < W; i++) put('lights', i * 66 - 3, 0, 72, .9 + Math.sin(T * 2 + i * 2) * .1);

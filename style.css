@@ -203,3 +203,6 @@ input::placeholder{color:#8fa6cf;opacity:1}
 /* gear is worth a closer look at the Market */
 .it:not(.slim):has(>canvas.gear){grid-template-columns:96px minmax(0,1fr) auto}.it:not(.slim)>canvas.gear{width:96px;height:72px}
 @media(max-width:480px){.it:not(.slim):has(>canvas.gear){grid-template-columns:76px minmax(0,1fr)}.it:not(.slim)>canvas.gear{width:76px;height:57px}}
+
+.it canvas.sw{width:52px;height:40px;vertical-align:middle;image-rendering:auto}
+.it.goal b:has(>.sw){display:flex;align-items:center;gap:10px}.it canvas.sw{flex:none;margin:0}

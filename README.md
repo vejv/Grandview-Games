@@ -25,6 +25,7 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | `sound.js` | The tune for each place, written out as notes, plus splashes, reel clicks, crowds and the mute button. Nothing is recorded: it is all made as the game runs. |
 | `looks.js`, `heads.js` | Hats, bike colors and the trophy wall. `heads.js` says where the head is in each frame; it is generated. `TITLES` gives a player a title by name. `CREATOR` is the one player who can ride as Erick, on the gold bike; `database.rules.json` holds the same id. |
 | `garage.js` | Garages: what can go in them, how they're shared and the picture of the room. Walking and windows are in `game.js`. |
+| `roomart.js` | Where each garage wall and floor is in `img/room.webp`, both made by `room.py`. |
 | `gearart.js` | Where each pole, reel and other piece of gear is in `img/gear.webp`, and each rod's colors, both made by `gear.py`. Gear that isn't in it is drawn by the game from `catalog.js`. |
 | `fishart.js` | Where each fish is in `img/fish.webp`, both made by `fishsheets.py`. |
 | `img/park.webp`, `img/parksky.webp` | The bike park's background: a strip that repeats, and the sky behind it. Made by `bikepark.py`. |
