@@ -85,7 +85,7 @@ let catches = 0, lastFish = null;
 // ---------- pictures ----------
 const IMG = {}; let loaded = 0;
 const VER = (document.currentScript?.src.match(/\?v=\d+/) || [''])[0];      // new pictures arrive together with the code that knows where things are in them
-const pics = ['map', ...Object.keys(AVATARS), 'things', 'fish', 'walk', 'hoop', 'spots', 'folk', 'decor', 'court', 'courthoop', 'park', 'parksky', 'ramps', 'cover', 'pondmap', 'pondback', 'pondbank', 'covemap', 'coveback', 'covebank', 'autumnmap', 'autumnback', 'autumnbank'].map(n => [n, 'img/' + n + '.webp' + VER]).concat([['back', 'img/lakeback.png' + VER]]);
+const pics = ['map', ...Object.keys(AVATARS), 'things', 'fish', 'gear', 'walk', 'hoop', 'spots', 'folk', 'decor', 'court', 'courthoop', 'park', 'parksky', 'ramps', 'cover', 'pondmap', 'pondback', 'pondbank', 'covemap', 'coveback', 'covebank', 'autumnmap', 'autumnback', 'autumnbank'].map(n => [n, 'img/' + n + '.webp' + VER]).concat([['back', 'img/lakeback.png' + VER]]);
 const loading = Promise.all(pics.map(([n, src]) => new Promise((ok, no) => { const i = IMG[n] = new Image(); i.onload = () => { loaded++; ok() }; i.onerror = () => no(new Error(src)); i.src = src })));
 Season.set(Board.when(Date.now()).id.d);
 for (const n of ['map', 'spots', 'pondmap', 'covemap', 'back', 'pondback', 'coveback', 'pondbank', 'covebank', 'autumnmap', 'autumnback', 'autumnbank', 'cover', 'court', 'park']) { const i = IMG[n]; Object.defineProperty(IMG, n, { get: () => i.complete && i.width ? Season.paint(n, i) : i }) }      // the season's own look
@@ -117,25 +117,25 @@ function wear(ctx, av, name, n, a) {
 const paintNo = () => PAINTS.findIndex(p => p.id === P.equip.paint && has(p.id)) + 1, hatNo = () => HATS.findIndex(h => h.id === P.equip.hat && has(h.id)) + 1;
 function thing(ctx, name, x, y, w) { const f = FISHART[name], [sx, sy, sw, sh] = f || THG[name], k = w / sw, was = ctx.imageSmoothingEnabled; if (f) { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high' } ctx.drawImage(f ? IMG.fish : IMG.things, sx, sy, sw, sh, Math.round(x - w / 2), Math.round(y - sh * k / 2), Math.round(w), Math.round(sh * k)); ctx.imageSmoothingEnabled = was }
 const made = {}, sheet = (w, h, draw) => { const c = el('canvas', { width: w, height: h }); draw(c.getContext('2d')); return c };
-// bait and lure pictures: pixel art from catalog.js with a dark outline, or the crankbait drawing in its own colors
-const tackle = id => made[id] ??= PIX[id] ? sheet(PIX[id][0].length + 2, PIX[id].length + 2, x => {
+// bait and lure pictures: from the gear sheets, or pixel art from catalog.js with a dark outline, or the crankbait drawing in its own colors
+const tackle = id => made[id] ??= GEARART[id] ? sheet(GEARART[id][2], GEARART[id][3], x => x.drawImage(IMG.gear, ...GEARART[id], 0, 0, GEARART[id][2], GEARART[id][3])) : PIX[id] ? sheet(PIX[id][0].length + 2, PIX[id].length + 2, x => {
   const at = (X, Y) => PIX[id][Y]?.[X] && PIX[id][Y][X] !== '.';
   PIX[id].forEach((row, Y) => [...row].forEach((ch, X) => { if (at(X, Y)) { x.fillStyle = INK.k; x.fillRect(X, Y + 1, 3, 1); x.fillRect(X + 1, Y, 1, 3) } }));
   PIX[id].forEach((row, Y) => [...row].forEach((ch, X) => { if (at(X, Y)) { x.fillStyle = INK[ch]; x.fillRect(X + 1, Y + 1, 1, 1) } }));
 }) : sheet(THG.lure[2], THG.lure[3], x => { x.drawImage(IMG.things, ...THG.lure, 0, 0, THG.lure[2], THG.lure[3]); if (id === 'bait4') { x.globalCompositeOperation = 'source-atop'; x.globalAlpha = .68; x.fillStyle = '#ffc81e'; x.fillRect(0, 0, 999, 999) } });
 // the red tackle box, recolored for each size
-const boxArt = b => made[b.id] ??= sheet(THG.box[2], THG.box[3], x => {
+const boxArt = b => GEARART[b.id] ? tackle(b.id) : made[b.id] ??= sheet(THG.box[2], THG.box[3], x => {
   const put = () => x.drawImage(IMG.things, ...THG.box, 0, 0, THG.box[2], THG.box[3]); put();
   if (b.hue != null) { x.globalCompositeOperation = 'hue'; x.fillStyle = `hsl(${b.hue} 80% 50%)`; x.fillRect(0, 0, 999, 999); x.globalCompositeOperation = 'destination-in'; put() }
 });
 // the gray cooler, colored in for the big one
-const coolArt = it => made[it.id] ??= sheet(THG.graybox[2], THG.graybox[3], x => {
+const coolArt = it => GEARART[it.id] ? tackle(it.id) : made[it.id] ??= sheet(THG.graybox[2], THG.graybox[3], x => {
   const put = () => x.drawImage(IMG.things, ...THG.graybox, 0, 0, THG.graybox[2], THG.graybox[3]); put();
   x.globalCompositeOperation = 'color'; x.fillStyle = `hsl(${it.hue} 75% 50%)`; x.fillRect(0, 0, 999, 999); x.globalCompositeOperation = 'destination-in'; put();
 });
 // a lure w wide with its middle at x,y. turn: 0 to 1, how far its blade or body has rolled
 function drawLure(ctx, it, x, y, w, turn) {
-  if (it.id === 'bait1') {
+  if (it.id === 'bait1' && !GEARART.bait1) {
     const k = w / 26, p = (X, Y, W, H, c) => { ctx.fillStyle = c; ctx.fillRect(x + X * k, y + Y * k, W * k, H * k) }, b = Math.max(.25, Math.abs(Math.cos(turn * Math.PI * 2)));
     p(-12, -1, 24, 2, '#141224'); p(-4, -3, 8, 6, '#141224'); p(-3, -2, 6, 4, '#e03a3a'); p(4, -3, 8, 6, '#141224'); p(5, -2, 3, 4, '#fff3d6'); p(8, -2, 3, 4, '#ffd23e');
     for (const [r, c] of [[5, '#141224'], [4, b > .6 ? '#ffffff' : '#aeb6c8']]) { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x - 7 * k, y - 4 * k, r * k, r * .8 * k * b, -.4, 0, 7); ctx.fill() }
@@ -361,7 +361,11 @@ function icon(kind, it) {
   const c = el('canvas', { width: 64, height: 48 }), x = c.getContext('2d'); x.imageSmoothingEnabled = false;
   const px = (X, Y, w, h, col) => { x.fillStyle = col; x.fillRect(X, Y, w, h) };
   if (kind === 'fish') { const f = FISHART[it], q = f || THG[it], [, , w, h] = q, k = Math.min(188 / w, 140 / h); c.width = 192; c.height = 144; c.className = 'swims'; x.imageSmoothingQuality = 'high'; x.drawImage(f ? IMG.fish : IMG.things, ...q, 96 - w * k / 2, 72 - h * k / 2, w * k, h * k); return c }
-  if (kind === 'bait') { if (it.id === 'bait1') drawLure(x, it, 32, 24, 54, 0); else { const m = tackle(it.id), z = Math.min(60 / m.width, 46 / m.height), k = PIX[it.id] ? Math.floor(z) : z; x.drawImage(m, Math.round(32 - m.width * k / 2), Math.round(24 - m.height * k / 2), m.width * k, m.height * k) } return c }
+  const m = kind === 'fish' || kind === 'boat' ? null : GEARART[it.id] || it.id === 'bait2' ? tackle(it.id) : kind === 'box' ? boxArt(it) : THG[it.art] ? made[it.id] ??= sheet(THG[it.art][2], THG[it.art][3], x => x.drawImage(IMG.things, ...THG[it.art], 0, 0, THG[it.art][2], THG[it.art][3])) : null;
+  if (m) {                                               // a pole is as wide as the card, the rest fit the square
+    const w = m.width, h = m.height, rod = kind === 'pole', k = rod ? 1 : Math.min(188 / w, 140 / h) * (it.id === 'box0' || it.id === 'bobber' ? .75 : 1); c.width = rod ? w : 192; c.height = rod ? h : 144; c.className = rod ? 'rod' : 'swims gear'; x.imageSmoothingEnabled = !rod; x.imageSmoothingQuality = 'high'; x.drawImage(m, (c.width - w * k) / 2, (c.height - h * k) / 2, w * k, h * k); return c;
+  }
+  if (kind === 'bait') { if (it.id === 'bait1') drawLure(x, it, 32, 24, 54, 0); else { const m = tackle(it.id), z = Math.min(60 / m.width, 46 / m.height), k = PIX[it.id] && !GEARART[it.id] ? Math.floor(z) : z; x.drawImage(m, Math.round(32 - m.width * k / 2), Math.round(24 - m.height * k / 2), m.width * k, m.height * k) } return c }
   if (kind === 'box') { const h = 26 + BOXES.indexOf(it) * 7, m = boxArt(it), w = h * m.width / m.height; x.drawImage(m, 32 - w / 2, 47 - h, w, h); return c }
   if (kind === 'boat') { Boat.draw(x, it, 32, 30, .35, .66); Boat.draw(x, it, 32, 30, .35, .66, true); return c }
   if (it.hue != null) { const m = coolArt(it), k = 47 / m.height; x.drawImage(m, 32 - m.width * k / 2, 0, m.width * k, 47); return c }
@@ -451,7 +455,7 @@ function homeScreen() {
     const b = on ? el('span', { cls: 'on' }, kind === 'extra' ? 'Yours' : 'Using') : small ? el('span', { cls: 'on' }, own ? 'Yours' : 'Yours is bigger')
       : own ? el('button', { cls: 'alt', on: () => { if (kind === 'bait') useBait(it.id); else P.equip[kind] = it.id; tone(660); save(); homeScreen() } }, 'Use')
       : el('button', { disabled: lock || P.coins < it.cost, on: buy }, lock ? 'Level ' + it.lvl : it.cost + ' coins');
-    return el('div', { cls: 'it' + (lock && !own ? ' locked' : '') }, icon(kind, it), el('div', {}, el('b', {}, it.name), el('p', {}, it.about + (kind === 'bait' && own ? packed().includes(it.id) ? ' It\'s in your box.' : ' It\'s on your shelf.' : '')), it.takes && el('p', { cls: 'soft' }, takers(it)), it.spec && el('p', { cls: 'soft' }, it.spec, el('br'), bestFor(it)), kind !== 'extra' && bars(it, on || kind === 'boat' && !boatNo() ? null : eq(kind))), b);
+    return el('div', { cls: 'it' + (kind === 'pole' ? ' pole' : '') + (lock && !own ? ' locked' : '') }, icon(kind, it), el('div', {}, el('b', {}, it.name), el('p', {}, it.about + (kind === 'bait' && own ? packed().includes(it.id) ? ' It\'s in your box.' : ' It\'s on your shelf.' : '')), it.takes && el('p', { cls: 'soft' }, takers(it)), it.spec && el('p', { cls: 'soft' }, it.spec, el('br'), bestFor(it)), kind !== 'extra' && bars(it, on || kind === 'boat' && !boatNo() ? null : eq(kind))), b);
   }));
   show('home', el('div', { cls: 'win wide' }, el('div', { cls: 'rowb' }, el('h2', { cls: 'grow' }, 'Market'), el('span', { cls: 'money' }, P.coins + ' coins')),
     el('div', { cls: 'tabs', role: 'tablist' }, ...[['sell', 'boat'], ['pole', 'reel', 'live', 'lures', 'box', 'extra'], ['style', 'board', 'medals']].map(row => el('div', { cls: 'trow' + (row.length > 2 ? ' many' : ''), role: 'presentation' }, ...row.map(k => el('button', { role: 'tab', 'aria-selected': k === tab, on: () => { tab = k; homeScreen() } }, tabs[k]))))), items,
@@ -1168,11 +1172,17 @@ function drawSchool(x) {
   for (const f of F.school) { const [X, Y] = spot(x, f.d, f.x); g.globalAlpha = Math.min(1, f.age * 1.5) * (f.shy ? .35 : 1); shade(X, Y + 6, long(f.lb, f.d) * .85, Math.sign(f.v), f.on ? '#021831ee' : '#021831c4'); if (f.on && F.st === 'lure') text('!', X, Y - 14, 24 + 14 * clamp(f.want, 0, 1), f.want > .6 ? '#ff8a3b' : '#ffd23e') }
   g.globalAlpha = 1;
 }
+// the pole in someone's hands, bending from the hand at x,y through u,v to its tip: handle, middle and tip in the colors of the one they own
+function rodLine(n, x, y, u, v, X, Y) {
+  const c = RODINK[GEAR.pole.items[n]?.id] || RODINK.pole0, at = t => [(1 - t) ** 2 * x + 2 * t * (1 - t) * u + t * t * X, (1 - t) ** 2 * y + 2 * t * (1 - t) * v + t * t * Y];
+  const part = (a, b, col, w) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(...at(a)); for (let i = 1; i <= 8; i++) g.lineTo(...at(a + (b - a) * i / 8)); g.stroke() };
+  g.lineCap = 'round'; g.lineJoin = 'round'; part(0, .16, '#141224', 9); part(0, 1, '#141224', 7); part(.2, .86, c[1], 3); part(.86, 1, c[2], 3); part(0, .16, c[0], 5);
+}
 function angler(av, x, y, st, t, o) {                    // st: idle charge cast wait lure slack bite hold run yay
   const all = MOVES[av] || POSE, [fr, fps, from = st === 'cast' ? fr.length - 1 : 0] = Object.hasOwn(all, st) ? all[st] : all.idle, i = Math.max(0, Math.floor(t * fps)), n = fr[i < from ? i : from + (i - from) % (fr.length - from)], f = pose(av, n), hz = lake.hz;
   if (st === 'walk') {
     const w = WALK[av][Math.floor(t * WALK[av].length * 1.75) % WALK[av].length], [sx, sy, sw, sh] = w.r, q = o.dir, hx = x + q * (WALK[av].length > 4 ? 3 : 16), hy = y - (WALK[av].length > 4 ? 84 : 66);
-    for (const [c, k] of [['#141224', 7], [GEAR.pole.items[o.pole]?.c || '#8a5a2c', 3]]) { g.strokeStyle = c; g.lineWidth = k; g.lineCap = 'round'; g.beginPath(); g.moveTo(hx, hy); g.lineTo(x - q * 46, y - 168); g.stroke() }       // the rod rests on a shoulder
+    rodLine(o.pole, hx, hy, (hx + x - q * 46) / 2, (hy + y - 168) / 2, x - q * 46, y - 168);       // the rod rests on a shoulder
     g.save(); g.translate(Math.round(x), y); g.scale(q, 1); g.drawImage(IMG.walk, sx, sy, sw, sh, -w.a[0], -w.a[1], sw, sh); if (o.hat) wear(g, av, 'walk' + Math.floor(t * WALK[av].length * 1.75) % WALK[av].length, o.hat, w.a); g.restore();
   } else if (st === 'yay') { spr(g, av, n, x, y, { hat: o.hat }); if (o.fish) { thing(g, o.fish, x, y - 200 - Math.abs(Math.sin(T * 5)) * 8, 56 + 84 * clamp(o.lb / 12, 0, 1) ** .5) } }
   else {
@@ -1193,7 +1203,7 @@ function angler(av, x, y, st, t, o) {                    // st: idle charge cast
     for (const s of o.splash || []) { const w = 90 * s.k * sz; thing(g, s.t < .14 ? 'sp3' : s.t < .32 ? 'sp1' : 'sp2', bx, by - w * .3, w) }
     g.strokeStyle = '#f4f8ffcc'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(tx, ty); g.quadraticCurveTo((tx + bx) / 2, Math.max(ty, by) * .5 + Math.min(ty, by) * .5 + (st === 'wait' || st === 'slack' ? 26 : 0), bx, by - 6); g.stroke();
     spr(g, av, n, x + (o.lean || 0) * 6, y, { hat: o.hat });
-    for (const [c, w] of [['#141224', 7], [GEAR.pole.items[o.pole]?.c || '#8a5a2c', 3]]) { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(hx, hy); g.quadraticCurveTo(mx, my, tx, ty); g.stroke() }
+    rodLine(o.pole, hx, hy, mx, my, tx, ty);
     if (st === 'bite') { const p = Math.floor(T * 10) % 2; text('!!', x, y - 176, 54 + p * 6, '#ff3b30') }
   }
   if (!o.afloat) tag(av, o.name, x, y + 26, 18, o.col, 1); if (o.id) bubble(o.id, x, y - (o.hat ? 196 : 176));
@@ -1224,7 +1234,7 @@ const toFish = (x, from, fx) => { const d = out(); return (mid(from, d) - mid(x,
 const hull = (n, x, y, front) => Boat.deck(g, BOATS[n - 1], x - 20, y + Math.sin(T * 1.6 + n) * 2, Math.min(330, VW - 50), front);
 // a lantern standing at x, y, lit after dark, with moths around it
 function lamp(x, y) {
-  const m = tackle('lantern'), w = m.width * 3, h = m.height * 3; g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(x, y, 24, 6, 0, 0, 7); g.fill(); g.drawImage(m, Math.round(x - w / 2), Math.round(y - h), w, h);
+  const m = tackle('lantern'), h = 64, w = h * m.width / m.height; g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(x, y, 24, 6, 0, 0, 7); g.fill(); g.drawImage(m, Math.round(x - w / 2), Math.round(y - h), w, h);
   if (sky.dark < .05) { g.fillStyle = '#3a4a6a99'; g.fillRect(Math.round(x - 6), Math.round(y - 21), 12, 15); return }
   glow(x, y - 16, 58, 1.3); g.fillStyle = `rgba(255,250,225,${sky.dark})`; for (let i = 0; i < 4; i++) g.fillRect(Math.round(x + Math.sin(T * (1.7 + i * .4) + i * 2) * (20 + i * 5)), Math.round(y - 26 + Math.cos(T * (2.1 + i * .3) + i * 3) * 20), 3, 3 - (Math.sin(T * 22 + i) > 0));
 }
@@ -1250,7 +1260,7 @@ function drawLake(dt) {
   for (const q of all) if (!q.me) { const s = smooth(q.o, dt); const mate = F.help?.id === q.o.id || F.mate?.id === q.o.id; q.mate = mate; if (me.boat && mate) s.wx = Bank.BOATAT + (F.help ? 0 : 92); else if (me.boat) { const by = q.o.x - me.x; s.wx = Bank.BOATAT + (by < 0 ? -1 : 1) * Math.max(VW > 700 ? 400 : 330, Math.abs(by) * 4) } else s.wx = s.wx == null || Math.abs(s.wx - q.o.wx) > 500 ? q.o.wx : lerp(s.wx, q.o.wx, Math.min(1, dt * 10)); s.sx = s.wx - cam }
   if (me.boat) hull(me.boat, Bank.BOATAT - cam, y);
   for (const q of all) if (!q.me) { const o = q.o, s = seen.get(o.peer); if (s.st !== o.st) { s.st = o.st; s.t0 = T } let st = o.st === 'fight' ? (o.bend > .72 ? 'run' : 'hold') : o.st; if (o.boat && !q.mate && s.sx > -160 && s.sx < VW + 160) hull(o.boat, s.sx, y); if (st === 'lure' && !o.hold) st = 'slack'; if (s.yay > T) st = 'yay'; else if (st === 'yay') st = 'idle'; const party = st === 'idle' && saying(o.id) === 3; if (party) st = 'yay'; if (s.sx < -40 || s.sx > VW + 40) { const L = s.sx < 0; text(L ? '◀ ' + o.name : o.name + ' ▶', L ? 12 : VW - 12, y - 90, 18, AVATARS[o.av].c, L ? 'left' : 'right') } else angler(o.av, s.sx, y, st, T - s.t0, { dir: o.fx < 0 ? -1 : 1, cast: F.mate?.id === o.id ? out() : o.cast, bend: o.bend, fx: F.mate?.id === o.id ? toFish(s.sx, me.sx, F.fx) : o.fx, pole: o.pole, lure: GEAR.bait.items[o.bait]?.lure ? GEAR.bait.items[o.bait] : null, name: o.name, hat: o.hat, col: AVATARS[o.av].c, fish: party ? null : o.fish, lb: o.lb, id: o.id, afloat: o.boat }); if (o.boat && s.sx > -160 && s.sx < VW + 160) { if (!q.mate) hull(o.boat, s.sx, y, true); tag(o.av, o.name, s.sx, y + 36, 18, AVATARS[o.av].c, 1) } }
-  if (!F.walk && !F.help) { const b = eq('box'), m = boxArt(b), h = b.w * m.height / m.width, x = Math.max(b.w / 2 + 3, me.sx - 84); const big = has('cooler2'); if (cap() > 5 && x > b.w / 2 + 50) { if (big) g.drawImage(coolArt(GEAR.extra.items.find(i => i.id === 'cooler2')), Math.round(x - b.w / 2 - 66), Math.round(y - 60), 78, 70); else thing(g, 'graybox', x - b.w / 2 - 22, y - 20, 58) } g.drawImage(m, Math.round(x - b.w / 2), Math.round(y + 10 - h), b.w, Math.round(h)) }
+  if (!F.walk && !F.help) { const b = eq('box'), m = boxArt(b), h = b.w * m.height / m.width, x = Math.max(b.w / 2 + 3, me.sx - 84); const big = has('cooler2'); if (cap() > 5 && x > b.w / 2 + 50) { if (big) g.drawImage(coolArt(GEAR.extra.items.find(i => i.id === 'cooler2')), Math.round(x - b.w / 2 - 66), Math.round(y - 52), 78, 62); else thing(g, 'graybox', x - b.w / 2 - 22, y - 20, 58) } g.drawImage(m, Math.round(x - b.w / 2), Math.round(y + 10 - h), b.w, Math.round(h)) }
   if (has('lantern')) lamp(me.sx + 62, y + 10);
   const st = F.st === 'fight' ? (F.run ? 'run' : 'hold') : F.st === 'lure' && !held ? 'slack' : F.walk ? 'walk' : F.st === 'idle' && saying(pid) === 3 ? 'yay' : F.st, wet = F.st === 'lure' || (F.st === 'bite' && luring());
   angler(P.av, me.sx, y, st, F.walk ? T : F.t, { dir: F.walk, high: F.snag?.tree, cast: out(), bend: F.st === 'fight' ? .3 + F.ten / 140 : F.snag ? .75 + Math.sin(T * 14) * .15 : 0, fx: F.snag ? F.snag.fx : wet ? F.lx : F.st === 'fight' ? F.help ? toFish(me.sx, seen.get(playing().find(o => o.id === F.help.id)?.peer)?.sx ?? me.sx, F.fx) : F.fx : 0, lure: F.snag ? F.snag.it.lure && F.snag.it : luring() ? eq('bait') : null, roll: F.roll, side: F.side, lean: F.st === 'fight' || F.st === 'lure' ? lean() : 0, pull: F.pull > 0, shadow: F.st === 'fight' && !pl.blind ? F.fish.lb : 0, pole: GEAR.pole.items.indexOf(eq('pole')), name: P.name, hat: hatNo(), col: '#fff3d6', fish: F.st === 'yay' ? lastFish?.k : null, id: pid, lb: lastFish?.lb, dip: F.dip > 0, splash: F.splash, afloat: me.boat });
