@@ -880,8 +880,8 @@ function keep() { caught = null; F.st = 'idle'; F.fish = null; hide(); if (P.buc
 
 // how each state looks: [frames, frames per second]
 const POSE = { idle: [['idle', 'idle', 'idle2'], 1.2], charge: [['charge'], 1], cast: [['cast', 'after'], 2.6], wait: [['wait', 'wait', 'idle2'], .9], bite: [['bite'], 1], lure: [['reel1', 'reel2', 'reel3', 'reel2'], 6], slack: [['wait'], 1], hold: [['reel1', 'reel2', 'reel3', 'reel2'], 6], run: [['pull1', 'pull2', 'pull3'], 4], snag: [['pull1', 'pull2', 'pull3', 'pull2'], 5], yay: [['yay1', 'yay2'], 3] };
-// Jagger has six pictures of each move. A third number: play up to there once, then go round from there
-const MOVES = { jagger: (() => { const f = (n, ...i) => i.map(i => n + i); return { idle: [f('idle', 1, 2, 3, 4, 5, 6, 5, 4, 3, 2), 3.5], charge: [f('throw', 1, 2, 3), 9, 2], cast: [f('throw', 3, 4, 5, 6), 8, 3], wait: [f('reel', 1, 2, 3, 2), 1.4], bite: [f('pull', 1), 1], lure: [f('reel', 1, 2, 3, 4, 5, 6), 9], slack: [f('reel', 1, 2, 3, 2), 1.4], hold: [f('reel', 1, 2, 3, 4, 5, 6), 9], run: [f('pull', 1, 2, 3, 4, 5, 6, 5, 4, 3, 2), 9], snag: [f('pull', 6, 4, 3, 2, 1, 2, 3, 4), 9], yay: [f('yay', 1, 2, 3, 4, 5, 6, 5), 8, 4] } })() };
+// Jagger stands sideways on the bank, and is seen from behind from the wind-up until the line is in. A third number: play up to there once, then go round from there
+const MOVES = { jagger: { ...Object.fromEntries(Object.entries(POSE).map(([st, [fr, fps]]) => [st, [fr.map(n => 'back_' + (n === 'idle' ? 'wait' : n)), fps]])), idle: [[1, 2, 3, 4, 5, 6, 5, 4, 3, 2].map(i => 'idle' + i), 3.5], yay: [[1, 2, 3, 4, 5, 6, 5].map(i => 'yay' + i), 8, 4] } };
 // where on the screen the water is that lies d out and fx to the side of someone standing at x
 const spot = (x, d, fx) => [mid(x, d) + fx * reach(d), lerp(lake.shore - 46, lake.hz + 26, d)];
 function shade(x, y, L, d, c) {                           // a fish seen from above, L long, facing d
