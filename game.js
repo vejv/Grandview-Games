@@ -190,7 +190,8 @@ function titleScreen() {
     if (list.length) win.append(el('h2', {}, 'Who\'s playing?'), el('div', { cls: 'list' }, ...list.map(p =>
       el('button', { cls: 'pl', on: () => signInScreen(p.name) }, faceCanvas(riderOf(p.av)), el('span', {}, p.name, el('small', {}, `Level ${p.lvl | 0}, ${p.coins | 0} coins`))))));
     else win.append(el('p', {}, 'Pick a name and a PIN. Your level, coins and gear are saved under that name, on any phone or computer.'));
-    win.append(el('div', { cls: 'rowb' }, el('button', { on: newScreen }, 'New player'), el('button', { cls: 'alt', on: () => signInScreen('') }, list.length ? 'Someone else' : 'I\'ve played before')));
+    win.append(el('div', { cls: 'rowb' }, el('button', { on: newScreen }, 'New player'), el('button', { cls: 'alt', on: () => signInScreen('') }, list.length ? 'Someone else' : 'I\'ve played before')),
+      el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: () => helpScreen(0) }, 'How to play'), canInstall() && el('button', { cls: 'alt', on: installScreen }, 'Put it on your home screen')));
   }
   const crew = Object.keys(AVATARS).map((a, i) => { const c = el('canvas', { width: 78, height: 76 }); spr(c.getContext('2d'), a, 'side' + i * 2, 39, 74); return c });
   show('title', el('div', { cls: 'start' }, el('div', { cls: 'crew', 'aria-hidden': 'true' }, ...crew), el('h1', {}, 'Grandview Games'), win));
@@ -248,8 +249,8 @@ async function enter(id, d, err, resume) {
   const mine = sess; Promise.resolve(save()).then(() => { if (sess === mine) { Store.watch(id, mine); joinBoard(log) } }); remember();
   goTo(0); Object.assign(me, { x: HOME[0], y: HOME[1], dir: 'down', mv: false }); catches = 0; lastFish = null; F.st = 'idle';
   C = R = lineup = null; said.clear(); emoted = 0; $('emotes').hidden = true; invited.clear(); called.clear(); const cup = Cup.load(P.equip.cup, Net.now()); if (cup) cupJoin(cup.at, cup.k, cup.s); else delete P.equip.cup;      // back in the one I was in
-  scene = 'ride'; $('hud').hidden = $('pad').hidden = false; hide(); hud(); tune([392, 523, 659, 784]);
-  toast(P.bucket.length ? 'Welcome back, ' + P.name + '!' : 'Ride to the lake and catch some fish, ' + P.name + '!', 4500);
+  scene = 'ride'; $('hud').hidden = $('pad').hidden = false; hide(); hud(); tune([392, 523, 659, 784]); if (!d.sess) helpScreen(0);      // the first time out
+  if (d.sess) toast(P.bucket.length ? 'Welcome back, ' + P.name + '!' : 'Ride to the lake and catch some fish, ' + P.name + '!', 4500);
   return true;
 }
 function leave(msg, cls = 'err') { if (P) remember(); Net.quit(); Store.signOut(); P = null; pid = sess = null; LB.me = null; LB.log = null; LB.wait = []; titleScreen(); if (msg) panel.querySelector('.win')?.prepend(el('p', { cls }, msg)) }
@@ -608,11 +609,49 @@ function drawRace() {                                    // the clock, lap and p
   text([q.laps > 1 && `Lap ${Math.min(q.laps, (R.gate / q.per | 0) + 1)} of ${q.laps}`, `Gate ${R.gate % q.per + 1} of ${q.per}`, R.seen.size && Cup.nth(raceTable().find(r => r.id === pid).place)].filter(Boolean).join('   '), VW / 2, y + 36, 19, '#ffd23e');
 }
 
+// ---------- how to play, and the home screen icon ----------
+let helpAt = 0;
+function helpScreen(i) {
+  const h = HELP[i], end = i === HELP.length - 1, out = () => scene === 'title' ? titleScreen() : hide(), go = by => { tone(520); helpScreen(i + by) }; helpAt = i;
+  show('help', el('div', { cls: 'win' }, el('h2', {}, h.t), el('canvas', { id: 'helpPic', cls: 'card', width: 480, height: 240, 'aria-hidden': 'true' }), el('p', {}, h.say[touch ? 0 : h.say.length - 1]),
+    el('div', { cls: 'dots', role: 'img', 'aria-label': `Page ${i + 1} of ${HELP.length}` }, ...HELP.map((_, k) => el('i', { cls: k === i ? 'on' : '' }))),
+    el('div', { cls: 'rowb' }, end ? el('button', { on: () => { tone(660); out() } }, scene === 'title' ? 'Got it' : 'Start riding') : el('button', { on: () => go(1) }, 'Next'), i > 0 && el('button', { cls: 'alt', on: () => go(-1) }, 'Back'), end ? el('button', { cls: 'alt', on: tipScreen }, 'More tips') : el('button', { cls: 'alt', on: out }, 'Skip')))); helpPic();
+}
+function tipScreen() { tone(520); show('tips', el('div', { cls: 'win' }, el('h2', {}, 'More tips'), el('div', { cls: 'items tips' }, ...TIPS.flatMap(([h, s]) => [el('h3', {}, h), el('p', {}, s)])), el('div', { cls: 'rowb' }, el('button', { on: () => scene === 'title' ? titleScreen() : hide() }, 'Got it'), el('button', { cls: 'alt', on: () => helpScreen(0) }, 'How to play')))) }
+// the moving picture on each page, made from the game's own art
+function helpPic() {
+  const c = $('helpPic'); if (!c) return; const x = c.getContext('2d'), k = HELP[helpAt].pic, av = P ? P.av : 'jagger', t = T, W = 480, H = 240; x.imageSmoothingEnabled = false;
+  const say = (s, X, Y, size, col = '#fff3d6') => { x.font = `400 ${size}px 'Jersey 20','Trebuchet MS',sans-serif`; x.textAlign = 'center'; x.lineJoin = 'round'; x.lineWidth = size / 4; x.strokeStyle = '#141224'; x.strokeText(s, X, Y); x.fillStyle = col; x.fillText(s, X, Y) };
+  const map = (X, Y) => x.drawImage(IMG.map, X - 120, Y - 60, 240, 120, 0, 0, W, H), button = (s, X, Y, on) => { x.fillStyle = '#141224'; x.fillRect(X - 48, Y - 20, 96, 40); x.fillStyle = on ? '#ff6b6b' : '#dd1322'; x.fillRect(X - 44, Y - 16, 88, 32); say(s, X, Y + 8, 24, '#fff') };
+  if (k === 'ride') { const X = 940 + Math.sin(t * .9) * 60, right = Math.cos(t * .9) > 0; map(X, 420); spr(x, av, 'side' + Math.floor(t * 10) % 8, 240, 138, { flip: !right, k: .9 }); if (touch) { x.fillStyle = '#14122466'; x.beginPath(); x.arc(390, 180, 42, 0, 7); x.fill(); x.fillStyle = '#fff3d6'; x.beginPath(); x.arc(390 + (right ? 22 : -22), 180, 18, 0, 7); x.fill() } }
+  else if (k === 'market') { map(425, 125); x.save(); x.translate(330, 160); x.scale(1.5, 1.5); stall(0, 0, x); x.restore(); spr(x, av, 'side' + Math.floor(t * 8) % 8, 196, 196, { k: 1.4 }); for (let i = 0; i < 3; i++) thing(x, ['bluegill', 'bass', 'crappie'][i], 62, 50 + i * 62, 92); const a = t * 1.2 % 1; x.globalAlpha = 1 - a; say('+36 coins', 330, 56 - a * 24, 30, '#ffd23e'); x.globalAlpha = 1 }
+  else if (k === 'more') { map(173, 320); const all = Object.keys(AVATARS); all.forEach((a, i) => spr(x, a, i < 2 ? 'side' + (Math.floor(t * 9) + i * 3) % 8 : ['cheer0', 'drib0' + Math.floor(t * 8) % 6][i - 2], [96, 190, 300, 400][i], 214, { k: i < 2 ? 1.15 : .8 })) }
+  else {                                                 // the water
+    const B = IMG.back; x.drawImage(B, 0, 0, B.width, B.height, 0, 84 - B.height * W / B.width, W, B.height * W / B.width); PLACES[0].deep.forEach((q, i) => { x.fillStyle = q; x.fillRect(0, 84 + i * 16, W, 200) }); x.fillStyle = '#b37443'; x.fillRect(0, 196, W, 44); x.fillStyle = '#6d4020'; for (let i = 0; i < 9; i++) x.fillRect(i * 60 - 20, 196, 3, 44); x.fillStyle = '#c98d58'; x.fillRect(0, 196, W, 4);
+    const u = t % 3, st = k === 'cast' ? u < 1.2 ? 'throw' + Math.min(4, 1 + Math.floor(u * 5)) : u < 1.6 ? 'throw6' : 'wait1' : k === 'yank' ? u < 1.8 ? 'wait' + (1 + Math.floor(u * 3) % 6) : 'pull2' : 'pull' + (2 + Math.floor(t * 6) % 3), f = pose(av, st), z = .86, X = 170, Y = 232, side = Math.sin(t * 1.3) > 0 ? 1 : -1;
+    spr(x, av, st, X, Y, { k: z }); const hx = X + (f.h[0] - f.a[0]) * z, hy = Y + (f.h[1] - f.a[1]) * z, tx = X + (f.t[0] - f.a[0]) * z, ty = Y + (f.t[1] - f.a[1]) * z; for (const [q, w] of [['#141224', 6], ['#8a5a2c', 3]]) { x.strokeStyle = q; x.lineWidth = w; x.beginPath(); x.moveTo(hx, hy); x.lineTo(tx, ty); x.stroke() }
+    const dip = k === 'yank' && u > 1.4, out = k === 'cast' ? Math.max(0, Math.min(1, (u - 1.25) / .5)) : 1, bx = lerp(tx, k === 'fight' ? 320 + Math.sin(t * 1.3) * 60 : 320, out), by = lerp(ty + 14, 122, out) - Math.sin(out * Math.PI) * 40 + (dip ? 8 : 0); x.strokeStyle = '#f4f8ff'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(tx, ty); x.lineTo(bx, by - 4); x.stroke();
+    if (k === 'fight' || dip) thing(x, Math.floor(t * 8) % 2 ? 'sp1' : 'sp2', bx, by - 6, 60); else thing(x, 'bob', bx, by, 18);
+    if (k === 'cast') { button(u < 1.2 ? 'Hold' : 'Let go', 410, 210, u < 1.2); if (u < 1.2) { x.fillStyle = '#141224'; x.fillRect(150, 14, 184, 24); x.fillStyle = '#ffd23e'; x.fillRect(154, 18, 176 * u / 1.2, 16) } }
+    if (k === 'yank') { button('Yank', 410, 210, dip && Math.floor(t * 8) % 2); if (dip) say('!!', X, 40, 44, '#ff3b30') }
+    if (k === 'fight') { say(side > 0 ? 'Go right ▶' : '◀ Go left', 240, 40, 32, '#ffd23e'); button('Left', 330, 210, side < 0); button('Right', 430, 210, side > 0) }
+  }
+}
+// on phones, or wherever the browser has its own install window
+const canInstall = () => !App.alone && (App.offer || matchMedia('(pointer: coarse)').matches);
+function installScreen() {
+  tone(520); const back = () => scene === 'title' ? titleScreen() : menuScreen(), li = (...s) => el('ol', { cls: 'steps' }, ...s.map(t => el('li', {}, t)));
+  const ask = async e => { const o = App.offer; e.currentTarget.disabled = true; App.offer = null; try { await o.prompt() } catch {} back() };
+  show('install', el('div', { cls: 'win' }, el('h2', {}, 'Put it on your home screen'), el('p', {}, 'You get an icon like any other app, and the game fills the whole screen.'),
+    App.offer ? el('button', { on: ask }, 'Add the icon') : App.ios ? li('Open this page in Safari, if it isn\'t already.', 'Tap Share, the square with an arrow pointing up. If you don\'t see it, tap the three dots first.', 'Scroll down and tap Add to Home Screen, then Add.') : li('Open this page in Chrome, if it isn\'t already.', 'Tap the three dots in the corner.', 'Tap Add to Home screen or Install app, and follow along.'),
+    el('p', { cls: 'soft' }, 'The first time you open the icon, sign in with your name and PIN. After that you stay signed in on this phone until you tap Save and quit.'), el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: back }, 'Back'))));
+}
+App.onOffer = () => { if (scene === 'title' && panelKind === 'title' && panel.querySelector('.list, .crew')) titleScreen() };
+
 function menuScreen() {
   const os = playing();
   show('menu', el('div', { cls: 'win' }, el('h2', {}, 'Menu'), el('p', {}, os.length ? 'Out riding with you: ' + os.map(o => `${o.name} (level ${o.lv})`).join(', ') : Net.on ? 'Nobody else is out riding right now. Up to 4 can play together.' : 'You\'re offline. Other players show up when the connection is back.'),
-    el('p', { cls: 'soft' }, 'Ride with the arrow keys or WASD, or drag anywhere with a finger. Space is the red button. The Today button has new challenges every day, fishing tournaments and bike races. When others are out riding, the hand button sends them a wave, a cheer and more. Fish bite differently at dawn, day, dusk and night, and in rain or fog. Hats and bike colors are at the Market under Show off. The basketball court is on the road out the west side. The same road leads to Nana\'s Pond, deep in the woods, where there\'s a second Market. It opens at level 3, and rare fish are easier to find there. Keegan\'s Cove opens at level 6, at the end of the short road in the southwest corner. It has a Market too, the most rare fish, and no small ones. At the water, walk along the bank with Left and Right. Hold Cast and let go to throw. The longer you hold, the farther it goes, and the bigger the fish. Fish like logs, weeds and trees, but your line can catch on them. A snag costs you the bait, and the more often you cast into them, the more it happens. With live bait, press Yank when the bobber goes under. With a lure, hold Reel to bring it in, steer it past the fish with Left and Right, and press Yank when one strikes. Your tackle box holds the bait and lures you can switch between at the lake. Once a fish is on, lean Left or Right the same way the fish swims, and keep yanking or reeling to bring it in. Lean the wrong way or pull too hard and the line snaps.'),
-    el('div', { cls: 'rowb' }, el('button', { on: hide }, 'Keep playing'), el('button', { cls: 'alt', on: e => { sound = !sound; e.currentTarget.textContent = sound ? 'Sound: on' : 'Sound: off' } }, sound ? 'Sound: on' : 'Sound: off'), el('button', { cls: 'alt', on: invite }, 'Invite'), el('button', { cls: 'alt', on: quitGame }, 'Save and quit'))));
+    el('div', { cls: 'rowb' }, el('button', { on: hide }, 'Keep playing'), el('button', { cls: 'alt', on: () => helpScreen(0) }, 'How to play'), el('button', { cls: 'alt', on: e => { sound = !sound; e.currentTarget.textContent = sound ? 'Sound: on' : 'Sound: off' } }, sound ? 'Sound: on' : 'Sound: off'), App.buzzes && el('button', { cls: 'alt', on: e => { App.buzzOn = !App.buzzOn; try { localStorage.setItem('gg-buzz', App.buzzOn ? 'on' : 'off') } catch {} App.buzz(60); e.currentTarget.textContent = App.buzzOn ? 'Buzz: on' : 'Buzz: off' } }, App.buzzOn ? 'Buzz: on' : 'Buzz: off'), el('button', { cls: 'alt', on: invite }, 'Invite'), canInstall() && el('button', { cls: 'alt', on: installScreen }, 'Put it on your home screen'), el('button', { cls: 'alt', on: quitGame }, 'Save and quit'))));
 }
 
 // ---------- controls ----------
@@ -634,7 +673,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { if (KEY[e.code]) keys.delete(KEY[e.code]); if (e.code === 'Space' || e.code === 'Enter') release(); if (/^Shift|^KeyC$/.test(e.code)) HC.tb = false });
 addEventListener('blur', stopInput);
 document.addEventListener('visibilitychange', () => document.hidden && stopInput());
-cv.addEventListener('pointerdown', e => { if (!P || panelKind) return; cv.focus({ preventScroll: true }); if (scene !== 'ride') return; stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; cv.setPointerCapture(e.pointerId); const s = $('stick'); s.hidden = false; s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px'; s.firstChild.style.transform = '' });
+cv.addEventListener('pointerdown', e => { if (!P || panelKind) return; cv.focus({ preventScroll: true }); if (scene !== 'ride') return; stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; cv.setPointerCapture(e.pointerId); const s = $('stick'); s.hidden = false; s.style.left = e.clientX - App.safe.left + 'px'; s.style.top = e.clientY - App.safe.top + 'px'; s.firstChild.style.transform = '' });
 cv.addEventListener('pointermove', e => { if (stick?.id !== e.pointerId) return; let dx = e.clientX - stick.x, dy = e.clientY - stick.y; const m = Math.hypot(dx, dy), k = m > 45 ? 45 / m : 1; stick.dx = m > 10 ? dx / m : 0; stick.dy = m > 10 ? dy / m : 0; $('stick').firstChild.style.transform = `translate(${dx * k}px,${dy * k}px)` });
 for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, e => { if (stick?.id === e.pointerId) { stick = null; $('stick').hidden = true } });
 $('bAct').addEventListener('pointerdown', e => { e.preventDefault(); $('bAct').setPointerCapture(e.pointerId); press() });
@@ -708,14 +747,14 @@ function sign(label, x, y) {
   const b = Math.round(Math.sin(T * 3) * 4); g.font = "400 22px 'Jersey 20','Trebuchet MS',sans-serif"; const w = Math.ceil(g.measureText(label).width) + 20;
   boxy(x - w / 2, y - 34 + b, w, 28, '#dd1322'); g.fillStyle = '#141224'; for (let i = 0; i < 7; i++) g.fillRect(x - 7 + i, y + b + i, 14 - i * 2, 1.5); text(label, x, y - 14 + b, 18);
 }
-function stall(x, y) {                                    // the Market stand, its feet at x,y
-  const p = (X, Y, w, h, c) => { g.fillStyle = c; g.fillRect(x + X, y + Y, w, h) };
+function stall(x, y, q = g) {                                    // the Market stand, its feet at x,y
+  const p = (X, Y, w, h, c) => { q.fillStyle = c; q.fillRect(x + X, y + Y, w, h) };
   p(-42, -4, 84, 7, '#14122455'); p(-37, -56, 7, 56, '#141224'); p(30, -56, 7, 56, '#141224'); p(-35, -56, 3, 54, '#c98d58'); p(32, -56, 3, 54, '#c98d58');
   p(-30, -50, 60, 26, '#3f2410'); p(-39, -28, 78, 28, '#141224'); p(-36, -25, 72, 5, '#d9a26a'); p(-36, -20, 72, 17, '#a5673a'); for (const i of [-18, 0, 18]) p(i - 1, -20, 2, 17, '#6d4020');
   p(-46, -76, 92, 26, '#141224'); for (let i = 0; i < 8; i++) { const c = i % 2 ? '#fff3d6' : '#dd1322'; p(-43 + i * 10.75, -73, 10.75, 16, c); p(-42 + i * 10.75, -57, 8.75, 5, c) }
   // the Leader Board post beside it
   p(54, -30, 5, 30, '#141224'); p(77, -30, 5, 30, '#141224'); p(47, -62, 42, 36, '#141224'); p(50, -59, 36, 30, '#a5673a'); p(53, -56, 30, 24, '#fff3d6'); p(53, -56, 30, 6, '#dd1322'); [['#ffd23e', 20], ['#aeb6c8', 14], ['#c98d58', 9]].forEach(([c, w], i) => { p(56, -48 + i * 5, 3, 3, c); p(61, -48 + i * 5, w, 3, '#3f2410') });
-  thing(g, 'bluegill', x - 18, y - 33, 24); thing(g, 'pumpkin', x + 14, y - 33, 24);
+  thing(q, 'bluegill', x - 18, y - 33, 24); thing(q, 'pumpkin', x + 14, y - 33, 24);
 }
 let cam = null;
 // day, night and weather, laid over a finished picture. The rules are in sky.js
@@ -844,14 +883,14 @@ function fishStep(dt) {
   else if (F.st === 'cast' && F.t > .95) {
     F.st = 'wait'; F.t = 0; splash(.8); if (touch1(coverAt(F.cast, 0))) return; const w = (F.hit.length ? .6 : 1) * rnd(3, 8.5) / eq('bait').spd * clamp((25 / Math.max(1, plenty())) ** .3, .8, 1.7); F.biteAt = w; F.dip = 0; F.dips = Array.from({ length: Math.random() * 2.4 | 0 }, () => rnd(.8, w - .7)).sort((a, b) => a - b);
   } else if (F.st === 'wait') {
-    F.dip = Math.max(0, F.dip - dt); if (F.dips.length && F.t > F.dips[0]) { F.dips.shift(); F.dip = .32; tone(260, .06, .05) }
-    if (F.t > F.biteAt) { F.st = 'bite'; F.t = 0; splash(1); tune([988, 988], .1) }
+    F.dip = Math.max(0, F.dip - dt); if (F.dips.length && F.t > F.dips[0]) { F.dips.shift(); F.dip = .32; tone(260, .06, .05); App.buzz(20) }
+    if (F.t > F.biteAt) { F.st = 'bite'; F.t = 0; splash(1); tune([988, 988], .1); App.buzz([90, 50, 90]) }
   } else if (F.st === 'lure') {
     const b = eq('bait'); if (held) { F.roll += dt * 2.4; if (F.t % .16 < dt) tone(150, .02, .025, 'square') }
     const ev = Lure.step(F, F.school, { reel: held, lean: lean(), yank: eq('reel').yank, spd: b.spd }, dt); F.cast = F.ld;
     if (ev !== 'strike' && ev !== 'in' && touch1(coverAt(F.ld, F.lx))) return;
     if (ev === 'follow') tone(620, .08, .05); else if (ev === 'lost') toast('It lost interest. Keep the lure moving.');
-    else if (ev === 'strike') { F.st = 'bite'; F.t = 0; held = false; splash(1.3); tune([988, 988], .1) }      // reeling stops, so the next press is the yank
+    else if (ev === 'strike') { F.st = 'bite'; F.t = 0; held = false; splash(1.3); tune([988, 988], .1); App.buzz([90, 50, 90]) }      // reeling stops, so the next press is the yank
     else if (ev === 'in') { if (F.chase) toast('It followed your lure all the way in, then turned away.'); Lure.scare(F); F.st = 'idle'; held = false }
   } else if (F.st === 'bite') {
     if (F.t > (has('bobber') ? 1.9 : 1.2)) { if (luring()) { Lure.scare(F); F.st = 'lure'; F.t = 0; toast('It spat out the lure. Yank as soon as one strikes.'); tone(200, .2) } else { boardLose('bait'); fail('It took the bait and left. Press as soon as the bobber goes under.') } }
@@ -861,15 +900,15 @@ function fishStep(dt) {
     if (luring()) { if (held) { Fight.reel(F, lean(), dt); F.roll += dt * 2.4; if (F.t % .16 < dt) tone(170 + F.ten * 2, .02, .03, 'square') } }
     else if (held && (F.again -= dt) <= 0) yank();        // holding the button yanks slowly by itself
     F.pull = Math.max(0, F.pull - dt);
-    if (Fight.step(F, lean(), dt) === 'turn') { splash(.6 + .5 * F.ratio); tone(160, .15, .06) }
+    if (Fight.step(F, lean(), dt) === 'turn') { splash(.6 + .5 * F.ratio); tone(160, .15, .06); App.buzz(35) }
     F.run = !Fight.inStep(F, lean()); if (F.run && F.late > F.gear.react && F.t % .22 < dt) tone(880, .05, .04);
-    if (F.end === 'land') land(); else if (F.end) { boardLose(F.end, F.fish); fail(LOST[F.end] + (F.ratio > 1 ? ` It was ${F.fish.lb.toFixed(1)} lb and your gear holds ${F.gear.hold} lb.` : '')) }
+    if (F.end === 'land') land(); else if (F.end) { App.buzz(250); boardLose(F.end, F.fish); fail(LOST[F.end] + (F.ratio > 1 ? ` It was ${F.fish.lb.toFixed(1)} lb and your gear holds ${F.gear.hold} lb.` : '')) }
   }
 }
 let caught = null;
 function land() {
   const f = F.fish, k = FISH[f.k], old = P.log[f.k], best = !old || f.lb > old.best, xp = 10 * k.lvl + Math.round(f.lb * 5);
-  F.st = 'yay'; F.t = 0; splash(1.4); held = false; leanB = 0; tune([523, 659, 784, 1047]);
+  F.st = 'yay'; F.t = 0; splash(1.4); App.buzz([40, 40, 40, 40, 120]); held = false; leanB = 0; tune([523, 659, 784, 1047]);
   P.bucket.push({ k: f.k, lb: f.lb }); P.log[f.k] = { n: (old?.n || 0) + 1, best: best ? f.lb : old.best }; catches++; lastFish = f; gainXp(xp); boardCatch(f); cupCatch(f); const goals = dailyHit({ k: f.k, lb: f.lb, lure: !!eq('bait').lure, place: here }); save(); hud(); caught = f;
   setTimeout(() => {
     if (caught !== f || scene !== 'lake') return;
@@ -944,7 +983,7 @@ function bankside(sh, row, cam) {
 }
 function leaffall() { for (const [x, y, v, p] of drift) { const X = ((x * VW + T * 14 * v + Math.sin(T * v + p * 9) * 26 - lake.cam * .5) % VW + VW) % VW, Y = (y * VH + T * 26 * v) % (lake.shore + 40), w = Math.abs(Math.sin(T * 3 * v + p * 7)); g.fillStyle = p > .6 ? '#ff9630' : p > .3 ? '#e2d034' : '#c8501c'; g.fillRect(Math.round(X), Math.round(Y), 3 + Math.round(w * 4), 4) } }
 function drawLake(dt) {
-  const hz = lake.hz = Math.round(VH * .36), up = Math.round((($('pad').offsetHeight || 80) + (VH > 700 ? 34 : 12)) * VH / innerHeight),   // room for the buttons
+  const hz = lake.hz = Math.round(VH * .36), up = Math.round((($('pad').offsetHeight || 80) + (VH > 700 ? 34 : 12) + App.safe.bottom) * VH / innerHeight),   // room for the buttons
     sh = lake.shore = VH - 118 - up, bw = 1440, W = sh - hz;
   if (me.wx == null) stepUp(); me.cx = me.sx == null ? me.wx : lerp(me.cx, me.wx, Math.min(1, dt * 8)); const cam = lake.cam = VW >= Bank.WIDE ? 0 : Math.round(clamp(me.cx - VW / 2, 0, Bank.WIDE - VW)); me.sx = me.wx - cam;
   g.fillStyle = '#4a90e2'; g.fillRect(0, 0, VW, hz); const row = f => { for (let i = Math.floor(cam / bw); i * bw < cam + VW; i++) { g.save(); g.translate(i * bw - cam + (i % 2 ? bw : 0), 0); if (i % 2) g.scale(-1, 1); f(); g.restore() } };      // every other one is mirrored, so the ends meet
@@ -1223,11 +1262,12 @@ function frame(ms) {
   const w = innerWidth, h = innerHeight, d = Math.min(2, devicePixelRatio || 1), a = w / h; VH = 540; VW = VH * a; if (VW < 430) { VW = 430; VH = VW / a }
   const pw = Math.round(w * d), ph = Math.round(h * d); if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph }
   g.setTransform(pw / VW, 0, 0, ph / VH, 0, 0); g.imageSmoothingEnabled = false;
-  if (!P) { const p = T * .05; return drawWorld(dt, 640 + Math.cos(p) * 330, 640 + Math.sin(p * 1.3) * 300) }
-  if (scene === 'ride') { ride(dt); raceStep(dt); drawRide(dt) } else if (scene === 'court') { courtStep(dt); drawCourt(dt) } else { fishStep(dt); drawLake(dt) }
+  if (!P) { const p = T * .05; if (panelKind === 'help') helpPic(); return drawWorld(dt, 640 + Math.cos(p) * 330, 640 + Math.sin(p * 1.3) * 300) }
+  if (scene === 'ride') { ride(dt); raceStep(dt); drawRide(dt) } else if (scene === 'court') { courtStep(dt); drawCourt(dt) } else { fishStep(dt); const j = F.st === 'bite' && F.t < .3 && !still ? (.3 - F.t) * 26 : 0; g.save(); g.translate(Math.sin(F.t * 70) * j, Math.cos(F.t * 55) * j * .5); drawLake(dt); g.restore() }
+  if (panelKind === 'help') helpPic();
   if (fade > 0) { g.globalAlpha = Math.min(1, fade * 1.4); g.fillStyle = '#141224'; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; fade -= dt * 1.7 }
   if (scene === 'ride') me.sx = null;
-  if ((slowT += dt) > .12) { slowT = 0; mini(); prompt(); invites(); skyStep(); emoteStep(); cupStep(); crowd() }
+  if ((slowT += dt) > .12) { slowT = 0; App.fit(); mini(); prompt(); invites(); skyStep(); emoteStep(); cupStep(); crowd() }
   Net.share({ id: pid, n: P.name, a: P.av, l: P.lvl, j: joined, x: Math.round(me.x * 10) / 10, y: Math.round(me.y * 10) / 10, d: me.dir, f: me.flip, m: me.mv, s: scene, wx: Math.round(me.wx || 0), st: F.walk ? 'walk' : F.st, c: Math.round(out() * 50) / 50, h: held, fx: F.walk ? F.walk : F.snag ? F.snag.fx : F.st === 'fight' ? Math.round(F.fx * 10) / 10 : F.st === 'lure' || F.st === 'bite' && luring() ? Math.round(F.lx * 20) / 20 : 0, bt: GEAR.bait.items.indexOf(eq('bait')),
     b: F.st === 'fight' ? Math.round((F.run ? .75 : .3 + F.ten / 300) * 100) / 100 : 0, p: GEAR.pole.items.indexOf(eq('pole')), nc: catches, fi: lastFish?.k ?? null, lb: lastFish?.lb ?? 0, mp: here, ct: C?.at || 0, ck: C?.k || 0, cs: C?.s || 0, em: said.get(pid)?.n || 0, et: emoted, pa: paintNo(), ha: hatNo(), rt: R?.at || 0, rc: R?.c || 0, rp: R?.gate || 0, rf: R?.done || 0, ...courtOut() }, ms);
 }
@@ -1235,7 +1275,7 @@ function crowd() {                                       // five at once: the la
   const ahead = playing().filter(o => o.joined < joined || (o.joined === joined && o.id < pid)).length; full = ahead >= 4 ? full + 1 : 0;
   if (full > 8) { full = 0; save(); leave('Four players were already out riding, so you\'re back here. Your progress is saved.') }
 }
-const touch = matchMedia('(pointer: coarse)').matches; let lakeHint = '';
+const touch = matchMedia('(pointer: coarse)').matches, still = matchMedia('(prefers-reduced-motion:reduce)').matches; let lakeHint = '';
 function prompt() {
   $('mini').hidden = $('bLog').hidden = $('bToday').hidden = scene === 'court'; if (scene === 'court') return courtPrompt(); $('bb').hidden = true; $('bAct').classList.remove('dim');
   const run = scene === 'ride' && (racing() || waiting()), n = scene === 'ride' && !run ? near() : '', st = F.st;
@@ -1256,23 +1296,24 @@ function prompt() {
 
 // ---------- start, and carry on after a reload ----------
 // phones drop pages in the background, so a tab that was playing picks up where it was
-const setTab = v => { try { v ? sessionStorage.setItem('gg-tab', JSON.stringify(v)) : sessionStorage.removeItem('gg-tab') } catch {} };
+const setTab = v => { try { v ? placeKeeper().setItem('gg-tab', JSON.stringify(v)) : placeKeeper().removeItem('gg-tab') } catch {} };
 const stash = () => setTab(P && { pid, sess, x: me.x, y: me.y, here });
 addEventListener('pagehide', () => { if (P) save(); stash() });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (P) save(); stash() } else setTab(null) });
 async function start() {
   show('title', el('div', { cls: 'start' }, el('h1', {}, 'Grandview Games'), el('div', { cls: 'win' }, el('p', { id: 'load' }, 'Loading the neighborhood…'))));
   document.fonts?.load("20px 'Jersey 20'").catch(() => {}); try { await loading } catch (e) { return $('load').textContent = 'Some pictures didn\'t load. Reload the page to try again.' }
-  let d = null; try { d = JSON.parse(sessionStorage.getItem('gg-tab')) } catch {} setTab(null);
+  let d = null; try { d = JSON.parse(placeKeeper().getItem('gg-tab')) } catch {} setTab(null);
   requestAnimationFrame(frame); setTimeout(() => { slow = true; if (!Store.ready && !P) titleScreen() }, 12000);
   titleScreen(); await Store.start();
   if (!Store.uid) return;
   try {
     const [s] = d?.pid === Store.uid ? await Promise.all([Store.load(d.pid), Net.listen()]) : [];
     if (s && s.sess === d.sess) { if (await enter(d.pid, s, {}, d.sess)) { goTo(PLACES[d.here] && !shut(d.here) ? d.here : 0); if (open(d.x, d.y)) { me.x = d.x; me.y = d.y } else goTo(0) } return }
+    if (s && App.alone) return avatarScreen(d.pid, s);      // the icon stays signed in, even after a ride on another device
   } catch {}
   Net.quit(); Store.signOut();
 }
-window.GG = { me, spr, courtPose, F, HC, courtOut, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, goTo, gainXp, fishPress, land, dailyHit, get C() { return C }, get R() { return R }, FISH, open, playing };   // for testing in the console
+window.GG = { hide, me, spr, courtPose, F, HC, courtOut, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, goTo, gainXp, fishPress, land, dailyHit, get C() { return C }, get R() { return R }, FISH, open, playing };   // for testing in the console
 start();
 }
