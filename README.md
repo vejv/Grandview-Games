@@ -23,7 +23,7 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | `race.js` | Bike races: the courses, who is ahead, and the shortest time that can be honest. |
 | `sky.js` | Time of day and weather, from the shared clock, and which fish bite more in each. A day takes 30 minutes. |
 | `sound.js` | The tune for each place, written out as notes, plus splashes, reel clicks, crowds and the mute button. Nothing is recorded: it is all made as the game runs. |
-| `looks.js`, `heads.js` | Hats, bike colors and the trophy wall. `heads.js` says where the head is in each frame; it is generated. `CREATOR` is the one player who can ride as Erick, on the gold bike; `database.rules.json` holds the same id. |
+| `looks.js`, `heads.js` | Hats, bike colors and the trophy wall. `heads.js` says where the head is in each frame; it is generated. `TITLES` gives a player a title by name. `CREATOR` is the one player who can ride as Erick, on the gold bike; `database.rules.json` holds the same id. |
 | `garage.js` | Garages: what can go in them, how they're shared and the picture of the room. Walking and windows are in `game.js`. |
 | `fishart.js` | Where each fish is in `img/fish.webp`, both made by `fishsheets.py`. |
 | `decorart.js` | Where each garage decoration is in `img/decor.webp`, both made by `decor.py`. |
