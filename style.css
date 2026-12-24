@@ -208,3 +208,4 @@ input::placeholder{color:#8fa6cf;opacity:1}
 .it.goal b:has(>.sw){display:flex;align-items:center;gap:10px}.it canvas.sw{flex:none;margin:0}
 /* the golf scorecard */
 .golfcard{display:grid;gap:2px;margin:10px 0;font-size:18px}.golfcard>div{display:grid;grid-template-columns:44px repeat(9,1fr) 48px;gap:2px;text-align:center}.golfcard span{background:#12356f;padding:3px 0;min-height:29px}.golfcard>div:first-child span,.golfcard span:first-child{background:#0a1c42}.golfcard .low{background:#2f9e2c}.golfcard .high{background:#8e3a13}@media(max-width:480px){.golfcard{font-size:16px}.golfcard>div{grid-template-columns:36px repeat(9,1fr) 38px}}
+#bbs #b3[hidden]{display:none}.indoors #bBack[hidden]+#bBox{top:16px}
