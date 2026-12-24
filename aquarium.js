@@ -3,7 +3,7 @@
 // Friends see them through x.aq0 to aq4 in the player's public record (board.js), two fish to a number.
 const Aquarium = (() => {
 const TANKS = [{ id: 'aq0', name: 'Starter Tank', holds: 3, cost: 0, w: 130 }, { id: 'aq1', name: 'Family Tank', holds: 5, cost: 400, w: 170, about: 'More room, with a sunken boat.' }, { id: 'aq2', name: 'Show Tank', holds: 7, cost: 2000, w: 215, about: 'Adds a castle.' }, { id: 'aq3', name: 'Giant Tank', holds: 10, cost: 7500, w: 262, about: 'Room for your ten favorites, and a treasure chest.' }];
-const SLOTS = ['aqa', 'aqb', 'aqc'], ROW = 4, LEFT = 480, WIDE = Garage.W - LEFT, END = Garage.W, MID = 636;       // in the garage's room dots: where its part of the room starts, how wide that is, and the middle of the tank
+const SLOTS = ['aqa', 'aqb', 'aqc'], ROW = 4, LEFT = 660, WIDE = Garage.W - LEFT, END = Garage.W, MID = 816;       // in the garage's room dots: where its part of the room starts, how wide that is, and the middle of the tank
 const tankNo = p => Math.max(0, TANKS.findLastIndex(t => !t.cost || p.owned.includes(t.id))), all = () => TANKS.filter(t => t.cost).map(t => t.id), names = () => Object.keys(FISH);
 // is that a fish there could be? Anything else is left out
 const real = (k, lb) => Object.hasOwn(FISH, k ?? '') && lb >= 0 && lb <= FISH[k].lb[1] + .005 ? { k, lb } : null;
