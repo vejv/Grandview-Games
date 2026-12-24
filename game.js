@@ -27,7 +27,8 @@ const GEAR = {
     { id: 'cooler2', name: 'Big Cooler',   cost: 900, lvl: 8, was: 4, art: 'graybox', hue: 205, about: 'Carry 20 fish at once. That\'s fewer trips to the Market.' },
     { id: 'tires',  name: 'Fast Tires',     cost: 200, lvl: 2, c: '#20c4d6', about: 'Ride 35% faster.' },
     { id: 'bobber', name: 'Lucky Bobber',   cost: 450, lvl: 5, was: 3, art: 'bob', about: '+0.7 s to yank when a fish bites.' },
-    { id: 'gloves', name: 'Fishing Gloves', cost: 2200, lvl: 12, was: 5, c: '#e8a04a', about: 'Reaction +0.20 s, and the line calms down faster.' }] }
+    { id: 'gloves', name: 'Fishing Gloves', cost: 2200, lvl: 12, was: 5, c: '#e8a04a', about: 'Reaction +0.20 s, and the line calms down faster.' },
+    { id: 'lantern', name: 'Lantern', cost: 300, lvl: 3, about: 'Lights your way after dark. Fish that only bite at night come to it three times as often, and one won\'t come without it.' }] }
 };
 // HOME is the first Market, where riders start. Each place has its own, listed under market below
 const HOME = [455, 129], RIDE = 118, ZOOM = 1.7, SMALL = .55, MAPW = 1287, MAPH = 1222;       // ZOOM: how big the map is drawn. SMALL: how big riders are on it, so they fit the houses and roads
@@ -369,6 +370,7 @@ function icon(kind, it) {
   if (kind === 'box') { const h = 26 + BOXES.indexOf(it) * 7, m = boxArt(it), w = h * m.width / m.height; x.drawImage(m, 32 - w / 2, 47 - h, w, h); return c }
   if (kind === 'boat') { Boat.draw(x, it, 32, 30, .35, .66); Boat.draw(x, it, 32, 30, .35, .66, true); return c }
   if (it.hue != null) { const m = coolArt(it), k = 47 / m.height; x.drawImage(m, 32 - m.width * k / 2, 0, m.width * k, 47); return c }
+  if (kind === 'extra' && PIX[it.id]) return icon('bait', it);
   if (it.art) return icon('fish', it.art);
   if (kind === 'pole') { for (let i = 0; i < 26; i++) { px(4 + i * 2, 40 - i * 1.35, 5, 5, '#141224') } for (let i = 0; i < 26; i++) px(5 + i * 2, 41 - i * 1.35, 3, 3, i < 6 ? '#e8d6b0' : it.c); px(15, 36, 9, 9, '#141224'); px(17, 38, 5, 5, '#c4c9d6') }
   else if (kind === 'reel') { px(18, 8, 28, 32, '#141224'); px(14, 12, 36, 24, '#141224'); px(20, 12, 24, 24, it.c); px(18, 14, 28, 20, it.c); px(27, 19, 10, 10, '#fff3d6'); px(30, 22, 4, 4, '#141224'); px(48, 20, 10, 5, '#141224'); px(54, 14, 6, 11, '#e8d6b0') }
@@ -958,8 +960,8 @@ function drawRide(dt) {
   for (const o of playing()) { const s = smooth(o, dt); if (alongside(o)) list.push({ y: s.y, o, s }) }
   const [mx, my] = place().shop; if (Season.lights) list.push({ y: place().tree[1], tree: place().tree }); const run = racing() || waiting(); if (run) drawGates(); else { drawFinds(); drawLost() } Folk.LIST.forEach((p, i) => { if (p.at === here) list.push({ y: p.y, folk: i }) });
   sign(place().water, ...scr(...place().sign)); for (const w of place().ways) { const [x, y] = scr(...w.at), k = Math.min(VW / 2, shut(w.go) ? 130 : 84); if (x > -60 && x < VW + 60 && y > -60 && y < VH + 60) sign(shut(w.go) ? `${w.label}: Level ${PLACES[w.go].lvl}` : w.label, clamp(x, k, VW - k), y) }
-  { const [x, y] = scr(mx, my - 8); glow(x, y, 130); if (!here) { for (const [a, b, r] of [[518, 352, 40], [549, 352, 40], [159, 298, 60], [212, 298, 60]]) glow(...scr(a, b), r * 1.3, .8) } const [a, b] = scr(me.x, me.y); glow(a + (across(me.dir) ? me.flip ? -26 : 26 : 0), b + (me.dir[0] === 'u' ? -24 : me.dir[0] === 'd' ? 16 : 0), 74, .8) }
-  for (const q of list) if (q.o) { const [x, y] = scr(q.s.x, q.s.y); glow(x, y, 56, .6) }
+  { const [x, y] = scr(mx, my - 8); glow(x, y, 130); if (!here) { for (const [a, b, r] of [[518, 352, 40], [549, 352, 40], [159, 298, 60], [212, 298, 60]]) glow(...scr(a, b), r * 1.3, .8) } const [a, b] = scr(me.x, me.y); glow(a + (across(me.dir) ? me.flip ? -26 : 26 : 0), b + (me.dir[0] === 'u' ? -24 : me.dir[0] === 'd' ? 16 : 0), 74, .8); if (has('lantern')) glow(a, b - 8, 180, .5) }
+  for (const q of list) if (q.o) { const [x, y] = scr(q.s.x, q.s.y); glow(x, y, q.o.lamp ? 130 : 56, .6) }
   for (const q of list.sort((a, b) => a.y - b.y)) {
     if (q.folk != null) drawFolk(q.folk); else if (q.tree) xmas(...scr(...q.tree), .8); else if (q.me && me.boat) sailor(me.boat, P.av, ...scr(me.x, me.y), me.a, me.mv, me.dir, me.flip, P.name, '#fff3d6', hatNo(), pid); else if (q.o?.boat) { q.s.a = Boat.turn(q.s.a ?? 0, Boat.angle(q.o.dir, q.o.flip), dt * 7); sailor(q.o.boat, q.o.av, ...scr(q.s.x, q.s.y), q.s.a, q.o.mv, q.o.dir, q.o.flip, q.o.scene === 'lake' ? q.o.name + ' is fishing' : q.o.name, AVATARS[q.o.av].c, q.o.hat, q.o.id) }
     else if (q.me) rider(P.av, ...scr(me.x, me.y), me.dir, me.flip, me.ph, P.name, '#fff3d6', { paint: paintNo(), hat: hatNo() }, pid);
@@ -1017,14 +1019,14 @@ const LOST = { snap: 'Snap! The line broke. Lean the way the fish swims, and eas
 function fishRelease() { if (F.st === 'charge') { F.pow = charge(); F.cast = Math.max(.08, F.pow * eq('pole').cast); F.st = 'cast'; F.t = 0; if (!F.hit.length) F.heat = Math.max(0, F.heat - 1); F.hit = []; onBoard(b => { if (Board.cast(b, Date.now())) saveBoard() }); tone(300, .25, .06, 'sawtooth', 0, 900) } }
 const charge = () => Math.min(1, F.t / 1.4);           // the longer it's held, the farther it goes
 // can this kind be hooked here, by me? Some are only in one lake, and some of those only out in deep water
-const lives = k => { const f = FISH[k]; return f.lvl <= P.lvl && (!f.at || f.at === here) && (!f.boat || !!me.boat && depth() > .4) };
+const lives = k => { const f = FISH[k]; return f.lvl <= P.lvl && (!f.at || f.at === here) && (!f.boat || !!me.boat && depth() > .4) && (!f.night || sky.part === 'night' && (!f.lamp || has('lantern'))) };
 // out in a boat the deep water kinds take over as it gets deeper, and the small ones stay behind
-const outThere = k => { if (!me.boat) return 1; const d = depth(), f = FISH[k]; return f.boat ? .4 + 2.2 * d : f.at ? 1 + .8 * d : f.rare > 2 ? 1 - .85 * d : 1 - .4 * d };
+const outThere = k => { if (!me.boat || FISH[k].night) return 1; const d = depth(), f = FISH[k]; return f.boat ? .4 + 2.2 * d : f.at ? 1 + .8 * d : f.rare > 2 ? 1 - .85 * d : 1 - .4 * d };
 // which fish turns up depends on what's on the line. at: how far out, or nothing to pick for the whole lake
 function pickFish(at, more = 0) {
   const own = Season.fish(); if (Math.random() < SEASONAL) return sized({ k: own, deep: FISH[own].deep }, at === null ? Math.random() : F.cast, more);
   const b = eq('bait'); let pool = Object.entries(b.takes).filter(([k]) => lives(k) && !MYTHS[k]); if (!pool.length) pool = [['bluegill', 1]];
-  pool = pool.map(([k, n]) => [k, n * outThere(k) * rarer(FISH[k], place().rare || 1) * (at === null ? 1 : around(FISH[k], F.cast)) * Sky.bites(k, sky)]);
+  pool = pool.map(([k, n]) => [k, n * outThere(k) * rarer(FISH[k], place().rare || 1) * (FISH[k].night ? AFTERDARK[+has('lantern')] : 1) * (at === null ? 1 : around(FISH[k], F.cast)) * Sky.bites(k, sky)]);
   let r = Math.random() * pool.reduce((a, p) => a + p[1], 0), k = pool[0][0]; for (const p of pool) { r -= p[1]; if (r <= 0) { k = p[0]; break } }
   return sized({ k, deep: FISH[k].deep }, at === null ? FISH[k].deep : F.cast, more);
 }
@@ -1041,6 +1043,7 @@ const plenty = () => Object.entries(eq('bait').takes).reduce((a, [k, n]) => a + 
 function stock(dt) {
   if (!luring()) { F.school = []; F.bait = ''; return }
   if (F.bait !== eq('bait').id + P.lvl) { F.bait = eq('bait').id + P.lvl; F.school = [] }
+  if (F.dark !== (sky.part === 'night') && F.st === 'idle') { F.dark = sky.part === 'night'; F.school = [] }      // others come out after dark, and go home at dawn
   const x = me.wx - lake.cam, near = Bank.COVER.map(c => ({ c, x: (c.x - lake.cam - mid(x, c.d)) / reach(c.d) })).filter(q => Math.abs(q.x) < 1.1);
   while (F.school.length < clamp(Math.round(2 + plenty() / 8), 2, 6) + Math.min(2, near.length)) {
     const q = Math.random() < .7 && near[Math.random() * near.length | 0], f = Lure.add(() => pickFish(null));                          // most fish like to hide by something, and the bigger ones do
@@ -1202,6 +1205,12 @@ function leaffall() { for (const [x, y, v, p] of drift) { const X = ((x * VW + T
 // two lines on the same fish: how far to the side it is for someone at x, when it's fx to the side of someone at from
 const toFish = (x, from, fx) => { const d = out(); return (mid(from, d) - mid(x, d)) / reach(d) + fx };
 const hull = (n, x, y, front) => Boat.deck(g, BOATS[n - 1], x - 20, y + Math.sin(T * 1.6 + n) * 2, Math.min(330, VW - 50), front);
+// a lantern standing at x, y, lit after dark, with moths around it
+function lamp(x, y) {
+  const m = tackle('lantern'), w = m.width * 3, h = m.height * 3; g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(x, y, 24, 6, 0, 0, 7); g.fill(); g.drawImage(m, Math.round(x - w / 2), Math.round(y - h), w, h);
+  if (sky.dark < .05) { g.fillStyle = '#3a4a6a99'; g.fillRect(Math.round(x - 6), Math.round(y - 21), 12, 15); return }
+  glow(x, y - 16, 58, 1.3); g.fillStyle = `rgba(255,250,225,${sky.dark})`; for (let i = 0; i < 4; i++) g.fillRect(Math.round(x + Math.sin(T * (1.7 + i * .4) + i * 2) * (20 + i * 5)), Math.round(y - 26 + Math.cos(T * (2.1 + i * .3) + i * 3) * 20), 3, 3 - (Math.sin(T * 22 + i) > 0));
+}
 function drawLake(dt) {
   const hz = lake.hz = Math.round(VH * .36), up = Math.round((($('pad').offsetHeight || 80) + (VH > 700 ? 34 : 12) + App.safe.bottom) * VH / innerHeight),   // room for the buttons
     sh = lake.shore = VH - 118 - up, bw = 1440, W = sh - hz;
@@ -1217,7 +1226,7 @@ function drawLake(dt) {
   else if (here) bankside(sh, row, cam); else dock(sh, cam);
   drawSchool(me.sx); for (const c of [...Bank.COVER].sort((a, b) => b.d - a.d)) drawCover(c);
   if (F.st === 'charge') { const d = Math.max(.08, charge() * eq('pole').cast), [X, Y] = spot(me.sx, d, 0), c = coverAt(d, 0), w = 20 * lerp(1, .6, d); for (const [k, W] of [['#141224', 7], [c ? '#ff8a3b' : '#fff3d6', 3]]) { g.strokeStyle = k; g.lineWidth = W; g.beginPath(); g.ellipse(X, Y, w, w * .42, 0, 0, 7); g.stroke() } }      // where it will land
-  shadeSky(); glow(me.sx, VH - 150 - up, 230, .5);
+  shadeSky(); if (has('lantern')) { glow(me.sx + 62, VH - 90 - up, 330, 1); glow(me.sx + 62, VH - 90 - up, 130, .9) } else glow(me.sx, VH - 150 - up, 230, .5);
   if (sky.rain > 0 && Season.id !== 'winter') for (const [x, y, v] of drops) { const a = (T * v * 1.6 + x * 7) % 1, d = y ** 1.4; g.strokeStyle = `rgba(220,238,255,${(1 - a) * .5 * sky.rain})`; g.lineWidth = 1.5; g.beginPath(); g.ellipse((x * 7.3 % 1) * VW, hz + 8 + d * (W - 24), (3 + 12 * a) * (.4 + d), (1 + 4 * a) * (.4 + d), 0, 0, 7); g.stroke() }
   // everyone fishing here
   const mine = { me: 1, j: joined, id: pid }, all = [mine, ...playing().filter(o => o.scene === 'lake' && together(o)).map(o => ({ o, j: o.joined, id: o.id }))].sort((a, b) => a.j - b.j || (a.id < b.id ? -1 : 1)).slice(0, 4), y = VH - 46 - up;
@@ -1225,6 +1234,7 @@ function drawLake(dt) {
   if (me.boat) hull(me.boat, Bank.BOATAT - cam, y);
   for (const q of all) if (!q.me) { const o = q.o, s = seen.get(o.peer); if (s.st !== o.st) { s.st = o.st; s.t0 = T } let st = o.st === 'fight' ? (o.bend > .72 ? 'run' : 'hold') : o.st; if (o.boat && !q.mate && s.sx > -160 && s.sx < VW + 160) hull(o.boat, s.sx, y); if (st === 'lure' && !o.hold) st = 'slack'; if (s.yay > T) st = 'yay'; else if (st === 'yay') st = 'idle'; const party = st === 'idle' && saying(o.id) === 3; if (party) st = 'yay'; if (s.sx < -40 || s.sx > VW + 40) { const L = s.sx < 0; text(L ? '◀ ' + o.name : o.name + ' ▶', L ? 12 : VW - 12, y - 90, 18, AVATARS[o.av].c, L ? 'left' : 'right') } else angler(o.av, s.sx, y, st, T - s.t0, { dir: o.fx < 0 ? -1 : 1, cast: F.mate?.id === o.id ? out() : o.cast, bend: o.bend, fx: F.mate?.id === o.id ? toFish(s.sx, me.sx, F.fx) : o.fx, pole: o.pole, lure: GEAR.bait.items[o.bait]?.lure ? GEAR.bait.items[o.bait] : null, name: o.name, hat: o.hat, col: AVATARS[o.av].c, fish: party ? null : o.fish, lb: o.lb, id: o.id, afloat: o.boat }); if (o.boat && s.sx > -160 && s.sx < VW + 160) { if (!q.mate) hull(o.boat, s.sx, y, true); tag(o.av, o.name, s.sx, y + 36, 18, AVATARS[o.av].c, 1) } }
   if (!F.walk && !F.help) { const b = eq('box'), m = boxArt(b), h = b.w * m.height / m.width, x = Math.max(b.w / 2 + 3, me.sx - 84); const big = has('cooler2'); if (cap() > 5 && x > b.w / 2 + 50) { if (big) g.drawImage(coolArt(GEAR.extra.items.find(i => i.id === 'cooler2')), Math.round(x - b.w / 2 - 66), Math.round(y - 60), 78, 70); else thing(g, 'graybox', x - b.w / 2 - 22, y - 20, 58) } g.drawImage(m, Math.round(x - b.w / 2), Math.round(y + 10 - h), b.w, Math.round(h)) }
+  if (has('lantern')) lamp(me.sx + 62, y + 10);
   const st = F.st === 'fight' ? (F.run ? 'run' : 'hold') : F.st === 'lure' && !held ? 'slack' : F.walk ? 'walk' : F.st === 'idle' && saying(pid) === 3 ? 'yay' : F.st, wet = F.st === 'lure' || (F.st === 'bite' && luring());
   angler(P.av, me.sx, y, st, F.walk ? T : F.t, { dir: F.walk, high: F.snag?.tree, cast: out(), bend: F.st === 'fight' ? .3 + F.ten / 140 : F.snag ? .75 + Math.sin(T * 14) * .15 : 0, fx: F.snag ? F.snag.fx : wet ? F.lx : F.st === 'fight' ? F.help ? toFish(me.sx, seen.get(playing().find(o => o.id === F.help.id)?.peer)?.sx ?? me.sx, F.fx) : F.fx : 0, lure: F.snag ? F.snag.it.lure && F.snag.it : luring() ? eq('bait') : null, roll: F.roll, side: F.side, lean: F.st === 'fight' || F.st === 'lure' ? lean() : 0, pull: F.pull > 0, shadow: F.st === 'fight' ? F.fish.lb : 0, pole: GEAR.pole.items.indexOf(eq('pole')), name: P.name, hat: hatNo(), col: '#fff3d6', fish: F.st === 'yay' ? lastFish?.k : null, id: pid, lb: lastFish?.lb, dip: F.dip > 0, splash: F.splash, afloat: me.boat });
   if (me.boat) { hull(me.boat, Bank.BOATAT - cam, y, true); for (const q of all) if (q.mate) tag(q.o.av, q.o.name, seen.get(q.o.peer).sx, y + 36, 18, AVATARS[q.o.av].c, 1); tag(P.av, P.name, me.sx, y + 36, 18, '#fff3d6', 1) }
@@ -1673,7 +1683,7 @@ function frame(ms) {
   if (scene !== 'lake') me.sx = null;
   if ((slowT += dt) > .12) { slowT = 0; App.fit(); mini(); prompt(); invites(); garageStep(); findStep(); errandStep(); skyStep(); emoteStep(); teamStep(); cupStep(); crowd() }
   Net.share({ id: pid, n: P.name, a: P.av, l: P.lvl, j: joined, x: Math.round(me.x * 10) / 10, y: Math.round(me.y * 10) / 10, d: me.dir, f: me.flip, m: me.mv, s: scene, wx: Math.round((GV ? GV.x : me.wx) || 0), gh: GV ? Garage.door(GV.id) : 0, st: GV ? GV.go ? 'walk' : 'idle' : F.walk ? 'walk' : F.st, c: Math.round(out() * 50) / 50, h: held, fx: GV ? GV.dir : F.walk ? F.walk : F.snag ? F.snag.fx : F.st === 'fight' ? Math.round(F.fx * 10) / 10 : F.st === 'lure' || F.st === 'bite' && luring() ? Math.round(F.lx * 20) / 20 : 0, bt: GEAR.bait.items.indexOf(eq('bait')),
-    b: F.st === 'fight' ? Math.round((F.run ? .75 : .3 + F.ten / 300) * 100) / 100 : 0, p: GEAR.pole.items.indexOf(eq('pole')), nc: catches, fi: lastFish?.k ?? null, lb: lastFish?.lb ?? 0, mp: here, bo: me.boat, ...teamOut(), ct: C?.at || 0, ck: C?.k || 0, cs: C?.s || 0, em: said.get(pid)?.n || 0, et: emoted, pa: paintNo(), ha: hatNo(), rt: R?.at || 0, rc: R?.c || 0, rp: R?.gate || 0, rf: R?.done || 0, ...courtOut(), ...(PK ? { tx: Math.round(PK.s.x), ty: Math.round(PK.s.h), tr: Math.round(PK.s.a * 20) / 20, ts: Math.round((PK.s.left > 0 ? 1 - PK.s.left % 1 : 0) * 20) / 20, tp: PK.s.score } : {}) }, ms);
+    b: F.st === 'fight' ? Math.round((F.run ? .75 : .3 + F.ten / 300) * 100) / 100 : 0, p: GEAR.pole.items.indexOf(eq('pole')), nc: catches, fi: lastFish?.k ?? null, lb: lastFish?.lb ?? 0, mp: here, bo: me.boat, ...teamOut(), ct: C?.at || 0, ck: C?.k || 0, cs: C?.s || 0, em: said.get(pid)?.n || 0, et: emoted, pa: paintNo(), ha: hatNo(), la: +has('lantern'), rt: R?.at || 0, rc: R?.c || 0, rp: R?.gate || 0, rf: R?.done || 0, ...courtOut(), ...(PK ? { tx: Math.round(PK.s.x), ty: Math.round(PK.s.h), tr: Math.round(PK.s.a * 20) / 20, ts: Math.round((PK.s.left > 0 ? 1 - PK.s.left % 1 : 0) * 20) / 20, tp: PK.s.score } : {}) }, ms);
 }
 function crowd() {                                       // five at once: the last one in steps out
   const ahead = playing().filter(o => o.joined < joined || (o.joined === joined && o.id < pid)).length; full = ahead >= 4 ? full + 1 : 0;
@@ -1718,6 +1728,6 @@ async function start() {
   } catch {}
   Net.quit(); Store.signOut();
 }
-window.GG = { talk, errands, errand, folkNear, lostAt, errandStep, pickFish, myth, PL: PLACES, IMG, goTo,  hide, me, spr, courtPose, F, HC, courtOut, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, get GV() { return GV }, enterGarage, get PK() { return PK }, finds, reachable, findStep, enterPark, runTricks, save, goTo, gainXp, fishPress, land, near, depth, lives, helpOut, TF, shove, tieUp, Boat,  dailyHit, get C() { return C }, get R() { return R }, FISH, open, playing };   // for testing in the console
+window.GG = { lives, talk, errands, errand, folkNear, lostAt, errandStep, pickFish, myth, PL: PLACES, IMG, goTo,  hide, me, spr, courtPose, F, HC, courtOut, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, get GV() { return GV }, enterGarage, get PK() { return PK }, finds, reachable, findStep, enterPark, runTricks, save, goTo, gainXp, fishPress, land, near, depth, lives, helpOut, TF, shove, tieUp, Boat,  dailyHit, get C() { return C }, get R() { return R }, FISH, open, playing };   // for testing in the console
 start();
 }

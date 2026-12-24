@@ -35,8 +35,15 @@ window.FISH = {
   flathead:   { name: 'Flathead Catfish',  lvl: 21, rare: 1.4, len: [26, 45], lb: [10, 35], coin: 110, str: 1.6,  deep: .6,  bait: 'shiner liver crawler craw', at: 3, boat: 1 },
   bluecat:    { name: 'Blue Catfish',      lvl: 26, rare: 1.2, len: [30, 50], lb: [15, 50], coin: 140, str: 1.7,  deep: .7,  bait: 'liver bait3 shiner', at: 3, boat: 1 },
   muskie:     { name: 'Muskellunge',       lvl: 31, rare: 1, len: [34, 54], lb: [12, 40], coin: 190, str: 2,    deep: .75, bait: 'shiner swim jerk sbait frog', at: 3, boat: 1 },
-  king:       { name: 'The Autumn King',   lvl: 36, rare: .1, len: [48, 60], lb: [35, 60], coin: 1200, str: 2.1, deep: .85, bait: '', at: 3, boat: 1 }
+  king:       { name: 'The Autumn King',   lvl: 36, rare: .1, len: [48, 60], lb: [35, 60], coin: 1200, str: 2.1, deep: .85, bait: '', at: 3, boat: 1 },
+  // only after dark, in every lake. lamp: it only comes to the light of a lantern. They don't count toward the Indiana list either. New fish go after these
+  madtom:     { name: 'Tadpole Madtom',    lvl: 1,  rare: 2,  len: [2, 5],   lb: [.05, .25], coin: 12, str: .45, deep: .15, bait: 'bait0 crawler waxworm liver', night: 1 },
+  eel:        { name: 'American Eel',      lvl: 5,  rare: 2,  len: [18, 36], lb: [.5, 4],  coin: 36,  str: 1.35, deep: .4, bait: 'crawler liver minnow bait3', night: 1 },
+  burbot:     { name: 'Burbot',            lvl: 9,  rare: 2,  len: [15, 30], lb: [1, 7],   coin: 58,  str: 1.3, deep: .7,  bait: 'minnow crawler liver shiner jig spoon', night: 1 },
+  moon:       { name: 'Moonlight Bass',    lvl: 12, rare: .9, len: [13, 24], lb: [1.5, 7], coin: 115, str: 1.55, deep: .55, bait: 'crawler minnow leech shiner pworm frog swim bait2', night: 1, lamp: 1 }
 };
+// how many times as often the night fish come, without a lantern and with one
+const AFTERDARK = [1.6, 5];
 // how far out decides the size: small ones stay by the bank, big ones keep to deep water. d: 0 the bank to 1 the far side. Returns 0 to 1, small to big for its kind
 const sizeAt = (d, more = 0, big = 1) => Math.min(1, Math.max(0, (.02 + .42 * d + Math.random() ** 1.9 * (.28 + .26 * d) + more) * big));
 // how likely a kind is to be where the line is
@@ -54,7 +61,7 @@ const opened = (it, lvl, since = 0) => lvl >= it.lvl || (it.was || it.lvl) <= si
 // the two fish of legend never swim with the others. One in this many casts, one comes by, and it leaves again if it isn't hooked on that cast
 const MYTHS = { legend: { bait4: 150, bait2: 600 }, king: { bait4: 75, swim: 300 } };
 const SEASONAL = .04;                                   // how many of the fish that turn up are the season's own
-const COMMON = f => f.season ? f.season[0].toUpperCase() + f.season.slice(1) + ' only' : f.at ? (f.rare < 1 ? 'Legendary. ' : '') + 'Only in Autumn Lake' + (f.boat ? ', out in deep water' : '') : f.rare >= 10 ? 'Very common' : f.rare >= 5 ? 'Common' : f.rare >= 2 ? 'Less common' : 'Legendary';
+const COMMON = f => f.season ? f.season[0].toUpperCase() + f.season.slice(1) + ' only' : f.night ? 'Only at night' + (f.lamp ? ', by the light of a lantern' : '') : f.at ? (f.rare < 1 ? 'Legendary. ' : '') + 'Only in Autumn Lake' + (f.boat ? ', out in deep water' : '') : f.rare >= 10 ? 'Very common' : f.rare >= 5 ? 'Common' : f.rare >= 2 ? 'Less common' : 'Legendary';
 // how long a fish of that weight is
 const inches = (k, lb) => { const f = FISH[k], q = Math.max(0, (lb - f.lb[0]) / (f.lb[1] - f.lb[0])); return Math.round((f.len[0] + (f.len[1] - f.len[0]) * q ** .6) * 2) / 2 };
 
@@ -101,6 +108,7 @@ const BOXES = [
 // small pictures, one letter a pixel; game.js adds the dark outline
 const INK = { r: '#d9826b', R: '#a8503f', p: '#ffb8a0', w: '#ffffff', c: '#fff3d6', y: '#ffd23e', Y: '#d79a1c', g: '#5fc24e', G: '#2f7d34', b: '#6fb4ff', B: '#2f63b8', s: '#dfe5f0', S: '#97a1b5', n: '#a5673a', N: '#6d4020', k: '#141224', d: '#e03a3a', D: '#8e1420', o: '#ff9a3c', v: '#b07cf0', V: '#6d3fb0', m: '#7a6a2c', t: '#58564a' };
 const PIX = {
+  lantern: ['....SSSS....', '...S....S...', '..S......S..', '..S......S..', '...dddddd...', '..dDDDDDDd..', '...cyyyyc...', '...cywwyc...', '...cywwyc...', '...cyyyyc...', '...cyooyc...', '..dDDDDDDd..', '.ddddddddddd'],
   bait0: ['.rr...rr..', 'r..r.r..r.', 'R..R.R..Rp', '....r.....'],
   crawler: ['..nn....nnn.', '.n..n..n...n', 'n...nppn...N', 'N....nn.....'],
   cricket: ['.......t..t', '..ttttt..t.', 'nnNNNNnntt.', '.nnnnnnkn..', '..n.n..n...', '.n..n...n..'],
