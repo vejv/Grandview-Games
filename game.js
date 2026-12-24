@@ -485,11 +485,43 @@ function todayRows() {
   return [el('p', { cls: 'soft' }, left ? `Three challenges, new every day at midnight. Finish all three for ${Daily.bonus(P.lvl)} more coins.` : 'You finished all three. New ones come at midnight.'), ...l.map(s => { const t = Daily.tell(s, COURSE_NAMES), ok = Daily.done(s);
     return el('div', { cls: 'it goal' }, el('div', {}, el('b', {}, t.text), el('div', { cls: 'track', role: 'img', 'aria-label': `${t.of[0]} of ${t.of[1]}` }, el('i', { style: `width:${Math.min(100, t.of[0] / t.of[1] * 100)}%` })), el('p', {}, ok ? 'Done!' : `${t.of[0]} of ${t.of[1]}${t.unit}`)), el('span', { cls: ok ? 'on' : 'money' }, ok ? 'Done' : Daily.each(P.lvl) + ' coins')) })];
 }
+// ---------- hidden finds ----------
+// What they are and where they go is in finds.js. Everyone has the same ones, and each player picks up their own
+let hidden = { day: '', list: [], have: 0 };
+const trails = PLACES.map(() => null);                   // every spot a bike can get to, for each place
+function reachable(i) {
+  if (trails[i]) return trails[i]; const m = PLACES[i].mask, seenIt = new Uint8Array(m.length), out = [], [hx, hy] = i ? PLACES[0].ways.find(w => w.go === i).to : HOME; let q = [], best = 1e9;
+  for (let k = 0; k < m.length; k++) if (m[k]) { const d = Math.hypot(k % MASK_W * 2 - hx, Math.floor(k / MASK_W) * 2 - hy); if (d < best) { best = d; q = [k] } } seenIt[q[0]] = 1;
+  while (q.length) { const k = q.pop(), x = k % MASK_W; if (m[k - 1] && m[k + 1] && m[k - MASK_W] && m[k + MASK_W] && k % 3 === 0) out.push([x * 2, Math.floor(k / MASK_W) * 2]); for (const n of [x ? k - 1 : -1, x < MASK_W - 1 ? k + 1 : -1, k - MASK_W, k + MASK_W]) if (n >= 0 && n < m.length && m[n] && !seenIt[n]) { seenIt[n] = 1; q.push(n) } }
+  return trails[i] = out.sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+}
+function finds() {
+  const day = Board.when(Date.now()).id.d; if (hidden.day !== day) hidden = { day, list: Finds.today(day, PLACES.map((_, i) => reachable(i)), PLACES.map((p, i) => [p.market, ...p.ways.map(w => [w.x, w.y]), ...(i ? [] : [[COURT.x, COURT.y], [GARAGE.x, GARAGE.y], [PARK.x, 280]])])), have: 0 };
+  hidden.have = Finds.read(P.equip.finds, day); return hidden;
+}
+function findStep() {
+  if (scene !== 'ride' || racing() || waiting()) return; const h = finds(), i = h.list.findIndex((f, i) => f.at === here && !Finds.bit(h.have, i) && Math.hypot(f.x - me.x, f.y - me.y) < 15); if (i < 0) return;
+  const f = h.list[i], k = Finds.KINDS[f.k], had = Math.floor(+P.equip.found || 0), fresh = !Finds.bit(had, f.k); h.have += 2 ** i; P.equip.finds = h.day + ':' + h.have; if (fresh) P.equip.found = String(had + 2 ** f.k);
+  const n = Finds.count(h.have % 32), all = i < Finds.EACH && n === Finds.EACH, won = Finds.worth(P.lvl) + (all ? Finds.bonus(P.lvl) : 0); P.coins += won; h.pop = { k, x: f.x, y: f.y, t: T }; tune(fresh ? [784, 988, 1319, 1568] : [784, 988], .08); App.buzz(20); hud(); save();
+  toast(`${fresh ? 'New! ' : ''}You found ${/^[AI]/.test(k.n) ? 'an' : 'a'} ${k.n}. ${all ? 'That\'s all 5 for today! ' : i < Finds.EACH ? `${n} of 5 today. ` : ''}+${won} coins`, 4500);
+  if (fresh) onBoard(b => { b.x.gar3 = { v: +P.equip.found }; const got = Board.check(b, Date.now()); saveBoard(); for (const m of got) toast('Achievement: ' + m.n + '!', 5000) });
+}
+function drawFinds() {
+  const h = finds(); h.list.forEach((f, i) => { if (f.at !== here || Finds.bit(h.have, i)) return; const [x, y] = scr(f.x, f.y); if (x < -30 || y < -30 || x > VW + 30 || y > VH + 30) return;
+    const m = tackle(Finds.KINDS[f.k].id), z = 2, up = Math.round(Math.sin(T * 3 + i) * 3), t = (T * .6 + i * .3) % 1, s = Math.sin(t * Math.PI) * 7; g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(x, y + 2, 11, 4, 0, 0, 7); g.fill(); g.drawImage(m, Math.round(x - m.width * z / 2), Math.round(y - m.height * z - 3 + up), m.width * z, m.height * z);
+    g.fillStyle = '#fffbe0'; const X = x + 11 - (i * 9 + Math.floor(T * .6 + i * .3) * 13) % 22, Y = y - 20 + up; g.fillRect(X - s, Y - 1, s * 2, 2); g.fillRect(X - 1, Y - s, 2, s * 2) });
+  if (h.pop && T - h.pop.t < 1.1) { const [x, y] = scr(h.pop.x, h.pop.y), q = T - h.pop.t, m = tackle(h.pop.k.id); g.globalAlpha = Math.min(1, (1.1 - q) * 3); g.drawImage(m, Math.round(x - m.width * 1.5), Math.round(y - 70 - q * 34 - m.height * 1.5), m.width * 3, m.height * 3); g.globalAlpha = 1 }
+}
+function findRows() {
+  const h = finds(), found = Math.floor(+P.equip.found || 0), left = h.list.map((f, i) => ({ ...f, i })).filter(f => !Finds.bit(h.have, f.i)), where = i => { const l = left.filter(f => f.at === i).map(f => Finds.part(f.x, f.y, MAPW, MAPH)); return l.length && el('p', {}, el('b', {}, (i ? PLACES[i].water : 'The neighborhood') + ': '), l.join(', ') + (shut(i) ? `. Opens at level ${PLACES[i].lvl}` : '')) };
+  return [el('p', { cls: 'soft' }, `Small things are hidden along the streets and paths, in new places every day. Ride over one to pick it up: ${Finds.worth(P.lvl)} coins each, and ${Finds.bonus(P.lvl)} more for all 5 in the neighborhood.`), el('h3', {}, left.length ? 'Still out there today' : 'You found everything today'), ...PLACES.map((_, i) => where(i)).filter(Boolean),
+    el('h3', {}, `Your collection: ${Finds.count(found)} of ${Finds.KINDS.length}`), el('div', { cls: 'finds' }, ...Finds.KINDS.map((k, i) => { const got = Finds.bit(found, i), m = tackle(k.id), c = el('canvas', { width: m.width, height: m.height, cls: got ? '' : 'no' }); c.getContext('2d').drawImage(m, 0, 0); return el('div', {}, c, el('small', {}, got ? k.n : '???')) })), el('p', { cls: 'soft' }, 'They go on the shelf in your garage.')];
+}
 let part = 'goals';                                       // which part of the Today window is open
 function todayScreen(go) {
-  if (go) part = go; const pick = [['goals', 'Challenges'], ['cup', 'Tournament'], ['race', 'Races']];
+  if (go) part = go; const pick = [['goals', 'Challenges'], ['finds', 'Finds'], ['cup', 'Tournament'], ['race', 'Races']];
   show('today', el('div', { cls: 'win' }, el('h2', {}, 'Today'), el('p', { id: 'sky', cls: 'soft' }, skyLine()), el('div', { cls: 'tabs', role: 'tablist' }, el('div', { cls: 'trow', role: 'presentation' }, ...pick.map(([k, n]) => el('button', { role: 'tab', 'aria-selected': k === part, on: () => { tone(520); todayScreen(k) } }, n)))),
-    el('div', { id: part, cls: 'items' }, ...(part === 'goals' ? todayRows() : [])), el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: hide }, scene === 'lake' ? 'Back to fishing' : 'Back to the bike'))));
+    el('div', { id: part, cls: 'items' }, ...(part === 'goals' ? todayRows() : part === 'finds' ? findRows() : [])), el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: hide }, scene === 'lake' ? 'Back to fishing' : 'Back to the bike'))));
   if (part === 'cup') cupRows(true); if (part === 'race') raceRows();
 }
 
@@ -814,7 +846,7 @@ function smooth(o, dt) {
 function drawRide(dt) {
   drawWorld(dt, me.x, me.y); const list = [{ y: me.y, me: 1 }];
   for (const o of playing()) { const s = smooth(o, dt); if (alongside(o)) list.push({ y: s.y, o, s }) }
-  const [mx, my] = place().market; list.push({ y: my + 6, stall: 1 }); const run = racing() || waiting(); if (run) drawGates();
+  const [mx, my] = place().market; list.push({ y: my + 6, stall: 1 }); const run = racing() || waiting(); if (run) drawGates(); else drawFinds();
   sign(place().water, ...scr(...place().sign)); for (const w of place().ways) { const [x, y] = scr(...w.at), k = Math.min(VW / 2, shut(w.go) ? 130 : 84); if (x > -60 && x < VW + 60 && y > -60 && y < VH + 60) sign(shut(w.go) ? `${w.label}: Level ${PLACES[w.go].lvl}` : w.label, clamp(x, k, VW - k), y) }
   { const [x, y] = scr(mx + 31, my); glow(x, y, 120); const [a, b] = scr(me.x, me.y); glow(a + (across(me.dir) ? me.flip ? -26 : 26 : 0), b + (me.dir[0] === 'u' ? -24 : me.dir[0] === 'd' ? 16 : 0), 74, .8) }
   for (const q of list) if (q.o) { const [x, y] = scr(q.s.x, q.s.y); glow(x, y, 56, .6) }
@@ -1045,7 +1077,7 @@ function drawLake(dt) {
 const recordOf = id => id === pid ? LB.me : LB.all[id] && Board.clean(LB.all[id], Date.now());
 function garageOf(id) {
   const r = recordOf(id), x = id === pid ? Object.fromEntries(Object.entries(Garage.share(P, paintNo(), hatNo())).map(([k, v]) => [k, { v }])) : r?.x || {}, n = k => r?.x[k]?.v || 0, slots = id === pid ? plaques() : n('wall');
-  return { ...Garage.read(x), av: id === pid ? P.av : riderOf(r?.av), name: id === pid ? P.name : r?.n || 'Player', cups: n('cups'), races: n('racew'), tricks: n('trick'), slots, fish: r ? wallFish(r.a.f, slots) : [], found: [] };
+  return { ...Garage.read(x), av: id === pid ? P.av : riderOf(r?.av), name: id === pid ? P.name : r?.n || 'Player', cups: n('cups'), races: n('racew'), tricks: n('trick'), slots, fish: r ? wallFish(r.a.f, slots) : []};
 }
 function shareGarage() { if (!P || !LB.me) return; const q = Garage.share(P, paintNo(), hatNo()); if (Object.entries(q).every(([k, v]) => (LB.me.x[k]?.v || 0) === v)) return; for (const k in q) LB.me.x[k] = { v: q[k] }; saveBoard() }
 function enterGarage(id) { if (racing() || waiting()) return; if (scene === 'garage' && GV.id !== id) fade = 1; else if (scene !== 'garage') fade = .6; GV = { id, x: Garage.DOOR, dir: 1, go: 0, cam: null, d: garageOf(id), at: T, met: new Set() }; scene = 'garage'; hide(); stopInput(); tone(150, .5, .07, 'sawtooth', 0, 240); toast(id === pid ? 'Your garage' : `${GV.d.name}'s garage`, 2200); if (id !== pid && Date.now() - LB.at > 4000 && !LB.busy) readBoard() }
@@ -1060,7 +1092,7 @@ function garagePrompt() {
   const on = !panelKind, own = GV.id === pid; $('bb').hidden = true; $('pad').className = 'lake'; $('pad').hidden = !on; $('bAct').className = ''; $('bAct').hidden = false; $('bLeft').hidden = $('bRight').hidden = false;
   for (const [id, d] of [['bLeft', -1], ['bRight', 1]]) $(id).className = lean() === d ? 'good' : ''; setText($('bAct'), 'Visit'); setText($('bBack'), 'Leave the garage'); setText($('bBox'), 'Decorate'); $('bBack').hidden = !on; $('bBox').hidden = !on || !own; setText($('hint'), '');
 }
-const garageArt = { fish: (k, x, y, w, h, back) => { const f = FISHART[k], q = f || THG[k], s = Math.min(w / q[2], h / q[3]); g2.save(); g2.translate(x, y); if (back) g2.scale(-1, 1); g2.imageSmoothingEnabled = true; g2.drawImage(f ? IMG.fish : IMG.things, ...q, -q[2] * s / 2, -q[3] * s / 2, q[2] * s, q[3] * s); g2.restore(); g2.imageSmoothingEnabled = false }, hat: i => tackle(HATS[i].id) };
+const garageArt = { fish: (k, x, y, w, h, back) => { const f = FISHART[k], q = f || THG[k], s = Math.min(w / q[2], h / q[3]); g2.save(); g2.translate(x, y); if (back) g2.scale(-1, 1); g2.imageSmoothingEnabled = true; g2.drawImage(f ? IMG.fish : IMG.things, ...q, -q[2] * s / 2, -q[3] * s / 2, q[2] * s, q[3] * s); g2.restore(); g2.imageSmoothingEnabled = false }, hat: i => tackle(HATS[i].id), finds: (l, put) => l.forEach((on, i) => { if (on) put(tackle(Finds.KINDS[i].id), i) }) };
 let g2 = g;                                              // where the garage is being drawn: the screen, or the small picture on the Decorate page
 function drawGarage(dt) {
   const d = panelKind ? 0 : lean(), up = Math.round((($('pad').offsetHeight || 80) + (VH > 700 ? 34 : 12) + App.safe.bottom) * VH / innerHeight), y = VH - 46 - up, z = Math.min(3, Math.max(2.2, (y - 20) / 160)), Y = Math.round(y - (Garage.FEET - Garage.WALL) * z);
@@ -1387,7 +1419,7 @@ function frame(ms) {
   if (panelKind === 'help') helpPic();
   if (fade > 0) { g.globalAlpha = Math.min(1, fade * 1.4); g.fillStyle = '#141224'; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; fade -= dt * 1.7 }
   if (scene !== 'lake') me.sx = null;
-  if ((slowT += dt) > .12) { slowT = 0; App.fit(); mini(); prompt(); invites(); garageStep(); skyStep(); emoteStep(); cupStep(); crowd() }
+  if ((slowT += dt) > .12) { slowT = 0; App.fit(); mini(); prompt(); invites(); garageStep(); findStep(); skyStep(); emoteStep(); cupStep(); crowd() }
   Net.share({ id: pid, n: P.name, a: P.av, l: P.lvl, j: joined, x: Math.round(me.x * 10) / 10, y: Math.round(me.y * 10) / 10, d: me.dir, f: me.flip, m: me.mv, s: scene, wx: Math.round((GV ? GV.x : me.wx) || 0), gh: GV ? Garage.door(GV.id) : 0, st: GV ? GV.go ? 'walk' : 'idle' : F.walk ? 'walk' : F.st, c: Math.round(out() * 50) / 50, h: held, fx: GV ? GV.dir : F.walk ? F.walk : F.snag ? F.snag.fx : F.st === 'fight' ? Math.round(F.fx * 10) / 10 : F.st === 'lure' || F.st === 'bite' && luring() ? Math.round(F.lx * 20) / 20 : 0, bt: GEAR.bait.items.indexOf(eq('bait')),
     b: F.st === 'fight' ? Math.round((F.run ? .75 : .3 + F.ten / 300) * 100) / 100 : 0, p: GEAR.pole.items.indexOf(eq('pole')), nc: catches, fi: lastFish?.k ?? null, lb: lastFish?.lb ?? 0, mp: here, ct: C?.at || 0, ck: C?.k || 0, cs: C?.s || 0, em: said.get(pid)?.n || 0, et: emoted, pa: paintNo(), ha: hatNo(), rt: R?.at || 0, rc: R?.c || 0, rp: R?.gate || 0, rf: R?.done || 0, ...courtOut(), ...(PK ? { tx: Math.round(PK.s.x), ty: Math.round(PK.s.h), tr: Math.round(PK.s.a * 20) / 20, ts: Math.round((PK.s.left > 0 ? 1 - PK.s.left % 1 : 0) * 20) / 20, tp: PK.s.score } : {}) }, ms);
 }
@@ -1434,6 +1466,6 @@ async function start() {
   } catch {}
   Net.quit(); Store.signOut();
 }
-window.GG = { hide, me, spr, courtPose, F, HC, courtOut, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, get GV() { return GV }, enterGarage, get PK() { return PK }, enterPark, runTricks, save, goTo, gainXp, fishPress, land, dailyHit, get C() { return C }, get R() { return R }, FISH, open, playing };   // for testing in the console
+window.GG = { hide, me, spr, courtPose, F, HC, courtOut, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, get GV() { return GV }, enterGarage, get PK() { return PK }, finds, reachable, findStep, enterPark, runTricks, save, goTo, gainXp, fishPress, land, dailyHit, get C() { return C }, get R() { return R }, FISH, open, playing };   // for testing in the console
 start();
 }

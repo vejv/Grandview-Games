@@ -39,7 +39,8 @@ const MEDALS = [
   { id: 'collect', n: 'Species Collector', how: 'Catch all 19 Indiana fish', c: '#ffd23e', art: '19', at: b => [kinds(b), COMPLETE] },
   { id: 'century', n: 'Century Club', how: 'Catch 100 fish', c: '#ffd23e', art: '100', at: b => [b.a.n, 100] },
   { id: 'champ', n: 'Champion', how: 'Win a fishing tournament', c: '#ffd23e', art: 'cup', at: b => [b.x.cups?.v || 0, 1] },
-  { id: 'stunt', n: 'Trick Star', how: 'Score 20,000 in one run at the bike park', c: '#ffd23e', art: 'star', at: b => [b.x.trick?.v || 0, 20000] }
+  { id: 'stunt', n: 'Trick Star', how: 'Score 20,000 in one run at the bike park', c: '#ffd23e', art: 'star', at: b => [b.x.trick?.v || 0, 20000] },
+  { id: 'finder', n: 'Treasure Hunter', how: 'Find all 15 kinds of hidden things', c: '#ffd23e', art: '15', at: b => [(b.x.gar3?.v || 0).toString(2).replaceAll('0', '').length, 15] }
 ];
 const SUNSET = [17.75, 18.4, 19.8, 20.3, 20.8, 21.25, 21.2, 20.7, 19.8, 19.1, 17.5, 17.3];      // by month, on the Indiana clock
 
@@ -111,6 +112,7 @@ function land(b, c, rest, log, now) {
 }
 // a run at the bike park. Only the best is kept. Returns the best before this one and new achievements
 function trick(b, v, now) { const was = b.x.trick?.v || 0; if (v > was) b.x.trick = { v }; return { was, got: medals(b, {}, now) } }
+const check = (b, now) => medals(b, {}, now);           // anything new, now that the record has changed
 const win = (b, now) => { add(b, 'cups'); return medals(b, {}, now) };         // won a tournament. Returns new achievements
 // finished a race. Returns the best time before this one, or 0 for the first
 function raced(b, id, v) { const was = b.x[id]?.v || 0; if (!was || v < was) b.x[id] = { v }; return was }
@@ -134,6 +136,6 @@ function holders(all, now) {
     return { ...a, win };
   });
 }
-return { POINTS, PERIODS, BOARDS, AWARDS, MEDALS, COMPLETE, when, clean, join, cast, lose, land, win, trick, add, raced, rank, holders, top, favorite, kinds };
+return { POINTS, PERIODS, BOARDS, AWARDS, MEDALS, COMPLETE, when, clean, join, cast, lose, land, win, trick, check, add, raced, rank, holders, top, favorite, kinds };
 })();
 if (typeof module !== 'undefined') module.exports = Board;
