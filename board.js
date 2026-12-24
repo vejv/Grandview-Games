@@ -68,7 +68,7 @@ function clean(r, now) {
   const b = { n: Names.show(r.n), av: String(r.av), lv: num(r.lv, 999) || 1, j: num(r.j, 1e15), up: num(r.up, 1e15), s: String(r.s || ''), dry: num(r.dry), v: fish(r.v) ? r.v : '' };
   if (r.test) b.test = true;
   for (const k of ['a', 'y', 'e', 'm', 'w', 'd', 'o']) { const q = r[k]; b[k] = q ? { i: String(q.i), n: num(q.n), w: num(q.w), p: num(q.p), c: num(q.c), ...(q.t ? { t: 1 } : {}), f: only(q.f, fish, (v, f) => v <= FISH[f].lb[1] + .005 ? num(v) : 0) } : block('') }
-  b.x = only(r.x, k => k === 'wall' || k === 'trick' || /^gar[1-3]$/.test(k) || AWARDS.some(a => a.id === k) || Race.COURSES.some(c => c.id === k && r.x[k]?.v >= c.least), (v, k) => ({ v: k === 'wall' ? Math.floor(num(v?.v, 6)) : k === 'trick' ? Math.floor(num(v?.v, 1e6)) : k[0] === 'g' && k[1] === 'a' ? Math.floor(num(v?.v, 2 ** 40)) : num(v?.v), ...(fish(v?.k) ? { k: v.k } : {}) }));
+  b.x = only(r.x, k => k === 'wall' || k === 'trick' || /^(gar[1-3]|aq[0-4])$/.test(k) || AWARDS.some(a => a.id === k) || Race.COURSES.some(c => c.id === k && r.x[k]?.v >= c.least), (v, k) => ({ v: k === 'wall' ? Math.floor(num(v?.v, 6)) : k === 'trick' ? Math.floor(num(v?.v, 1e6)) : /^(ga|aq)/.test(k) ? Math.floor(num(v?.v, 2 ** 40)) : num(v?.v), ...(fish(v?.k) ? { k: v.k } : {}) }));
   b.g = only(r.g, k => MEDALS.some(m => m.id === k), v => num(v, 1e15)); b.b = only(r.b, k => BAITS.some(i => i.id === k), v => num(v));
   b.r = Object.values(r.r || {}).filter(c => c && fish(c.k)).slice(0, 6).map(c => ({ k: c.k, lb: num(c.lb, FISH[c.k].lb[1]), b: BAITS.some(i => i.id === c.b) ? c.b : 'bait0', t: num(c.t, 1e15) }));
   return roll(b, now);
