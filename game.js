@@ -714,7 +714,7 @@ function flag(x, y, r, end) {                            // a gate lies flat on 
 }
 function drawGates() { const q = Race.COURSES[R.c], n = q.gates.length; for (const [i, a] of [[R.gate + 1, .4], [R.gate, 1]]) if (i < n) { g.globalAlpha = a; flag(...scr(...q.gates[i]), Race.NEAR * ZOOM * .8, i === n - 1); g.globalAlpha = 1 } }
 function drawRace() {                                    // the clock, lap and place, over the map
-  const q = Race.COURSES[R.c], y = VW < VH ? 262 * VW / innerWidth : 58, now = Net.now(), togo = (R.at - now) / 1000;
+  const q = Race.COURSES[R.c], y = ((VW < VH ? 262 : 0) + App.safe.top) * VW / innerWidth + (VW < VH ? 0 : 58), now = Net.now(), togo = (R.at - now) / 1000;
   if (togo > 0) { text(q.n, VW / 2, y, 24, '#ffd23e'); if (togo > 3) text(`Starts in ${Math.ceil(togo)}`, VW / 2, y + 32, 22); else text(Math.ceil(togo) + '', VW / 2, VH * .72, 80, '#ffd23e'); if (R.seen.size) text('With ' + list([...R.seen.values()].map(r => r.name), 3), VW / 2, y + 60, 18); return }
   if (togo > -1) text('Go!', VW / 2, VH * .72, 80, '#8df08a'); text(Race.clock(-togo), VW / 2, y + 8, 34);
   text([q.laps > 1 && `Lap ${Math.min(q.laps, (R.gate / q.per | 0) + 1)} of ${q.laps}`, `Gate ${R.gate % q.per + 1} of ${q.per}`, R.seen.size && Cup.nth(raceTable().find(r => r.id === pid).place)].filter(Boolean).join('   '), VW / 2, y + 36, 19, '#ffd23e');
@@ -1443,7 +1443,7 @@ function drawPark(dt) {
   else stunt(P.av, x, y + (s.charge > 0 ? 3 : 0), s.a, s.left > 0 ? 1 - s.left % 1 : 0, PK.ph, z, { paint: paintNo(), hat: hatNo() });
   if (s.rail && !still) for (let i = 0; i < 5; i++) { g.fillStyle = i % 2 ? '#ffd23e' : '#fff3d6'; g.fillRect(x - 10 - Math.random() * 50, y + 4 - Math.random() * 18, 4, 4) }
   bubble(pid, x, y - 104 * z);
-  if (!PK.go) return; const top = VW < 500 ? 150 : 46; text(fine(s.score), VW / 2, top, 40, '#fff3d6'); if (s.mult > 1) text('Next trick x' + s.mult, VW / 2, top + 24, 19, '#ffd23e');
+  if (!PK.go) return; const top = (VW < 500 ? 172 : 46) + App.safe.top * VW / innerWidth; text(fine(s.score), VW / 2, top, 40, '#fff3d6'); if (s.mult > 1) text('Next trick x' + s.mult, VW / 2, top + 24, 19, '#ffd23e');
   { const w = Math.min(220, VW * .5), a = VW / 2 - w / 2, yy = top + 34; g.fillStyle = '#141224'; g.fillRect(a - 2, yy - 2, w + 4, 9); g.fillStyle = '#78a6ee'; g.fillRect(a, yy, w * clamp(s.x / Tricks.END, 0, 1), 5) }
   if (s.air > .1) { const [n] = Tricks.worth(s); if (n) text(n, x, y - 112 * z, 18, '#fff3d6') }
   PK.pops = PK.pops.filter(p => (p.t += dt) < 1.7); PK.pops.forEach((p, i) => { const yy = top + 84 + (PK.pops.length - 1 - i) * 46 - Math.max(0, .2 - p.t) * 60; g.globalAlpha = Math.min(1, (1.7 - p.t) * 3); text(p.n, VW / 2, yy, 24, p.c); if (p.p) text(p.p, VW / 2, yy + 23, 19); g.globalAlpha = 1 });
@@ -1659,7 +1659,7 @@ function drawCourt(dt) {
   const who = m.ball.by < 0 && m.vs && m.ball.st !== 'net' ? { x: (me1.x + m.ball.x) / 2, z: (me1.z + m.ball.z) / 2 } : me1, want = { x: who.x * .55, z: who.z * .55 }; HC.cam ??= want; const q = Math.min(1, dt * 3.5); HC.cam = { x: lerp(HC.cam.x, want.x, q), z: lerp(HC.cam.z, want.z, q) };
   const cam = HC.cam; let ox = VW * .5, oy = VW < VH ? VH * .5 : VH * .6; const mid = inPicture(cam.x, 90, cam.z);
   const at = (x, y, h) => { const p = inPicture(x, y, h); return { x: ox + (p.x - mid.x) * z, y: oy + (p.y - mid.y) * z, k: p.k * z, w: p.w } };
-  { const h = at(0, 390, -42), f = at(me1.x, 0, me1.z), t = at(me1.x, 200, me1.z), L = 60 * k0, low = VH - (tall ? 200 * u : 26), high = tall ? 190 * u : m.vs ? 82 : 62, over = Math.max(0, high - h.y); oy += over; const o = m.vs && m.p[HC.duo ? m.ball.by >= 0 && !isMine() ? m.ball.by : Hoops.nearest(m, HC.i) : 1 - HC.i], y = Math.max(f.y, o ? at(o.x, 0, o.z).y - over : 0) + over; if (y > low) oy -= y - low; if (h.x + 70 * k0 > VW - 8) ox -= h.x + 70 * k0 - VW + 8; if (t.x + ox - VW * .5 < L) ox += L - (t.x + ox - VW * .5); if (t.x + ox - VW * .5 > VW - L) ox -= t.x + ox - VW * .5 - VW + L }
+  { const h = at(0, 390, -42), f = at(me1.x, 0, me1.z), t = at(me1.x, 200, me1.z), L = 60 * k0, low = VH - (tall ? 216 * u : 26) - App.safe.bottom * u, high = (tall ? 158 : 40) * u + App.safe.top * u, over = Math.max(0, high - h.y); oy += over; const o = m.vs && m.p[HC.duo ? m.ball.by >= 0 && !isMine() ? m.ball.by : Hoops.nearest(m, HC.i) : 1 - HC.i], y = Math.max(f.y, o ? at(o.x, 0, o.z).y - over : 0) + over; if (y > low) oy -= y - low; if (h.x + 70 * k0 > VW - 8) ox -= h.x + 70 * k0 - VW + 8; if (t.x + ox - VW * .5 < L) ox += L - (t.x + ox - VW * .5); if (t.x + ox - VW * .5 > VW - L) ox -= t.x + ox - VW * .5 - VW + L }
   ox = clamp(ox, VW - (C.w - mid.x) * z, mid.x * z); const px = ox - mid.x * z, py = oy - mid.y * z;          // where the picture's corner goes
   g.fillStyle = Season.id === 'winter' ? '#8ea5c2' : '#062820'; g.fillRect(0, 0, VW, VH); g.imageSmoothingEnabled = true; const top0 = Math.round(py - C.top * z), all = (C.top + C.h + C.low) * z; if (top0 + all < VH) g.drawImage(IMG.court, 0, C.top + C.h + C.low - 320, C.w, 320, px, top0 + all - 2, C.w * z, 320 * z); if (top0 > 0) { g.save(); g.translate(px, top0 + 1); g.scale(1, -1); g.drawImage(IMG.court, 0, 0, C.w, 380, 0, 0, C.w * z, 380 * z); g.restore() } g.drawImage(IMG.court, px, top0, C.w * z, all);
   const need = m.clear && isMine(), A = Math.PI / 2 + Math.asin(100 / Hoops.ARC); if (need && T % .6 < .4) { g.strokeStyle = '#ffd23e'; g.lineWidth = 13 * z; g.lineCap = 'round'; g.beginPath(); for (let i = 0; i <= 50; i++) { const a = A * (i / 25 - 1), p = at(Math.sin(a) * Hoops.ARC, 0, Math.cos(a) * Hoops.ARC); g.lineTo(p.x, p.y) } g.stroke(); g.lineCap = 'butt' }
@@ -1684,13 +1684,12 @@ function drawCourt(dt) {
       if (!my && p.pow != null) text('!', a.x, y - 20, 30, ours(i) ? '#8df08a' : '#ff5a5f'); if (HC.calls[i] > T && ours(i)) text('Pass!', clamp(a.x, 40, VW - 40), y - 20, 20, '#ffd23e'); if (my || w?.id) bubble(my ? pid : w.id, a.x, y - (titleOf(my ? P.name : nameOf(i), av) ? 36 : 14)); if (my) mark(p, a, body(0), need, at) });
   });
   things.sort((a, b) => b[0] - a[0]).forEach(t => t[1]()); tags.forEach(t => t());
-  // the score, or how free shooting is going
-  const slim = VW - 435 * u < 300, cx = slim ? (185 * u + VW) / 2 : (255 * u + VW - 180 * u) / 2, top = slim ? (tall ? playing().length ? 152 : 138 : 108) * u : 34, low = tall ? VH - 232 * u : VH - 30;       // slim: no room between the name card and the buttons, so it goes under them
+  // the score is on the page itself, see courtScore. This is what goes below the court, clear of the round buttons
+  const low = VH - (tall ? 232 : innerHeight < 480 ? 22 : 30) * u - App.safe.bottom * u;
   if (m.vs) {
-    const us = Hoops.side(HC.i), late = HC.who.find(w => w?.lost > 2.5), s = `${m.score[us]}  to  ${m.score[1 - us]}`, w = 150; boxy(cx - w / 2, top - 22, w, 34, '#0b2350'); text(s, cx, top + 3, 24, '#ffd23e'); text(slim || innerWidth < 760 ? `First to ${Hoops.WIN}` : HC.duo ? `You and ${nameOf(Hoops.mate(m, HC.i))} against ${them()}` : `You against ${them()}. First to ${Hoops.WIN}`, cx, top + 36, 15);
-    if (m.live && !m.over && b.st === 'held' && m.clock < 8) text(Math.ceil(m.clock) + '', VW / 2, low - 34, 26, '#ff8a3b'); if (!m.live && !m.over) text(b.by === HC.i ? 'Your ball' : `${nameOf(b.by)} has the ball`, VW / 2, low - 34, 20, '#ffd23e');
+    const late = HC.who.find(w => w?.lost > 2.5); if (m.live && !m.over && b.st === 'held' && m.clock < 8) text(Math.ceil(m.clock) + '', VW / 2, low - 34, 26, '#ff8a3b'); if (!m.live && !m.over) text(b.by === HC.i ? 'Your ball' : `${nameOf(b.by)} has the ball`, VW / 2, low - 34, 20, '#ffd23e');
     if (late) text(`Waiting for ${late.name}…`, VW / 2, low - 64, 18, '#ffb0a8');
-  } else { text(`Made ${m.made} of ${m.tried}`, cx, top - 4, 21); text(HC.lob ? 'Picking teams' : HC.wait ? `Waiting for ${HC.wait.name}…` : `In a row: ${m.row}   Best: ${m.best}`, cx, top + 22, 16, HC.wait || HC.lob ? '#ffd23e' : '#bfe2ff') }
+  }
   if (HC.say && T < HC.say.t) text(HC.say.s, VW * (tall ? .5 : .47), low, tall || innerWidth < 760 ? 19 : 26, HC.say.c);          // below the court, clear of the hoop
 }
 // Jagger's, Jeff's or CJ's picture on the court: which way they're turned, as we see it, then what they're doing. right, away: the way they face on the screen, -1 to 1
@@ -1730,14 +1729,22 @@ const ICON = { fish: ['....www.....', '..wwwwwww..w', '.ww.wwwwwwww', 'wwwwwwwww
 const padShow = on => { $('pad').hidden = true; $('bb').hidden = !on; $('bbs').className = ''; $('b2').hidden = false; $('b4').hidden = true }, padSet = (id, s, f, x, c) => { setText($(id).children[1], s); padIcon(id, f, x); $(id).className = c };
 const padRoom = () => innerWidth < 700 && innerHeight > innerWidth ? 196 : 92;      // how much of the screen's foot the round buttons need, where they'd cover the rider
 const padIcon = (id, f, extra) => { const key = P.av + f + extra; if ($(id).dataset.k === key) return; $(id).dataset.k = key; const x = $(id).firstElementChild.getContext('2d'), [sx, sy, w, h] = HOOPER[P.av][f].r, k = 34 / Math.max(w, h); x.clearRect(0, 0, 40, 40); x.globalCompositeOperation = 'source-over'; if (ICON[extra]) { x.fillStyle = '#fff'; return ICON[extra].forEach((r, j) => [...r].forEach((c, i) => { if (c === 'w') x.fillRect(2 + i * 3, 20 - ICON[extra].length * 1.5 + j * 3, 3, 3) })) } x.drawImage(IMG.hoop, sx, sy, w, h, 20 - w * k / 2, 38 - h * k, w * k, h * k); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, 40, 40); x.globalCompositeOperation = 'source-over'; for (const [a, b, c, d] of { ball: [[17, 0, 7, 5]], low: [[31, 27, 7, 7]], fast: [[0, 14, 8, 2], [0, 21, 6, 2], [0, 28, 8, 2]], hand: [[33, 12, 6, 3], [33, 18, 6, 3]], up: [[2, 4, 3, 10], [35, 4, 3, 10]], wall: [[36, 4, 3, 34]] }[extra]) x.fillRect(a, b, c, d) };
+// the score and the clock, or how free shooting is going. It takes the name card's place, so the phone's own edges and the buttons can't cover it
+function courtScore() {
+  const m = HC.m, us = Hoops.side(HC.i), put = (a, A, b, B, l, r) => { setText($('sA'), a); setText($('nA'), A + ''); setText($('sB'), b); setText($('nB'), B + ''); setText($('sGame'), l); setText($('sClock'), r) }, late = m.vs && m.live && !m.over && m.clock < 8;
+  $('score').hidden = false; $('score').className = (m.vs ? 'vs' : '') + (late ? ' late' : '');
+  if (m.vs) put(HC.duo ? 'Your team' : 'You', m.score[us], HC.duo ? 'Their team' : them(), m.score[1 - us], `First to ${Hoops.WIN}`, m.live && !m.over ? `Clock ${Math.ceil(m.clock)}` : '');
+  else put('Made', `${m.made} of ${m.tried}`, 'In a row', m.row, HC.lob ? 'Picking teams' : HC.wait ? `Waiting for ${HC.wait.name}` : `Best in a row: ${m.best}`, '');
+}
 function courtPrompt() {
+  courtScore();
   const m = HC.m, has = isMine(), d = defending(), loose = m.vs && !has && !d, p = mine(), on = !panelKind, mt = mateHas(), off = !d && !loose || mt; $('b4').hidden = !(HC.duo && has); 
   $('pad').hidden = true; $('bb').hidden = $('bBack').hidden = $('bBox').hidden = !on; $('bbs').className = (off ? '' : 'def') + (HC.duo ? ' duo' : '');
   const set = padSet; $('b2').hidden = false;
   if (mt) { set('b1', 'Call', 0, 'ball', ''); set('b2', 'Crossover', 1, 'low', 'dim'); set('b3', 'Sprint', 5, 'fast', p.turbo ? 'on' : p.gas < .2 ? 'dim' : '') }
   else if (off) { set('b4', 'Pass', 1, 'hand', ''); set('b1', p.pow != null ? 'Let go' : 'Shoot', 6, 'ball', !has || m.clear || !m.live ? 'dim' : ''); set('b2', 'Crossover', 1, 'low', !has || p.dcool > 0 ? 'dim' : ''); set('b3', 'Sprint', 5, 'fast', p.turbo ? 'on' : p.gas < .2 ? 'dim' : '') }
   else { set('b1', d ? 'Block' : 'Jump', 6, 'up', d && m.p.some((q, i) => !ours(i) && q.pow != null && Hoops.gap(p, q) < (HC.duo ? 130 : 1e4)) ? 'go' : ''); set('b2', 'Steal', 1, 'hand', !d || p.cool > 0 ? 'dim' : ''); set('b3', d ? 'Guard' : 'Sprint', d ? 1 : 5, d ? 'wall' : 'fast', p.turbo ? 'on' : p.gas < .2 ? 'dim' : '') }
-  setText($('bBack'), 'Leave the court'); setText($('bBox'), 'Change game'); setText($('hint'), '');
+  setText($('bBack'), 'Leave'); setText($('bBox'), 'Change game'); setText($('hint'), '');
 }
 
 // ---------- the loop ----------
@@ -1771,7 +1778,7 @@ function crowd() {                                       // five at once: the la
 }
 const touch = matchMedia('(pointer: coarse)').matches, still = matchMedia('(prefers-reduced-motion:reduce)').matches; let lakeHint = '';
 function prompt() {
-  $('mini').hidden = $('bLog').hidden = $('bToday').hidden = ['court', 'garage', 'park'].includes(scene); document.body.classList.toggle('indoors', scene === 'garage' || scene === 'park'); if (scene === 'court') return courtPrompt(); if (scene === 'garage') return garagePrompt(); if (scene === 'park') return parkPrompt(); $('bb').hidden = true; $('bAct').classList.remove('dim');
+  $('mini').hidden = $('bLog').hidden = $('bToday').hidden = ['court', 'garage', 'park'].includes(scene); if (scene !== 'court') $('score').hidden = true; document.body.classList.toggle('oncourt', scene === 'court'); document.body.classList.toggle('indoors', scene === 'garage' || scene === 'park'); if (scene === 'court') return courtPrompt(); if (scene === 'garage') return garagePrompt(); if (scene === 'park') return parkPrompt(); $('bb').hidden = true; $('bAct').classList.remove('dim');
   const run = scene === 'ride' && (racing() || waiting()), n = scene === 'ride' && !run ? near() : '', st = F.st;
   let act = 'Go', hint = '';
   if (run) { act = racing() ? R.left ? `Boost (${R.left})` : '' : !R.seen.size && R.at - Net.now() > 5000 ? 'Start now' : ''; hint = act && !touch ? 'Space is the red button' : '' }
