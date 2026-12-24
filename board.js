@@ -11,7 +11,7 @@ const BOARDS = [
   { id: 'points', n: 'Points', by: 'p' }, { id: 'big', n: 'Biggest fish', by: 'lb' }, { id: 'long', n: 'Longest fish', by: 'in' }, { id: 'most', n: 'Most fish', by: 'n' }, { id: 'kinds', n: 'Most kinds of fish', by: 'k' }, { id: 'weight', n: 'Total weight', by: 'w' },
   { id: 'bass', n: 'Biggest bass', by: 'lb', of: BASS }, { id: 'lbass', n: 'Longest bass', by: 'in', of: BASS }, { id: 'gill', n: 'Biggest bluegill', by: 'lb', of: ['bluegill'] }, { id: 'crap', n: 'Biggest crappie', by: 'lb', of: CRAP },
   { id: 'cat', n: 'Biggest catfish', by: 'lb', of: CATS }, { id: 'lcat', n: 'Longest catfish', by: 'in', of: CATS }, { id: 'carp', n: 'Biggest carp', by: 'lb', of: ['carp'] }, { id: 'sun', n: 'Biggest sunfish', by: 'lb', of: SUN }, { id: 'pan', n: 'Biggest panfish', by: 'lb', of: [...SUN, ...CRAP, 'perch'] },
-  ...Race.COURSES.map(c => ({ id: c.id, n: 'Race: ' + c.n, by: 't' }))          // best times, all time only. Kept with the fun awards, in x
+  ...Race.COURSES.map(c => ({ id: c.id, n: 'Race: ' + c.n, by: 't' })), { id: 'trick', n: 'Bike tricks', by: 's' }          // best times and scores, all time only. Kept with the fun awards, in x
 ];
 // fun awards, all time. The most wins, or the least when low is set
 const AWARDS = [
@@ -38,7 +38,8 @@ const MEDALS = [
   { id: 'master', n: 'Species Master', how: 'Catch 10 kinds of fish', c: '#c4c9d6', art: '10', at: b => [kinds(b), 10] },
   { id: 'collect', n: 'Species Collector', how: 'Catch all 19 Indiana fish', c: '#ffd23e', art: '19', at: b => [kinds(b), COMPLETE] },
   { id: 'century', n: 'Century Club', how: 'Catch 100 fish', c: '#ffd23e', art: '100', at: b => [b.a.n, 100] },
-  { id: 'champ', n: 'Champion', how: 'Win a fishing tournament', c: '#ffd23e', art: 'cup', at: b => [b.x.cups?.v || 0, 1] }
+  { id: 'champ', n: 'Champion', how: 'Win a fishing tournament', c: '#ffd23e', art: 'cup', at: b => [b.x.cups?.v || 0, 1] },
+  { id: 'stunt', n: 'Trick Star', how: 'Score 20,000 in one run at the bike park', c: '#ffd23e', art: 'star', at: b => [b.x.trick?.v || 0, 20000] }
 ];
 const SUNSET = [17.75, 18.4, 19.8, 20.3, 20.8, 21.25, 21.2, 20.7, 19.8, 19.1, 17.5, 17.3];      // by month, on the Indiana clock
 
@@ -60,7 +61,7 @@ function clean(r, now) {
   const b = { n: Names.show(r.n), av: String(r.av), lv: num(r.lv, 999) || 1, j: num(r.j, 1e15), up: num(r.up, 1e15), s: String(r.s || ''), dry: num(r.dry), v: fish(r.v) ? r.v : '' };
   if (r.test) b.test = true;
   for (const k of ['a', 'y', 'e', 'm', 'w', 'd', 'o']) { const q = r[k]; b[k] = q ? { i: String(q.i), n: num(q.n), w: num(q.w), p: num(q.p), c: num(q.c), ...(q.t ? { t: 1 } : {}), f: only(q.f, fish, (v, f) => v <= FISH[f].lb[1] + .005 ? num(v) : 0) } : block('') }
-  b.x = only(r.x, k => k === 'wall' || /^gar[1-3]$/.test(k) || AWARDS.some(a => a.id === k) || Race.COURSES.some(c => c.id === k && r.x[k]?.v >= c.least), (v, k) => ({ v: k === 'wall' ? Math.floor(num(v?.v, 6)) : k[0] === 'g' && k[1] === 'a' ? Math.floor(num(v?.v, 2 ** 40)) : num(v?.v), ...(fish(v?.k) ? { k: v.k } : {}) }));
+  b.x = only(r.x, k => k === 'wall' || k === 'trick' || /^gar[1-3]$/.test(k) || AWARDS.some(a => a.id === k) || Race.COURSES.some(c => c.id === k && r.x[k]?.v >= c.least), (v, k) => ({ v: k === 'wall' ? Math.floor(num(v?.v, 6)) : k === 'trick' ? Math.floor(num(v?.v, 1e6)) : k[0] === 'g' && k[1] === 'a' ? Math.floor(num(v?.v, 2 ** 40)) : num(v?.v), ...(fish(v?.k) ? { k: v.k } : {}) }));
   b.g = only(r.g, k => MEDALS.some(m => m.id === k), v => num(v, 1e15)); b.b = only(r.b, k => BAITS.some(i => i.id === k), v => num(v));
   b.r = Object.values(r.r || {}).filter(c => c && fish(c.k)).slice(0, 6).map(c => ({ k: c.k, lb: num(c.lb, FISH[c.k].lb[1]), b: BAITS.some(i => i.id === c.b) ? c.b : 'bait0', t: num(c.t, 1e15) }));
   return roll(b, now);
@@ -108,6 +109,8 @@ function land(b, c, rest, log, now) {
   const got = medals(b, { ...c, best, hour, month, dry: b.dry }, now); b.dry = 0;
   return { pts, sum, got };
 }
+// a run at the bike park. Only the best is kept. Returns the best before this one and new achievements
+function trick(b, v, now) { const was = b.x.trick?.v || 0; if (v > was) b.x.trick = { v }; return { was, got: medals(b, {}, now) } }
 const win = (b, now) => { add(b, 'cups'); return medals(b, {}, now) };         // won a tournament. Returns new achievements
 // finished a race. Returns the best time before this one, or 0 for the first
 function raced(b, id, v) { const was = b.x[id]?.v || 0; if (!was || v < was) b.x[id] = { v }; return was }
@@ -117,7 +120,7 @@ function rank(all, id, per) {
   for (const [uid, r] of Object.entries(all)) {
     if (r.test) continue;
     const b = r[per]; let v = 0, k = '';
-    if (q.by === 't') v = r.x[id]?.v || 0;
+    if (q.by === 't' || q.by === 's') v = r.x[id]?.v || 0;
     else if (q.by === 'lb' || q.by === 'in') for (const [f, lb] of Object.entries(b.f)) { const s = lb > 0 && (!q.of || q.of.includes(f)) ? q.by === 'in' ? inches(f, lb) : lb : 0; if (s > v) { v = s; k = f } }
     else v = q.by === 'k' ? Object.keys(b.f).length : b[q.by];
     if (v > 0) rows.push({ id: uid, r, v, k });
@@ -131,6 +134,6 @@ function holders(all, now) {
     return { ...a, win };
   });
 }
-return { POINTS, PERIODS, BOARDS, AWARDS, MEDALS, COMPLETE, when, clean, join, cast, lose, land, win, add, raced, rank, holders, top, favorite, kinds };
+return { POINTS, PERIODS, BOARDS, AWARDS, MEDALS, COMPLETE, when, clean, join, cast, lose, land, win, trick, add, raced, rank, holders, top, favorite, kinds };
 })();
 if (typeof module !== 'undefined') module.exports = Board;

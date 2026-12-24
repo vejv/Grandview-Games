@@ -70,6 +70,7 @@ const freshPlayer = name => ({ name, av: 'jagger', coins: 0, xp: 0, lvl: 1, owne
 
 let P = null, pid = null, sess = null, joined = 0;      // the signed-in player
 let scene = 'title', VW = 960, VH = 540, S = 1, T = 0, sound = true;
+let PK = null;                                          // my run at the bike park: { s: the run, see tricks.js, go: is it on, press: tapped since the last frame }
 let GV = null;                                          // the garage I'm in: { id: whose, x, dir, go: walking }
 const me = { x: HOME[0], y: HOME[1], dir: 'down', flip: false, mv: false, ph: 0 };
 const seen = new Map();                                  // peer -> smoothed copy for drawing
@@ -86,6 +87,7 @@ for (const p of PLACES) { p.mask = new Uint8Array(MASK_W * MASK_H); let i = 0, v
 let here = 0, fade = 0, landed = false; const place = () => PLACES[here];          // where I'm riding or fishing
 for (const [a, b, c, d] of [[142, 310, 204, 332], [167, 330, 180, 352]]) for (let y = b >> 1; y <= d >> 1; y++) PLACES[0].mask.fill(1, y * MASK_W + (a >> 1), y * MASK_W + (c >> 1));      // the basketball court and its path
 for (const pts of [[[507, 396], [523, 383], [536, 374], [540, 369]]]) pts.slice(1).forEach(([x1, y1], i) => { const [x0, y0] = pts[i]; for (let t = 0; t <= 1; t += .05) for (let dy = -6; dy <= 6; dy += 2) for (let dx = -6; dx <= 6; dx += 2) PLACES[0].mask[(y0 + (y1 - y0) * t + dy >> 1) * MASK_W + (x0 + (x1 - x0) * t + dx >> 1)] = 1 });      // the drive up to the garage
+for (const [a, b, c, d] of [[676, 240, 772, 318], [718, 318, 730, 352]]) for (let y = b; y <= d; y += 2) for (let x = a; x <= c; x += 2) PLACES[0].mask[(y >> 1) * MASK_W + (x >> 1)] = 1;      // the bike park and the way in
 const open = (x, y) => place().mask[(y >> 1) * MASK_W + (x >> 1)] === 1;
 
 const pose = (av, name) => ART[av][name];
@@ -184,7 +186,7 @@ let slow = false;
 const known = () => (box('gg-known') || []).filter(k => typeof k?.name === 'string');   // players who have signed in on this device
 function remember() { const k = { name: P.name, av: P.av, lvl: P.lvl, coins: P.coins }; box('gg-known', [k, ...known().filter(o => o.name.toLowerCase() !== k.name.toLowerCase())].slice(0, 6)) }
 function titleScreen() {
-  scene = 'title'; GV = null; HC.m = HC.foe = HC.wait = HC.ask = null; $('bb').hidden = true; $('hud').hidden = $('pad').hidden = $('bBack').hidden = true; setText($('hint'), '');
+  scene = 'title'; GV = PK = null; HC.m = HC.foe = HC.wait = HC.ask = null; $('bb').hidden = true; $('hud').hidden = $('pad').hidden = $('bBack').hidden = true; setText($('hint'), '');
   const win = el('div', { cls: 'win' });
   if (Store.error) win.append(el('p', { cls: 'err' }, Store.error), el('button', { on: () => location.reload() }, 'Reload'));
   else if (!Store.ready) win.append(el('p', {}, slow ? 'Still connecting. Check your connection if this doesn\'t finish.' : 'Connecting…'));
@@ -301,7 +303,7 @@ function hud() {
 function mini() {
   const c = $('mini'), x = c.getContext('2d'), k = c.width / MAPW; x.drawImage(IMG[place().map], 0, 0, c.width, c.height);
   const dot = (px, py, col, r = 3) => { x.fillStyle = '#141224'; x.fillRect(px * k - r - 1.5, py * k - r - 1.5, r * 2 + 3, r * 2 + 3); x.fillStyle = col; x.fillRect(px * k - r, py * k - r, r * 2, r * 2) };
-  dot(...place().market, '#dd1322'); dot(...place().fish, '#fff3d6'); if (!here) { dot(COURT.x, COURT.y, '#ff8a3b'); dot(GARAGE.x, GARAGE.y, '#78a6ee') } for (const w of place().ways) dot(clamp(w.x, 40, MAPW - 40), clamp(w.y, 40, MAPH - 40), '#ffd23e');
+  dot(...place().market, '#dd1322'); dot(...place().fish, '#fff3d6'); if (!here) { dot(COURT.x, COURT.y, '#ff8a3b'); dot(GARAGE.x, GARAGE.y, '#78a6ee'); dot(PARK.x, 290, '#c98dff') } for (const w of place().ways) dot(clamp(w.x, 40, MAPW - 40), clamp(w.y, 40, MAPH - 40), '#ffd23e');
   for (const o of playing()) if (alongside(o)) dot(o.x, o.y, AVATARS[o.av].c);
   if (racing() || waiting()) dot(...Race.COURSES[R.c].gates[R.gate], '#ffd23e', 5);
   if (T % 1 < .75) dot(me.x, me.y, AVATARS[P.av].c, 4);
@@ -322,7 +324,7 @@ function medal(m, got) {
   return c;
 }
 const face = r => faceCanvas(riderOf(r.av)), day = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-const SCORE = { t: v => Race.clock(v) + ' s', p: v => v + ' points', lb: v => v.toFixed(2) + ' lb', in: v => v + ' in', n: v => v + ' fish', k: v => v + (v === 1 ? ' kind' : ' kinds'), w: v => v.toFixed(1) + ' lb' };
+const SCORE = { s: v => v.toLocaleString('en-US'), t: v => Race.clock(v) + ' s', p: v => v + ' points', lb: v => v.toFixed(2) + ' lb', in: v => v + ' in', n: v => v + ' fish', k: v => v + (v === 1 ? ' kind' : ' kinds'), w: v => v.toFixed(1) + ' lb' };
 const pick = (label, opts, on, go) => { const s = el('select', { 'aria-label': label }, ...opts.map(([v, n]) => el('option', { value: v, selected: v === on }, n))); s.addEventListener('change', () => go(s.value)); return s };
 function boardRows() {
   if (Date.now() - LB.at > 15000 && !LB.busy && !LB.err) readBoard().then(() => { if (panelKind === 'home' && tab === 'board') homeScreen() });
@@ -330,8 +332,8 @@ function boardRows() {
   if (!LB.at) return [el('p', {}, 'Loading the Leader Board…')];
   const all = Object.fromEntries(Object.entries(LB.all).map(([id, r]) => [id, id === pid ? r : Board.clean(r, Date.now())])), q = Board.BOARDS.find(b => b.id === LB.cat), rows = Board.rank(all, LB.cat, LB.per), P0 = Board.POINTS, at = rows.findIndex(r => r.id === pid), again = () => { tone(520); homeScreen() };
   const line = (r, i) => el('button', { cls: 'rank' + (r.id === pid ? ' me' : ''), on: () => profileScreen(r.r) }, el('span', { cls: 'n n' + (i + 1) }, i + 1), face(r.r), el('span', { cls: 'who' }, r.r.n, el('small', {}, r.k ? FISH[r.k].name : 'Level ' + r.r.lv)), el('span', { cls: 'money' }, SCORE[q.by](r.v)));
-  return [el('div', { cls: 'picks' }, pick('Leader board', Board.BOARDS.map(b => [b.id, b.n]), LB.cat, v => { LB.cat = v; again() }), pick('Time period', Object.entries(Board.PERIODS), q.by === 't' ? 'a' : LB.per, v => { LB.per = v; again() })),
-    ...(rows.length ? rows.slice(0, 10).map(line) : [el('p', {}, q.by === 't' ? 'Nobody has finished this race yet. Find it under Today, Races.' : LB.per === 'a' ? 'Nobody is on this board yet. Catch one and take first place.' : 'Nothing caught yet. Catch one and take first place.')]), at > 9 && line(rows[at], at),
+  return [el('div', { cls: 'picks' }, pick('Leader board', Board.BOARDS.map(b => [b.id, b.n]), LB.cat, v => { LB.cat = v; again() }), pick('Time period', Object.entries(Board.PERIODS), 'ts'.includes(q.by) ? 'a' : LB.per, v => { LB.per = v; again() })),
+    ...(rows.length ? rows.slice(0, 10).map(line) : [el('p', {}, q.by === 't' ? 'Nobody has finished this race yet. Find it under Today, Races.' : q.by === 's' ? 'Nobody has a score yet. Ride to the bike park and set one.' : LB.per === 'a' ? 'Nobody is on this board yet. Catch one and take first place.' : 'Nothing caught yet. Catch one and take first place.')]), at > 9 && line(rows[at], at),
     el('p', { cls: 'soft' }, LB.me?.test ? 'You made the game and have everything in it, so you aren\'t ranked here. Your achievements and fun awards still count.' : 'Tap a player to see their achievements.'),
     el('h3', {}, 'Fun awards, all time'), ...Board.holders(all, Date.now()).map(a => el('div', { cls: 'award' }, el('div', {}, el('b', {}, a.n), el('p', { cls: 'soft' }, a.how)), el('div', { cls: 'won' }, ...(a.win ? [el('b', {}, a.win.r.n), el('p', { cls: 'soft' }, a.f(a.win.v) + (a.win.k ? ', ' + FISH[a.win.k].name : ''))] : [el('p', { cls: 'soft' }, 'Nobody yet')])))),
     el('h3', {}, 'How to earn points'), el('p', { cls: 'soft' }, `Any fish ${P0.fish}. A kind you've never caught ${P0.kind}. Beating your own record ${P0.best}. Taking the lead for biggest fish of the day ${P0.day} (once a day) or of the month ${P0.month} (once a month). Beating someone else's record for a kind of fish ${P0.record}. Catching all ${Board.COMPLETE} Indiana fish ${P0.all}. Days start at midnight, Indiana time.`)].filter(Boolean);
@@ -502,7 +504,7 @@ function emoteStep() {
   const os = playing(); const off = !os.length || racing() || waiting(); $('bEmote').hidden = off; if (off) $('emotes').hidden = true;      // a race's clock needs that corner
   for (const o of os) { const e = said.get(o.id); if (!e) { said.set(o.id, { n: 0, c: o.emotes, until: 0 }); continue }
     if (o.emotes === e.c) continue; e.c = o.emotes; if (!o.emote || T < (e.next || 0)) continue; e.next = T + 1; e.n = o.emote; e.until = T + 3.2;      // no more than one a second, whatever their device says
-    tone(o.emote === 3 ? 784 : 660, .1, .05); if (T > (e.told || 0) && !(o.scene === scene && (scene === 'ride' ? alongside(o) : scene === 'lake' ? alongside(o) : scene === 'garage' ? o.door === Garage.door(GV.id) : HC.foe?.id === o.id))) { e.told = T + 6; toast(`${o.name} ${EMOTES[o.emote - 1].does}!`, 2600) } }
+    tone(o.emote === 3 ? 784 : 660, .1, .05); if (T > (e.told || 0) && !(o.scene === scene && (scene === 'ride' ? alongside(o) : scene === 'lake' ? alongside(o) : scene === 'garage' ? o.door === Garage.door(GV.id) : scene === 'park' ? o.scene === 'park' : HC.foe?.id === o.id))) { e.told = T + 6; toast(`${o.name} ${EMOTES[o.emote - 1].does}!`, 2600) } }
 }
 function bubble(id, x, y) {                              // drawn with its tail at x,y
   const n = saying(id); if (!n) return; const m = tackle(EMOTES[n - 1].id), k = 2, w = m.width * k + 10, h = m.height * k + 8, up = Math.abs(Math.sin(T * 5)) * 4; x = Math.round(x - w / 2); y = Math.round(y - h - 12 - up);
@@ -562,7 +564,7 @@ let R = null, lineup = null; const called = new Map();
 const racing = () => !!R && !R.done && Net.now() >= R.at, waiting = () => !!R && !R.done && Net.now() < R.at;
 const raceTable = () => Race.table([{ id: pid, name: P.name, done: R.done, far: Race.along(Race.COURSES[R.c], R.gate, me.x, me.y) }, ...[...R.seen].map(([id, o]) => ({ id, ...o }))]);
 function raceStart(c, at) {
-  if (scene === 'garage') leaveGarage();
+  if (scene === 'garage') leaveGarage(); if (scene === 'park') leavePark();
   const q = Race.COURSES[c], [x, y] = q.pts[0], n = playing().filter(o => o.race && o.race.at === at && o.race.c === c).length; if (P.lvl < q.lvl) return toast(`${q.n} opens at level ${q.lvl}.`);
   hide(); leaveLake(); goTo(q.go); stopInput(); fade = 1; R = { c, at, gate: 0, done: 0, push: 0, left: Race.PUSHES, seen: new Map(), beep: 4 }; lineup = null; $('toasts').replaceChildren();
   const spots = [[0, 0], [0, 9], [9, 0], [0, -9], [-9, 0]].filter(([a, b]) => open(x + a, y + b)), [a, b] = spots[n % spots.length], [gx, gy] = q.gates[0]; me.x = x + a; me.y = y + b; me.mv = false;
@@ -677,7 +679,7 @@ addEventListener('keydown', e => {
   else if (scene === 'court' && /^Shift|^KeyC$/.test(e.code)) HC.tb = true;
   else if (/^Digit[1-6]$/.test(e.code) && !e.repeat && playing().length) emote(+e.code[5]);
   else if (e.code === 'KeyT' && scene === 'lake') tackleScreen();
-  else if (e.key === 'Escape') scene === 'lake' ? leaveLake() : scene === 'garage' ? leaveGarage() : scene === 'court' ? courtMenu() : menuScreen();
+  else if (e.key === 'Escape') scene === 'lake' ? leaveLake() : scene === 'garage' ? leaveGarage() : scene === 'park' ? leavePark() : scene === 'court' ? courtMenu() : menuScreen();
 });
 addEventListener('keyup', e => { if (KEY[e.code]) keys.delete(KEY[e.code]); if (e.code === 'Space' || e.code === 'Enter') release(); if (/^Shift|^KeyC$/.test(e.code)) HC.tb = false });
 addEventListener('blur', stopInput);
@@ -700,7 +702,7 @@ for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $('joy').a
 for (const [id, down, up] of [['b1', () => press(), () => release()], ['b2', () => courtTwo()], ['b3', () => { HC.tb = true }, () => { HC.tb = false }]]) {
   $(id).addEventListener('pointerdown', e => { e.preventDefault(); $(id).setPointerCapture(e.pointerId); down() }); if (up) for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $(id).addEventListener(t, up);
 }
-$('bBack').addEventListener('click', () => scene === 'court' ? leaveCourt() : scene === 'garage' ? leaveGarage() : scene === 'ride' ? (R = null, toast('You left the race.')) : leaveLake()); $('bBox').addEventListener('click', () => scene === 'court' ? courtMenu() : scene === 'garage' ? decorScreen() : tackleScreen());
+$('bBack').addEventListener('click', () => scene === 'court' ? leaveCourt() : scene === 'garage' ? leaveGarage() : scene === 'park' ? leavePark() : scene === 'ride' ? (R = null, toast('You left the race.')) : leaveLake()); $('bBox').addEventListener('click', () => scene === 'court' ? courtMenu() : scene === 'garage' ? decorScreen() : scene === 'park' ? runTricks() : tackleScreen());
 $('bLog').addEventListener('click', () => logScreen()); $('bToday').addEventListener('click', () => { if (lineup) raceStart(lineup.c, lineup.at); else todayScreen(C && !C.done || offer ? 'cup' : undefined) }); $('bMenu').addEventListener('click', () => menuScreen());
 document.addEventListener('contextmenu', e => { if (e.target.tagName !== 'INPUT') e.preventDefault() });
 
@@ -714,15 +716,16 @@ function ways() {
 }
 const alongside = o => o.place === here;
 const GARAGE = { x: 540, y: 372, sign: [540, 326] }, atGarage = () => !here && Math.hypot(me.x - GARAGE.x, me.y - GARAGE.y) < 17;
+const PARK = { x: 724, y: 318, sign: [724, 222] }, atPark = () => !here && me.x > 668 && me.x < 780 && me.y > 236 && me.y < 334;
 function near() {
-  const BANK = place().bank, [mx, my] = place().market; if (Math.hypot(me.x - mx, me.y - my) < 30) return 'home'; const p = place().pier; if (p && me.x > p[0] && me.x < p[2] && me.y > p[1] && me.y < p[3]) return 'lake'; if (atCourt()) return 'court'; if (atGarage()) return 'garage';
+  const BANK = place().bank, [mx, my] = place().market; if (Math.hypot(me.x - mx, me.y - my) < 30) return 'home'; const p = place().pier; if (p && me.x > p[0] && me.x < p[2] && me.y > p[1] && me.y < p[3]) return 'lake'; if (atCourt()) return 'court'; if (atGarage()) return 'garage'; if (atPark()) return 'park';
   let d = 1e9; for (let i = 1; i < BANK.length; i++) { const [a, b] = BANK[i - 1], [c, e] = BANK[i], t = clamp(((me.x - a) * (c - a) + (me.y - b) * (e - b)) / ((c - a) ** 2 + (e - b) ** 2), 0, 1); d = Math.min(d, Math.hypot(me.x - a - t * (c - a), me.y - b - t * (e - b))) }
   return d < (place().reach || 17) || (!here && me.x > 844 && me.x < 892 && me.y > 895 && me.y < 924) ? 'lake' : '';
 }
 function press() {
   if (panelKind || !P || held) return; held = true;
-  if (scene === 'ride') { held = false; if (racing() || waiting()) return racePush(); const n = near(); if (n === 'court') enterCourt(); else if (n === 'garage') enterGarage(pid); else if (n === 'home') { tab = 'sell'; trying = {}; $('toasts').replaceChildren(); tone(520); if (!packed().length) { setPack(['bait0']); save(); toast('Fresh Red Worms are in your tackle box. They\'re always free.', 4500) } homeScreen() } else if (n === 'lake') { scene = 'lake'; F.st = 'idle'; stepUp(); tone(440, .2, .08, 'triangle', 0, 880); if (P.bucket.length >= cap()) toast('Your bucket is full. Ride to the Market to turn in your fish.') } }
-  else if (scene === 'lake') fishPress(); else if (scene === 'court') courtPress(); else if (scene === 'garage') { held = false; visitScreen() }
+  if (scene === 'ride') { held = false; if (racing() || waiting()) return racePush(); const n = near(); if (n === 'court') enterCourt(); else if (n === 'garage') enterGarage(pid); else if (n === 'park') enterPark(); else if (n === 'home') { tab = 'sell'; trying = {}; $('toasts').replaceChildren(); tone(520); if (!packed().length) { setPack(['bait0']); save(); toast('Fresh Red Worms are in your tackle box. They\'re always free.', 4500) } homeScreen() } else if (n === 'lake') { scene = 'lake'; F.st = 'idle'; stepUp(); tone(440, .2, .08, 'triangle', 0, 880); if (P.bucket.length >= cap()) toast('Your bucket is full. Ride to the Market to turn in your fish.') } }
+  else if (scene === 'lake') fishPress(); else if (scene === 'court') courtPress(); else if (scene === 'garage') { held = false; visitScreen() } else if (scene === 'park') PK.press = true;
 }
 function release() { if (!held) return; held = false; if (scene === 'lake') fishRelease(); else if (scene === 'court') courtRelease() }
 function leaveLake() { if (scene !== 'lake') return; F.st = 'idle'; scene = 'ride'; held = false; cv.focus({ preventScroll: true }) }
@@ -817,10 +820,10 @@ function drawRide(dt) {
   for (const q of list) if (q.o) { const [x, y] = scr(q.s.x, q.s.y); glow(x, y, 56, .6) }
   for (const q of list.sort((a, b) => a.y - b.y)) {
     if (q.stall) { const [x, y] = scr(mx + 31, my + 6); g.save(); g.translate(x, y); g.scale(.8, .8); stall(0, 0); g.restore() } else if (q.me) rider(P.av, ...scr(me.x, me.y), me.dir, me.flip, me.ph, P.name, '#fff3d6', { paint: paintNo(), hat: hatNo() }, pid);
-    else rider(q.o.av, ...scr(q.s.x, q.s.y), q.o.dir, q.o.flip, q.s.ph, q.o.scene === 'lake' ? q.o.name + ' is fishing' : q.o.scene === 'court' ? q.o.name + ' is playing basketball' : q.o.scene === 'garage' ? q.o.name + ' is in a garage' : q.o.name, AVATARS[q.o.av].c, q.o, q.o.id);
+    else rider(q.o.av, ...scr(q.s.x, q.s.y), q.o.dir, q.o.flip, q.s.ph, q.o.scene === 'lake' ? q.o.name + ' is fishing' : q.o.scene === 'court' ? q.o.name + ' is playing basketball' : q.o.scene === 'garage' ? q.o.name + ' is in a garage' : q.o.scene === 'park' ? q.o.name + ' is doing tricks' : q.o.name, AVATARS[q.o.av].c, q.o, q.o.id);
   }
   drawWeather();
-  sign('Market', ...scr(mx + 31, my - 38)); if (!here) { sign('Basketball', ...scr(...COURT.sign)); sign('Garage', ...scr(...GARAGE.sign)) }
+  sign('Market', ...scr(mx + 31, my - 38)); if (!here) { sign('Basketball', ...scr(...COURT.sign)); sign('Garage', ...scr(...GARAGE.sign)); sign('Bike park', ...scr(...PARK.sign)) }
   // arrow toward where to go next
   const back = P.bucket.length >= cap() || (P.bucket.length && near() === 'lake'), goal = run ? Race.COURSES[R.c].gates[R.gate] : back ? place().market : P.bucket.length ? null : place().fish;
   if (goal) { const [x, y] = scr(...goal); if (x < 0 || y < 0 || x > VW || y > VH) { const [ax, ay] = scr(me.x, me.y - 11), a = Math.atan2(y - ay, x - ax), p = 52 + Math.sin(T * 6) * 4; g.save(); g.translate(ax + Math.cos(a) * p, ay + Math.sin(a) * p); g.rotate(a); g.scale(.75, .75); g.fillStyle = '#141224'; g.beginPath(); g.moveTo(20, 0); g.lineTo(-13, -17); g.lineTo(-13, 17); g.fill(); g.fillStyle = '#ffd23e'; g.beginPath(); g.moveTo(13, 0); g.lineTo(-9, -11); g.lineTo(-9, 11); g.fill(); g.restore() } }
@@ -1090,6 +1093,53 @@ function visitScreen() {
   tone(520); const list = el('div', { cls: 'list' }); show('visit', el('div', { cls: 'win' }, el('h2', {}, 'Visit a garage'), el('p', { cls: 'soft' }, 'Look around anyone\'s garage, even when they\'re not playing. Only the owner can change things.'), list, el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: hide }, 'Back')))); fill(); if (Date.now() - LB.at > 10000) readBoard().then(fill);
 }
 
+// ---------- bike park ----------
+// The course and the rules of a run are in tricks.js. Friends who are here at the same time ride along, see-through
+const fine = n => n.toLocaleString('en-US'), myTrick = () => LB.me?.x.trick?.v || 0;
+function enterPark() { fade = .6; scene = 'park'; PK = { s: Tricks.start(), go: false, press: false, pops: [], ph: 0, lift: 0 }; stopInput(); $('toasts').replaceChildren(); tone(330, .3, .08, 'triangle', 0, 660); parkScreen(); if (Date.now() - LB.at > 20000 && !LB.busy) readBoard().then(() => { if (panelKind === 'park') parkScreen() }) }
+function leavePark() { if (scene !== 'park') return; PK = null; scene = 'ride'; held = false; fade = .6; if (panelKind === 'park') hide(); cv.focus({ preventScroll: true }) }
+function runTricks() { PK = { s: Tricks.start(), go: true, press: false, pops: [], ph: 0, lift: 0 }; hide(); tune([392, 523, 659], .08); cv.focus({ preventScroll: true }) }
+function parkScreen(end) {
+  const top = Board.rank(LB.all, 'trick', 'a').slice(0, 5), btn = touch ? 'the red button' : 'Space', [l, r] = touch ? ['Left', 'Right'] : ['the left arrow', 'the right arrow'];
+  show('park', el('div', { cls: 'win' }, el('h2', {}, end ? `${fine(end.score)} points` : 'Bike park'),
+    end ? el('p', {}, end.score > end.was ? end.was ? `A new best! Your old one was ${fine(end.was)}.` : 'That\'s your first score. Can you beat it?' : `Your best is ${fine(end.was)}.`) : myTrick() > 0 && el('p', {}, `Your best is ${fine(myTrick())}.`),
+    end ? el('p', { cls: 'soft' }, `${end.tricks} ${end.tricks === 1 ? 'trick' : 'tricks'} landed, ${end.falls} ${end.falls === 1 ? 'fall' : 'falls'}. Best trick: ${fine(end.best)} points.`)
+      : el('p', { cls: 'soft' }, `Hold ${btn} on a ramp and let go at the top to jump. In the air, hold ${l} for a backflip or ${r} for a front flip, and tap ${btn} to spin. Let go in time and the bike levels out for the landing. Jump onto the yellow rails to grind. Each trick you land is worth more than the last, up to 5 times, until you fall.`),
+    el('div', { cls: 'rowb' }, el('button', { cls: 'grow', on: runTricks }, end ? 'Go again' : 'Start')), el('h3', {}, 'High scores'), top.length ? el('div', { cls: 'items' }, ...top.map((q, i) => el('div', { cls: 'rank' + (q.id === pid ? ' me' : '') }, el('span', { cls: 'n n' + (i + 1) }, i + 1), face(q.r), el('span', { cls: 'who' }, q.r.n), el('span', { cls: 'money' }, fine(q.v))))) : el('p', { cls: 'soft' }, 'Nobody has one yet.'),
+    el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: leavePark }, 'Leave the park'))));
+}
+function parkPrompt() {
+  const on = PK.go && !panelKind, s = PK.s, air = s.air > 0; $('bb').hidden = true; $('pad').className = 'lake'; $('pad').hidden = !on; $('bAct').hidden = $('bLeft').hidden = $('bRight').hidden = false; for (const [id, d] of [['bLeft', -1], ['bRight', 1]]) $(id).className = lean() === d ? 'good' : '';
+  $('bAct').className = !air && s.charge > 0 ? 'go' : ''; setText($('bAct'), air ? 'Spin' : s.charge > 0 ? 'Let go' : 'Jump'); setText($('bBack'), 'Leave the park'); $('bBack').hidden = !!panelKind; setText($('bBox'), 'Start over'); $('bBox').hidden = !on; setText($('hint'), '');
+}
+const ROUND = [['side'], ['dside'], ['down'], ['dside', 1], ['side', 1], ['uside', 1], ['up'], ['uside']];        // once around, for a spin
+function stunt(av, x, y, a, spin, ph, z, look) {
+  const [v, back] = ROUND[Math.round(spin * 8) % 8]; g.save(); g.translate(x, y - 26 * z); g.rotate(a); spr(g, av, v + Math.floor(ph) % (ART[av][v + 7] ? 8 : 4), 0, 26 * z, { ...look, flip: !!back, k: z }); g.restore();
+}
+function drawPark(dt) {
+  const s = PK.s, z = VW < 500 ? .82 : 1.05, base = VW < 500 ? VH * .66 : VH * .72;
+  if (PK.go && (!panelKind || s.done)) { Tricks.step(s, { lean: panelKind ? 0 : lean(), held: held && !panelKind, press: PK.press }, dt); PK.press = false; PK.ph += s.air > 0 || s.rail ? 0 : s.v * dt / 16 }
+  for (const e of s.ev.splice(0)) {
+    if (e.k === 'jump') tone(300, .18, .07, 'triangle', 0, 620); if (e.k === 'rail') tone(900, .3, .05, 'sawtooth', 0, 700); if (e.k === 'land') tone(150, .08, .06);
+    if (e.k === 'crash') { tone(180, .4, .1, 'sawtooth', 0, 60); App.buzz([40, 40, 80]); PK.pops.push({ t: 0, n: e.n, c: '#ff6b5a' }) }
+    if (e.k === 'trick') { tune([523, 659, 784, 1047].slice(0, 2 + Math.min(2, e.m - 1)), .07); App.buzz(25); PK.pops.push({ t: 0, n: e.n + (e.clean ? ', perfect!' : ''), p: '+' + fine(e.p), c: '#ffd23e' }) }
+    if (e.k === 'done') { tune([523, 659, 784, 1047, 1319], .09); PK.out = 1.6 }
+  }
+  if (PK.out > 0 && (PK.out -= dt) <= 0) { const end = { score: s.score, tricks: s.tricks, falls: s.falls, best: s.best, was: myTrick() }; if (s.score) onBoard(b => { const r = Board.trick(b, s.score, Date.now()); saveBoard(); for (const m of r.got) toast('Achievement: ' + m.n + '!', 5000) }); parkScreen(end) }
+  const cam = s.x - VW * (VW < 500 ? .26 : .3) / z, high = Math.max(0, (s.h + 120) * z - base + 110); PK.lift = lerp(PK.lift, high, Math.min(1, dt * 6)); const lift = PK.lift, X = x => (x - cam) * z, Y = h => base + lift - h * z;
+  Tricks.draw({ q: g, W: VW, Hh: VH, base, z, cam, lift, T, words: (t, x, y, k) => text(t, x, y, k) });
+  for (const o of playing()) if (o.scene === 'park') { const q = smooth(o, dt); q.tx = q.tx == null || Math.abs(q.tx - o.tx) > 400 ? o.tx : lerp(q.tx, o.tx, Math.min(1, dt * 9)); q.ty = q.ty == null || Math.abs(q.ty - o.ty) > 300 ? o.ty : lerp(q.ty, o.ty, Math.min(1, dt * 12)); const x = X(q.tx); if (x < -80 || x > VW + 80) continue; g.globalAlpha = .6; stunt(o.av, x, Y(q.ty), o.tr, o.ts, q.tx / 16, z, { paint: o.paint, hat: o.hat }); g.globalAlpha = 1; tag(o.av, o.name + (o.tp ? ' ' + fine(o.tp) : ''), x, Y(q.ty) - 104 * z, 15, AVATARS[o.av].c, -1); bubble(o.id, x, Y(q.ty) - 118 * z) }
+  const x = X(s.x), y = Y(s.h), floor = Y(Tricks.at(s.x)); g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(x, floor + 2, Math.max(12, 34 - (floor - y) * .08) * z, 5 * z, 0, 0, 7); g.fill();
+  if (s.down > 0) { stunt(P.av, x, y + 4, 1.45 + Math.sin(Math.min(1, (1.5 - s.down) * 3) * Math.PI) * .3, 0, 0, z, { paint: paintNo(), hat: hatNo() }); for (let i = 0; i < 4; i++) { const a = T * 5 + i * 1.57; text('★', x + 40 * z + Math.cos(a) * 26, y - 44 * z + Math.sin(a) * 8, 15, '#ffd23e') } }
+  else stunt(P.av, x, y + (s.charge > 0 ? 3 : 0), s.a, s.left > 0 ? 1 - s.left % 1 : 0, PK.ph, z, { paint: paintNo(), hat: hatNo() });
+  if (s.rail && !still) for (let i = 0; i < 5; i++) { g.fillStyle = i % 2 ? '#ffd23e' : '#fff3d6'; g.fillRect(x - 10 - Math.random() * 50, y + 4 - Math.random() * 18, 4, 4) }
+  bubble(pid, x, y - 104 * z);
+  if (!PK.go) return; const top = VW < 500 ? 150 : 46; text(fine(s.score), VW / 2, top, 40, '#fff3d6'); if (s.mult > 1) text('Next trick x' + s.mult, VW / 2, top + 24, 19, '#ffd23e');
+  { const w = Math.min(220, VW * .5), a = VW / 2 - w / 2, yy = top + 34; g.fillStyle = '#141224'; g.fillRect(a - 2, yy - 2, w + 4, 9); g.fillStyle = '#78a6ee'; g.fillRect(a, yy, w * clamp(s.x / Tricks.END, 0, 1), 5) }
+  if (s.air > .1) { const [n] = Tricks.worth(s); if (n) text(n, x, y - 112 * z, 18, '#fff3d6') }
+  PK.pops = PK.pops.filter(p => (p.t += dt) < 1.7); PK.pops.forEach((p, i) => { const yy = top + 84 + (PK.pops.length - 1 - i) * 46 - Math.max(0, .2 - p.t) * 60; g.globalAlpha = Math.min(1, (1.7 - p.t) * 3); text(p.n, VW / 2, yy, 24, p.c); if (p.p) text(p.p, VW / 2, yy + 23, 19); g.globalAlpha = 1 });
+}
+
 // ---------- basketball ----------
 // m: the game being played (rules in hoops.js). i: which of its two players is me. foe: who I'm playing online. ask: who I've invited, or who has invited me
 const HC = { m: null, i: 0, foe: null, host: true, wait: null, ask: null, told: new Set(), level: 0, no: 0, say: null, n: { z: 0, j: 0, l: 0, c: 0, e: 0, x: 0 }, tb: false, pop: null, cam: null, po: 0, ev: 0, lost: 0, hush: 0, end: 0, cpu: 'cj' };
@@ -1333,13 +1383,13 @@ function frame(ms) {
   const pw = Math.round(w * d), ph = Math.round(h * d); if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph }
   g.setTransform(pw / VW, 0, 0, ph / VH, 0, 0); g.imageSmoothingEnabled = false;
   if (!P) { const p = T * .05; if (panelKind === 'help') helpPic(); return drawWorld(dt, 640 + Math.cos(p) * 330, 640 + Math.sin(p * 1.3) * 300) }
-  if (scene === 'ride') { ride(dt); raceStep(dt); drawRide(dt) } else if (scene === 'court') { courtStep(dt); drawCourt(dt) } else if (scene === 'garage') drawGarage(dt); else { fishStep(dt); const j = F.st === 'bite' && F.t < .3 && !still ? (.3 - F.t) * 26 : 0; g.save(); g.translate(Math.sin(F.t * 70) * j, Math.cos(F.t * 55) * j * .5); drawLake(dt); g.restore() }
+  if (scene === 'ride') { ride(dt); raceStep(dt); drawRide(dt) } else if (scene === 'court') { courtStep(dt); drawCourt(dt) } else if (scene === 'garage') drawGarage(dt); else if (scene === 'park') drawPark(dt); else { fishStep(dt); const j = F.st === 'bite' && F.t < .3 && !still ? (.3 - F.t) * 26 : 0; g.save(); g.translate(Math.sin(F.t * 70) * j, Math.cos(F.t * 55) * j * .5); drawLake(dt); g.restore() }
   if (panelKind === 'help') helpPic();
   if (fade > 0) { g.globalAlpha = Math.min(1, fade * 1.4); g.fillStyle = '#141224'; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; fade -= dt * 1.7 }
   if (scene !== 'lake') me.sx = null;
   if ((slowT += dt) > .12) { slowT = 0; App.fit(); mini(); prompt(); invites(); garageStep(); skyStep(); emoteStep(); cupStep(); crowd() }
   Net.share({ id: pid, n: P.name, a: P.av, l: P.lvl, j: joined, x: Math.round(me.x * 10) / 10, y: Math.round(me.y * 10) / 10, d: me.dir, f: me.flip, m: me.mv, s: scene, wx: Math.round((GV ? GV.x : me.wx) || 0), gh: GV ? Garage.door(GV.id) : 0, st: GV ? GV.go ? 'walk' : 'idle' : F.walk ? 'walk' : F.st, c: Math.round(out() * 50) / 50, h: held, fx: GV ? GV.dir : F.walk ? F.walk : F.snag ? F.snag.fx : F.st === 'fight' ? Math.round(F.fx * 10) / 10 : F.st === 'lure' || F.st === 'bite' && luring() ? Math.round(F.lx * 20) / 20 : 0, bt: GEAR.bait.items.indexOf(eq('bait')),
-    b: F.st === 'fight' ? Math.round((F.run ? .75 : .3 + F.ten / 300) * 100) / 100 : 0, p: GEAR.pole.items.indexOf(eq('pole')), nc: catches, fi: lastFish?.k ?? null, lb: lastFish?.lb ?? 0, mp: here, ct: C?.at || 0, ck: C?.k || 0, cs: C?.s || 0, em: said.get(pid)?.n || 0, et: emoted, pa: paintNo(), ha: hatNo(), rt: R?.at || 0, rc: R?.c || 0, rp: R?.gate || 0, rf: R?.done || 0, ...courtOut() }, ms);
+    b: F.st === 'fight' ? Math.round((F.run ? .75 : .3 + F.ten / 300) * 100) / 100 : 0, p: GEAR.pole.items.indexOf(eq('pole')), nc: catches, fi: lastFish?.k ?? null, lb: lastFish?.lb ?? 0, mp: here, ct: C?.at || 0, ck: C?.k || 0, cs: C?.s || 0, em: said.get(pid)?.n || 0, et: emoted, pa: paintNo(), ha: hatNo(), rt: R?.at || 0, rc: R?.c || 0, rp: R?.gate || 0, rf: R?.done || 0, ...courtOut(), ...(PK ? { tx: Math.round(PK.s.x), ty: Math.round(PK.s.h), tr: Math.round(PK.s.a * 20) / 20, ts: Math.round((PK.s.left > 0 ? 1 - PK.s.left % 1 : 0) * 20) / 20, tp: PK.s.score } : {}) }, ms);
 }
 function crowd() {                                       // five at once: the last one in steps out
   const ahead = playing().filter(o => o.joined < joined || (o.joined === joined && o.id < pid)).length; full = ahead >= 4 ? full + 1 : 0;
@@ -1347,11 +1397,11 @@ function crowd() {                                       // five at once: the la
 }
 const touch = matchMedia('(pointer: coarse)').matches, still = matchMedia('(prefers-reduced-motion:reduce)').matches; let lakeHint = '';
 function prompt() {
-  $('mini').hidden = $('bLog').hidden = $('bToday').hidden = scene === 'court' || scene === 'garage'; document.body.classList.toggle('indoors', scene === 'garage'); if (scene === 'court') return courtPrompt(); if (scene === 'garage') return garagePrompt(); $('bb').hidden = true; $('bAct').classList.remove('dim');
+  $('mini').hidden = $('bLog').hidden = $('bToday').hidden = ['court', 'garage', 'park'].includes(scene); document.body.classList.toggle('indoors', scene === 'garage' || scene === 'park'); if (scene === 'court') return courtPrompt(); if (scene === 'garage') return garagePrompt(); if (scene === 'park') return parkPrompt(); $('bb').hidden = true; $('bAct').classList.remove('dim');
   const run = scene === 'ride' && (racing() || waiting()), n = scene === 'ride' && !run ? near() : '', st = F.st;
   let act = 'Go', hint = '';
   if (run) { act = racing() ? R.left ? `Boost (${R.left})` : '' : !R.seen.size && R.at - Net.now() > 5000 ? 'Start now' : ''; hint = act && !touch ? 'Space is the red button' : '' }
-  else if (scene === 'ride') { act = n === 'home' ? 'Go in' : n === 'lake' ? 'Fish' : n === 'court' ? 'Play' : n === 'garage' ? 'Go in' : ''; hint = n === 'court' ? touch ? '' : 'Press Space to play basketball' : n === 'garage' ? touch ? '' : 'Press Space to go into your garage' : n === 'home' ? touch ? '' : 'Press Space to turn in fish and shop' : n === 'lake' ? touch ? '' : 'Press Space to fish here' : '' }
+  else if (scene === 'ride') { act = n === 'home' ? 'Go in' : n === 'lake' ? 'Fish' : n === 'court' ? 'Play' : n === 'garage' ? 'Go in' : n === 'park' ? 'Tricks' : ''; hint = n === 'court' ? touch ? '' : 'Press Space to play basketball' : n === 'garage' ? touch ? '' : 'Press Space to go into your garage' : n === 'park' ? touch ? '' : 'Press Space to do bike tricks' : n === 'home' ? touch ? '' : 'Press Space to turn in fish and shop' : n === 'lake' ? touch ? '' : 'Press Space to fish here' : '' }
   else {
     const lure = luring();
     act = st === 'idle' || st === 'cast' || st === 'snag' ? 'Cast' : st === 'charge' ? 'Let go' : lure && st !== 'bite' ? 'Reel' : 'Yank';
@@ -1384,6 +1434,6 @@ async function start() {
   } catch {}
   Net.quit(); Store.signOut();
 }
-window.GG = { hide, me, spr, courtPose, F, HC, courtOut, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, get GV() { return GV }, enterGarage, save, goTo, gainXp, fishPress, land, dailyHit, get C() { return C }, get R() { return R }, FISH, open, playing };   // for testing in the console
+window.GG = { hide, me, spr, courtPose, F, HC, courtOut, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, get GV() { return GV }, enterGarage, get PK() { return PK }, enterPark, runTricks, save, goTo, gainXp, fishPress, land, dailyHit, get C() { return C }, get R() { return R }, FISH, open, playing };   // for testing in the console
 start();
 }
