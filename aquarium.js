@@ -43,7 +43,7 @@ function draw({ q, X, Y, z, d, T, h, art, near }) {
   const say = (s, x, y, size, c) => { q.font = `400 ${Math.round(size * z)}px 'Jersey 20','Trebuchet MS',sans-serif`; q.textAlign = 'center'; q.lineJoin = 'round'; q.lineWidth = size * z / 5; q.strokeStyle = '#141224'; q.strokeText(s, X + x * z, Y + (y - WALL) * z); q.fillStyle = c; q.fillText(s, X + x * z, Y + (y - WALL) * z) };
   const p = near && places(d, T).map((p, i) => ({ ...p, i })).sort((a, b) => Math.abs(a.x - near) - Math.abs(b.x - near))[0]; if (p) say(`${FISH[p.f.k].name}, ${p.f.lb.toFixed(2)} lb`, MID, y0 - 10, 9, '#fff3d6'); else if (!d.swim.length) say('No fish yet', MID, 74, 9, '#fff3d6');
   q.restore();
-  B(418, 18, 50, 13, '#2f7d34'); say('Aquarium', 440, 27.5, 9, '#fff3d6'); for (let i = 0; i < 4; i++) R(460 + i, 21 + i, 1, 7 - i * 2, '#ffd23e');
+  B(418, 12, 50, 13, '#2f7d34'); say('Aquarium', 440, 21.5, 9, '#fff3d6'); for (let i = 0; i < 4; i++) R(460 + i, 15 + i, 1, 7 - i * 2, '#ffd23e');
 }
 return { TANKS, LEFT, END, MID, tankNo, all, mine, keep, share, read, places, draw };
 })();
