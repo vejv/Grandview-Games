@@ -51,6 +51,8 @@ const worth = ({ k, lb }) => { const f = FISH[k], q = Math.min(1, Math.max(0, (l
 const TOP = 40, NEED = [40, 100, 280, 640, 1400, 2300, 3300, 4500, 6000], need = l => NEED[l - 1] || 6500 + 275 * (l - 10);
 // has a player's level opened it? was: the level it opened at when there were only 10. since: the level they had reached by then, 0 for newer players. What was open to them stays open
 const opened = (it, lvl, since = 0) => lvl >= it.lvl || (it.was || it.lvl) <= since;
+// the two fish of legend never swim with the others. One in this many casts, one comes by, and it leaves again if it isn't hooked on that cast
+const MYTHS = { legend: { bait4: 150, bait2: 600 }, king: { bait4: 75, swim: 300 } };
 const SEASONAL = .04;                                   // how many of the fish that turn up are the season's own
 const COMMON = f => f.season ? f.season[0].toUpperCase() + f.season.slice(1) + ' only' : f.at ? (f.rare < 1 ? 'Legendary. ' : '') + 'Only in Autumn Lake' + (f.boat ? ', out in deep water' : '') : f.rare >= 10 ? 'Very common' : f.rare >= 5 ? 'Common' : f.rare >= 2 ? 'Less common' : 'Legendary';
 // how long a fish of that weight is

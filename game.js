@@ -969,13 +969,18 @@ const outThere = k => { if (!me.boat) return 1; const d = depth(), f = FISH[k]; 
 // which fish turns up depends on what's on the line. at: how far out, or nothing to pick for the whole lake
 function pickFish(at, more = 0) {
   const own = Season.fish(); if (Math.random() < SEASONAL) return sized({ k: own, deep: FISH[own].deep }, at === null ? Math.random() : F.cast, more);
-  const b = eq('bait'); let pool = Object.entries(b.takes).filter(([k]) => lives(k)); if (!pool.length) pool = [['bluegill', 1]];
+  const b = eq('bait'); let pool = Object.entries(b.takes).filter(([k]) => lives(k) && !MYTHS[k]); if (!pool.length) pool = [['bluegill', 1]];
   pool = pool.map(([k, n]) => [k, n * outThere(k) * rarer(FISH[k], place().rare || 1) * (at === null ? 1 : around(FISH[k], F.cast)) * Sky.bites(k, sky)]);
   let r = Math.random() * pool.reduce((a, p) => a + p[1], 0), k = pool[0][0]; for (const p of pool) { r -= p[1]; if (r <= 0) { k = p[0]; break } }
   return sized({ k, deep: FISH[k].deep }, at === null ? FISH[k].deep : F.cast, more);
 }
 // give a fish the size that lives that far out
 function sized(f, d, more = 0) { const [a, z] = FISH[f.k].lb; f.size = bigger(FISH[f.k], sizeAt(d, more + (me.boat ? .14 * depth() : 0), eq('bait').big), place().big); f.lb = Math.round((a + (z - a) * f.size) * 100) / 100; return f }
+// Old Grandview and the Autumn King: rolled once a cast, so waiting around or coming back to the lake doesn't bring them
+function myth() {
+  F.school = F.school.filter(f => !MYTHS[f.k]); const k = Object.keys(MYTHS).find(k => lives(k) && Math.random() < 1 / (MYTHS[k][eq('bait').id] || Infinity)); if (!k) return;
+  const f = Lure.add(() => ({ k, deep: FISH[k].deep })); f.d = clamp(F.cast - rnd(.05, .25), .25, .95); f.x = rnd(-.7, .7); F.school.push(sized(f, f.d));
+}
 // how many fish out there want this bait: bait for common fish gets more company and quicker bites
 const plenty = () => Object.entries(eq('bait').takes).reduce((a, [k, n]) => a + (lives(k) ? n : 0), 0);
 // the fish that can be seen while a lure is on the line
@@ -994,7 +999,7 @@ function fail(msg) { F.st = 'idle'; F.fish = null; toast(msg, 4600); tune([330, 
 function fishStep(dt) {
   walk(dt); stock(dt);
   F.t += dt; for (const s of F.splash) s.t += dt; F.splash = F.splash.filter(s => s.t < .5);
-  if (F.st === 'cast' && F.t > .95 && luring()) { F.st = 'lure'; F.t = 0; splash(.6); Lure.cast(F, F.cast); touch1(coverAt(F.cast, 0)) }
+  if (F.st === 'cast' && F.t > .95 && luring()) { F.st = 'lure'; F.t = 0; splash(.6); myth(); Lure.cast(F, F.cast); touch1(coverAt(F.cast, 0)) }
   else if (F.st === 'cast' && F.t > .95) {
     F.st = 'wait'; F.t = 0; splash(.8); if (touch1(coverAt(F.cast, 0))) return; const w = (F.hit.length ? .6 : 1) * rnd(3, 8.5) / eq('bait').spd * clamp((25 / Math.max(1, plenty())) ** .3, .8, 1.7); F.biteAt = w; F.dip = 0; F.dips = Array.from({ length: Math.random() * 2.4 | 0 }, () => rnd(.8, w - .7)).sort((a, b) => a - b);
   } else if (F.st === 'wait') {
@@ -1180,7 +1185,7 @@ function drawLake(dt) {
     const bad = F.run, way = F.side < 0 ? 'left' : 'right';
     if (F.rest > 0) { text(F.help ? 'Take a grip!' : `Waiting for a friend: ${Math.ceil(F.rest)}`, VW / 2, by + 50, 24, '#ffd23e'); text(F.help ? 'It moves when you both pull' : `${touch ? 'Tap' : 'Press'} Yank to go on alone`, VW / 2, by + 74, 18, '#bfe2ff') } else {
     text(F.ten > 80 ? (luring() ? 'Let go! It\'s about to snap!' : 'It\'s about to snap!') : bad ? `Go ${way}!` : F.side ? luring() ? 'Good! Keep reeling' : 'Good! Keep yanking' : luring() ? 'It\'s tired. Reel!' : 'It\'s tired. Yank!', VW / 2, by + 50, 24, F.ten > 80 || (bad && F.late > F.gear.react) ? '#ff8a80' : bad ? '#ffd23e' : '#a6f0a0');
-    text(Math.ceil(F.dist) + ' ft. ' + (F.ratio > 1.25 ? 'Way too big for your gear!' : F.ratio > .95 ? 'A big one for your gear' : F.ratio > .6 ? 'A good fish' : 'A small one') + (F.gear.suited ? '. Right gear for it' : ''), VW / 2, by + 74, 18, '#bfe2ff');
+    text(Math.ceil(F.dist) + ' ft. ' + (F.ratio > 1.25 ? 'Way too big for your gear!' : F.ratio > .95 ? 'A big one for your gear' : F.ratio > .6 ? 'A good fish' : 'A small one') + (F.gear.suited && F.ratio <= 1.25 ? '. Right gear for it' : ''), VW / 2, by + 74, 18, '#bfe2ff');
     if (bad && T % .3 < .2) { const ax = VW / 2 + F.side * (w / 2 - 14), ay = by + 43; g.beginPath(); g.moveTo(ax + F.side * 16, ay); g.lineTo(ax - F.side * 8, ay - 12); g.lineTo(ax - F.side * 8, ay + 12); g.closePath(); g.lineWidth = 8; g.strokeStyle = '#141224'; g.stroke(); g.fillStyle = '#ffd23e'; g.fill() }
     }
     if (F.mate || F.help) text(F.help ? `Helping ${F.help.name}` : `${F.mate.name} is pulling with you`, VW / 2, by - 14, 18, '#a6f0a0');
@@ -1582,6 +1587,6 @@ async function start() {
   } catch {}
   Net.quit(); Store.signOut();
 }
-window.GG = { pickFish, PL: PLACES, IMG, goTo,  hide, me, spr, courtPose, F, HC, courtOut, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, get GV() { return GV }, enterGarage, get PK() { return PK }, finds, reachable, findStep, enterPark, runTricks, save, goTo, gainXp, fishPress, land, near, depth, lives, helpOut, TF, shove, tieUp, Boat,  dailyHit, get C() { return C }, get R() { return R }, FISH, open, playing };   // for testing in the console
+window.GG = { pickFish, myth, PL: PLACES, IMG, goTo,  hide, me, spr, courtPose, F, HC, courtOut, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, get GV() { return GV }, enterGarage, get PK() { return PK }, finds, reachable, findStep, enterPark, runTricks, save, goTo, gainXp, fishPress, land, near, depth, lives, helpOut, TF, shove, tieUp, Boat,  dailyHit, get C() { return C }, get R() { return R }, FISH, open, playing };   // for testing in the console
 start();
 }
