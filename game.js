@@ -1484,7 +1484,7 @@ function golfDone() {
 function golfOut() { if (scene !== 'golf' || !GF?.s) return {}; const s = GF.s, away = ['fly', 'roll', 'rest', 'splash'].includes(s.st), [x, y] = away ? s.from : [s.x, s.y]; return { oh: s.i, ox: Math.round(x), oy: Math.round(y), os: s.st === 'power' || s.st === 'swing' ? 1 : away ? 2 : s.st === 'sunk' && s.last.n <= s.last.par ? 3 : 0, ot: Golf.over(s), od: s.club } }
 function golfSay(n, c = '#fff3d6', p = '') { GF.pops = [{ t: 0, n, c, p }] }
 function drawGolf(dt) {
-  const tall = VW < 500, u = VW / innerWidth, y = tall ? Math.round(132 * u) : 18, foot = tall ? 205 * u : 56, top = y + 106;      // the round buttons and the ones along the top keep their size, so on a small phone they take more of the picture
+  const tall = VW < 500, u = VW / innerWidth, y = Math.round((tall ? 132 * u : 18) + App.safe.top * u), foot = (tall ? 205 * u : 56) + App.safe.bottom * u, top = y + 106;      // the round buttons and the ones along the top keep their size, so on a small phone they take more of the picture
   if (!GF.s) { const h = GF.back ||= Golf.start(); h.st = 'aim'; h.x = Golf.HOLES[0].tee[0]; Golf.draw({ q: g, s: h, cam: GF.cam, VW, VH, T, dt, season: Season.id, words: text, me: (x, y, k) => Golf.golfer(g, spr, P.av, x, y, k, 'aim', 0, T, false, { hat: hatNo() }), top, foot }); return falling() }
   const s = GF.s; if (!panelKind && s.st !== 'done') Golf.step(s, { lean: lean(), held, look: HC.tb }, dt);
   for (const e of s.ev.splice(0)) {
