@@ -29,15 +29,15 @@ const GEAR = {
     { id: 'gloves', name: 'Fishing Gloves', cost: 2200, lvl: 12, was: 5, c: '#e8a04a', about: 'Reaction +0.20 s, and the line calms down faster.' }] }
 };
 // HOME is the first Market, where riders start. Each place has its own, listed under market below
-const HOME = [396, 123], RIDE = 118, ZOOM = 1.7, SMALL = .55, MAPW = 1287, MAPH = 1222;       // ZOOM: how big the map is drawn. SMALL: how big riders are on it, so they fit the houses and roads
+const HOME = [455, 129], RIDE = 118, ZOOM = 1.7, SMALL = .55, MAPW = 1287, MAPH = 1222;       // ZOOM: how big the map is drawn. SMALL: how big riders are on it, so they fit the houses and roads
 // The places to ride, all drawn at the same size. ways: ride within r of x,y and you come out at to, in place go. bank: the water's edge, where a bike can stop to fish.
-// lvl: the level it opens at. rare: how many times as many of the less common fish live there. big: the smallest the common fish get there, from 0 to 1 of their size range. pier: a box to fish from, out over the water. reach: how near the water's edge you can fish. market: where to stop to go in; the stand is drawn just right of it. solid: the stand is out in the open, so bikes go around it
+// lvl: the level it opens at. rare: how many times as many of the less common fish live there. big: the smallest the common fish get there, from 0 to 1 of their size range. pier: a box to fish from, out over the water. reach: how near the water's edge you can fish. market: where to stop to go in, in front of the door. shop: the middle of the building and the foot of its wall, see SPOTS
 const PLACES = [
-  { map: 'map', market: HOME, runs: MASK_RUNS, bank: BANK, fish: [700, 822], sign: [712, 772], water: 'Lake', back: 'back', ways: [{ x: 6, y: 366, r: 17, go: 1, to: [985, 44], dir: 'down', label: 'Nana\'s Pond', at: [34, 340] }, { x: 20, y: 1056, r: 16, go: 2, to: [1236, 327], dir: 'side', flip: true, label: 'Keegan\'s Cove', at: [70, 1004] }],
+  { map: 'map', market: HOME, shop: [462, 120], tree: [540, 138], runs: MASK_RUNS, bank: BANK, fish: [700, 822], sign: [712, 772], water: 'Lake', back: 'back', ways: [{ x: 6, y: 366, r: 17, go: 1, to: [985, 44], dir: 'down', label: 'Nana\'s Pond', at: [34, 340] }, { x: 20, y: 1056, r: 16, go: 2, to: [1236, 327], dir: 'side', flip: true, label: 'Keegan\'s Cove', at: [70, 1004] }],
     deep: ['#0d5c99', '#0a5390', '#084b86', '#07437a', '#063b6d', '#053461'], glint: '#3f8fce' },
-  { map: 'pondmap', market: [334, 316], solid: 1, runs: POND_RUNS, bank: POND_BANK, fish: [896, 520], sign: [800, 560], water: 'Nana\'s Pond', lvl: 3, rare: 2.5, back: 'pondback', ways: [{ x: 990, y: 6, r: 22, go: 0, to: [44, 366], dir: 'side', label: 'Grandview', at: [985, 60] }, { x: 24, y: 1204, r: 24, go: 0, to: [44, 366], dir: 'side', label: 'Grandview', at: [66, 1150] }],
+  { map: 'pondmap', market: [338, 305], shop: [345, 296], tree: [278, 330], runs: POND_RUNS, bank: POND_BANK, fish: [896, 520], sign: [800, 560], water: 'Nana\'s Pond', lvl: 3, rare: 2.5, back: 'pondback', ways: [{ x: 990, y: 6, r: 22, go: 0, to: [44, 366], dir: 'side', label: 'Grandview', at: [985, 60] }, { x: 24, y: 1204, r: 24, go: 0, to: [44, 366], dir: 'side', label: 'Grandview', at: [66, 1150] }],
     deep: ['#256b5c', '#1d5f55', '#17534e', '#124746', '#0e3b3d', '#0a3034'], glint: '#5fa890', shore: 'pondbank', reach: 24, sky: '#0c3420', rays: 1, leave: 'Leave the pond', how: 'Take the road out the west side.' },
-  { map: 'covemap', market: [612, 200], solid: 1, runs: COVE_RUNS, bank: COVE_BANK, pier: [410, 918, 540, 942], fish: [720, 376], sign: [720, 420], water: 'Keegan\'s Cove', lvl: 6, rare: 5, big: .4, reach: 32, back: 'coveback', ways: [{ x: 1284, y: 330, r: 24, go: 0, to: [66, 1056], dir: 'side', label: 'Grandview', at: [1200, 392] }],
+  { map: 'covemap', market: [648, 195], shop: [655, 185], tree: [600, 199], runs: COVE_RUNS, bank: COVE_BANK, pier: [410, 918, 540, 942], fish: [720, 376], sign: [720, 420], water: 'Keegan\'s Cove', lvl: 6, rare: 5, big: .4, reach: 32, back: 'coveback', ways: [{ x: 1284, y: 330, r: 24, go: 0, to: [66, 1056], dir: 'side', label: 'Grandview', at: [1200, 392] }],
     deep: ['#2482a8', '#1d739c', '#1a6494', '#165687', '#124776', '#0e3b68'], glint: '#8fd8ec', shore: 'covebank', sky: '#2f6fc0', leave: 'Leave the cove', how: 'Take the short road in the southwest corner.' }
 ];
 // ==========================================================================================
@@ -79,17 +79,18 @@ let catches = 0, lastFish = null;
 // ---------- pictures ----------
 const IMG = {}; let loaded = 0;
 const VER = (document.currentScript?.src.match(/\?v=\d+/) || [''])[0];      // new pictures arrive together with the code that knows where things are in them
-const pics = ['map', ...Object.keys(AVATARS), 'things', 'fish', 'walk', 'hoop', 'cover', 'pondmap', 'pondback', 'pondbank', 'covemap', 'coveback', 'covebank'].map(n => [n, 'img/' + n + '.webp' + VER]).concat([['back', 'img/lakeback.png' + VER]]);
+const pics = ['map', ...Object.keys(AVATARS), 'things', 'fish', 'walk', 'hoop', 'spots', 'cover', 'pondmap', 'pondback', 'pondbank', 'covemap', 'coveback', 'covebank'].map(n => [n, 'img/' + n + '.webp' + VER]).concat([['back', 'img/lakeback.png' + VER]]);
 const loading = Promise.all(pics.map(([n, src]) => new Promise((ok, no) => { const i = IMG[n] = new Image(); i.onload = () => { loaded++; ok() }; i.onerror = () => no(new Error(src)); i.src = src })));
 Season.set(Board.when(Date.now()).id.d);
-for (const n of ['map', 'pondmap', 'covemap', 'back', 'pondback', 'coveback', 'pondbank', 'covebank', 'cover']) { const i = IMG[n]; Object.defineProperty(IMG, n, { get: () => i.complete && i.width ? Season.paint(n, i) : i }) }      // the season's own look
+for (const n of ['map', 'spots', 'pondmap', 'covemap', 'back', 'pondback', 'coveback', 'pondbank', 'covebank', 'cover']) { const i = IMG[n]; Object.defineProperty(IMG, n, { get: () => i.complete && i.width ? Season.paint(n, i) : i }) }      // the season's own look
 
 for (const p of PLACES) { p.mask = new Uint8Array(MASK_W * MASK_H); let i = 0, v = 0; for (const r of p.runs) { if (v) p.mask.fill(1, i, i + r); i += r; v ^= 1 }
-  if (p.solid) for (let y = p.market[1] - 5; y < p.market[1] + 9; y += 2) for (let x = p.market[0] + 9; x < p.market[0] + 77; x += 2) p.mask[(y >> 1) * MASK_W + (x >> 1)] = 0 }
+  const [X, Y] = p.shop, box = (a, b, c, d, v) => { for (let y = b; y <= d; y += 2) for (let x = a; x <= c; x += 2) p.mask[(y >> 1) * MASK_W + (x >> 1)] = v };
+  box(X - 48, Y - 44, X + 63, Y, 0); box(X - 36, Y + 2, X + 28, Y + 14, 1); if (!PLACES.indexOf(p)) box(384, 116, 432, 129, 1) }      // bikes go around the Market, and may stop on its parking lot
 let here = 0, fade = 0, landed = false; const place = () => PLACES[here];          // where I'm riding or fishing
-for (const [a, b, c, d] of [[142, 310, 204, 332], [176, 330, 189, 352]]) for (let y = b >> 1; y <= d >> 1; y++) PLACES[0].mask.fill(1, y * MASK_W + (a >> 1), y * MASK_W + (c >> 1));      // the basketball court and its path
-for (let y = 332; y < 368; y += 2) for (let x = 514; x <= 566; x += 2) PLACES[0].mask[(y >> 1) * MASK_W + (x >> 1)] = 0;      // no riding over the garage roof
-for (const [a, b, c, d] of [[676, 240, 772, 318], [718, 318, 731, 352], [530, 369, 543, 424]]) for (let y = b; y <= d; y += 2) for (let x = a; x <= c; x += 2) PLACES[0].mask[(y >> 1) * MASK_W + (x >> 1)] = 1;      // the bike park, and the short roads to it and to the garage
+for (const [a, b, c, d] of [[152, 320, 212, 338], [175, 336, 189, 358]]) for (let y = b >> 1; y <= d >> 1; y++) PLACES[0].mask.fill(1, y * MASK_W + (a >> 1), y * MASK_W + (c >> 1));      // the basketball court and its path
+for (let y = 328; y < 372; y += 2) for (let x = 488; x <= 568; x += 2) PLACES[0].mask[(y >> 1) * MASK_W + (x >> 1)] = 0;      // no riding over the garage roof
+for (const [a, b, c, d] of [[690, 290, 770, 314], [716, 314, 734, 352], [512, 374, 560, 384], [530, 384, 543, 424]]) for (let y = b; y <= d; y += 2) for (let x = a; x <= c; x += 2) PLACES[0].mask[(y >> 1) * MASK_W + (x >> 1)] = 1;      // the bike park, and the short roads to it and to the garage
 const open = (x, y) => place().mask[(y >> 1) * MASK_W + (x >> 1)] === 1;
 
 const pose = (av, name) => ART[av][name];
@@ -307,7 +308,7 @@ function hud() {
 function mini() {
   const c = $('mini'), x = c.getContext('2d'), k = c.width / MAPW; x.drawImage(IMG[place().map], 0, 0, c.width, c.height);
   const dot = (px, py, col, r = 3) => { x.fillStyle = '#141224'; x.fillRect(px * k - r - 1.5, py * k - r - 1.5, r * 2 + 3, r * 2 + 3); x.fillStyle = col; x.fillRect(px * k - r, py * k - r, r * 2, r * 2) };
-  dot(...place().market, '#dd1322'); dot(...place().fish, '#fff3d6'); if (!here) { dot(COURT.x, COURT.y, '#ff8a3b'); dot(GARAGE.x, GARAGE.y, '#78a6ee'); dot(PARK.x, 290, '#c98dff') } for (const w of place().ways) dot(clamp(w.x, 40, MAPW - 40), clamp(w.y, 40, MAPH - 40), '#ffd23e');
+  dot(...place().market, '#dd1322'); dot(...place().fish, '#fff3d6'); if (!here) { dot(COURT.x, COURT.y, '#ff8a3b'); dot(GARAGE.x, GARAGE.y, '#78a6ee'); dot(PARK.x, 300, '#c98dff') } for (const w of place().ways) dot(clamp(w.x, 40, MAPW - 40), clamp(w.y, 40, MAPH - 40), '#ffd23e');
   for (const o of playing()) if (alongside(o)) dot(o.x, o.y, AVATARS[o.av].c);
   if (racing() || waiting()) dot(...Race.COURSES[R.c].gates[R.gate], '#ffd23e', 5);
   if (T % 1 < .75) dot(me.x, me.y, AVATARS[P.av].c, 4);
@@ -500,7 +501,7 @@ function reachable(i) {
   return trails[i] = out.sort((a, b) => a[1] - b[1] || a[0] - b[0]);
 }
 function finds() {
-  const day = Board.when(Date.now()).id.d; if (hidden.day !== day) hidden = { day, list: Finds.today(day, PLACES.map((_, i) => reachable(i)), PLACES.map((p, i) => [p.market, ...p.ways.map(w => [w.x, w.y]), ...(i ? [] : [[COURT.x, COURT.y], [GARAGE.x, GARAGE.y], [PARK.x, 280]])])), have: 0 };
+  const day = Board.when(Date.now()).id.d; if (hidden.day !== day) hidden = { day, list: Finds.today(day, PLACES.map((_, i) => reachable(i)), PLACES.map((p, i) => [p.market, ...p.ways.map(w => [w.x, w.y]), ...(i ? [] : [[COURT.x, COURT.y], [GARAGE.x, GARAGE.y], [PARK.x, 300]])])), have: 0 };
   hidden.have = Finds.read(P.equip.finds, day); return hidden;
 }
 function findStep() {
@@ -669,10 +670,10 @@ function tipScreen() { tone(520); show('tips', el('div', { cls: 'win' }, el('h2'
 function helpPic() {
   const c = $('helpPic'); if (!c) return; const x = c.getContext('2d'), k = HELP[helpAt].pic, av = P ? P.av : 'jagger', t = T, W = 480, H = 240; x.imageSmoothingEnabled = false;
   const say = (s, X, Y, size, col = '#fff3d6') => { x.font = `400 ${size}px 'Jersey 20','Trebuchet MS',sans-serif`; x.textAlign = 'center'; x.lineJoin = 'round'; x.lineWidth = size / 4; x.strokeStyle = '#141224'; x.strokeText(s, X, Y); x.fillStyle = col; x.fillText(s, X, Y) };
-  const map = (X, Y) => x.drawImage(IMG.map, X - 120, Y - 60, 240, 120, 0, 0, W, H), button = (s, X, Y, on) => { x.fillStyle = '#141224'; x.fillRect(X - 48, Y - 20, 96, 40); x.fillStyle = on ? '#ff6b6b' : '#dd1322'; x.fillRect(X - 44, Y - 16, 88, 32); say(s, X, Y + 8, 24, '#fff') };
+  const map = (X, Y) => x.drawImage(IMG.map, X - 120, Y - 60, 240, 120, 0, 0, W, H) || drawSpots(x, 0, (120 - X) * 2, (60 - Y) * 2, 2), button = (s, X, Y, on) => { x.fillStyle = '#141224'; x.fillRect(X - 48, Y - 20, 96, 40); x.fillStyle = on ? '#ff6b6b' : '#dd1322'; x.fillRect(X - 44, Y - 16, 88, 32); say(s, X, Y + 8, 24, '#fff') };
   if (k === 'ride') { const X = 940 + Math.sin(t * .9) * 60, right = Math.cos(t * .9) > 0; map(X, 420); spr(x, av, 'side' + Math.floor(t * 10) % 8, 240, 138, { flip: !right, k: .9 }); if (touch) { x.fillStyle = '#14122466'; x.beginPath(); x.arc(390, 180, 42, 0, 7); x.fill(); x.fillStyle = '#fff3d6'; x.beginPath(); x.arc(390 + (right ? 22 : -22), 180, 18, 0, 7); x.fill() } }
-  else if (k === 'market') { map(425, 125); x.save(); x.translate(330, 160); x.scale(1.5, 1.5); stall(0, 0, x); x.restore(); spr(x, av, 'side' + Math.floor(t * 8) % 8, 196, 196, { k: 1.4 }); for (let i = 0; i < 3; i++) thing(x, ['bluegill', 'bass', 'crappie'][i], 62, 50 + i * 62, 92); const a = t * 1.2 % 1; x.globalAlpha = 1 - a; say('+36 coins', 330, 56 - a * 24, 30, '#ffd23e'); x.globalAlpha = 1 }
-  else if (k === 'more') { map(173, 320); const all = CREW; all.forEach((a, i) => spr(x, a, i < 2 ? 'side' + (Math.floor(t * 9) + i * 3) % 8 : ['cheer0', 'drib0' + Math.floor(t * 8) % 6][i - 2], [96, 190, 300, 400][i], 214, { k: i < 2 ? 1.15 : .8 })) }
+  else if (k === 'market') { map(440, 112); spr(x, av, 'side' + Math.floor(t * 8) % 8, 196, 196, { k: 1.4 }); for (let i = 0; i < 3; i++) thing(x, ['bluegill', 'bass', 'crappie'][i], 62, 50 + i * 62, 92); const a = t * 1.2 % 1; x.globalAlpha = 1 - a; say('+36 coins', 330, 56 - a * 24, 30, '#ffd23e'); x.globalAlpha = 1 }
+  else if (k === 'more') { map(182, 330); const all = CREW; all.forEach((a, i) => spr(x, a, i < 2 ? 'side' + (Math.floor(t * 9) + i * 3) % 8 : ['cheer0', 'drib0' + Math.floor(t * 8) % 6][i - 2], [96, 190, 300, 400][i], 214, { k: i < 2 ? 1.15 : .8 })) }
   else {                                                 // the water
     const B = IMG.back; x.drawImage(B, 0, 0, B.width, B.height, 0, 84 - B.height * W / B.width, W, B.height * W / B.width); PLACES[0].deep.forEach((q, i) => { x.fillStyle = q; x.fillRect(0, 84 + i * 16, W, 200) }); x.fillStyle = '#b37443'; x.fillRect(0, 196, W, 44); x.fillStyle = '#6d4020'; for (let i = 0; i < 9; i++) x.fillRect(i * 60 - 20, 196, 3, 44); x.fillStyle = '#c98d58'; x.fillRect(0, 196, W, 4);
     const u = t % 3, st = k === 'cast' ? u < 1.2 ? 'throw' + Math.min(4, 1 + Math.floor(u * 5)) : u < 1.6 ? 'throw6' : 'wait1' : k === 'yank' ? u < 1.8 ? 'wait' + (1 + Math.floor(u * 3) % 6) : 'pull2' : 'pull' + (2 + Math.floor(t * 6) % 3), f = pose(av, st), z = .86, X = 170, Y = 232, side = Math.sin(t * 1.3) > 0 ? 1 : -1;
@@ -751,8 +752,8 @@ function ways() {
   goTo(w.go); me.x = w.to[0]; me.y = w.to[1]; me.dir = w.dir; me.flip = !!w.flip; me.mv = false; stick = null; $('stick').hidden = true; landed = true; fade = 1; tune(w.go ? [523, 659, 784, 1047] : [784, 659, 523], .09); toast(w.go ? `Welcome to ${place().water}!` : 'Back in Grandview', 3000);
 }
 const alongside = o => o.place === here;
-const GARAGE = { x: 537, y: 373, sign: [540, 326] }, atGarage = () => !here && Math.hypot(me.x - GARAGE.x, me.y - GARAGE.y) < 17;
-const PARK = { x: 724, y: 318, sign: [724, 222] }, atPark = () => !here && me.x > 668 && me.x < 780 && me.y > 236 && me.y < 334;
+const GARAGE = { x: 536, y: 380, sign: [536, 324] }, atGarage = () => !here && Math.hypot(me.x - GARAGE.x, me.y - GARAGE.y) < 22;
+const PARK = { x: 725, y: 322, sign: [725, 268] }, atPark = () => !here && me.x > 684 && me.x < 776 && me.y > 280 && me.y < 336;
 function near() {
   const BANK = place().bank, [mx, my] = place().market; if (Math.hypot(me.x - mx, me.y - my) < 30) return 'home'; const p = place().pier; if (p && me.x > p[0] && me.x < p[2] && me.y > p[1] && me.y < p[3]) return 'lake'; if (atCourt()) return 'court'; if (atGarage()) return 'garage'; if (atPark()) return 'park';
   let d = 1e9; for (let i = 1; i < BANK.length; i++) { const [a, b] = BANK[i - 1], [c, e] = BANK[i], t = clamp(((me.x - a) * (c - a) + (me.y - b) * (e - b)) / ((c - a) ** 2 + (e - b) ** 2), 0, 1); d = Math.min(d, Math.hypot(me.x - a - t * (c - a), me.y - b - t * (e - b))) }
@@ -803,15 +804,11 @@ function sign(label, x, y) {
   const b = Math.round(Math.sin(T * 3) * 4); g.font = "400 22px 'Jersey 20','Trebuchet MS',sans-serif"; const w = Math.ceil(g.measureText(label).width) + 20;
   boxy(x - w / 2, y - 34 + b, w, 28, '#dd1322'); g.fillStyle = '#141224'; for (let i = 0; i < 7; i++) g.fillRect(x - 7 + i, y + b + i, 14 - i * 2, 1.5); text(label, x, y - 14 + b, 18);
 }
-function stall(x, y, q = g) {                                    // the Market stand, its feet at x,y
-  const p = (X, Y, w, h, c) => { q.fillStyle = c; q.fillRect(x + X, y + Y, w, h) };
-  p(-42, -4, 84, 7, '#14122455'); p(-37, -56, 7, 56, '#141224'); p(30, -56, 7, 56, '#141224'); p(-35, -56, 3, 54, '#c98d58'); p(32, -56, 3, 54, '#c98d58');
-  p(-30, -50, 60, 26, '#3f2410'); p(-39, -28, 78, 28, '#141224'); p(-36, -25, 72, 5, '#d9a26a'); p(-36, -20, 72, 17, '#a5673a'); for (const i of [-18, 0, 18]) p(i - 1, -20, 2, 17, '#6d4020');
-  p(-46, -76, 92, 26, '#141224'); for (let i = 0; i < 8; i++) { const c = i % 2 ? '#fff3d6' : '#dd1322'; p(-43 + i * 10.75, -73, 10.75, 16, c); p(-42 + i * 10.75, -57, 8.75, 5, c) }
-  // the Leader Board post beside it
-  p(54, -30, 5, 30, '#141224'); p(77, -30, 5, 30, '#141224'); p(47, -62, 42, 36, '#141224'); p(50, -59, 36, 30, '#a5673a'); p(53, -56, 30, 24, '#fff3d6'); p(53, -56, 30, 6, '#dd1322'); [['#ffd23e', 20], ['#aeb6c8', 14], ['#c98d58', 9]].forEach(([c, w], i) => { p(56, -48 + i * 5, 3, 3, c); p(61, -48 + i * 5, w, 3, '#3f2410') });
-  thing(q, 'bluegill', x - 18, y - 33, 24); thing(q, 'pumpkin', x + 14, y - 33, 24);
-}
+// the places to go, drawn on top of the map: name, and the map point of the picture's top left corner. A Market is placed by its middle and the foot of its wall
+const SPOTS = [[['garage', 489.5, 326.5], ['park', 662, 271], ['court', 136, 295], shop(462, 120)], [shop(345, 296)], [shop(655, 185)]];
+function shop(x, y) { return ['market', x - 49.3, y - 45.1, x, y] }
+// left, top: where the map's corner is on that screen. k: how big a map dot is there
+function drawSpots(q, i, left, top, k) { q.imageSmoothingEnabled = true; for (const [n, x, y] of SPOTS[i]) { const [sx, sy, w, h] = SPOTART[n]; q.drawImage(IMG.spots, sx, sy, w, h, Math.round(left + x * k), Math.round(top + y * k), Math.round(w * k / 3.2), Math.round(h * k / 3.2)) } q.imageSmoothingEnabled = false }
 let cam = null;
 // day, night and weather, laid over a finished picture. The rules are in sky.js
 let sky = Sky.at(0), skyWas = null; const drops = Array.from({ length: 90 }, () => [Math.random(), Math.random(), .7 + Math.random() * .6]);
@@ -844,7 +841,8 @@ function xmas(x, y, k = 1) {
 function drawLights() {
   if (!Season.lights) return; for (const [x, y, c] of Season.bulbs(place().map)) { const X = x * ZOOM - cam.x, Y = y * ZOOM - cam.y; if (X > -4 && X < VW && Y > -4 && Y < VH) bulb(X, Y, c, 3) }
   const w = (a, b, c, d, s) => { const [x, y] = scr(a, b), [X, Y] = scr(c, d); if (Math.max(x, X) > 0 && Math.min(x, X) < VW && Math.max(y, Y) > 0 && Math.min(y, Y) < VH) wire(x, y, X, Y, s, 12, 3) };
-  if (!here) { w(515, 350, 565, 350, 4); w(672, 236, 724, 236, 5); w(724, 236, 776, 236, 5); w(139, 267, 173, 267, 5); w(173, 267, 207, 267, 5) }
+  const [mx, my] = place().shop; w(mx - 41, my - 18, mx, my - 35, 1); w(mx, my - 35, mx + 27, my - 22, 1); w(mx - 25, my - 14, mx + 21, my - 14, 1);
+  if (!here) { w(508, 353, 536, 341, 1); w(536, 341, 566, 353, 1); w(712, 311, 738, 311, 3); w(673, 308, 703, 308, 2); w(159, 302, 212, 302, 5) }
 }
 function drawWeather(px = 0, py = 0) {
   falling(px, py);
@@ -863,7 +861,7 @@ function drawWorld(dt, cx, cy) {
   cam = { x: Math.round((X - hw) * ZOOM), y: Math.round((Y - hh) * ZOOM) };
   g.fillStyle = Season.id === 'winter' ? '#c9d6e8' : '#0c3a12'; g.fillRect(0, 0, VW, VH); g.drawImage(IMG[place().map], -cam.x, -cam.y, MAPW * ZOOM, MAPH * ZOOM);
   if (cam.y < 0) { g.save(); g.translate(0, -cam.y); g.scale(1, -1); g.drawImage(IMG[place().map], 0, 0, MAPW, 80, -cam.x, 0, MAPW * ZOOM, 80 * ZOOM); g.restore() }      // mirrored there
-  shadeSky(); drawLights();
+  drawSpots(g, here, -cam.x, -cam.y, ZOOM); shadeSky(); drawLights();
 }
 const scr = (x, y) => [x * ZOOM - cam.x, y * ZOOM - cam.y];
 function smooth(o, dt) {
@@ -875,16 +873,16 @@ function smooth(o, dt) {
 function drawRide(dt) {
   drawWorld(dt, me.x, me.y); const list = [{ y: me.y, me: 1 }];
   for (const o of playing()) { const s = smooth(o, dt); if (alongside(o)) list.push({ y: s.y, o, s }) }
-  const [mx, my] = place().market; list.push({ y: my + 6, stall: 1 }); const run = racing() || waiting(); if (run) drawGates(); else drawFinds();
+  const [mx, my] = place().shop; if (Season.lights) list.push({ y: place().tree[1], tree: place().tree }); const run = racing() || waiting(); if (run) drawGates(); else drawFinds();
   sign(place().water, ...scr(...place().sign)); for (const w of place().ways) { const [x, y] = scr(...w.at), k = Math.min(VW / 2, shut(w.go) ? 130 : 84); if (x > -60 && x < VW + 60 && y > -60 && y < VH + 60) sign(shut(w.go) ? `${w.label}: Level ${PLACES[w.go].lvl}` : w.label, clamp(x, k, VW - k), y) }
-  { const [x, y] = scr(mx + 31, my); glow(x, y, 120); const [a, b] = scr(me.x, me.y); glow(a + (across(me.dir) ? me.flip ? -26 : 26 : 0), b + (me.dir[0] === 'u' ? -24 : me.dir[0] === 'd' ? 16 : 0), 74, .8) }
+  { const [x, y] = scr(mx, my - 8); glow(x, y, 130); if (!here) { for (const [a, b, r] of [[518, 352, 40], [549, 352, 40], [159, 298, 60], [212, 298, 60]]) glow(...scr(a, b), r * 1.3, .8) } const [a, b] = scr(me.x, me.y); glow(a + (across(me.dir) ? me.flip ? -26 : 26 : 0), b + (me.dir[0] === 'u' ? -24 : me.dir[0] === 'd' ? 16 : 0), 74, .8) }
   for (const q of list) if (q.o) { const [x, y] = scr(q.s.x, q.s.y); glow(x, y, 56, .6) }
   for (const q of list.sort((a, b) => a.y - b.y)) {
-    if (q.stall) { const [x, y] = scr(mx + 31, my + 6); g.save(); g.translate(x, y); g.scale(.8, .8); stall(0, 0); g.restore(); if (Season.lights) { wire(x - 46, y - 62, x + 46, y - 62, 7, 13, 4); xmas(x + 104, y + 4, .8) } } else if (q.me) rider(P.av, ...scr(me.x, me.y), me.dir, me.flip, me.ph, P.name, '#fff3d6', { paint: paintNo(), hat: hatNo() }, pid);
+    if (q.tree) xmas(...scr(...q.tree), .8); else if (q.me) rider(P.av, ...scr(me.x, me.y), me.dir, me.flip, me.ph, P.name, '#fff3d6', { paint: paintNo(), hat: hatNo() }, pid);
     else rider(q.o.av, ...scr(q.s.x, q.s.y), q.o.dir, q.o.flip, q.s.ph, q.o.scene === 'lake' ? q.o.name + ' is fishing' : q.o.scene === 'court' ? q.o.name + ' is playing basketball' : q.o.scene === 'garage' ? q.o.name + ' is in a garage' : q.o.scene === 'park' ? q.o.name + ' is doing tricks' : q.o.name, AVATARS[q.o.av].c, q.o, q.o.id);
   }
   drawWeather(cam.x, cam.y);
-  sign('Market', ...scr(mx + 31, my - 38)); if (!here) { sign('Basketball', ...scr(...COURT.sign)); sign('Garage', ...scr(...GARAGE.sign)); sign('Bike park', ...scr(...PARK.sign)) }
+  sign('Market', ...scr(mx, my - 47)); if (!here) { sign('Basketball', ...scr(...COURT.sign)); sign('Garage', ...scr(...GARAGE.sign)); sign('Bike park', ...scr(...PARK.sign)) }
   // arrow toward where to go next
   const back = P.bucket.length >= cap() || (P.bucket.length && near() === 'lake'), goal = run ? Race.COURSES[R.c].gates[R.gate] : back ? place().market : P.bucket.length ? null : place().fish;
   if (goal) { const [x, y] = scr(...goal); if (x < 0 || y < 0 || x > VW || y > VH) { const [ax, ay] = scr(me.x, me.y - 11), a = Math.atan2(y - ay, x - ax), p = 52 + Math.sin(T * 6) * 4; g.save(); g.translate(ax + Math.cos(a) * p, ay + Math.sin(a) * p); g.rotate(a); g.scale(.75, .75); g.fillStyle = '#141224'; g.beginPath(); g.moveTo(20, 0); g.lineTo(-13, -17); g.lineTo(-13, 17); g.fill(); g.fillStyle = '#ffd23e'; g.beginPath(); g.moveTo(13, 0); g.lineTo(-9, -11); g.lineTo(-9, 11); g.fill(); g.restore() } }
@@ -1206,8 +1204,8 @@ function drawPark(dt) {
 // ---------- basketball ----------
 // m: the game being played (rules in hoops.js). i: which of its two players is me. foe: who I'm playing online. ask: who I've invited, or who has invited me
 const HC = { m: null, i: 0, foe: null, host: true, wait: null, ask: null, told: new Set(), level: 0, no: 0, say: null, n: { z: 0, j: 0, l: 0, c: 0, e: 0, x: 0 }, tb: false, pop: null, cam: null, po: 0, ev: 0, lost: 0, hush: 0, end: 0, cpu: 'cj' };
-const COURT = { x: 173, y: 300, sign: [173, 256] }, EVS = ['score', 'win', 'steal', 'reach', 'block', 'clear', 'cleared', 'clock', 'rebound', 'back', 'fooled'], STS = ['held', 'air', 'loose', 'net', 'back'];
-const atCourt = () => !here && Math.abs(me.x - COURT.x) < 38 && me.y < 346 && me.y > 262;
+const COURT = { x: 182, y: 330, sign: [182, 292] }, EVS = ['score', 'win', 'steal', 'reach', 'block', 'clear', 'cleared', 'clock', 'rebound', 'back', 'fooled'], STS = ['held', 'air', 'loose', 'net', 'back'];
+const atCourt = () => !here && Math.abs(me.x - COURT.x) < 38 && me.y < 350 && me.y > 312;
 const says = (s, c = '#fff3d6', d = 1.4) => { HC.say = { s, c, t: T + d } };
 const foeNow = () => HC.foe && playing().find(o => o.id === HC.foe.id), mine = () => HC.m.p[HC.i], isMine = () => HC.m.ball.by === HC.i;
 const them = () => HC.foe ? HC.foe.name : 'Computer';
