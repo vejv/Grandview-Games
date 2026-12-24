@@ -13,6 +13,7 @@ const W = 480, WALL = 130, FEET = 163, DOOR = 98;        // the room's width, wh
 const bits = (n, at, len) => Math.floor(n / 2 ** at) % 2 ** len, pack = a => a.reduce((s, on, i) => s + (on ? 2 ** i : 0), 0), unpack = (n, len) => Array.from({ length: len }, (_, i) => bits(n, i, 1) === 1);
 // the save: what's in use. Anything odd falls back to plain
 function mine(p) { const own = id => id.endsWith('0') && id[1] !== 'd' || p.owned.includes(id), [w, f, off] = String(p.equip.gar || '').split('.').map(Number); return { wall: WALLS[w] && own('gw' + w) ? w : 0, floor: FLOORS[f] && own('gf' + f) ? f : 0, off: off > 0 ? off : 0, things: THINGS.map((_, i) => own('gd' + i) && !bits(off || 0, i, 1)) } }
+const all = () => [['gd', THINGS], ['gw', WALLS], ['gf', FLOORS]].flatMap(([k, l]) => l.map((it, i) => it.cost ? k + i : '')).filter(Boolean);
 const keep = (w, f, off) => `${w}.${f}.${off}`;
 // what goes in the public record, and back again
 function share(p, paint, hat) { const m = mine(p), has = l => pack(l.map(i => p.owned.includes(i.id))); return { gar1: pack(m.things) + m.wall * 2 ** 12 + m.floor * 2 ** 16, gar2: has(PAINTS) + has(HATS) * 2 ** 14 + paint * 2 ** 28 + hat * 2 ** 33 } }
@@ -27,8 +28,8 @@ function bike(av, paint) {
     const c = document.createElement('canvas'), q = c.getContext('2d'); c.width = 48; c.height = 31; const dot = (x, y, w, h, k) => { q.fillStyle = k; q.fillRect(x, y, w, h) };
     const line = (x0, y0, x1, y1, k, s) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let i = 0; i <= n; i++) dot(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), s, s, typeof k === 'function' ? k(i / n) : k) };
     const ring = (cx, cy, r, k, s) => { for (let a = 0; a < 64; a++) dot(Math.round(cx + Math.cos(a / 32 * Math.PI) * r), Math.round(cy + Math.sin(a / 32 * Math.PI) * r), s, s, k) };
-    const p = PAINTS[paint - 1]?.c, own = { cj: '#3a4048', cole: '#4a34d8' }[av] || '#3b6fc4', col = p === 'rainbow' ? t => `hsl(${Math.round(t * 300)} 95% 60%)` : p || own, K = '#141224';
-    for (const x of [10, 36]) { ring(x, 20, 8.5, K, 2); ring(x, 20, 6.5, '#97a1b5', 1); for (const [a, b] of [[0, 1], [1, 0], [.7, .7], [.7, -.7]]) line(x - a * 5 | 0, 20 - b * 5 | 0, x + a * 5 | 0, 20 + b * 5 | 0, '#c4c9d666', 1); dot(x - 1, 19, 3, 3, K); if (av === 'cj' && x === 10) { dot(x - 3, 17, 7, 7, K); dot(x - 2, 18, 5, 5, '#c4c9d6') } }
+    const p = PAINTS[paint - 1]?.c, own = { cj: '#3a4048', cole: '#4a34d8', erick: '#ffc21e' }[av] || '#3b6fc4', col = p === 'rainbow' ? t => `hsl(${Math.round(t * 300)} 95% 60%)` : p || own, K = '#141224';
+    for (const x of [10, 36]) { ring(x, 20, 8.5, K, 2); ring(x, 20, 6.5, av === 'erick' ? '#ffd23e' : '#97a1b5', 1); for (const [a, b] of [[0, 1], [1, 0], [.7, .7], [.7, -.7]]) line(x - a * 5 | 0, 20 - b * 5 | 0, x + a * 5 | 0, 20 + b * 5 | 0, '#c4c9d666', 1); dot(x - 1, 19, 3, 3, K); if (av === 'cj' && x === 10) { dot(x - 3, 17, 7, 7, K); dot(x - 2, 18, 5, 5, '#c4c9d6') } }
     const tubes = [[10, 20, 17, 10], [10, 20, 22, 20], [17, 10, 22, 20], [17, 10, 32, 9], [22, 20, 32, 10], [31, 6, 36, 20]]; for (const t of tubes) line(t[0] - 1, t[1] - 1, t[2] - 1, t[3] - 1, K, 4); for (const t of tubes) line(...t, col, 2);
     dot(12, 5, 11, 4, K); dot(13, 6, 9, 2, '#6d4020'); dot(28, 2, 10, 4, K); dot(29, 3, 8, 2, '#c4c9d6'); dot(20, 18, 6, 6, K); dot(21, 19, 4, 4, '#97a1b5'); line(23, 21, 27, 25, K, 2); dot(26, 25, 5, 2, K);
     if (av === 'cj') { line(24, 12, 29, 13, K, 5); line(25, 13, 28, 13, '#58c470', 2) } return c;
@@ -81,5 +82,5 @@ function draw({ q, X, Y, z, d, T, h, art, own }) {
   if (on[6]) { B(288, 120, 62, 18, '#2f63b8'); R(288, 120, 62, 2, '#78a6ee'); R(318, 121, 1, 12, '#1f4486'); B(284, 126, 8, 18, '#3b6fc4'); B(346, 126, 8, 18, '#3b6fc4'); B(293, 133, 52, 8, '#4a7fd6'); R(318, 133, 1, 8, '#1f4486'); R(288, 144, 4, 3, '#141224'); R(346, 144, 4, 3, '#141224') }
   R(28, 152, 52, 2, '#14122455'); pic(bike(d.av, d.paint), 29, 122, 48, 31); R(48, 150, 9, 3, '#141224');
 }
-return { THINGS, WALLS, FLOORS, W, WALL, FEET, DOOR, bits, mine, keep, share, read, door, bike, draw };
+return { THINGS, WALLS, FLOORS, W, WALL, FEET, DOOR, bits, mine, all, keep, share, read, door, bike, draw };
 })();

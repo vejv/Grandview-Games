@@ -1,5 +1,7 @@
 // Things to show off: bike colors, hats and the trophy wall. Looks only, nothing here makes anyone faster or stronger.
 // Each is bought once and kept in owned. The one in use is equip.paint and equip.hat; other players hear only its place in these lists, counted from 1
+// The player who made the game. Only this player can ride as Erick, on the gold bike and with the Creator tag. The database rules hold the same id and refuse that rider from anyone else
+const CREATOR = 'TqH57r2YPuUQtjzVH6eWT8Qz7dt2';
 const PAINTS = [
   { id: 'p-red', name: 'Fire Red', cost: 120, c: '#ff3b3b' }, { id: 'p-orange', name: 'Pumpkin Orange', cost: 120, c: '#ff8f2b' }, { id: 'p-yellow', name: 'School Bus Yellow', cost: 120, c: '#ffd92e' }, { id: 'p-lime', name: 'Lime Green', cost: 150, c: '#7dea3c' },
   { id: 'p-green', name: 'Forest Green', cost: 150, c: '#2fae5a' }, { id: 'p-teal', name: 'Lake Teal', cost: 150, c: '#2fd3e0' }, { id: 'p-blue', name: 'Royal Blue', cost: 150, c: '#3f78ff' }, { id: 'p-purple', name: 'Grape Purple', cost: 200, c: '#a657ff' },
@@ -25,6 +27,7 @@ const PLAQUES = [60, 150, 300, 500, 800, 1200];
 function frameShade(av, view, x, y, r, g, b) {
   const hi = Math.max(r, g, b), lo = Math.min(r, g, b);
   if (av === 'cj') return b > 24 && b < 125 && b > r * 1.26 && b - r > 8 && b > g * 1.12 ? .4 + b / 150 : 0;
+  if (av === 'erick') return r > 70 && b < r * .6 && g > r * (b < r * .4 ? .62 : .85) ? Math.min(1.3, r / 215) : 0;        // gold already
   if (hi < 60 || (hi - lo) / hi < .5 || b < hi && b < g * .9) return 0;
   return av === 'jeff' || av === 'jagger' ? b > r * 1.7 && b > g * 1.15 ? Math.min(1.3, hi / 200) : 0 : b > r * 1.7 && r > g * 1.15 ? Math.min(1.3, hi / 200) : 0;      // Jeff's and Jagger's are blue, Cole's has a touch of violet, which the blue shirt doesn't
 }
