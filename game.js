@@ -317,6 +317,7 @@ function mini() {
   const c = $('mini'), x = c.getContext('2d'), p = place(), k = Math.min(c.width / p.w, c.height / p.h), ox = Math.round((c.width - p.w * k) / 2); x.fillStyle = Season.id === 'winter' ? '#c9d6e8' : '#0c3a12'; x.fillRect(0, 0, c.width, c.height); x.drawImage(IMG[p.map], ox, 0, Math.round(p.w * k), Math.round(p.h * k));
   const dot = (px, py, col, r = 3) => { px += ox / k; x.fillStyle = '#141224'; x.fillRect(px * k - r - 1.5, py * k - r - 1.5, r * 2 + 3, r * 2 + 3); x.fillStyle = col; x.fillRect(px * k - r, py * k - r, r * 2, r * 2) };
   dot(...place().market, '#dd1322'); dot(...place().fish, '#fff3d6'); if (p.dock) dot(...p.dock, '#36c5d8'); if (!here) { dot(COURT.x, COURT.y, '#ff8a3b'); dot(GARAGE.x, GARAGE.y, '#78a6ee'); dot(PARK.x, 300, '#c98dff') } for (const w of place().ways) dot(clamp(w.x, 40, p.w - 40), clamp(w.y, 40, p.h - 40), '#ffd23e');
+  Folk.LIST.forEach((q, i) => { if (q.at !== here) return; const e = errand(i); if (bringing(i) || ready(e) || e && !e.on && !e.shut) dot(q.x, q.y, '#4fd04a', 2.5) }); for (const e of errands()) if (lost(e) && e.q.in === here && T % 1 < .6) dot(...lostAt(e.q), '#ffffff', 2.5);
   for (const o of playing()) if (alongside(o)) dot(o.x, o.y, AVATARS[o.av].c);
   if (racing() || waiting()) dot(...Race.COURSES[R.c].gates[R.gate], '#ffd23e', 5);
   if (T % 1 < .75) dot(me.x, me.y, AVATARS[P.av].c, 4);
@@ -434,8 +435,9 @@ function homeScreen() {
   if (tab === 'sell') {
     if (!P.bucket.length) items.append(el('p', {}, 'Your bucket is empty. Ride to the lake, catch some fish and bring them here.'));
     else {
-      items.append(...P.bucket.map(f => el('div', { cls: 'it' }, icon('fish', f.k), el('div', {}, el('b', {}, FISH[f.k].name), el('p', {}, `${inches(f.k, f.lb)} in, ${f.lb.toFixed(2)} lb`)), el('span', { cls: 'money' }, worth(f) + ' coins'))));
-      const sum = P.bucket.reduce((a, f) => a + worth(f), 0);
+      items.append(...P.bucket.map(f => el('div', { cls: 'it' }, icon('fish', f.k), el('div', {}, el('b', {}, FISH[f.k].name), el('p', {}, `${inches(f.k, f.lb)} in, ${f.lb.toFixed(2)} lb`), wants(f).length > 0 && el('p', { cls: 'goals' }, `${wants(f).join(' and ')} would like this one`)), el('span', { cls: 'money' }, worth(f) + ' coins'))));
+      const sum = P.bucket.reduce((a, f) => a + worth(f), 0), rest = P.bucket.filter(f => !wants(f).length), some = rest.reduce((a, f) => a + worth(f), 0);
+      if (rest.length && rest.length < P.bucket.length) items.append(el('button', { on: () => { P.coins += some; P.bucket = P.bucket.filter(f => wants(f).length); tune([784, 988, 1175, 1568], .07); toast('+' + some + ' coins'); save(); hud(); homeScreen() } }, `Keep the neighbors' fish, turn in ${rest.length} for ${some} coins`));
       items.append(el('button', { on: () => { P.coins += sum; P.bucket = []; tune([784, 988, 1175, 1568], .07); toast('+' + sum + ' coins'); save(); hud(); homeScreen() } }, `Turn in ${P.bucket.length} fish for ${sum} coins`));
     }
   } else if (tab === 'style') items.append(...styleRows());
@@ -532,11 +534,62 @@ function findRows() {
   return [el('p', { cls: 'soft' }, `Small things are hidden along the streets and paths, in new places every day. Ride over one to pick it up: ${Finds.worth(P.lvl)} coins each, and ${Finds.bonus(P.lvl)} more for all 5 in the neighborhood.`), el('h3', {}, left.length ? 'Still out there today' : 'You found everything today'), ...PLACES.map((_, i) => where(i)).filter(Boolean),
     el('h3', {}, `Your collection: ${Finds.count(found)} of ${Finds.KINDS.length}`), el('div', { cls: 'finds' }, ...Finds.KINDS.map((k, i) => { const got = Finds.bit(found, i), m = tackle(k.id), c = el('canvas', { width: m.width, height: m.height, cls: got ? '' : 'no' }); c.getContext('2d').drawImage(m, 0, 0); return el('div', {}, c, el('small', {}, got ? k.n : '???')) })), el('p', { cls: 'soft' }, 'They go on the shelf in your garage.')];
 }
+// ---------- the neighbors ----------
+// Who they are and what they ask for is in neighbors.js. They're the same for everyone, and each player does their own errands
+const today1 = () => Board.when(Date.now()).id.d, chores = () => Folk.read(P.equip.nb), shine = (x, y) => { const s = Math.sin(T * 3) * 4 + 5; g.fillStyle = '#fffbe0'; g.fillRect(x - s, y - 1, s * 2, 2); g.fillRect(x - 1, y - s, 2, s * 2) };
+// what neighbor i wants now: { q: the errand, on: said yes, got: found or carrying it, small: a daily one, shut: the level it opens at } or nothing left for today
+function errand(i) {
+  const s = chores()[i], p = Folk.LIST[i]; if (s.n < Folk.DONE) { const q = p.jobs[s.n]; return { i, q, on: s.st > 0, got: s.st > 1 || q.t === 'take' && s.st > 0, shut: P.lvl < q.lvl ? q.lvl : 0 } }
+  const d = today1(), t = Folk.today(P.equip.nbd, d); const on = !!Folk.bit(t.yes, i), kept = on ? Object.keys(FISH)[parseInt(String(P.equip.nbk || '')[i], 36)] : ''; return Folk.bit(t.done, i) ? null : { i, q: smalls[d + i + P.lvl + kept] ??= Folk.small(i, d, P.lvl, canCatch, kept), on, small: 1 };
+}
+const smalls = {}, canCatch = k => (!FISH[k].boat || !!P.equip.boat) && BAITS.some(b => b.takes[k] && (has(b.id) || unlocked(b) && b.cost <= 45));
+const errands = () => Folk.LIST.map((_, i) => errand(i)), ready = e => !!e?.on && (e.q.t === 'find' ? e.got : e.q.t !== 'take' && !!Folk.picks(e.q, P.bucket)), bringing = i => errands().find(e => e?.on && e.q.t === 'take' && e.q.to === i);
+const wants = f => errands().filter(e => e?.on && Folk.fits(e.q, f)).map(e => Folk.LIST[e.i].name);          // who is waiting for a fish like this one
+const folkNear = () => { let b = -1, best = 34; Folk.LIST.forEach((p, i) => { const d = p.at === here ? Math.hypot(p.x - me.x, p.y - me.y) : 99; if (d < best) { b = i; best = d } }); return b };
+const lost = e => e?.on && !e.got && e.q.t === 'find', lostAt = q => { if (q.spot) return q.spot; const l = reachable(q.in); return q.spot = l.reduce((a, p) => Math.hypot(p[0] - q.x, p[1] - q.y) < Math.hypot(a[0] - q.x, a[1] - q.y) ? p : a, l[0]) };
+function setErrand(e, st) {
+  if (e.small) { const d = today1(), t = Folk.today(P.equip.nbd, d); t[st < 0 ? 'done' : 'yes'] |= 1 << e.i; P.equip.nbd = `${d}:${t.done}:${t.yes}`; if (st > 0) { const l = [...String(P.equip.nbk || '').padEnd(Folk.N, '0')]; l[e.i] = Object.keys(FISH).indexOf(e.q.k[0]).toString(36); P.equip.nbk = l.join('') } }
+  else { const l = chores(), s = l[e.i]; if (st < 0) { s.n++; s.st = 0 } else s.st = st; P.equip.nb = Folk.write(l) }
+}
+// hand it over: the fish leave the bucket, the coins come in
+function finish(e) {
+  const p = Folk.LIST[e.i], q = e.q, ids = q.t === 'fish' || q.t === 'kinds' ? Folk.picks(q, P.bucket) : []; if (!ids) return false; const was = ids.map(i => P.bucket[i]), pay = q.pay + was.reduce((a, f) => a + worth(f), 0);
+  P.bucket = P.bucket.filter((_, i) => !ids.includes(i)); P.coins += pay; setErrand(e, -1); tune([523, 659, 784, 1047, 1319], .08); App.buzz([40, 40, 80]); gainXp(e.small ? 10 + 2 * P.lvl : 15 + 6 * q.lvl); hud(); save();
+  const told = !e.small && chores()[e.i].n === Folk.DONE, n = chores().filter(s => s.n === Folk.DONE).length; if (told) onBoard(b => { b.x.hood = { v: n }; const got = Board.check(b, Date.now()); saveBoard(); for (const m of got) toast('Achievement: ' + m.n + '!', 5000) });
+  return { pay, told, p };
+}
+const face2 = (id, z = 3) => { const c = el('canvas', { width: Folk.W, height: Folk.H, cls: 'who' }); Folk.draw(c.getContext('2d'), id); return c };
+function talk(i, over) {
+  const p = Folk.LIST[i], drop = bringing(i), e = drop || errand(i), say = (words, note, ...b) => show('talk', el('div', { cls: 'win' }, el('div', { cls: 'who' }, face2(p.id), el('div', {}, el('h2', {}, p.name), el('p', {}, words))), note && el('p', { cls: 'goals' }, note), el('div', { cls: 'rowb' }, ...b)));
+  const bye = (t = 'Bye!') => el('button', { cls: 'alt', on: hide }, t), next = () => el('button', { on: () => talk(i) }, 'What else is new?'); tone(over ? 700 : 560, .08, .05);
+  if (drop) { const w = finish(drop), from = Folk.LIST[drop.i]; return say(drop.q.got, `You delivered the ${drop.q.what}. +${w.pay} coins${w.told ? `. That's the end of ${from.name}'s story!` : ''}`, next(), bye()) }
+  if (!e) return say(p.bye, '', bye()); const q = e.q;
+  if (e.shut) return say(p.hi + ' I\'ll have something for you when you\'ve been around a little longer.', `Come back at level ${e.shut}.`, bye());
+  if (ready(e)) return say(q.t === 'find' ? `Is that my ${q.what}?` : 'Is that for me?', q.t === 'find' ? '' : 'You have: ' + Folk.picks(q, P.bucket).map(j => `${FISH[P.bucket[j].k].name}, ${P.bucket[j].lb.toFixed(2)} lb`).join('; '), el('button', { on: () => { const w = finish(e); if (!w) return talk(i); say(q.ty, `+${w.pay} coins${w.told ? `. That's the end of ${p.name}'s story!` : ''}`, !e.small && next(), bye()) } }, q.t === 'find' ? 'Give it back' : q.n > 1 ? `Hand over ${q.n} fish` : 'Hand it over'), bye('Not yet'));
+  if (e.on) return say(q.wait, Folk.short(q) + '.', bye('On my way'));
+  say(q.say, `${Folk.short(q)}. Pays ${q.pay} coins${q.t === 'fish' || q.t === 'kinds' ? ', and what the fish is worth' : ''}.`, el('button', { on: () => { setErrand(e, 1); save(); tune([659, 880]); hide(); if (ready(errand(i))) talk(i); else toast(q.t === 'take' ? `You have the ${q.what}. Take it to ${Folk.LIST[q.to].name}.` : 'It\'s on your Errands list, under Today.', 4500) } }, 'I\'ll do it'), bye('Not now'));
+}
+function errandStep() {
+  if (scene !== 'ride' || racing() || waiting() || me.boat) return;
+  for (const e of errands()) if (lost(e) && e.q.in === here) { const [x, y] = lostAt(e.q); if (Math.hypot(x - me.x, y - me.y) < 18) { setErrand(e, 2); save(); tune([784, 988, 1319], .08); App.buzz(30); toast(`You found the ${e.q.what}! Take it back to ${Folk.LIST[e.i].name}.`, 5000) } }
+}
+const folkArt = (id, arm, shut) => made['folk' + id + arm + shut] ??= sheet(Folk.W, Folk.H, x => Folk.draw(x, id, arm, shut));
+function drawFolk(i) {
+  const p = Folk.LIST[i], [x, y] = scr(p.x, p.y); if (x < -40 || x > VW + 40 || y < -20 || y > VH + 90) return; const t = T + i * 1.7, close = Math.hypot(p.x - me.x, p.y - me.y) < 60, z = 1.2, arm = close && t % 3 < 1.4 ? 1 + Math.floor(t * 5) % 2 : 0, m = folkArt(p.id, arm, t % 4 < .13), e = errand(i), drop = bringing(i), up = Math.floor(t * 1.6) % 2;
+  g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(x, y, 13, 5, 0, 0, 7); g.fill(); g.drawImage(m, Math.round(x - Folk.W * z / 2), Math.round(y - Folk.H * z + 3 + up), Folk.W * z, Folk.H * z - up); text(p.name, x, y - Folk.H * z - 4, 15, '#fff3d6');
+  const mark = drop || ready(e) ? '?' : e && !e.on && !e.shut ? '!' : ''; if (mark) text(mark, x, y - Folk.H * z - 20 - Math.abs(Math.sin(T * 3)) * 5, 30, mark === '?' ? '#8df08a' : '#ffd23e');
+}
+function drawLost() { for (const e of errands()) if (lost(e) && e.q.in === here) { const [x, y] = scr(...lostAt(e.q)), m = tackle(e.q.art), up = Math.round(Math.sin(T * 3) * 3); g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(x, y + 2, 12, 4, 0, 0, 7); g.fill(); g.drawImage(m, Math.round(x - m.width), Math.round(y - m.height * 2 - 3 + up), m.width * 2, m.height * 2); shine(x + 10, y - 22 + up) } }
+function errandRows() {
+  const l = errands(), done = chores(), where = p => p.at ? 'at ' + PLACES[p.at].water : 'in the neighborhood', row = (e, on) => { const p = Folk.LIST[e.i]; return el('div', { cls: 'it' }, face2(p.id), el('div', {}, el('b', {}, p.name), el('p', {}, on ? Folk.short(e.q) + '.' : e.shut ? `Has something for you at level ${e.shut}.` : 'Has a favor to ask.'), el('p', { cls: 'soft' }, on && (e.got && e.q.t === 'find' || ready(e)) ? `You have it! ${p.name} is ${where(p)}.` : `${(w => w[0].toUpperCase() + w.slice(1))(where(p))}, ${(s => s === 'middle' ? 'in the middle' : 'to the ' + s)(Folk_part(p))}. Story: ${done[e.i].n} of ${Folk.DONE}`)), on && el('span', { cls: 'money' }, e.q.pay + ' coins')) };
+  const on = l.filter(e => e?.on), off = l.filter(e => e && !e.on && !shut(Folk.LIST[e.i].at)); return [el('p', { cls: 'soft' }, 'Neighbors around the maps ask for favors. Look for a yellow ! over their heads, ride up and talk to them.'), ...(on.length ? [el('h3', {}, 'You said yes to'), ...on.map(e => row(e, 1))] : []), ...(off.length ? [el('h3', {}, 'Go say hello'), ...off.map(e => row(e))] : []), !on.length && !off.length && el('p', {}, 'That\'s everyone for today. New favors tomorrow!')].filter(Boolean);
+}
+const Folk_part = p => Finds.part(p.x, p.y, PLACES[p.at].w, PLACES[p.at].h);
 let part = 'goals';                                       // which part of the Today window is open
 function todayScreen(go) {
-  if (go) part = go; const pick = [['goals', 'Challenges'], ['finds', 'Finds'], ['cup', 'Tournament'], ['race', 'Races']];
+  if (go) part = go; const pick = [['goals', 'Challenges'], ['jobs', 'Errands'], ['finds', 'Finds'], ['cup', 'Tournament'], ['race', 'Races']];
   show('today', el('div', { cls: 'win' }, el('h2', {}, 'Today'), el('p', { id: 'sky', cls: 'soft' }, skyLine()), el('p', { cls: 'soft' }, `${Season.LIST[Season.of(Board.when(Date.now()).id.d)].name}: the ${FISH[Season.fish()].name} is out, in every lake and on any bait.`), el('div', { cls: 'tabs', role: 'tablist' }, el('div', { cls: 'trow', role: 'presentation' }, ...pick.map(([k, n]) => el('button', { role: 'tab', 'aria-selected': k === part, on: () => { tone(520); todayScreen(k) } }, n)))),
-    el('div', { id: part, cls: 'items' }, ...(part === 'goals' ? todayRows() : part === 'finds' ? findRows() : [])), el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: hide }, scene === 'lake' ? 'Back to fishing' : 'Back to the bike'))));
+    el('div', { id: part, cls: 'items' }, ...(part === 'goals' ? todayRows() : part === 'jobs' ? errandRows() : part === 'finds' ? findRows() : [])), el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: hide }, scene === 'lake' ? 'Back to fishing' : 'Back to the bike'))));
   if (part === 'cup') cupRows(true); if (part === 'race') raceRows();
 }
 
@@ -775,13 +828,13 @@ const GARAGE = { x: 536, y: 380, sign: [536, 324] }, atGarage = () => !here && M
 const PARK = { x: 725, y: 322, sign: [725, 268] }, atPark = () => !here && me.x > 684 && me.x < 776 && me.y > 280 && me.y < 336;
 function near() {
   if (me.boat) return Math.hypot(me.x - place().off[0], me.y - place().off[1]) < 34 ? 'dock' : 'lake'; if (place().dock && Math.hypot(me.x - place().dock[0], me.y - place().dock[1]) < 27) return 'boat';
-  const BANK = place().bank, [mx, my] = place().market; if (Math.hypot(me.x - mx, me.y - my) < 30) return 'home'; const p = place().pier; if (p && me.x > p[0] && me.x < p[2] && me.y > p[1] && me.y < p[3]) return 'lake'; if (atCourt()) return 'court'; if (atGarage()) return 'garage'; if (atPark()) return 'park';
+  const BANK = place().bank, [mx, my] = place().market; if (Math.hypot(me.x - mx, me.y - my) < 30) return 'home'; const p = place().pier; if (p && me.x > p[0] && me.x < p[2] && me.y > p[1] && me.y < p[3]) return 'lake'; if (atCourt()) return 'court'; if (atGarage()) return 'garage'; if (atPark()) return 'park'; if (folkNear() >= 0) return 'folk';
   let d = 1e9; for (let i = 1; i < BANK.length; i++) { const [a, b] = BANK[i - 1], [c, e] = BANK[i], t = clamp(((me.x - a) * (c - a) + (me.y - b) * (e - b)) / ((c - a) ** 2 + (e - b) ** 2), 0, 1); d = Math.min(d, Math.hypot(me.x - a - t * (c - a), me.y - b - t * (e - b))) }
   return d < (place().reach || 17) || (!here && me.x > 844 && me.x < 892 && me.y > 895 && me.y < 924) ? 'lake' : '';
 }
 function press() {
   if (panelKind || !P || held) return; held = true;
-  if (scene === 'ride') { held = false; if (racing() || waiting()) return racePush(); const n = near(); if (n === 'court') enterCourt(); else if (n === 'garage') enterGarage(pid); else if (n === 'park') enterPark(); else if (n === 'boat') shove(); else if (n === 'dock') tieUp(); else if (n === 'home') { tab = 'sell'; trying = {}; $('toasts').replaceChildren(); tone(520); if (!packed().length) { setPack(['bait0']); save(); toast('Fresh Red Worms are in your tackle box. They\'re always free.', 4500) } homeScreen() } else if (n === 'lake') { scene = 'lake'; F.st = 'idle'; stepUp(); tone(440, .2, .08, 'triangle', 0, 880); if (P.bucket.length >= cap()) toast('Your bucket is full. Ride to the Market to turn in your fish.') } }
+  if (scene === 'ride') { held = false; if (racing() || waiting()) return racePush(); const n = near(); if (n === 'court') enterCourt(); else if (n === 'garage') enterGarage(pid); else if (n === 'park') enterPark(); else if (n === 'folk') talk(folkNear()); else if (n === 'boat') shove(); else if (n === 'dock') tieUp(); else if (n === 'home') { tab = 'sell'; trying = {}; $('toasts').replaceChildren(); tone(520); if (!packed().length) { setPack(['bait0']); save(); toast('Fresh Red Worms are in your tackle box. They\'re always free.', 4500) } homeScreen() } else if (n === 'lake') { scene = 'lake'; F.st = 'idle'; stepUp(); tone(440, .2, .08, 'triangle', 0, 880); if (P.bucket.length >= cap()) toast('Your bucket is full. Ride to the Market to turn in your fish.') } }
   else if (scene === 'lake') fishPress(); else if (scene === 'court') courtPress(); else if (scene === 'garage') { held = false; visitScreen() } else if (scene === 'park') PK.press = true;
 }
 function release() { if (!held) return; held = false; if (scene === 'lake') fishRelease(); else if (scene === 'court') courtRelease() }
@@ -903,12 +956,12 @@ function smooth(o, dt) {
 function drawRide(dt) {
   drawWorld(dt, me.x, me.y); const list = [{ y: me.y, me: 1 }];
   for (const o of playing()) { const s = smooth(o, dt); if (alongside(o)) list.push({ y: s.y, o, s }) }
-  const [mx, my] = place().shop; if (Season.lights) list.push({ y: place().tree[1], tree: place().tree }); const run = racing() || waiting(); if (run) drawGates(); else drawFinds();
+  const [mx, my] = place().shop; if (Season.lights) list.push({ y: place().tree[1], tree: place().tree }); const run = racing() || waiting(); if (run) drawGates(); else { drawFinds(); drawLost() } Folk.LIST.forEach((p, i) => { if (p.at === here) list.push({ y: p.y, folk: i }) });
   sign(place().water, ...scr(...place().sign)); for (const w of place().ways) { const [x, y] = scr(...w.at), k = Math.min(VW / 2, shut(w.go) ? 130 : 84); if (x > -60 && x < VW + 60 && y > -60 && y < VH + 60) sign(shut(w.go) ? `${w.label}: Level ${PLACES[w.go].lvl}` : w.label, clamp(x, k, VW - k), y) }
   { const [x, y] = scr(mx, my - 8); glow(x, y, 130); if (!here) { for (const [a, b, r] of [[518, 352, 40], [549, 352, 40], [159, 298, 60], [212, 298, 60]]) glow(...scr(a, b), r * 1.3, .8) } const [a, b] = scr(me.x, me.y); glow(a + (across(me.dir) ? me.flip ? -26 : 26 : 0), b + (me.dir[0] === 'u' ? -24 : me.dir[0] === 'd' ? 16 : 0), 74, .8) }
   for (const q of list) if (q.o) { const [x, y] = scr(q.s.x, q.s.y); glow(x, y, 56, .6) }
   for (const q of list.sort((a, b) => a.y - b.y)) {
-    if (q.tree) xmas(...scr(...q.tree), .8); else if (q.me && me.boat) sailor(me.boat, P.av, ...scr(me.x, me.y), me.a, me.mv, me.dir, me.flip, P.name, '#fff3d6', hatNo(), pid); else if (q.o?.boat) { q.s.a = Boat.turn(q.s.a ?? 0, Boat.angle(q.o.dir, q.o.flip), dt * 7); sailor(q.o.boat, q.o.av, ...scr(q.s.x, q.s.y), q.s.a, q.o.mv, q.o.dir, q.o.flip, q.o.scene === 'lake' ? q.o.name + ' is fishing' : q.o.name, AVATARS[q.o.av].c, q.o.hat, q.o.id) }
+    if (q.folk != null) drawFolk(q.folk); else if (q.tree) xmas(...scr(...q.tree), .8); else if (q.me && me.boat) sailor(me.boat, P.av, ...scr(me.x, me.y), me.a, me.mv, me.dir, me.flip, P.name, '#fff3d6', hatNo(), pid); else if (q.o?.boat) { q.s.a = Boat.turn(q.s.a ?? 0, Boat.angle(q.o.dir, q.o.flip), dt * 7); sailor(q.o.boat, q.o.av, ...scr(q.s.x, q.s.y), q.s.a, q.o.mv, q.o.dir, q.o.flip, q.o.scene === 'lake' ? q.o.name + ' is fishing' : q.o.name, AVATARS[q.o.av].c, q.o.hat, q.o.id) }
     else if (q.me) rider(P.av, ...scr(me.x, me.y), me.dir, me.flip, me.ph, P.name, '#fff3d6', { paint: paintNo(), hat: hatNo() }, pid);
     else rider(q.o.av, ...scr(q.s.x, q.s.y), q.o.dir, q.o.flip, q.s.ph, q.o.scene === 'lake' ? q.o.name + ' is fishing' : q.o.scene === 'court' ? q.o.name + ' is playing basketball' : q.o.scene === 'garage' ? q.o.name + ' is in a garage' : q.o.scene === 'park' ? q.o.name + ' is doing tricks' : q.o.name, AVATARS[q.o.av].c, q.o, q.o.id);
   }
@@ -1076,7 +1129,7 @@ function land() {
   const pal = F.help ? F.help.name : F.pal; F.pal = ''; if (pal) onBoard(b => { const got = Board.team(b, Date.now()); saveBoard(); for (const m of got) toast('Achievement: ' + m.n + '!', 5000) });
   setTimeout(() => {
     if (caught !== f || scene !== 'lake') return;
-    show('catch', el('div', { cls: 'win' }, el('div', { cls: 'it' }, icon('fish', f.k), el('div', {}, el('b', {}, k.name), el('p', {}, `${inches(f.k, f.lb)} in, ${f.lb.toFixed(2)} lb, +${xp} XP${best ? (old ? '. New personal best!' : '. First one!') : ''}`)), el('span', { cls: 'money' }, worth(f) + ' coins')), pal && el('p', { cls: 'goals' }, `You and ${pal} landed it together! You each get the fish.`), f.won && el('p', { cls: 'soft' }, `+${f.won.sum} points. ${f.won.pts.map(p => p[0] + ' ' + p[1]).join(', ')}.`), goals.length > 0 && el('p', { cls: 'goals' }, ...goals.flatMap((t, i) => i ? [el('br'), t] : [t])), el('button', { on: keep }, P.bucket.length >= cap() ? 'Bucket\'s full. Time to ride to the Market' : 'Put it in the bucket')));
+    show('catch', el('div', { cls: 'win' }, el('div', { cls: 'it' }, icon('fish', f.k), el('div', {}, el('b', {}, k.name), el('p', {}, `${inches(f.k, f.lb)} in, ${f.lb.toFixed(2)} lb, +${xp} XP${best ? (old ? '. New personal best!' : '. First one!') : ''}`)), el('span', { cls: 'money' }, worth(f) + ' coins')), pal && el('p', { cls: 'goals' }, `You and ${pal} landed it together! You each get the fish.`), f.won && el('p', { cls: 'soft' }, `+${f.won.sum} points. ${f.won.pts.map(p => p[0] + ' ' + p[1]).join(', ')}.`), wants(f).length > 0 && el('p', { cls: 'goals' }, `${wants(f).join(' and ')} ${wants(f).length > 1 ? 'are' : 'is'} hoping for one like this. Keep it for them!`), goals.length > 0 && el('p', { cls: 'goals' }, ...goals.flatMap((t, i) => i ? [el('br'), t] : [t])), el('button', { on: keep }, P.bucket.length >= cap() ? 'Bucket\'s full. Time to ride to the Market' : 'Put it in the bucket')));
   }, 1000);
 }
 function keep() { caught = null; F.st = 'idle'; F.fish = null; hide(); if (F.help) return goHome(); if (P.bucket.length >= cap()) leaveLake() }
@@ -1618,7 +1671,7 @@ function frame(ms) {
   if (panelKind === 'help') helpPic();
   if (fade > 0) { g.globalAlpha = Math.min(1, fade * 1.4); g.fillStyle = '#141224'; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; fade -= dt * 1.7 }
   if (scene !== 'lake') me.sx = null;
-  if ((slowT += dt) > .12) { slowT = 0; App.fit(); mini(); prompt(); invites(); garageStep(); findStep(); skyStep(); emoteStep(); teamStep(); cupStep(); crowd() }
+  if ((slowT += dt) > .12) { slowT = 0; App.fit(); mini(); prompt(); invites(); garageStep(); findStep(); errandStep(); skyStep(); emoteStep(); teamStep(); cupStep(); crowd() }
   Net.share({ id: pid, n: P.name, a: P.av, l: P.lvl, j: joined, x: Math.round(me.x * 10) / 10, y: Math.round(me.y * 10) / 10, d: me.dir, f: me.flip, m: me.mv, s: scene, wx: Math.round((GV ? GV.x : me.wx) || 0), gh: GV ? Garage.door(GV.id) : 0, st: GV ? GV.go ? 'walk' : 'idle' : F.walk ? 'walk' : F.st, c: Math.round(out() * 50) / 50, h: held, fx: GV ? GV.dir : F.walk ? F.walk : F.snag ? F.snag.fx : F.st === 'fight' ? Math.round(F.fx * 10) / 10 : F.st === 'lure' || F.st === 'bite' && luring() ? Math.round(F.lx * 20) / 20 : 0, bt: GEAR.bait.items.indexOf(eq('bait')),
     b: F.st === 'fight' ? Math.round((F.run ? .75 : .3 + F.ten / 300) * 100) / 100 : 0, p: GEAR.pole.items.indexOf(eq('pole')), nc: catches, fi: lastFish?.k ?? null, lb: lastFish?.lb ?? 0, mp: here, bo: me.boat, ...teamOut(), ct: C?.at || 0, ck: C?.k || 0, cs: C?.s || 0, em: said.get(pid)?.n || 0, et: emoted, pa: paintNo(), ha: hatNo(), rt: R?.at || 0, rc: R?.c || 0, rp: R?.gate || 0, rf: R?.done || 0, ...courtOut(), ...(PK ? { tx: Math.round(PK.s.x), ty: Math.round(PK.s.h), tr: Math.round(PK.s.a * 20) / 20, ts: Math.round((PK.s.left > 0 ? 1 - PK.s.left % 1 : 0) * 20) / 20, tp: PK.s.score } : {}) }, ms);
 }
@@ -1632,7 +1685,7 @@ function prompt() {
   const run = scene === 'ride' && (racing() || waiting()), n = scene === 'ride' && !run ? near() : '', st = F.st;
   let act = 'Go', hint = '';
   if (run) { act = racing() ? R.left ? `Boost (${R.left})` : '' : !R.seen.size && R.at - Net.now() > 5000 ? 'Start now' : ''; hint = act && !touch ? 'Space is the red button' : '' }
-  else if (scene === 'ride') { act = n === 'home' ? 'Go in' : n === 'lake' ? 'Fish' : n === 'court' ? 'Play' : n === 'garage' ? 'Go in' : n === 'park' ? 'Tricks' : n === 'boat' ? boatNo() ? 'Boat' : 'Boats' : n === 'dock' ? 'Dock' : ''; hint = touch ? '' : n === 'boat' ? boatNo() ? 'Press Space to get in your boat' : 'Press Space to look at boats' : n === 'dock' ? 'Press Space to tie up at the dock' : n === 'court' ? touch ? '' : 'Press Space to play basketball' : n === 'garage' ? touch ? '' : 'Press Space to go into your garage' : n === 'park' ? touch ? '' : 'Press Space to do bike tricks' : n === 'home' ? touch ? '' : 'Press Space to turn in fish and shop' : n === 'lake' ? touch ? '' : 'Press Space to fish here' : '' }
+  else if (scene === 'ride') { act = n === 'home' ? 'Go in' : n === 'lake' ? 'Fish' : n === 'court' ? 'Play' : n === 'garage' ? 'Go in' : n === 'park' ? 'Tricks' : n === 'folk' ? 'Talk' : n === 'boat' ? boatNo() ? 'Boat' : 'Boats' : n === 'dock' ? 'Dock' : ''; hint = touch ? '' : n === 'boat' ? boatNo() ? 'Press Space to get in your boat' : 'Press Space to look at boats' : n === 'dock' ? 'Press Space to tie up at the dock' : n === 'court' ? touch ? '' : 'Press Space to play basketball' : n === 'folk' ? touch ? '' : `Press Space to talk to ${Folk.LIST[folkNear()]?.name}` : n === 'garage' ? touch ? '' : 'Press Space to go into your garage' : n === 'park' ? touch ? '' : 'Press Space to do bike tricks' : n === 'home' ? touch ? '' : 'Press Space to turn in fish and shop' : n === 'lake' ? touch ? '' : 'Press Space to fish here' : '' }
   else {
     const lure = luring();
     act = st === 'idle' || st === 'cast' || st === 'snag' ? 'Cast' : st === 'charge' ? 'Let go' : lure && st !== 'bite' ? 'Reel' : 'Yank';
@@ -1665,6 +1718,6 @@ async function start() {
   } catch {}
   Net.quit(); Store.signOut();
 }
-window.GG = { pickFish, myth, PL: PLACES, IMG, goTo,  hide, me, spr, courtPose, F, HC, courtOut, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, get GV() { return GV }, enterGarage, get PK() { return PK }, finds, reachable, findStep, enterPark, runTricks, save, goTo, gainXp, fishPress, land, near, depth, lives, helpOut, TF, shove, tieUp, Boat,  dailyHit, get C() { return C }, get R() { return R }, FISH, open, playing };   // for testing in the console
+window.GG = { talk, errands, errand, folkNear, lostAt, errandStep, pickFish, myth, PL: PLACES, IMG, goTo,  hide, me, spr, courtPose, F, HC, courtOut, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, get GV() { return GV }, enterGarage, get PK() { return PK }, finds, reachable, findStep, enterPark, runTricks, save, goTo, gainXp, fishPress, land, near, depth, lives, helpOut, TF, shove, tieUp, Boat,  dailyHit, get C() { return C }, get R() { return R }, FISH, open, playing };   // for testing in the console
 start();
 }

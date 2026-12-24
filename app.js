@@ -25,7 +25,7 @@ const HELP = [
   { t: 'Yank!', pic: 'yank', say: ['When the bobber goes under, tap Yank right away.', 'When the bobber goes under, press Space right away.'] },
   { t: 'Bring it in', pic: 'fight', say: ['Hold Left or Right, the same way the fish swims, and keep yanking. If the bar turns red, ease off or the line snaps.', 'Hold the left or right arrow, the same way the fish swims, and keep yanking. If the bar turns red, ease off or the line snaps.'] },
   { t: 'Sell and shop', pic: 'market', say: ['Ride to the Market to trade your fish for coins. Buy better poles, reels and bait to land bigger fish. Each new level unlocks more.'] },
-  { t: 'There\'s more to do', pic: 'more', say: ['The Today button has challenges, tournaments and bike races. Play basketball on the court out west, alone, one on one, or two on two with friends. Everything saves by itself, so you can stop any time.'] }
+  { t: 'There\'s more to do', pic: 'more', say: ['The Today button has challenges, errands, tournaments and bike races. Ride up to a neighbor with a yellow ! and talk to them. Play basketball on the court out west, alone, one on one, or two on two with friends. Everything saves by itself, so you can stop any time.'] }
 ];
 // the rest, for anyone who wants it
 const TIPS = [
