@@ -1,6 +1,6 @@
 // Everyone's garage: what can go in it, how it's shared, and the picture of the room. The walking and the windows are in game.js.
 // Bought things are ids in owned (gd = things, gw = walls, gf = floors). What's in use is equip.gar, "wall.floor.things put away".
-// Friends see it through three numbers in the player's public record (board.js, x.gar1 to gar3), so it can be visited when its owner is away.
+// Friends see it through four numbers in the player's public record (board.js, x.gar1 to gar4), so it can be visited when its owner is away.
 const Garage = (() => {
 const THINGS = [
   { n: 'Lake Poster', pic: 'poster', cost: 80, about: 'Sunset over the lake.' }, { n: 'String Lights', pic: 'lights', cost: 120, about: 'Warm bulbs all along the ceiling.' }, { n: 'Rug', pic: 'rug', cost: 150, about: 'Red, with a yellow border.' }, { n: 'Dartboard', pic: 'darts', cost: 200, about: 'With two darts, ready to throw.' },
@@ -9,15 +9,22 @@ const THINGS = [
 ];
 const WALLS = [{ n: 'Plywood', cost: 0, c: ['#b98a55', '#a87a48', '#c99a63'] }, { n: 'Clean White', cost: 100, c: ['#dfe3ea', '#cdd3de', '#eef1f6'] }, { n: 'Sky Blue', cost: 150, c: ['#6fa8dc', '#5f98cd', '#83b8e8'] }, { n: 'Red Brick', cost: 350, c: ['#a8503f', '#7f3a2e', '#bb6350'], brick: 1 }, { n: 'Forest Green', cost: 400, c: ['#3c7a4b', '#326a40', '#4a8c5a'] }, { n: 'Outer Space', cost: 1500, c: ['#1b1740', '#151233', '#241f55'], stars: 1 }];
 const FLOORS = [{ n: 'Concrete', cost: 0, c: ['#8d93a1', '#838998'] }, { n: 'Wood Planks', cost: 200, c: ['#a5673a', '#94592f'], plank: 1 }, { n: 'Checkered', cost: 400, c: ['#e8ecf4', '#2a2d3a'], check: 1 }, { n: 'Gold Tiles', cost: 2500, c: ['#ffd23e', '#e0ae22'], check: 1 }];
-const W = 790, WALL = 130, FEET = 163, DOOR = 98;        // the room's width, where the wall meets the floor, where feet go and where you come in. In room dots, each about 3 pixels on screen
+const W = 970, WALL = 130, FEET = 163, DOOR = 98;        // the room's width, where the wall meets the floor, where feet go and where you come in. In room dots, each about 3 pixels on screen
 const bits = (n, at, len) => Math.floor(n / 2 ** at) % 2 ** len, pack = a => a.reduce((s, on, i) => s + (on ? 2 ** i : 0), 0), unpack = (n, len) => Array.from({ length: len }, (_, i) => bits(n, i, 1) === 1);
 // the save: what's in use. Anything odd falls back to plain
 function mine(p) { const own = id => id.endsWith('0') && id[1] !== 'd' || p.owned.includes(id), [w, f, off] = String(p.equip.gar || '').split('.').map(Number); return { wall: WALLS[w] && own('gw' + w) ? w : 0, floor: FLOORS[f] && own('gf' + f) ? f : 0, off: off > 0 ? off : 0, things: THINGS.map((_, i) => own('gd' + i) && !bits(off || 0, i, 1)) } }
 const all = () => [['gd', THINGS], ['gw', WALLS], ['gf', FLOORS]].flatMap(([k, l]) => l.map((it, i) => it.cost ? k + i : '')).filter(Boolean);
 const keep = (w, f, off) => `${w}.${f}.${off}`;
 // what goes in the public record, and back again
-function share(p, paint, hat) { const m = mine(p), has = l => pack(l.map(i => p.owned.includes(i.id))); return { gar1: pack(m.things) + m.wall * 2 ** 12 + m.floor * 2 ** 16, gar2: has(PAINTS) + has(HATS) * 2 ** 14 + paint * 2 ** 28 + hat * 2 ** 33, gar3: Math.floor(+p.equip.found || 0) % 2 ** 15 } }
-function read(x) { const a = x.gar1?.v || 0, b = x.gar2?.v || 0, w = bits(a, 12, 4), f = bits(a, 16, 4), p = bits(b, 28, 5), h = bits(b, 33, 5); return { things: unpack(a, THINGS.length), wall: WALLS[w] ? w : 0, floor: FLOORS[f] ? f : 0, paints: unpack(b, PAINTS.length), hats: unpack(bits(b, 14, 14), HATS.length), found: unpack(x.gar3?.v || 0, Finds.KINDS.length), paint: PAINTS[p - 1] ? p : 0, hat: HATS[h - 1] ? h : 0 } }
+function share(p, paint, hat) { const m = mine(p), has = l => pack(l.map(i => p.owned.includes(i.id))); return { gar1: pack(m.things) + m.wall * 2 ** 12 + m.floor * 2 ** 16, gar2: has(PAINTS) + has(HATS) * 2 ** 14 + paint * 2 ** 28 + hat * 2 ** 33, gar3: Math.floor(+p.equip.found || 0) % 2 ** 15, gar4: kit(p) } }
+function read(x) { const a = x.gar1?.v || 0, b = x.gar2?.v || 0, w = bits(a, 12, 4), f = bits(a, 16, 4), p = bits(b, 28, 5), h = bits(b, 33, 5); return { things: unpack(a, THINGS.length), wall: WALLS[w] ? w : 0, floor: FLOORS[f] ? f : 0, paints: unpack(b, PAINTS.length), hats: unpack(bits(b, 14, 14), HATS.length), found: unpack(x.gar3?.v || 0, Finds.KINDS.length), rack: rack(x.gar4?.v || 0), paint: PAINTS[p - 1] ? p : 0, hat: HATS[h - 1] ? h : 0 } }
+// the gear rack: gar4 is the poles owned, the reels owned, and one more than the number of the pole and the reel in use
+const kit = p => { const no = (l, id) => l.findIndex(i => i.id === id) + 1, has = l => pack(l.map(i => p.owned.includes(i.id))); return has(RODS) + has(REELS) * 2 ** 14 + no(RODS, p.equip.pole) * 2 ** 28 + no(REELS, p.equip.reel) * 2 ** 32 };
+const rack = v => ({ poles: unpack(v, RODS.length), reels: unpack(bits(v, 14, 14), REELS.length), pole: bits(v, 28, 4) - 1, reel: bits(v, 32, 4) - 1 });
+// where each one hangs, in room dots: x, y, width, height. Poles stand in a row, reels sit on three shelves
+const RACK = 482, HANGS = [...RODS.map((r, i) => ({ kind: 'pole', i, x: RACK + 5 + i * 8.6, y: 22, w: 8.6, h: 100 })), ...REELS.map((r, i) => ({ kind: 'reel', i, x: RACK + 104 + i % 4 * 17, y: 30 + (i / 4 | 0) * 30, w: 17, h: 24 }))];
+// what's hanging at a spot on the wall, and what someone who taps there gets
+const hangs = (d, x, y) => HANGS.find(s => x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h && d.rack[s.kind + 's'][s.i] && d.rack[s.kind] !== s.i);
 // a number for each garage, so riders can tell who's in the same one
 const door = uid => { let h = 7; for (const c of uid) h = (h * 31 + c.charCodeAt(0)) % 4294967291; return h };
 
@@ -77,6 +84,11 @@ function draw({ q, X, Y, z, d, T, h, art, own }) {
   // the shelf for things found around the maps
   for (const y of [56, 78, 100]) { B(394, y, 76, 2, '#a5673a'); R(394, y, 76, 1, '#c98d58') } R(392, 36, 2, 68, '#6d4020'); R(470, 36, 2, 68, '#6d4020'); art.finds?.(d.found, (im, i) => { const k = 13 / Math.max(im.width, im.height); pic(im, 398 + i % 5 * 15 + (13 - im.width * k) / 2, [56, 78, 100][i / 5 | 0] - 1 - im.height * k, im.width * k, im.height * k) });
   if (on[8]) { put('tank', 396, 105, 48); for (let i = 0; i < 5; i++) { const t = (T * .3 + i * .21) % 1; R(406 + i * 15 % 28 + Math.sin(T * 2 + i), 130 - t * 14, 1, 1, '#d8f3ff') } }
+  // the rack for poles and reels. What's in use is out with its owner, so only its shadow is left
+  { const x = RACK; B(x, 18, 99, 108, '#8a5a2c'); for (let i = 0; i < 6; i++) R(x, 18 + i * 18, 99, 1, '#75491f'); for (const y of [36, 104]) { B(x, y, 99, 5, '#a5673a'); R(x, y, 99, 1, '#c98d58') } B(x, 120, 99, 6, '#a5673a'); R(x, 120, 99, 1, '#c98d58');
+    B(x + 104, 18, 70, 5, '#a5673a'); R(x + 104, 18, 70, 1, '#c98d58'); say('REELS', x + 139, 24.5, 7, '#ffd23e'); say('POLES', x + 49, 24.5, 7, '#ffd23e'); for (const y of [54, 84, 114]) { B(x + 104, y, 70, 3, '#a5673a'); R(x + 104, y, 70, 1, '#c98d58') }
+    for (const s of HANGS) if (d.rack[s.kind + 's'][s.i]) { const out = d.rack[s.kind] === s.i; q.save(); q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high'; art.gear(s.kind, s.i, X + (s.x + s.w / 2) * z, Y + (s.y + s.h - WALL) * z, (s.kind === 'pole' ? 92 : 16) * z, out); q.restore() }
+    for (const y of [36, 104]) for (let i = 0; i < RODS.length; i++) if (d.rack.poles[i] && d.rack.pole !== i) R(HANGS[i].x + 1.6, y + 2, 5.4, 1.4, '#141224') }
   if (on[1]) for (let i = 0; i * 66 < W; i++) put('lights', i * 66 - 3, 0, 72, .9 + Math.sin(T * 2 + i * 2) * .1);
   // the bikes: every color that's owned, five at a time
   const l = d.paints.map((p, i) => p ? i + 1 : 0).filter(p => p && p !== d.paint).reverse().slice(0, 4); l.forEach((p, i) => { R(112 + i * 43, 138, 38, 2, '#14122444'); pic(bike(d.av, p), 106 + i * 43, 109, 48, 31) });
@@ -84,5 +96,5 @@ function draw({ q, X, Y, z, d, T, h, art, own }) {
   if (on[6]) put('couch', 276, 111, 73);
   R(28, 152, 52, 2, '#14122455'); pic(bike(d.av, d.paint), 29, 122, 48, 31); R(48, 150, 9, 3, '#141224');
 }
-return { THINGS, WALLS, FLOORS, W, WALL, FEET, DOOR, bits, mine, all, keep, share, read, door, bike, draw };
+return { RACK, HANGS, hangs, THINGS, WALLS, FLOORS, W, WALL, FEET, DOOR, bits, mine, all, keep, share, read, door, bike, draw };
 })();
