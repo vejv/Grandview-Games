@@ -9,7 +9,7 @@ const THINGS = [
 ];
 const WALLS = [{ n: 'Plywood', cost: 0, c: ['#b98a55', '#a87a48', '#c99a63'] }, { n: 'Clean White', cost: 100, c: ['#dfe3ea', '#cdd3de', '#eef1f6'] }, { n: 'Sky Blue', cost: 150, c: ['#6fa8dc', '#5f98cd', '#83b8e8'] }, { n: 'Red Brick', cost: 350, c: ['#a8503f', '#7f3a2e', '#bb6350'], brick: 1 }, { n: 'Forest Green', cost: 400, c: ['#3c7a4b', '#326a40', '#4a8c5a'] }, { n: 'Outer Space', cost: 1500, c: ['#1b1740', '#151233', '#241f55'], stars: 1 }];
 const FLOORS = [{ n: 'Concrete', cost: 0, c: ['#8d93a1', '#838998'] }, { n: 'Wood Planks', cost: 200, c: ['#a5673a', '#94592f'], plank: 1 }, { n: 'Checkered', cost: 400, c: ['#e8ecf4', '#2a2d3a'], check: 1 }, { n: 'Gold Tiles', cost: 2500, c: ['#ffd23e', '#e0ae22'], check: 1 }];
-const W = 480, WALL = 130, FEET = 163, DOOR = 98;        // the room's width, where the wall meets the floor, where feet go and where you come in. In room dots, each about 3 pixels on screen
+const W = 790, WALL = 130, FEET = 163, DOOR = 98;        // the room's width, where the wall meets the floor, where feet go and where you come in. In room dots, each about 3 pixels on screen
 const bits = (n, at, len) => Math.floor(n / 2 ** at) % 2 ** len, pack = a => a.reduce((s, on, i) => s + (on ? 2 ** i : 0), 0), unpack = (n, len) => Array.from({ length: len }, (_, i) => bits(n, i, 1) === 1);
 // the save: what's in use. Anything odd falls back to plain
 function mine(p) { const own = id => id.endsWith('0') && id[1] !== 'd' || p.owned.includes(id), [w, f, off] = String(p.equip.gar || '').split('.').map(Number); return { wall: WALLS[w] && own('gw' + w) ? w : 0, floor: FLOORS[f] && own('gf' + f) ? f : 0, off: off > 0 ? off : 0, things: THINGS.map((_, i) => own('gd' + i) && !bits(off || 0, i, 1)) } }
@@ -43,7 +43,7 @@ function draw({ q, X, Y, z, d, T, h, art, own }) {
   // wall
   R(0, top, W, WALL - top, wl.c[0]);
   if (wl.brick) for (let y = WALL - 6, r = 0; y > top - 6; y -= 6, r++) { R(0, y, W, 1, wl.c[1]); for (let x = r % 2 * 7; x < W; x += 14) { R(x, y, 1, 6, wl.c[1]); if ((x * 7 + r * 5) % 11 < 2) R(x + 2, y + 2, 10, 3, wl.c[2]) } }
-  else if (wl.stars) for (let i = 0; i < 90; i++) { const x = i * 83 % W, y = WALL - 4 - i * 47 % (WALL - top - 6), tw = Math.sin(T * 2 + i) > .2; R(x, y, i % 9 ? 1 : 2, i % 9 ? 1 : 2, tw ? '#ffffff' : '#8f9ad8') }
+  else if (wl.stars) for (let i = 0; i < 150; i++) { const x = i * 83 % W, y = WALL - 4 - i * 47 % (WALL - top - 6), tw = Math.sin(T * 2 + i) > .2; R(x, y, i % 9 ? 1 : 2, i % 9 ? 1 : 2, tw ? '#ffffff' : '#8f9ad8') }
   else for (let x = 0; x < W; x += 40) { R(x, top, 1, WALL - top, wl.c[1]); R(x + 1, top, 1, WALL - top, wl.c[2]) }
   if (top < -8) { for (let x = 20; x < W; x += 80) R(x, top, 5, 8 - top - 8, '#6d4020'); R(0, -8, W, 7, '#6d4020'); R(0, -8, W, 1, '#8a5a2c') }
   R(0, WALL - 5, W, 5, '#141224'); R(0, WALL - 4, W, 3, '#f0e4cc');
@@ -51,7 +51,7 @@ function draw({ q, X, Y, z, d, T, h, art, own }) {
   R(0, WALL, W, deep, fl.c[0]);
   if (fl.check) for (let y = 0, r = 0; y < deep; y += 5 + r * 1.5, r++) for (let x = (r % 2) * 20; x < W; x += 40) R(x, WALL + y, 20, 5 + r * 1.5, fl.c[1]);
   else if (fl.plank) for (let y = 0, r = 0; y < deep; y += 6, r++) { R(0, WALL + y, W, 1, '#6d4020'); for (let x = r * 37 % 60; x < W; x += 60) R(x, WALL + y, 1, 6, '#6d4020'); for (let x = r * 23 % 90; x < W; x += 90) R(x, WALL + y + 1, 34, 5, fl.c[1]) }
-  else for (let i = 0; i < 60; i++) R(i * 71 % W, WALL + i * 29 % Math.max(20, deep), 6 + i % 5 * 2, 1, fl.c[1]);
+  else for (let i = 0; i < 100; i++) R(i * 71 % W, WALL + i * 29 % Math.max(20, deep), 6 + i % 5 * 2, 1, fl.c[1]);
   R(0, WALL, W, 2, '#14122455');
   // the roll-up door you came in by
   B(12, 44, 80, WALL - 44, '#e6eaf2'); for (let y = 44; y < WALL; y += 14) { R(12, y, 80, 1, '#aeb6c8'); R(12, y + 1, 80, 1, '#ffffff') } for (let i = 0; i < 4; i++) { B(17 + i * 19, 49, 12, 6, '#5fa8ec'); R(18 + i * 19, 50, 4, 2, '#bfe2ff') } R(48, 112, 8, 2, '#141224');

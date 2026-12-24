@@ -830,7 +830,7 @@ function near() {
 function press() {
   if (panelKind || !P || held) return; held = true;
   if (scene === 'ride') { held = false; if (racing() || waiting()) return racePush(); const n = near(); if (n === 'court') enterCourt(); else if (n === 'garage') enterGarage(pid); else if (n === 'park') enterPark(); else if (n === 'folk') talk(folkNear()); else if (n === 'boat') shove(); else if (n === 'dock') tieUp(); else if (n === 'home') { tab = 'sell'; trying = {}; $('toasts').replaceChildren(); tone(520); if (!packed().length) { setPack(['bait0']); save(); toast('Fresh Red Worms are in your tackle box. They\'re always free.', 4500) } homeScreen() } else if (n === 'lake') { scene = 'lake'; F.st = 'idle'; stepUp(); tone(440, .2, .08, 'triangle', 0, 880); if (P.bucket.length >= cap()) toast('Your bucket is full. Ride to the Market to turn in your fish.') } }
-  else if (scene === 'lake') fishPress(); else if (scene === 'court') courtPress(); else if (scene === 'garage') { held = false; inYard() ? tankScreen() : visitScreen() } else if (scene === 'park') PK.press = true;
+  else if (scene === 'lake') fishPress(); else if (scene === 'court') courtPress(); else if (scene === 'garage') { held = false; byTank() ? tankScreen() : visitScreen() } else if (scene === 'park') PK.press = true;
 }
 function release() { if (!held) return; held = false; if (scene === 'lake') fishRelease(); else if (scene === 'court') courtRelease() }
 function leaveLake() { if (scene !== 'lake') return; if (F.help) return goHome(); F.st = 'idle'; scene = 'ride'; held = false; cv.focus({ preventScroll: true }) }
@@ -1125,7 +1125,7 @@ function land() {
   const pal = F.help ? F.help.name : F.pal; F.pal = ''; if (pal) onBoard(b => { const got = Board.team(b, Date.now()); saveBoard(); for (const m of got) toast('Achievement: ' + m.n + '!', 5000) });
   setTimeout(() => {
     if (caught !== f || scene !== 'lake') return;
-    show('catch', el('div', { cls: 'win' }, el('div', { cls: 'it' }, icon('fish', f.k), el('div', {}, el('b', {}, k.name), el('p', {}, `${inches(f.k, f.lb)} in, ${f.lb.toFixed(2)} lb, +${xp} XP${best ? (old ? '. New personal best!' : '. First one!') : ''}`)), el('span', { cls: 'money' }, worth(f) + ' coins')), pal && el('p', { cls: 'goals' }, `You and ${pal} landed it together! You each get the fish.`), f.won && el('p', { cls: 'soft' }, `+${f.won.sum} points. ${f.won.pts.map(p => p[0] + ' ' + p[1]).join(', ')}.`), wants(f).length > 0 && el('p', { cls: 'goals' }, `${wants(f).join(' and ')} ${wants(f).length > 1 ? 'are' : 'is'} hoping for one like this. Keep it for them!`), goals.length > 0 && el('p', { cls: 'goals' }, ...goals.flatMap((t, i) => i ? [el('br'), t] : [t])), el('button', { on: keep }, P.bucket.length >= cap() ? 'Bucket\'s full. Time to ride to the Market' : 'Put it in the bucket'), tankRoom() > 0 && el('button', { cls: 'alt', on: () => { const i = P.bucket.findLastIndex(q => q.k === f.k && q.lb === f.lb); if (caught === f && tankIn(i)) toast(`Your ${k.name} is swimming in your aquarium, behind your garage.`, 5000); keep() } }, 'Keep it for my aquarium')));
+    show('catch', el('div', { cls: 'win' }, el('div', { cls: 'it' }, icon('fish', f.k), el('div', {}, el('b', {}, k.name), el('p', {}, `${inches(f.k, f.lb)} in, ${f.lb.toFixed(2)} lb, +${xp} XP${best ? (old ? '. New personal best!' : '. First one!') : ''}`)), el('span', { cls: 'money' }, worth(f) + ' coins')), pal && el('p', { cls: 'goals' }, `You and ${pal} landed it together! You each get the fish.`), f.won && el('p', { cls: 'soft' }, `+${f.won.sum} points. ${f.won.pts.map(p => p[0] + ' ' + p[1]).join(', ')}.`), wants(f).length > 0 && el('p', { cls: 'goals' }, `${wants(f).join(' and ')} ${wants(f).length > 1 ? 'are' : 'is'} hoping for one like this. Keep it for them!`), goals.length > 0 && el('p', { cls: 'goals' }, ...goals.flatMap((t, i) => i ? [el('br'), t] : [t])), el('button', { on: keep }, P.bucket.length >= cap() ? 'Bucket\'s full. Time to ride to the Market' : 'Put it in the bucket'), tankRoom() > 0 && el('button', { cls: 'alt', on: () => { const i = P.bucket.findLastIndex(q => q.k === f.k && q.lb === f.lb); if (caught === f && tankIn(i)) toast(`Your ${k.name} is swimming in your aquarium, in your garage.`, 5000); keep() } }, 'Keep it for my aquarium')));
   }, 1000);
 }
 function keep() { caught = null; F.st = 'idle'; F.fish = null; hide(); if (F.help) return goHome(); if (P.bucket.length >= cap()) leaveLake() }
@@ -1266,21 +1266,20 @@ function garageStep() {
   if (GV) { GV.d = garageOf(GV.id); if (GV.id !== pid && Date.now() - LB.at > 20000 && !LB.busy && !LB.err) readBoard(); for (const o of guests()) if (!GV.met.has(o.id)) { GV.met.add(o.id); if (T - GV.at > 1) { toast(`${o.name} came in.`); tone(620, .1) } } for (const id of GV.met) if (!guests().some(o => o.id === id)) GV.met.delete(id) }
   const mineNo = Garage.door(pid); for (const o of playing()) if (o.scene === 'garage' && o.door === mineNo && GV?.id !== pid && T > (called2.get(o.id) || 0)) { called2.set(o.id, T + 300); toast(`${o.name} is looking around your garage.`, 4000) }
 }
-const inYard = () => !!GV && GV.x > Aquarium.LEFT;
+const byTank = () => !!GV && GV.x > Aquarium.LEFT;
 function garagePrompt() {
-  const on = !panelKind, own = GV.id === pid; padShow(on); padSet('b1', inYard() ? 'Tank' : 'Visit', 0, inYard() ? 'fish' : 'door', ''); padSet('b2', 'Decorate', 0, 'brush', ''); $('b2').hidden = !own; padSet('b3', 'Run', 5, 'fast', HC.tb ? 'on' : '');
+  const on = !panelKind, own = GV.id === pid; padShow(on); padSet('b1', byTank() ? 'Tank' : 'Visit', 0, byTank() ? 'fish' : 'door', ''); padSet('b2', 'Decorate', 0, 'brush', ''); $('b2').hidden = !own; padSet('b3', 'Run', 5, 'fast', HC.tb ? 'on' : '');
   setText($('bBack'), 'Leave the garage'); $('bBack').hidden = !on; $('bBox').hidden = true; setText($('hint'), '');
 }
-const GROUND = { winter: ['#e3ebf4', '#cbd8e6', '#ffffff'], spring: ['#5aa845', '#4a933a', '#f7b6d0'], summer: ['#4f9a3f', '#418535', '#6ab653'], fall: ['#93984a', '#7d823a', '#c8772c'] };      // the backyard's grass
-const garageArt = { back: (x, y, w, z) => { const b = IMG.back, k = z * .6; g2.drawImage(b, x, y - b.height * k, b.width * k, b.height * k) }, fish: (k, x, y, w, h, back) => { const f = FISHART[k], q = f || THG[k], s = Math.min(w / q[2], h / q[3]); g2.save(); g2.translate(x, y); if (back) g2.scale(-1, 1); g2.imageSmoothingEnabled = true; g2.drawImage(f ? IMG.fish : IMG.things, ...q, -q[2] * s / 2, -q[3] * s / 2, q[2] * s, q[3] * s); g2.restore(); g2.imageSmoothingEnabled = false }, hat: i => tackle(HATS[i].id), finds: (l, put) => l.forEach((on, i) => { if (on) put(tackle(Finds.KINDS[i].id), i) }) };
+const garageArt = { fish: (k, x, y, w, h, back) => { const f = FISHART[k], q = f || THG[k], s = Math.min(w / q[2], h / q[3]); g2.save(); g2.translate(x, y); if (back) g2.scale(-1, 1); g2.imageSmoothingEnabled = true; g2.drawImage(f ? IMG.fish : IMG.things, ...q, -q[2] * s / 2, -q[3] * s / 2, q[2] * s, q[3] * s); g2.restore(); g2.imageSmoothingEnabled = false }, hat: i => tackle(HATS[i].id), finds: (l, put) => l.forEach((on, i) => { if (on) put(tackle(Finds.KINDS[i].id), i) }) };
 let g2 = g;                                              // where the garage is being drawn: the screen, or the small picture on the Decorate page
 function drawGarage(dt) {
   const d = panelKind ? 0 : lean(), up = Math.round(((padRoom()) + App.safe.bottom) * VH / innerHeight), y = VH - 46 - up, z = Math.min(3, Math.max(2.2, (y - 20) / 160)), Y = Math.round(y - (Garage.FEET - Garage.WALL) * z);
   GV.go = d; if (d) { GV.dir = d; GV.x = clamp(GV.x + d * (HC.tb ? 112 : 62) * dt, 16, Aquarium.END - 16) }
   const full = Aquarium.END * z, want = full <= VW ? (full - VW) / 2 : clamp(GV.x * z - VW / 2, 0, full - VW); GV.cam = GV.cam == null || full <= VW ? want : lerp(GV.cam, want, Math.min(1, dt * 7)); const X = -Math.round(GV.cam);
   g.fillStyle = '#0d0b1a'; g.fillRect(0, 0, VW, VH); g2 = g; Garage.draw({ q: g, X, Y, z, d: GV.d, T, h: VH - Y, art: garageArt, own: GV.id === pid });
-  if (X + Aquarium.LEFT * z < VW + 20) Aquarium.draw({ q: g, X, Y, z, d: GV.d, T, h: VH - Y, art: garageArt, sky, ground: GROUND[Season.id] || GROUND.summer, near: inYard() ? GV.x : 0 });
-  if (Season.lights) { const y = Math.max(26, Y - 122 * z); for (let i = 0; i < 6; i++) wire(X + (-15 + i * 85) * z, y, X + (70 + i * 85) * z, y, 7 * z, 22, 5); const t = X + 442 * z; xmas(t, Y + 14 * z, z * .85) }
+  if (X + Aquarium.LEFT * z < VW + 20) Aquarium.draw({ q: g, X, Y, z, d: GV.d, T, h: VH - Y, art: garageArt, near: byTank() ? GV.x : 0 });
+  if (Season.lights) { const y = Math.max(26, Y - 122 * z); for (let i = 0; i < 10; i++) wire(X + (-15 + i * 85) * z, y, X + (70 + i * 85) * z, y, 7 * z, 22, 5); const t = X + 442 * z; xmas(t, Y + 14 * z, z * .85) }
   for (const o of guests()) { const s = smooth(o, dt); s.gx = s.gx == null || Math.abs(s.gx - o.wx) > 200 ? o.wx : lerp(s.gx, o.wx, Math.min(1, dt * 10)); stroller(o.av, X + s.gx * z, y, o.st === 'walk', o.fx < 0 ? -1 : 1, { name: o.name, hat: o.hat, col: AVATARS[o.av].c, id: o.id }) }
   stroller(P.av, X + GV.x * z, y, !!d, GV.dir, { name: P.name, hat: hatNo(), col: '#fff3d6', id: pid });
 }
@@ -1312,7 +1311,7 @@ function tankScreen() {
     el('div', { cls: 'items' }, ...d.swim.map((f, i) => row(f, own && el('button', { cls: 'alt', disabled: full, on: () => tankOut(i) }, full ? 'Bucket\'s full' : 'Take out'))), !d.swim.length && el('p', {}, own ? P.bucket.length ? 'Nobody\'s swimming yet. Put in a fish from your bucket.' : 'Nobody\'s swimming yet. Catch a fish, then choose "Keep it for my aquarium", or bring your bucket here.' : 'Nobody\'s swimming yet.'),
       own && P.bucket.length > 0 && el('h3', {}, 'In your bucket'), ...(own ? P.bucket.map((f, i) => row(f, el('button', { disabled: tankRoom() <= 0, on: () => { if (tankIn(i)) tankScreen() } }, tankRoom() > 0 ? 'Put in' : 'Tank\'s full'))) : []),
       own && next && el('h3', {}, 'A bigger tank'), own && next && el('div', { cls: 'it goal' }, el('div', {}, el('b', {}, `${next.name}, for ${next.holds} fish`), el('p', { cls: 'soft' }, next.about)), el('button', { disabled: P.coins < next.cost, on: () => { if (P.coins < next.cost || has(next.id)) return; P.coins -= next.cost; P.owned.push(next.id); tune([523, 784, 1047]); toast(next.name + ' is yours!'); save(); shareGarage(); hud(); tankScreen() } }, next.cost + ' coins'))),
-    el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: hide }, 'Back to the yard'))));
+    el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: hide }, 'Back to the garage'))));
 }
 function visitScreen() {
   const fill = () => { if (panelKind !== 'visit') return; const ids = Object.keys(LB.all).filter(id => id !== pid).sort((a, b) => LB.all[b].up - LB.all[a].up).slice(0, 30), out = playing(); list.replaceChildren(...(GV.id !== pid ? [el('button', { on: () => enterGarage(pid) }, 'Go back to mine')] : []), ...ids.map(id => { const r = LB.all[id], here = GV.id === id, on = out.some(o => o.id === id); return el('button', { cls: 'pl', disabled: here, on: () => enterGarage(id) }, face(r), el('span', {}, r.n, el('small', {}, here ? 'You\'re here' : on ? 'Playing now' : 'Level ' + r.lv))) }), ...(ids.length ? [] : [el('p', {}, LB.at ? 'Nobody else has a garage yet. Invite a friend from the menu.' : 'Loading…')])) };
@@ -1702,7 +1701,7 @@ function frame(ms) {
 }
 // tells sound.js where I am, so it plays that place's tune and what can be heard there
 function listen() {
-  const out = scene === 'ride' || scene === 'lake' || scene === 'park' || inYard(), warm = Season.id !== 'winter', race = racing() || waiting();
+  const out = scene === 'ride' || scene === 'lake' || scene === 'park', warm = Season.id !== 'winter', race = racing() || waiting();
   Sound.at({ place: scene !== 'ride' && scene !== 'lake' ? scene : race ? 'park' : scene === 'lake' && !here ? 'lake' : ['town', 'pond', 'cove', 'autumn'][here], hot: race || F.st === 'fight' && scene === 'lake', night: sky.dark > .6 && out && !race && scene !== 'park', water: scene === 'lake' ? 1 : me.boat ? .7 : 0,
     rain: warm && out ? sky.rain : 0, birds: warm && out && sky.dark < .2 && sky.rain < .3, bugs: warm && out && sky.dark > .6 && sky.rain < .3, crowd: scene === 'court' ? HC.m?.vs ? 1 : .25 : 0 });
 }
