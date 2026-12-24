@@ -27,15 +27,15 @@ function frameShade(av, view, x, y, r, g, b) {
   const hi = Math.max(r, g, b), lo = Math.min(r, g, b);
   if (av === 'cj') { if (hi < 50 || hi > 150 || hi - lo > 40 || b < r) return 0; return TUBES[view].some(([a, c, d, e]) => { const L = (d - a) ** 2 + (e - c) ** 2, t = Math.min(1, Math.max(0, ((x - a) * (d - a) + (y - c) * (e - c)) / L)); return Math.hypot(x - a - t * (d - a), y - c - t * (e - c)) < 1.9 }) ? .45 + hi / 170 : 0 }
   if (hi < 60 || (hi - lo) / hi < .5 || b < hi && b < g * .9) return 0;
-  return av === 'jeff' ? b > r * 1.7 && b > g * 1.15 ? Math.min(1.3, hi / 200) : 0 : g > r * 1.6 && b > r * 1.6 && g > b * .75 ? Math.min(1.3, hi / 205) : 0;      // Jeff's is blue, the others' teal. Cole's shirt is a plainer blue
+  return av === 'jeff' || av === 'jagger' ? b > r * 1.7 && b > g * 1.15 ? Math.min(1.3, hi / 200) : 0 : g > r * 1.6 && b > r * 1.6 && g > b * .75 ? Math.min(1.3, hi / 205) : 0;      // Jeff's and Jagger's are blue, Cole's is teal. Cole's shirt is a plainer blue
 }
 const painted = new Map();
 // a copy of a rider's picture with the bike in another color
 function paintBike(av, n, img, frames) {
   const key = av + n; if (painted.has(key)) return painted.get(key); const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); c.width = img.width; c.height = img.height; x.drawImage(img, 0, 0);
-  const p = PAINTS[n - 1].c, rgb = p === 'rainbow' ? null : [1, 3, 5].map(i => parseInt(p.slice(i, i + 2), 16));
-  for (const [name, f] of Object.entries(frames)) { const v = /^(side|down|up)\d/.exec(name)?.[1]; if (!v) continue; const [sx, sy, w, h] = f.r, d = x.getImageData(sx, sy, w, h), q = d.data;
-    for (let i = 0; i < q.length; i += 4) { if (q[i + 3] < 128) continue; const X = i / 4 % w, Y = i / 4 / w | 0, s = frameShade(av, v, X, Y, q[i], q[i + 1], q[i + 2]); if (!s) continue; const [r, g, b] = rgb || hue((v === 'side' ? X / w : Y / h) * 1.6 % 1); q[i] = r * s; q[i + 1] = g * s; q[i + 2] = b * s } x.putImageData(d, sx, sy) }
+  const done = new Set(), p = PAINTS[n - 1].c, rgb = p === 'rainbow' ? null : [1, 3, 5].map(i => parseInt(p.slice(i, i + 2), 16));
+  for (const [name, f] of Object.entries(frames)) { const v = /^([ud]?side|down|up)\d/.exec(name)?.[1], at = f.r.join(); if (!v || done.has(at)) continue; done.add(at); const [sx, sy, w, h] = f.r, d = x.getImageData(sx, sy, w, h), q = d.data;
+    for (let i = 0; i < q.length; i += 4) { if (q[i + 3] < 128) continue; const X = i / 4 % w, Y = i / 4 / w | 0, s = frameShade(av, v, X, Y, q[i], q[i + 1], q[i + 2]); if (!s) continue; const [r, g, b] = rgb || hue((v.endsWith('side') ? X / w : Y / h) * 1.6 % 1); q[i] = r * s; q[i + 1] = g * s; q[i + 2] = b * s } x.putImageData(d, sx, sy) }
   painted.set(key, c); if (painted.size > 8) painted.delete(painted.keys().next().value); return c;                  // each is a whole picture, so only a few are kept
 }
 const hue = t => [0, 1 / 3, 2 / 3].map(o => 255 * Math.min(1, Math.max(0, Math.abs(((t + 1 - o) % 1) * 6 - 3) - 1)));

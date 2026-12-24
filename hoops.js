@@ -144,8 +144,10 @@ function hold(m) {                                        // the ball in someone
   const b = m.ball, p = m.p[b.by]; if (!p) return; b.vx = b.vy = b.vz = 0;
   if (p.pow != null) { const k = clamp(p.pow / .3, 0, 1); b.x = p.x + p.fx * 10; b.z = p.z + p.fz * 10; b.y = 95 + k * 101 + lift(p); return }
   // bounced on the side nearer the camera
-  const want = p.fx * .9 - p.fz * .45 >= 0 ? 1 : -1, q = p.dash > 0 ? 6 : 14; p.hand = (p.hand ?? want) + (want - (p.hand ?? want)) * .2; b.x = p.x + p.fx * q - p.fz * 27 * p.hand; b.z = p.z + p.fz * q + p.fx * 27 * p.hand; b.y = R + Math.abs(Math.sin(T() * (p.dash > 0 ? 15 : p.mv ? 9 : 6.5))) * (p.dash > 0 ? 34 : 62);
+  const want = p.fx * .9 - p.fz * .45 >= 0 ? 1 : -1, q = p.dash > 0 ? 6 : 14; p.hand = (p.hand ?? want) + (want - (p.hand ?? want)) * .2; b.x = p.x + p.fx * q - p.fz * 27 * p.hand; b.z = p.z + p.fz * q + p.fx * 27 * p.hand; b.y = R + Math.abs(Math.sin(bounce(p) * Math.PI)) * (p.dash > 0 ? 34 : 62);
 }
+// how far the dribble has come: 0 and 1 are on the floor, .5 is in the hand
+const bounce = p => T() * (p.dash > 0 ? 15 : p.mv ? 9 : 6.5) / Math.PI % 1;
 const T = () => (typeof performance === 'undefined' ? Date : performance).now() / 1000;
 
 // ---------- the computer, always player 1 ----------
@@ -175,6 +177,6 @@ function think(m, dt) {
   if ((a.think = (a.think || 0) - dt) <= 0) { a.think = .12; const s = { ...b }; for (let i = 0; i < 45 && (s.y > 150 || s.vy > 0); i++) fly(s, 1 / 30); const r = Math.hypot(s.x, s.z); a.fx = s.x; a.fz = b.st === 'air' && !b.touch && r < 70 ? 75 : s.z; } p.turbo = a.level > 0; go(a.fx, a.fz, 10);
   if (b.touch && b.vy < 0 && gap(b, p) < 45 && b.y > 185 && b.y < 255 && Math.random() < 6 * dt) jump(m, 1);
 }
-return { R, RIM, RR, BOARD, HAND, WIDE, BACK, FRONT, ARC, WIN, CLOCK, FILL, SWEET, LATE, JUMP, LEVELS, start, place, check, take, wind, shoot, timing, green, jump, steal, cross, fooled, block, canBlock, step, fly, launch, lift, guarded, face, far, gap };
+return { R, RIM, RR, BOARD, HAND, WIDE, BACK, FRONT, ARC, WIN, CLOCK, FILL, SWEET, LATE, JUMP, LEVELS, start, place, check, take, wind, shoot, timing, green, jump, steal, cross, fooled, block, canBlock, step, fly, launch, lift, guarded, face, far, gap, bounce };
 })();
 if (typeof module !== 'undefined') module.exports = Hoops;
