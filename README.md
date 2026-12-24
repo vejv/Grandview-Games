@@ -45,7 +45,7 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | `firebase-config.js` | Which Firebase project to use. Public by design. |
 | `database.rules.json` | Who can read and write what. Paste into Firebase > Realtime Database > Rules after changing it. |
 | `data.js`, `riders.js`, `img/` | Generated sprites, ride mask and pictures. `riders.js` holds each rider's frames. They include slanted rides and five views on the court: `MOVES` and `courtPose` in `game.js` pick those. |
-| `art/` | `rider_from.py` makes a new rider out of Jagger's frames and a picture of five heads. Timbs was made with it, on Jagger's blue bike. |
+| `art/` | `rider_from.py` makes a new rider out of Jagger's frames and a picture of five heads. Keegan was made with it, on Jagger's blue bike. |
 
 When a file changes, raise the `?v=` numbers in `index.html` so phones pick up the new version together.
 
