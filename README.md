@@ -20,7 +20,7 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | `cup.js` | Fishing tournaments: scoring, standings, and what is accepted from other players. Any player starts one, the rest join, and the winner's trophies are on the Leader Board. |
 | `race.js` | Bike races: the courses, who is ahead, and the shortest time that can be honest. |
 | `sky.js` | Time of day and weather, from the shared clock, and which fish bite more in each. A day takes 30 minutes. |
-| `looks.js`, `heads.js` | Hats, bike colors and the trophy wall. `heads.js` says where the head is in each frame; it is generated. |
+| `looks.js`, `heads.js` | Hats, bike colors and the trophy wall. `heads.js` says where the head is in each frame; it is generated. `CREATOR` is the one player who can ride as Erick, on the gold bike; `database.rules.json` holds the same id. |
 | `garage.js` | Garages: what can go in them, how they're shared and the picture of the room. Walking and windows are in `game.js`. |
 | `emotes.js` | The six quick emotes. There is still nothing to type. |
 | `app.js`, `manifest.webmanifest` | The home screen icon (opens full screen and stays signed in), buzzing on phones that allow it, and the text of How to play. |

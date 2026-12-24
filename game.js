@@ -6,7 +6,8 @@ const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.t
 
 // ================= game tables: change these to rebalance or add things =================
 // avatars: add a row, an img/<id>.webp sheet and its frames in riders.js
-window.AVATARS = { jagger: { name: 'Jagger', c: '#ff5a5f' }, cj: { name: 'CJ', c: '#5cb0ff' }, cole: { name: 'Cole', c: '#ffd23e' }, jeff: { name: 'Jeff', c: '#8fe08a' } };
+window.AVATARS = { jagger: { name: 'Jagger', c: '#ff5a5f' }, cj: { name: 'CJ', c: '#5cb0ff' }, cole: { name: 'Cole', c: '#ffd23e' }, jeff: { name: 'Jeff', c: '#8fe08a' }, erick: { name: 'Erick', c: '#ffc21e' } };
+const CREW = Object.keys(AVATARS).filter(a => a !== 'erick');          // the riders anyone can pick. Erick is only for CREATOR, see looks.js
 // fish, bait, lures and tackle boxes are in catalog.js
 // hold: lb of fish the line is made for (pole and reel add up). react: seconds to follow a fish that turns.
 // yank: ft of line per yank. cast: how far out. spd: how soon fish bite. hook: chance to keep a fish that shakes the hook
@@ -41,7 +42,7 @@ const PLACES = [
 ];
 // ==========================================================================================
 
-const riderOf = window.riderOf = av => { const was = { blue: 'cj', gold: 'cole', purple: 'jeff' }; return Object.hasOwn(AVATARS, av) ? av : Object.hasOwn(was, av) ? was[av] : 'jagger' };   // saves made with the stand-ins they replaced
+const riderOf = window.riderOf = (av, id = CREATOR) => { const was = { blue: 'cj', gold: 'cole', purple: 'jeff' }; return av === 'erick' && id !== CREATOR ? 'jagger' : Object.hasOwn(AVATARS, av) ? av : Object.hasOwn(was, av) ? was[av] : 'jagger' };   // saves made with the stand-ins they replaced. id: whose rider it is, needed wherever it comes from the database
 const has = id => P.owned.includes(id);
 const eq = k => GEAR[k].items.find(i => i.id === P.equip[k]) || GEAR[k].items[0];
 // everything the gear adds up to
@@ -195,7 +196,7 @@ function titleScreen() {
     win.append(el('div', { cls: 'rowb' }, el('button', { on: newScreen }, 'New player'), el('button', { cls: 'alt', on: () => signInScreen('') }, list.length ? 'Someone else' : 'I\'ve played before')),
       el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: () => helpScreen(0) }, 'How to play'), canInstall() && el('button', { cls: 'alt', on: installScreen }, 'Put it on your home screen')));
   }
-  const crew = Object.keys(AVATARS).map((a, i) => { const c = el('canvas', { width: 78, height: 76 }); spr(c.getContext('2d'), a, 'side' + i * 2, 39, 74); return c });
+  const crew = CREW.map((a, i) => { const c = el('canvas', { width: 78, height: 76 }); spr(c.getContext('2d'), a, 'side' + i * 2, 39, 74); return c });
   show('title', el('div', { cls: 'start' }, el('div', { cls: 'crew', 'aria-hidden': 'true' }, ...crew), el('h1', {}, 'Grandview Games'), win));
 }
 // the PINs people try first: all one number, a pair twice, counting up or down, and years
@@ -228,7 +229,7 @@ function nameForm(isNew, known) {
 const signInScreen = name => nameForm(false, name), newScreen = () => nameForm(true);
 function avatarScreen(id, d) {
   // one at a time, so any number of riders fits. Arrows, arrow keys or a swipe go to the next one, and around at the ends
-  const all = Object.keys(AVATARS); let pick = riderOf(d.av), from = null; const err = el('p', { cls: 'err', role: 'alert' });
+  const creator = id === CREATOR, all = creator ? [...CREW, 'erick'] : CREW; let pick = creator && d.lvl < TOP ? 'erick' : riderOf(d.av, id), from = null; const err = el('p', { cls: 'err', role: 'alert' });
   const c = el('canvas', { width: 124, height: 200 }), who = el('b', { 'aria-live': 'polite' }), count = el('small', {});
   const flip = by => { pick = all[(all.indexOf(pick) + by + all.length) % all.length]; tone(520); draw() };
   const arrow = (by, id, label, sign) => el('button', { type: 'button', id, 'aria-label': label, on: () => flip(by) }, sign);
@@ -242,10 +243,15 @@ function avatarScreen(id, d) {
     el('div', { cls: 'rowb' }, go, el('button', { cls: 'alt', on: () => leave() }, 'Back'))));
 }
 const playing = () => { const m = new Map(); for (const o of Net.others()) if (o.id !== pid && !m.has(o.id)) m.set(o.id, o); return [...m.values()] };
+// Erick made the game and has all of it, whatever gets added later too. Lost lures come back the next time
+function everything() {
+  if (P.lvl < TOP) { for (const k of ['pole', 'reel', 'box']) P.equip[k] = GEAR[k].items.at(-1).id; delete P.equip.paint }
+  P.lvl = TOP; P.xp = 0; const all = [...Object.values(GEAR).flatMap(k => k.items.map(i => i.id)), ...PAINTS.map(p => p.id), ...HATS.map(h => h.id), ...PLAQUES.map((_, i) => 'wall' + (i + 1)), ...Garage.all()]; P.owned = [...new Set([...P.owned, ...all])];
+}
 async function enter(id, d, err, resume) {
   pid = id;
   if (playing().length >= 4) { err.textContent = 'Four players are already out riding. Try again when someone leaves.'; pid = null; return false }
-  P = Object.assign(freshPlayer(d.name), JSON.parse(JSON.stringify(d))); P.equip = Object.assign(freshPlayer('').equip, d.equip); if (!d.equip?.t0) delete P.equip.t0; if (!d.equip?.old) P.equip.old = String(P.lvl); P.av = riderOf(P.av); fixPack(!d.equip?.box);
+  P = Object.assign(freshPlayer(d.name), JSON.parse(JSON.stringify(d))); P.equip = Object.assign(freshPlayer('').equip, d.equip); if (!d.equip?.t0) delete P.equip.t0; if (!d.equip?.old) P.equip.old = String(P.lvl); P.av = riderOf(P.av, id); if (id === CREATOR) everything(); fixPack(!d.equip?.box);
   const log = JSON.parse(JSON.stringify(P.log)); sess = P.sess = resume || uid(); if (!resume) P.turn = (P.turn || 0) + 1;   // the rules let only the newest turn save
   joined = Date.now(); Net.begin(sess);
   const mine = sess; Promise.resolve(save()).then(() => { if (sess === mine) { Store.watch(id, mine); joinBoard(log) } }); remember();
@@ -265,7 +271,7 @@ Store.onKick = () => { if (P) { Store.drop(); leave('You started playing on anot
 const LB = { me: null, all: {}, at: 0, log: null, wait: [], busy: null, cat: 'points', per: 'a', err: false };
 function readBoard() {
   return LB.busy ??= Store.board().then(all => {
-    LB.all = Object.fromEntries(Object.entries(all).map(([id, r]) => [id, Board.clean(r, Date.now())]).filter(([, r]) => r)); LB.at = Date.now(); LB.err = false; if (LB.me) LB.all[pid] = LB.me; return true;
+    LB.all = Object.fromEntries(Object.entries(all).map(([id, r]) => [id, Board.clean(r, Date.now())]).filter(([, r]) => r)); for (const id in LB.all) LB.all[id].av = riderOf(LB.all[id].av, id); LB.at = Date.now(); LB.err = false; if (LB.me) LB.all[pid] = LB.me; return true;
   }).catch(() => { LB.err = true; return false }).finally(() => { LB.busy = null });
 }
 async function joinBoard(log) {
@@ -322,12 +328,12 @@ function boardRows() {
   if (Date.now() - LB.at > 15000 && !LB.busy && !LB.err) readBoard().then(() => { if (panelKind === 'home' && tab === 'board') homeScreen() });
   if (LB.err) { LB.err = false; return [el('p', {}, 'The Leader Board can\'t be reached right now. Your catches still count.'), el('button', { cls: 'alt', on: homeScreen }, 'Try again')] }
   if (!LB.at) return [el('p', {}, 'Loading the Leader Board…')];
-  const all = Object.fromEntries(Object.entries(LB.all).map(([id, r]) => [id, id === pid ? r : Board.clean(r, Date.now())])), q = Board.BOARDS.find(b => b.id === LB.cat), rows = Board.rank(all, LB.cat, LB.per, pid), P0 = Board.POINTS, at = rows.findIndex(r => r.id === pid), again = () => { tone(520); homeScreen() };
-  const line = (r, i) => el('button', { cls: 'rank' + (r.id === pid ? ' me' : ''), on: () => profileScreen(r.r) }, el('span', { cls: 'n n' + (i + 1) }, i + 1), face(r.r), el('span', { cls: 'who' }, r.r.n, el('small', {}, r.r.test ? 'Test player, only you see this' : r.k ? FISH[r.k].name : 'Level ' + r.r.lv)), el('span', { cls: 'money' }, SCORE[q.by](r.v)));
+  const all = Object.fromEntries(Object.entries(LB.all).map(([id, r]) => [id, id === pid ? r : Board.clean(r, Date.now())])), q = Board.BOARDS.find(b => b.id === LB.cat), rows = Board.rank(all, LB.cat, LB.per), P0 = Board.POINTS, at = rows.findIndex(r => r.id === pid), again = () => { tone(520); homeScreen() };
+  const line = (r, i) => el('button', { cls: 'rank' + (r.id === pid ? ' me' : ''), on: () => profileScreen(r.r) }, el('span', { cls: 'n n' + (i + 1) }, i + 1), face(r.r), el('span', { cls: 'who' }, r.r.n, el('small', {}, r.k ? FISH[r.k].name : 'Level ' + r.r.lv)), el('span', { cls: 'money' }, SCORE[q.by](r.v)));
   return [el('div', { cls: 'picks' }, pick('Leader board', Board.BOARDS.map(b => [b.id, b.n]), LB.cat, v => { LB.cat = v; again() }), pick('Time period', Object.entries(Board.PERIODS), q.by === 't' ? 'a' : LB.per, v => { LB.per = v; again() })),
     ...(rows.length ? rows.slice(0, 10).map(line) : [el('p', {}, q.by === 't' ? 'Nobody has finished this race yet. Find it under Today, Races.' : LB.per === 'a' ? 'Nobody is on this board yet. Catch one and take first place.' : 'Nothing caught yet. Catch one and take first place.')]), at > 9 && line(rows[at], at),
-    el('p', { cls: 'soft' }, 'Tap a player to see their achievements.'),
-    el('h3', {}, 'Fun awards, all time'), ...Board.holders(all, pid, Date.now()).map(a => el('div', { cls: 'award' }, el('div', {}, el('b', {}, a.n), el('p', { cls: 'soft' }, a.how)), el('div', { cls: 'won' }, ...(a.win ? [el('b', {}, a.win.r.n), el('p', { cls: 'soft' }, a.f(a.win.v) + (a.win.k ? ', ' + FISH[a.win.k].name : ''))] : [el('p', { cls: 'soft' }, 'Nobody yet')])))),
+    el('p', { cls: 'soft' }, LB.me?.test ? 'You made the game and have everything in it, so you aren\'t ranked here. Your achievements and fun awards still count.' : 'Tap a player to see their achievements.'),
+    el('h3', {}, 'Fun awards, all time'), ...Board.holders(all, Date.now()).map(a => el('div', { cls: 'award' }, el('div', {}, el('b', {}, a.n), el('p', { cls: 'soft' }, a.how)), el('div', { cls: 'won' }, ...(a.win ? [el('b', {}, a.win.r.n), el('p', { cls: 'soft' }, a.f(a.win.v) + (a.win.k ? ', ' + FISH[a.win.k].name : ''))] : [el('p', { cls: 'soft' }, 'Nobody yet')])))),
     el('h3', {}, 'How to earn points'), el('p', { cls: 'soft' }, `Any fish ${P0.fish}. A kind you've never caught ${P0.kind}. Beating your own record ${P0.best}. Taking the lead for biggest fish of the day ${P0.day} (once a day) or of the month ${P0.month} (once a month). Beating someone else's record for a kind of fish ${P0.record}. Catching all ${Board.COMPLETE} Indiana fish ${P0.all}. Days start at midnight, Indiana time.`)].filter(Boolean);
 }
 // a player's totals, achievements and latest catches
@@ -338,7 +344,7 @@ function profile(r) {
     el('div', { cls: 'medals' }, ...Board.MEDALS.map(m => { const t = r.g[m.id], at = !t && m.at?.(r); return el('div', { cls: 'medal' + (t ? '' : ' locked') }, medal(m, t), el('div', {}, el('b', {}, m.n), el('p', { cls: 'soft' }, m.how), el('p', { cls: 'soft' }, t ? 'Earned ' + day(t) : at ? `${Math.min(...at)} of ${at[1]}` : 'Not yet'))) })),
     r.r.length && el('h3', {}, 'Latest catches'), ...r.r.map(c => el('div', { cls: 'it slim' }, icon('fish', c.k), el('div', {}, el('b', {}, FISH[c.k].name), el('p', { cls: 'soft' }, `${BAITS.find(b => b.id === c.b).name}, ${day(c.t)}`)), el('span', { cls: 'on' }, `${inches(c.k, c.lb)} in, ${c.lb.toFixed(2)} lb`)))].filter(Boolean);
 }
-function profileScreen(r) { tone(660); show('profile', el('div', { cls: 'win wide' }, el('div', { cls: 'rowb' }, face(r), el('h2', { cls: 'grow' }, r.n), el('span', { cls: 'money' }, 'Level ' + r.lv)), el('div', { cls: 'items' }, ...profile(r)), el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: homeScreen }, 'Back to the Leader Board')))) }
+function profileScreen(r) { tone(660); show('profile', el('div', { cls: 'win wide' }, el('div', { cls: 'rowb' }, face(r), el('h2', { cls: 'grow' }, r.n), el('span', { cls: 'money' }, (r.av === 'erick' ? 'Creator, level ' : 'Level ') + r.lv)), el('div', { cls: 'items' }, ...profile(r)), el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: homeScreen }, 'Back to the Leader Board')))) }
 function icon(kind, it) {
   const c = el('canvas', { width: 64, height: 48 }), x = c.getContext('2d'); x.imageSmoothingEnabled = false;
   const px = (X, Y, w, h, col) => { x.fillStyle = col; x.fillRect(X, Y, w, h) };
@@ -628,7 +634,7 @@ function helpPic() {
   const map = (X, Y) => x.drawImage(IMG.map, X - 120, Y - 60, 240, 120, 0, 0, W, H), button = (s, X, Y, on) => { x.fillStyle = '#141224'; x.fillRect(X - 48, Y - 20, 96, 40); x.fillStyle = on ? '#ff6b6b' : '#dd1322'; x.fillRect(X - 44, Y - 16, 88, 32); say(s, X, Y + 8, 24, '#fff') };
   if (k === 'ride') { const X = 940 + Math.sin(t * .9) * 60, right = Math.cos(t * .9) > 0; map(X, 420); spr(x, av, 'side' + Math.floor(t * 10) % 8, 240, 138, { flip: !right, k: .9 }); if (touch) { x.fillStyle = '#14122466'; x.beginPath(); x.arc(390, 180, 42, 0, 7); x.fill(); x.fillStyle = '#fff3d6'; x.beginPath(); x.arc(390 + (right ? 22 : -22), 180, 18, 0, 7); x.fill() } }
   else if (k === 'market') { map(425, 125); x.save(); x.translate(330, 160); x.scale(1.5, 1.5); stall(0, 0, x); x.restore(); spr(x, av, 'side' + Math.floor(t * 8) % 8, 196, 196, { k: 1.4 }); for (let i = 0; i < 3; i++) thing(x, ['bluegill', 'bass', 'crappie'][i], 62, 50 + i * 62, 92); const a = t * 1.2 % 1; x.globalAlpha = 1 - a; say('+36 coins', 330, 56 - a * 24, 30, '#ffd23e'); x.globalAlpha = 1 }
-  else if (k === 'more') { map(173, 320); const all = Object.keys(AVATARS); all.forEach((a, i) => spr(x, a, i < 2 ? 'side' + (Math.floor(t * 9) + i * 3) % 8 : ['cheer0', 'drib0' + Math.floor(t * 8) % 6][i - 2], [96, 190, 300, 400][i], 214, { k: i < 2 ? 1.15 : .8 })) }
+  else if (k === 'more') { map(173, 320); const all = CREW; all.forEach((a, i) => spr(x, a, i < 2 ? 'side' + (Math.floor(t * 9) + i * 3) % 8 : ['cheer0', 'drib0' + Math.floor(t * 8) % 6][i - 2], [96, 190, 300, 400][i], 214, { k: i < 2 ? 1.15 : .8 })) }
   else {                                                 // the water
     const B = IMG.back; x.drawImage(B, 0, 0, B.width, B.height, 0, 84 - B.height * W / B.width, W, B.height * W / B.width); PLACES[0].deep.forEach((q, i) => { x.fillStyle = q; x.fillRect(0, 84 + i * 16, W, 200) }); x.fillStyle = '#b37443'; x.fillRect(0, 196, W, 44); x.fillStyle = '#6d4020'; for (let i = 0; i < 9; i++) x.fillRect(i * 60 - 20, 196, 3, 44); x.fillStyle = '#c98d58'; x.fillRect(0, 196, W, 4);
     const u = t % 3, st = k === 'cast' ? u < 1.2 ? 'throw' + Math.min(4, 1 + Math.floor(u * 5)) : u < 1.6 ? 'throw6' : 'wait1' : k === 'yank' ? u < 1.8 ? 'wait' + (1 + Math.floor(u * 3) % 6) : 'pull2' : 'pull' + (2 + Math.floor(t * 6) % 3), f = pose(av, st), z = .86, X = 170, Y = 232, side = Math.sin(t * 1.3) > 0 ? 1 : -1;
@@ -745,7 +751,14 @@ const across = dir => dir.endsWith('side'), wayOf = (av, dir) => ART[av][dir + 0
 function rider(av, x, y, dir, flip, ph, name, col, look, id) {
   const v = wayOf(av, dir);
   g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(x, y - 1, (v === 'side' ? 30 : across(v) ? 24 : 12) * SMALL, 5 * SMALL, 0, 0, 7); g.fill();
-  spr(g, av, v + (Math.floor(ph) % (ART[av][v + 7] ? 8 : 4)), x, y, { flip: across(v) && flip, k: SMALL, ...look }); const f = pose(av, v + 0), top = y - (f.a[1] * (f.k || 1) + (look?.hat ? 22 : 0)) * SMALL; text(name, x, top - 6, 15, col); bubble(id, x, top - 19);
+  spr(g, av, v + (Math.floor(ph) % (ART[av][v + 7] ? 8 : 4)), x, y, { flip: across(v) && flip, k: SMALL, ...look }); const f = pose(av, v + 0), top = y - (f.a[1] * (f.k || 1) + (look?.hat ? 22 : 0)) * SMALL; tag(av, name, x, top - 6, 15, col, -1); bubble(id, x, top - (av === 'erick' ? 41 : 19));
+  if (av === 'erick' && !look?.paint) for (let i = 0; i < 3; i++) { const t = (T * .7 + i / 3) % 1, n = Math.floor(T * .7 + i / 3) * 7 + i * 5, X = x + (n * 13 % 41 - 20) * (across(v) ? 1 : .3), Y = y - 4 - n * 11 % 24, s = Math.sin(t * Math.PI) * 5; g.fillStyle = '#fffbe0'; g.fillRect(X - s, Y - .75, s * 2, 1.5); g.fillRect(X - .75, Y - s, 1.5, s * 2) }      // the gold glints
+}
+// a rider's name. Erick's is gold and has a Creator tag, above it (up -1) or after it (up 1)
+function tag(av, name, x, y, size, col, up) {
+  text(name, x, y, size, av === 'erick' ? '#ffd23e' : col); if (av !== 'erick') return;
+  const h = 14, half = g.measureText(name).width / 2, Y = Math.round(up < 0 ? y - size - h - 3 : y - 13); g.font = "400 13px 'Jersey 20','Trebuchet MS',sans-serif"; const w = Math.ceil(g.measureText('CREATOR').width) + 12, X = Math.round(up < 0 ? x - w / 2 : x + half + 8), s = (T * 60) % 180;
+  g.fillStyle = '#141224'; g.fillRect(X - 2, Y - 2, w + 4, h + 4); g.fillStyle = '#ffc21e'; g.fillRect(X, Y, w, h); g.fillStyle = '#ffe88a'; g.fillRect(X, Y, w, 3); if (s < w - 6) g.fillRect(X + s, Y, 6, h); g.fillStyle = '#c98a10'; g.fillRect(X, Y + h - 2, w, 2); g.fillStyle = '#141224'; g.textAlign = 'center'; g.fillText('CREATOR', X + w / 2, Y + 11);
 }
 function sign(label, x, y) {
   const b = Math.round(Math.sin(T * 3) * 4); g.font = "400 22px 'Jersey 20','Trebuchet MS',sans-serif"; const w = Math.ceil(g.measureText(label).width) + 20;
@@ -924,7 +937,7 @@ function keep() { caught = null; F.st = 'idle'; F.fish = null; hide(); if (P.buc
 // how each state looks: [frames, frames per second]
 const POSE = { idle: [['idle', 'idle', 'idle2'], 1.2], charge: [['charge'], 1], cast: [['cast', 'after'], 2.6], wait: [['wait', 'wait', 'idle2'], .9], bite: [['bite'], 1], lure: [['reel1', 'reel2', 'reel3', 'reel2'], 6], slack: [['wait'], 1], hold: [['reel1', 'reel2', 'reel3', 'reel2'], 6], run: [['pull1', 'pull2', 'pull3'], 4], snag: [['pull1', 'pull2', 'pull3', 'pull2'], 5], yay: [['yay1', 'yay2'], 3] };
 // Every rider has six pictures of each move. They stand sideways on the bank, and are seen from behind from the wind-up until the line is in. A third number: play up to there once, then go round from there
-const SIX = (() => { const f = (n, ...i) => i.map(i => n + i); return { idle: [f('idle', 1, 2, 3, 4, 5, 6, 5, 4, 3, 2), 3.5], charge: [f('throw', 1, 2, 3, 4), 11, 3], cast: [f('throw', 4, 5, 6), 9, 2], wait: [f('wait', 1, 2, 3, 4, 5, 6, 5, 4, 3, 2), 3], bite: [f('pull', 1), 1], lure: [f('reel', 1, 2, 3, 4, 5, 6), 9], slack: [f('wait', 1, 2, 3, 4, 5, 6, 5, 4, 3, 2), 3], hold: [f('reel', 1, 2, 3, 4, 5, 6), 9], run: [f('pull', 1, 2, 3, 4, 5, 4, 3, 2), 8], snag: [f('pull', 1, 2, 3, 2), 8], yay: [f('yay', 1, 2, 3, 4, 5, 6, 5), 9, 5] } })(), MOVES = { jagger: SIX, jeff: SIX, cj: SIX, cole: SIX };
+const SIX = (() => { const f = (n, ...i) => i.map(i => n + i); return { idle: [f('idle', 1, 2, 3, 4, 5, 6, 5, 4, 3, 2), 3.5], charge: [f('throw', 1, 2, 3, 4), 11, 3], cast: [f('throw', 4, 5, 6), 9, 2], wait: [f('wait', 1, 2, 3, 4, 5, 6, 5, 4, 3, 2), 3], bite: [f('pull', 1), 1], lure: [f('reel', 1, 2, 3, 4, 5, 6), 9], slack: [f('wait', 1, 2, 3, 4, 5, 6, 5, 4, 3, 2), 3], hold: [f('reel', 1, 2, 3, 4, 5, 6), 9], run: [f('pull', 1, 2, 3, 4, 5, 4, 3, 2), 8], snag: [f('pull', 1, 2, 3, 2), 8], yay: [f('yay', 1, 2, 3, 4, 5, 6, 5), 9, 5] } })(), MOVES = { jagger: SIX, jeff: SIX, cj: SIX, cole: SIX, erick: SIX };
 // where on the screen the water is that lies d out and fx to the side of someone standing at x
 const spot = (x, d, fx) => [mid(x, d) + fx * reach(d), lerp(lake.shore - 46, lake.hz + 26, d)];
 function shade(x, y, L, d, c) {                           // a fish seen from above, L long, facing d
@@ -938,7 +951,7 @@ function drawSchool(x) {
 function angler(av, x, y, st, t, o) {                    // st: idle charge cast wait lure slack bite hold run yay
   const all = MOVES[av] || POSE, [fr, fps, from = st === 'cast' ? fr.length - 1 : 0] = Object.hasOwn(all, st) ? all[st] : all.idle, i = Math.max(0, Math.floor(t * fps)), n = fr[i < from ? i : from + (i - from) % (fr.length - from)], f = pose(av, n), hz = lake.hz;
   if (st === 'walk') {
-    const w = WALK[av][Math.floor(t * WALK[av].length * 1.75) % WALK[av].length], [sx, sy, sw, sh] = w.r, q = o.dir, hx = x + q * (av === 'cj' || av === 'cole' ? 3 : 16), hy = y - (av === 'cj' || av === 'cole' ? 84 : 66);
+    const w = WALK[av][Math.floor(t * WALK[av].length * 1.75) % WALK[av].length], [sx, sy, sw, sh] = w.r, q = o.dir, hx = x + q * (WALK[av].length > 4 ? 3 : 16), hy = y - (WALK[av].length > 4 ? 84 : 66);
     for (const [c, k] of [['#141224', 7], [GEAR.pole.items[o.pole]?.c || '#8a5a2c', 3]]) { g.strokeStyle = c; g.lineWidth = k; g.lineCap = 'round'; g.beginPath(); g.moveTo(hx, hy); g.lineTo(x - q * 46, y - 168); g.stroke() }       // the rod rests on a shoulder
     g.save(); g.translate(Math.round(x), y); g.scale(q, 1); g.drawImage(IMG.walk, sx, sy, sw, sh, -w.a[0], -w.a[1], sw, sh); if (o.hat) wear(g, av, 'walk' + Math.floor(t * WALK[av].length * 1.75) % WALK[av].length, o.hat, w.a); g.restore();
   } else if (st === 'yay') { spr(g, av, n, x, y, { hat: o.hat }); if (o.fish) { thing(g, o.fish, x, y - 200 - Math.abs(Math.sin(T * 5)) * 8, 56 + 84 * clamp(o.lb / 12, 0, 1) ** .5) } }
@@ -963,7 +976,7 @@ function angler(av, x, y, st, t, o) {                    // st: idle charge cast
     for (const [c, w] of [['#141224', 7], [GEAR.pole.items[o.pole]?.c || '#8a5a2c', 3]]) { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(hx, hy); g.quadraticCurveTo(mx, my, tx, ty); g.stroke() }
     if (st === 'bite') { const p = Math.floor(T * 10) % 2; text('!!', x, y - 176, 54 + p * 6, '#ff3b30') }
   }
-  text(o.name, x, y + 26, 18, o.col); if (o.id) bubble(o.id, x, y - (o.hat ? 196 : 176));
+  tag(av, o.name, x, y + 26, 18, o.col, 1); if (o.id) bubble(o.id, x, y - (o.hat ? 196 : 176));
 }
 const lake = { hz: 190, shore: 420, cam: 0 };
 function drawCover(c) { const [x, y, w, h, up] = COVERART[c.t][c.v || 0], k = size(c.d), X = c.x - lake.cam, Y = lerp(lake.shore - 46, lake.hz + 26, c.d); if (X > -w * k && X < VW + w * k) g.drawImage(IMG.cover, x, y, w, h, Math.round(X - w * k / 2), Math.round(Y - (h - up) * k), Math.round(w * k), Math.round(h * k)) }
@@ -1058,7 +1071,7 @@ function drawGarage(dt) {
 function stroller(av, x, y, go, dir, o) {
   const party = !go && saying(o.id) === 3; g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(x, y - 2, 34, 7, 0, 0, 7); g.fill();
   if (go) { const n = Math.floor(T * WALK[av].length * 1.75) % WALK[av].length, w = WALK[av][n]; g.save(); g.translate(Math.round(x), y); g.scale(dir, 1); g.drawImage(IMG.walk, ...w.r, -w.a[0], -w.a[1], w.r[2], w.r[3]); if (o.hat) wear(g, av, 'walk' + n, o.hat, w.a); g.restore() }
-  else spr(g, av, party ? 'cheer0' : 'idle' + [1, 2, 3, 4, 5, 6, 5, 4, 3, 2][Math.floor(T * 3.5) % 10], x, y, { flip: dir < 0, hat: o.hat }); text(o.name, x, y + 26, 18, o.col); bubble(o.id, x, y - (o.hat ? 196 : 176));
+  else spr(g, av, party ? 'cheer0' : 'idle' + [1, 2, 3, 4, 5, 6, 5, 4, 3, 2][Math.floor(T * 3.5) % 10], x, y, { flip: dir < 0, hat: o.hat }); tag(av, o.name, x, y + 26, 18, o.col, 1); bubble(o.id, x, y - (o.hat ? 196 : 176));
 }
 let dtab = 'gd', peek = null;                            // the open part of the Decorate page, and what's being looked at before buying
 function decorScreen(part) {
@@ -1073,7 +1086,7 @@ function decorScreen(part) {
     el('p', { cls: 'soft' }, 'Friends see all of this when they visit. Trophies, bikes and hats show up by themselves. Get more room for fish at the Market, under Show off.'), el('div', { cls: 'items' }, ...rows), el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: () => { peek = null; hide() } }, 'Back to the garage'))));
 }
 function visitScreen() {
-  const fill = () => { if (panelKind !== 'visit') return; const ids = Object.keys(LB.all).filter(id => id !== pid && (!LB.all[id].test)).sort((a, b) => LB.all[b].up - LB.all[a].up).slice(0, 30), out = playing(); list.replaceChildren(...(GV.id !== pid ? [el('button', { on: () => enterGarage(pid) }, 'Go back to mine')] : []), ...ids.map(id => { const r = LB.all[id], here = GV.id === id, on = out.some(o => o.id === id); return el('button', { cls: 'pl', disabled: here, on: () => enterGarage(id) }, face(r), el('span', {}, r.n, el('small', {}, here ? 'You\'re here' : on ? 'Playing now' : 'Level ' + r.lv))) }), ...(ids.length ? [] : [el('p', {}, LB.at ? 'Nobody else has a garage yet. Invite a friend from the menu.' : 'Loading…')])) };
+  const fill = () => { if (panelKind !== 'visit') return; const ids = Object.keys(LB.all).filter(id => id !== pid).sort((a, b) => LB.all[b].up - LB.all[a].up).slice(0, 30), out = playing(); list.replaceChildren(...(GV.id !== pid ? [el('button', { on: () => enterGarage(pid) }, 'Go back to mine')] : []), ...ids.map(id => { const r = LB.all[id], here = GV.id === id, on = out.some(o => o.id === id); return el('button', { cls: 'pl', disabled: here, on: () => enterGarage(id) }, face(r), el('span', {}, r.n, el('small', {}, here ? 'You\'re here' : on ? 'Playing now' : 'Level ' + r.lv))) }), ...(ids.length ? [] : [el('p', {}, LB.at ? 'Nobody else has a garage yet. Invite a friend from the menu.' : 'Loading…')])) };
   tone(520); const list = el('div', { cls: 'list' }); show('visit', el('div', { cls: 'win' }, el('h2', {}, 'Visit a garage'), el('p', { cls: 'soft' }, 'Look around anyone\'s garage, even when they\'re not playing. Only the owner can change things.'), list, el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: hide }, 'Back')))); fill(); if (Date.now() - LB.at > 10000) readBoard().then(fill);
 }
 
@@ -1237,7 +1250,7 @@ function drawCourt(dt) {
     const own = HOOPER[av].length > 7 && p.yay <= 0, f = own && has && p.pow == null && (p.dash > 0 || !p.mv) ? (b.y < 34 ? 8 : 7) : own && has && p.pow > .2 ? 10 : own && p.land > 0 ? 11 : p.yay > 0 || p.jt > 0 || p.land > 0 || p.pow > .2 ? 6 : p.pow != null || p.swipe > 0 || p.stun > 0 ? 1 : p.mv ? 2 + Math.floor(p.ph) % 4 : m.vs && !has ? 1 : 0;
     shade(p.x, p.z, 34, 1 - up / 260); if (my) { const a = at(p.x, 0, p.z); g.strokeStyle = isMine() ? '#ffd23e' : '#8fd8ff'; g.lineWidth = 3; g.beginPath(); g.ellipse(a.x, a.y, 42 * a.k, 18 * a.k, 0, 0, 7); g.stroke() }
     put(p.x, p.z, () => { const a = at(p.x, up, p.z); if (p.dash > 0) { g.globalAlpha = .35; const o = at(p.x - p.fx * 34, 0, p.z - p.fz * 34); mv ? spr(g, av, mv, o.x, o.y, { flip: p.side < 0, k: o.k }) : hooper(av, o.x, o.y, f, p.side || 1, o.k); g.globalAlpha = 1 } mv ? spr(g, av, mv, a.x + sh, a.y, { flip: p.side < 0, k: a.k }) : hooper(av, a.x + sh, a.y, f, p.side || 1, a.k) });
-    tags.push(() => { const a = at(p.x, up, p.z), y = a.y - (f === 6 || f > 9 ? 198 : 176) * a.k - 6; if (!my || p.pow == null) text(my ? P.name : them(), a.x, y, 15, my ? '#fff3d6' : AVATARS[av].c); if (!my && p.pow != null) text('!', a.x, y - 20, 30, '#ff5a5f'); if (my || HC.foe) bubble(my ? pid : HC.foe.id, a.x, y - 14); if (my) mark(p, a, at(p.x, 0, p.z), need, at) });
+    tags.push(() => { const a = at(p.x, up, p.z), y = a.y - (f === 6 || f > 9 ? 198 : 176) * a.k - 6; if (!my || p.pow == null) tag(av, my ? P.name : them(), a.x, y, 15, my ? '#fff3d6' : AVATARS[av].c, -1); if (!my && p.pow != null) text('!', a.x, y - 20, 30, '#ff5a5f'); if (my || HC.foe) bubble(my ? pid : HC.foe.id, a.x, y - 14); if (my) mark(p, a, at(p.x, 0, p.z), need, at) });
   });
   things.sort((a, b) => b[0] - a[0]).forEach(t => t[1]()); tags.forEach(t => t());
   // the score, or how free shooting is going

@@ -111,11 +111,11 @@ function land(b, c, rest, log, now) {
 const win = (b, now) => { add(b, 'cups'); return medals(b, {}, now) };         // won a tournament. Returns new achievements
 // finished a race. Returns the best time before this one, or 0 for the first
 function raced(b, id, v) { const was = b.x[id]?.v || 0; if (!was || v < was) b.x[id] = { v }; return was }
-// the standings: [{ id, r, v, k }], best first. mine: this player's id. A test player is only listed on their own screen
-function rank(all, id, per, mine) {
+// the standings: [{ id, r, v, k }], best first. A player marked as test in the database isn't ranked, but still earns achievements and fun awards. That's Erick, who has everything and would win too easily
+function rank(all, id, per) {
   const q = BOARDS.find(b => b.id === id), rows = [];
   for (const [uid, r] of Object.entries(all)) {
-    if (r.test && uid !== mine) continue;
+    if (r.test) continue;
     const b = r[per]; let v = 0, k = '';
     if (q.by === 't') v = r.x[id]?.v || 0;
     else if (q.by === 'lb' || q.by === 'in') for (const [f, lb] of Object.entries(b.f)) { const s = lb > 0 && (!q.of || q.of.includes(f)) ? q.by === 'in' ? inches(f, lb) : lb : 0; if (s > v) { v = s; k = f } }
@@ -124,10 +124,10 @@ function rank(all, id, per, mine) {
   }
   return rows.sort((x, y) => (q.by === 't' ? x.v - y.v : y.v - x.v) || x.r.j - y.r.j);
 }
-function holders(all, mine, now) {
+function holders(all, now) {
   return AWARDS.map(a => {
     let win = null;
-    for (const [uid, r] of Object.entries(all)) { if (r.test && uid !== mine) continue; const s = a.id === 'rookie' ? now - r.j < 7 * 864e5 && r.a.p ? { v: r.a.p } : null : r.x[a.id]; if (s?.v && (!win || (a.low ? s.v < win.v : s.v > win.v))) win = { ...s, id: uid, r } }
+    for (const [uid, r] of Object.entries(all)) { const s = a.id === 'rookie' ? now - r.j < 7 * 864e5 && r.a.p ? { v: r.a.p } : null : r.x[a.id]; if (s?.v && (!win || (a.low ? s.v < win.v : s.v > win.v))) win = { ...s, id: uid, r } }
     return { ...a, win };
   });
 }
