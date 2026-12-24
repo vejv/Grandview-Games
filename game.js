@@ -571,9 +571,9 @@ function errandStep() {
   for (const e of errands()) if (lost(e) && e.q.in === here) { const [x, y] = lostAt(e.q); if (Math.hypot(x - me.x, y - me.y) < 18) { setErrand(e, 2); save(); tune([784, 988, 1319], .08); App.buzz(30); toast(`You found the ${e.q.what}! Take it back to ${Folk.LIST[e.i].name}.`, 5000) } }
 }
 function drawFolk(i) {
-  const p = Folk.LIST[i], [x, y] = scr(p.x, p.y); if (x < -40 || x > VW + 40 || y < -20 || y > VH + 90) return; const t = T + i * 1.7, close = Math.hypot(p.x - me.x, p.y - me.y) < 60, H = 54, e = errand(i), drop = bringing(i), up = Math.floor(t * 1.6) % 2, call = t % (close ? 2.6 : 9) < 1.3;
-  g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(x, y, 13, 5, 0, 0, 7); g.fill(); Folk.draw(g, IMG.folk, p.id, Math.round(x), Math.round(y + 3), H - up * .8, call); text(p.name, x, y - H - 2, 15, '#fff3d6');
-  const mark = drop || ready(e) ? '?' : e && !e.on && !e.shut ? '!' : ''; if (mark) text(mark, x, y - H - 18 - Math.abs(Math.sin(T * 3)) * 5, 30, mark === '?' ? '#8df08a' : '#ffd23e');
+  const p = Folk.LIST[i], [x, y] = scr(p.x, p.y); if (x < -40 || x > VW + 40 || y < -20 || y > VH + 90) return; const t = T + i * 1.7, close = Math.hypot(p.x - me.x, p.y - me.y) < 60, H = 44, e = errand(i), drop = bringing(i), up = Math.floor(t * 1.6) % 2, call = t % (close ? 2.6 : 9) < 1.3;
+  g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(x, y, 11, 4, 0, 0, 7); g.fill(); Folk.draw(g, IMG.folk, p.id, Math.round(x), Math.round(y + 3), H - up * .8, call); text(p.name, x, y - H - 1, 13, '#fff3d6');
+  const mark = drop || ready(e) ? '?' : e && !e.on && !e.shut ? '!' : ''; if (mark) text(mark, x, y - H - 15 - Math.abs(Math.sin(T * 3)) * 4, 26, mark === '?' ? '#8df08a' : '#ffd23e');
 }
 function drawLost() { for (const e of errands()) if (lost(e) && e.q.in === here) { const [x, y] = scr(...lostAt(e.q)), m = tackle(e.q.art), up = Math.round(Math.sin(T * 3) * 3); g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(x, y + 2, 12, 4, 0, 0, 7); g.fill(); g.drawImage(m, Math.round(x - m.width), Math.round(y - m.height * 2 - 3 + up), m.width * 2, m.height * 2); shine(x + 10, y - 22 + up) } }
 function errandRows() {
@@ -883,8 +883,8 @@ function tag(av, name, x, y, size, col, up, real = true) {
   g.fillStyle = t.ink; g.textAlign = 'center'; g.fillText(t.n, X + F + (w - F) / 2, Y + 11);
 }
 function sign(label, x, y) {
-  const b = Math.round(Math.sin(T * 3) * 4); g.font = "400 22px 'Jersey 20','Trebuchet MS',sans-serif"; const w = Math.ceil(g.measureText(label).width) + 20;
-  boxy(x - w / 2, y - 34 + b, w, 28, '#dd1322'); g.fillStyle = '#141224'; for (let i = 0; i < 7; i++) g.fillRect(x - 7 + i, y + b + i, 14 - i * 2, 1.5); text(label, x, y - 14 + b, 18);
+  const b = Math.round(Math.sin(T * 3) * 3); g.font = "400 14px 'Jersey 20','Trebuchet MS',sans-serif"; const w = Math.ceil(g.measureText(label).width) + 16;
+  boxy(x - w / 2, y - 23 + b, w, 18, '#dd1322'); g.fillStyle = '#141224'; for (let i = 0; i < 5; i++) g.fillRect(x - 5 + i, y - 1 + b + i, 10 - i * 2, 1.5); text(label, x, y - 9 + b, 14);
 }
 // the places to go, drawn on top of the map: name, and the map point of the picture's top left corner. A Market is placed by its middle and the foot of its wall
 const SPOTS = [[['garage', 489.5, 326.5], ['park', 662, 271], ['court', 136, 295], shop(462, 120)], [shop(345, 296)], [shop(655, 185)], [shop(237, 748, 1.4)]];
@@ -956,7 +956,7 @@ function drawRide(dt) {
   drawWorld(dt, me.x, me.y); const list = [{ y: me.y, me: 1 }];
   for (const o of playing()) { const s = smooth(o, dt); if (alongside(o)) list.push({ y: s.y, o, s }) }
   const [mx, my] = place().shop; if (Season.lights) list.push({ y: place().tree[1], tree: place().tree }); const run = racing() || waiting(); if (run) drawGates(); else { drawFinds(); drawLost() } Folk.LIST.forEach((p, i) => { if (p.at === here) list.push({ y: p.y, folk: i }) });
-  sign(place().water, ...scr(...place().sign)); for (const w of place().ways) { const [x, y] = scr(...w.at), k = Math.min(VW / 2, shut(w.go) ? 130 : 84); if (x > -60 && x < VW + 60 && y > -60 && y < VH + 60) sign(shut(w.go) ? `${w.label}: Level ${PLACES[w.go].lvl}` : w.label, clamp(x, k, VW - k), y) }
+  sign(place().water, ...scr(...place().sign)); for (const w of place().ways) { const [x, y] = scr(...w.at), k = Math.min(VW / 2, shut(w.go) ? 92 : 60); if (x > -60 && x < VW + 60 && y > -60 && y < VH + 60) sign(shut(w.go) ? `${w.label}: Level ${PLACES[w.go].lvl}` : w.label, clamp(x, k, VW - k), y) }
   { const [x, y] = scr(mx, my - 8); glow(x, y, 130); if (!here) { for (const [a, b, r] of [[518, 352, 40], [549, 352, 40], [159, 298, 60], [212, 298, 60]]) glow(...scr(a, b), r * 1.3, .8) } const [a, b] = scr(me.x, me.y); glow(a + (across(me.dir) ? me.flip ? -26 : 26 : 0), b + (me.dir[0] === 'u' ? -24 : me.dir[0] === 'd' ? 16 : 0), 74, .8); if (has('lantern')) glow(a, b - 8, 180, .5) }
   for (const q of list) if (q.o) { const [x, y] = scr(q.s.x, q.s.y); glow(x, y, q.o.lamp ? 130 : 56, .6) }
   for (const q of list.sort((a, b) => a.y - b.y)) {
@@ -966,7 +966,7 @@ function drawRide(dt) {
   }
   if (me.boat) { const d = depth(), [x, y] = scr(me.x, me.y); text(`${Boat.feet(d)} ft deep`, x, y + 40, 17, d > Boat.DEEP ? '#ffd23e' : '#cfe9ff') }
   drawWeather(cam.x, cam.y);
-  sign('Market', ...scr(mx, my - 47 * place().z)); if (place().dock) sign('Boats', ...scr(place().dock[0], place().dock[1] - 24)); if (!here) { sign('Basketball', ...scr(...COURT.sign)); sign('Garage', ...scr(...GARAGE.sign)); sign('Bike park', ...scr(...PARK.sign)) }
+  sign('Market', ...scr(mx, my - 47 * place().z)); if (place().dock) sign('Boats', ...scr(place().dock[0], place().dock[1] - 38)); if (!here) { sign('Basketball', ...scr(...COURT.sign)); sign('Garage', ...scr(...GARAGE.sign)); sign('Bike park', ...scr(...PARK.sign)) }
   // arrow toward where to go next
   const back = P.bucket.length >= cap() || (P.bucket.length && near() === 'lake'), goal = run ? Race.COURSES[R.c].gates[R.gate] : me.boat ? back ? place().dock : depth() > Boat.DEEP ? null : place().best : back ? place().market : P.bucket.length ? null : place().fish;
   if (goal) { const [x, y] = scr(...goal); if (x < 0 || y < 0 || x > VW || y > VH) { const [ax, ay] = scr(me.x, me.y - 11), a = Math.atan2(y - ay, x - ax), p = 52 + Math.sin(T * 6) * 4; g.save(); g.translate(ax + Math.cos(a) * p, ay + Math.sin(a) * p); g.rotate(a); g.scale(.75, .75); g.fillStyle = '#141224'; g.beginPath(); g.moveTo(20, 0); g.lineTo(-13, -17); g.lineTo(-13, 17); g.fill(); g.fillStyle = '#ffd23e'; g.beginPath(); g.moveTo(13, 0); g.lineTo(-9, -11); g.lineTo(-9, 11); g.fill(); g.restore() } }
