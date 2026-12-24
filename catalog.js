@@ -28,7 +28,14 @@ window.FISH = {
   frost:      { name: 'Frost Pike',        lvl: 1, rare: 1, len: [12, 20], lb: [.5, 2], coin: 30, str: .8, deep: .5, bait: '', season: 'winter' },
   blossom:    { name: 'Blossom Crappie',   lvl: 1, rare: 1, len: [9, 15],  lb: [.5, 2], coin: 30, str: .8, deep: .5, bait: '', season: 'spring' },
   firefly:    { name: 'Firefly Bass',      lvl: 1, rare: 1, len: [10, 17], lb: [.5, 2], coin: 30, str: .8, deep: .5, bait: '', season: 'summer' },
-  harvest:    { name: 'Harvest Walleye',   lvl: 1, rare: 1, len: [12, 19], lb: [.5, 2], coin: 30, str: .8, deep: .5, bait: '', season: 'fall' }
+  harvest:    { name: 'Harvest Walleye',   lvl: 1, rare: 1, len: [12, 19], lb: [.5, 2], coin: 30, str: .8, deep: .5, bait: '', season: 'fall' },
+  // only in Autumn Lake. at: which place, see PLACES in game.js. boat: only out in the deep water, where it takes a boat. They don't count toward the Indiana list. New fish go after these
+  gar:        { name: 'Longnose Gar',      lvl: 15, rare: 1, len: [26, 48], lb: [4, 14],  coin: 65,  str: 1.6,  deep: .55, bait: 'minnow shiner spoon sbait', at: 3 },
+  striper:    { name: 'Striped Bass',      lvl: 18, rare: 1, len: [24, 38], lb: [6, 20],  coin: 80,  str: 1.7,  deep: .7,  bait: 'shiner minnow swim spoon jerk bait2', at: 3 },
+  flathead:   { name: 'Flathead Catfish',  lvl: 21, rare: 1.4, len: [26, 45], lb: [10, 35], coin: 110, str: 1.6,  deep: .6,  bait: 'shiner liver crawler craw', at: 3, boat: 1 },
+  bluecat:    { name: 'Blue Catfish',      lvl: 26, rare: 1.2, len: [30, 50], lb: [15, 50], coin: 140, str: 1.7,  deep: .7,  bait: 'liver bait3 shiner', at: 3, boat: 1 },
+  muskie:     { name: 'Muskellunge',       lvl: 31, rare: 1, len: [34, 54], lb: [12, 40], coin: 190, str: 2,    deep: .75, bait: 'shiner swim jerk sbait frog', at: 3, boat: 1 },
+  king:       { name: 'The Autumn King',   lvl: 36, rare: .1, len: [48, 60], lb: [35, 60], coin: 1200, str: 2.1, deep: .85, bait: '', at: 3, boat: 1 }
 };
 // how far out decides the size: small ones stay by the bank, big ones keep to deep water. d: 0 the bank to 1 the far side. Returns 0 to 1, small to big for its kind
 const sizeAt = (d, more = 0, big = 1) => Math.min(1, Math.max(0, (.02 + .42 * d + Math.random() ** 1.9 * (.28 + .26 * d) + more) * big));
@@ -45,7 +52,7 @@ const TOP = 40, NEED = [40, 100, 280, 640, 1400, 2300, 3300, 4500, 6000], need =
 // has a player's level opened it? was: the level it opened at when there were only 10. since: the level they had reached by then, 0 for newer players. What was open to them stays open
 const opened = (it, lvl, since = 0) => lvl >= it.lvl || (it.was || it.lvl) <= since;
 const SEASONAL = .04;                                   // how many of the fish that turn up are the season's own
-const COMMON = f => f.season ? f.season[0].toUpperCase() + f.season.slice(1) + ' only' : f.rare >= 10 ? 'Very common' : f.rare >= 5 ? 'Common' : f.rare >= 2 ? 'Less common' : 'Legendary';
+const COMMON = f => f.season ? f.season[0].toUpperCase() + f.season.slice(1) + ' only' : f.at ? (f.rare < 1 ? 'Legendary. ' : '') + 'Only in Autumn Lake' + (f.boat ? ', out in deep water' : '') : f.rare >= 10 ? 'Very common' : f.rare >= 5 ? 'Common' : f.rare >= 2 ? 'Less common' : 'Legendary';
 // how long a fish of that weight is
 const inches = (k, lb) => { const f = FISH[k], q = Math.max(0, (lb - f.lb[0]) / (f.lb[1] - f.lb[0])); return Math.round((f.len[0] + (f.len[1] - f.len[0]) * q ** .6) * 2) / 2 };
 
@@ -76,8 +83,8 @@ const BAITS = [
   { id: 'frog',     name: 'Topwater Frog',    cost: 180,  lvl: 17, was: 5, spd: 1.35, hook: .3,  lure: 'frog', top: 1, slip: 1, about: 'Hops over weeds, so it rarely snags. Largemouth blow up on it.' },
   { id: 'clawbait', name: 'Crawfish Lure',    cost: 190,  lvl: 19, was: 5, spd: 1.3,  hook: .3,  lure: 'crawfish lure', about: 'A fake crayfish for smallmouth.' },
   { id: 'jerk',     name: 'Jerkbait',         cost: 230,  lvl: 24, was: 6, spd: 1.4,  hook: .35, lure: 'jerkbait', about: 'Darts side to side. Smallmouth chase it down.' },
-  { id: 'swim',     name: 'Swimbait',         cost: 280,  lvl: 28, was: 7, spd: 1.35, hook: .4,  lure: 'swimbait', about: 'Swims like a real fish, for walleye and pike.' },
-  { id: 'bait4',    name: 'Golden Lure',      cost: 1500,  lvl: 38, was: 9, spd: 1.45, hook: .5,  lure: 'golden lure', big: 1.2, takes: { bass: 8, smallmouth: 3, walleye: 3, pike: 3, legend: 1.2 }, about: 'They say Old Grandview only looks at gold.' }
+  { id: 'swim',     name: 'Swimbait',         cost: 280,  lvl: 28, was: 7, spd: 1.35, hook: .4,  lure: 'swimbait', takes: { king: .1 }, about: 'Swims like a real fish, for walleye and pike.' },
+  { id: 'bait4',    name: 'Golden Lure',      cost: 1500,  lvl: 38, was: 9, spd: 1.45, hook: .5,  lure: 'golden lure', big: 1.2, takes: { bass: 8, smallmouth: 3, walleye: 3, pike: 3, muskie: 3, striper: 3, legend: 1.2, king: 1.2 }, about: 'They say Old Grandview and the Autumn King only look at gold.' }
 ];
 for (const b of BAITS) b.takes = { ...Object.fromEntries(Object.entries(FISH).filter(([, f]) => f.bait.split(' ').includes(b.id)).map(([k, f]) => [k, f.rare])), ...b.takes };
 
@@ -119,7 +126,7 @@ const PIX = {
 // Rods and reels. hold: lb of fish it's made for, and the two add up. react: seconds to follow a fish that turns. cast: how far out. yank: ft of line a turn
 // best: which fish it suits, for a quarter more strength against them. "general" is a tenth more against everything. soft: it also suits any fish on a soft plastic or small jig
 // Ids pole1 to pole3 and reel1 to reel3 were the first game's gear, so whoever bought those now owns these, all at least as strong
-const KINDS = { panfish: 'bluegill greensun redear pumpkin hybrid warmouth', bluegill: 'bluegill', crappie: 'crappie whitecrap', perch: 'perch', bass: 'bass smallmouth whitebass', catfish: 'catfish yellowbull brownbull', carp: 'carp', walleye: 'walleye' };
+const KINDS = { panfish: 'bluegill greensun redear pumpkin hybrid warmouth', bluegill: 'bluegill', crappie: 'crappie whitecrap', perch: 'perch', bass: 'bass smallmouth whitebass', catfish: 'catfish yellowbull brownbull flathead bluecat', muskie: 'muskie', pike: 'pike', stripers: 'striper whitebass', gar: 'gar', king: 'king', carp: 'carp', walleye: 'walleye' };
 const SOFT = ['jig', 'tube', 'pworm', 'scent', 'clawbait', 'swim'];
 const RODS = [
   { id: 'pole0', name: 'Basic Pole',                 cost: 0,    lvl: 1, hold: 1.2, react: .55, cast: .55, c: '#8a5a2c', about: 'What everyone starts with. Big fish will snap it.' },
@@ -129,7 +136,11 @@ const RODS = [
   { id: 'pole2', name: 'Bass Pro Tourney Special',   cost: 1100,  lvl: 8, was: 4, hold: 5,   react: .75, cast: .85, c: '#2f9e57', spec: '6\'6" to 7\', Medium',       best: 'bass catfish', about: 'Backbone for bass and catfish.' },
   { id: 'tatxt', name: 'Daiwa Tatula XT',            cost: 3500, lvl: 14, was: 6, hold: 7,   react: .82, cast: .92, c: '#5a7dff', spec: '7\', Medium',                best: 'bass walleye general', about: 'A long caster that handles anything.' },
   { id: 'slx',   name: 'Shimano SLX',                cost: 10000, lvl: 23, was: 7, hold: 8.5, react: .86, cast: .96, c: '#36c5d8', spec: '7\', Medium',                best: 'bass walleye', about: 'Strong and quick, for bass and walleye.' },
-  { id: 'pole3', name: 'St. Croix Bass X',           cost: 25000, lvl: 33, was: 8, hold: 10,  react: .92, cast: 1,   c: '#ff4d6d', spec: '6\'8" to 7\'1", Medium',     best: 'bass', soft: 1, about: 'The best rod on the lake.' }
+  { id: 'pole3', name: 'St. Croix Bass X',           cost: 25000, lvl: 33, was: 8, hold: 10,  react: .92, cast: 1,   c: '#ff4d6d', spec: '6\'8" to 7\'1", Medium',     best: 'bass', soft: 1, about: 'The quickest rod there is, for bass and small lures.' },
+  // for the giants in Autumn Lake: much stronger, but slower to answer than the rods above, until the last one
+  { id: 'bigwat', name: 'Ugly Stik Bigwater',        cost: 9000,  lvl: 18, hold: 12,  react: .66, cast: .8,  c: '#c9ced9', spec: '7\' to 8\', Medium Heavy',     best: 'catfish gar', about: 'Thick and tough, for heavy fish.' },
+  { id: 'mojo',  name: 'St. Croix Mojo Musky',       cost: 28000, lvl: 27, hold: 17,  react: .78, cast: .9,  c: '#b07cf0', spec: '7\' to 8\'6", Heavy',         best: 'muskie pike stripers', about: 'Throws big lures and turns big fish.' },
+  { id: 'legmus', name: 'St. Croix Legend Musky',    cost: 70000, lvl: 38, hold: 24,  react: .94, cast: 1,   c: '#ffb02e', spec: '7\'6" to 9\', Extra Heavy',   best: 'muskie king general', about: 'The strongest rod there is.' }
 ];
 const REELS = [
   { id: 'reel0', name: 'Basic Reel',         cost: 0,    lvl: 1, hold: .8,  yank: 2.4, c: '#8b8f9c', about: 'What everyone starts with. Slow and steady.' },
@@ -139,7 +150,10 @@ const REELS = [
   { id: 'regal', name: 'Daiwa Regal LT',     cost: 1300,  lvl: 10, was: 4, hold: 2.8, yank: 3.7, c: '#c8a24a', spec: 'Size 2500, 6 to 12 lb line',        best: 'bass perch crappie', about: 'Light, and a little faster again.' },
   { id: 'reel2', name: 'Shimano Sedona',     cost: 4000,  lvl: 16, was: 5, hold: 3.2, yank: 4,   c: '#5a7dff', spec: 'Size 2500, 6 to 12 lb line',        best: 'bass walleye general', about: 'Good at everything.' },
   { id: 'tatmq', name: 'Daiwa Tatula MQ LT', cost: 14000, lvl: 26, was: 7, hold: 5,   yank: 4.8, c: '#2b2e38', spec: 'Size 2500, 6 to 12 lb line',        best: 'bass', soft: 1, about: 'Made for finesse fishing with small lures.' },
-  { id: 'reel3', name: 'Shimano Stradic FM', cost: 30000, lvl: 36, was: 8, hold: 6,   yank: 5,   c: '#dfe5f0', spec: 'Size 2500 or C3000, 6 to 15 lb line', best: 'bass walleye general', about: 'The best reel on the lake.' }
+  { id: 'reel3', name: 'Shimano Stradic FM', cost: 30000, lvl: 36, was: 8, hold: 6,   yank: 5,   c: '#dfe5f0', spec: 'Size 2500 or C3000, 6 to 15 lb line', best: 'bass walleye general', about: 'The fastest reel there is.' },
+  { id: 'battle', name: 'Penn Battle III',   cost: 10000, lvl: 19, hold: 8,   yank: 3.4, c: '#d79a1c', spec: 'Size 6000, 15 to 30 lb line',       best: 'catfish gar stripers', about: 'Slow, but it holds heavy line.' },
+  { id: 'ambass', name: 'Abu Garcia Ambassadeur', cost: 32000, lvl: 29, hold: 12, yank: 4, c: '#a8402f', spec: 'Size 6500, 14 to 20 lb line',    best: 'catfish muskie', about: 'A round reel made for giants.' },
+  { id: 'tranx', name: 'Shimano Tranx',      cost: 80000, lvl: 39, hold: 18,  yank: 5,   c: '#36c5d8', spec: 'Size 400, 30 to 65 lb line',        best: 'muskie king general', about: 'The strongest reel there is.' }
 ];
 for (const g of [...RODS, ...REELS]) g.fish = (g.best || '').split(' ').flatMap(k => (KINDS[k] || '').split(' ')).filter(Boolean);
 // how much stronger a rod or reel is against this fish, on this bait

@@ -14,6 +14,8 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | `bank.js` | The bank and what is in the water: where logs, weeds and trees are, and how often they snag a line. |
 | `pond.js` | Nana's Pond: the water's edge and where a bike can go. The places to ride are listed in PLACES at the top of `game.js`. |
 | `cove.js` | Keegan's Cove, the same for the third place to ride. It opens at level 6. |
+| `autumn.js` | Autumn Lake, the big fourth place, open at level 15: its size, the water's edge, where a bike and a boat can go, and where there's water. |
+| `boat.js` | Boats: what's for sale, how deep the water is, and how a boat is drawn. Fish marked `at: 3` in `catalog.js` live only in Autumn Lake, and those with `boat: 1` only in its deep water. |
 | `walk.js`, `cover-art.js` | Where the walking and cover pictures sit in `img/walk.webp` and `img/cover.webp`. |
 | `board.js` | Leader Board: points, time periods, fun awards and achievements. |
 | `daily.js` | Daily challenges: which three a player gets, how catches count toward them, what they pay. |
