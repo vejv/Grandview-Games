@@ -165,6 +165,9 @@ const setText = (el, s) => { if (el.textContent !== s) el.textContent = s };
 Store.onStatus = s => setText($('save'), s);
 
 function save() { if (!P) return; P.seen = Date.now(); P.at = [Math.round(me.x), Math.round(me.y)]; shareGarage(); return Store.save(pid, P).then(ok => { if (ok === false) setText($('save'), 'This device can\'t save right now. Switch player and sign in again.'); return ok }) }
+// a finished game of anything but fishing: earn.js says what it's worth. Returns the pay, to show with paidLine
+function payFor(kind, shares) { const w = Earn.pay(P.equip.xa, today1(), kind, shares, P.lvl); if (!w.coins) return w; P.equip.xa = w.s; P.coins += w.coins; gainXp(w.xp); hud(); save(); return w }
+const paidLine = (w, xp = 0) => w?.coins > 0 && el('p', { cls: 'goals' }, `+${w.coins} coins, +${w.xp + xp} XP.${w.last ? ` That's ${Earn.FULL} today, so the next ones pay less until midnight.` : w.k < 1 ? ' Full pay is back at midnight.' : ''}`);
 function gainXp(n) {
   if (P.lvl >= TOP) return; P.xp += n; let up = false;
   while (P.lvl < TOP && P.xp >= need(P.lvl)) { P.xp -= need(P.lvl); P.lvl++; up = true }
@@ -571,9 +574,9 @@ function setErrand(e, st) {
 // hand it over: the fish leave the bucket, the coins come in
 function finish(e) {
   const p = Folk.LIST[e.i], q = e.q, ids = q.t === 'fish' || q.t === 'kinds' ? Folk.picks(q, P.bucket) : []; if (!ids) return false; const was = ids.map(i => P.bucket[i]), pay = q.pay + was.reduce((a, f) => a + worth(f), 0);
-  P.bucket = P.bucket.filter((_, i) => !ids.includes(i)); P.coins += pay; setErrand(e, -1); tune([523, 659, 784, 1047, 1319], .08); App.buzz([40, 40, 80]); gainXp(e.small ? 10 + 2 * P.lvl : 15 + 6 * q.lvl); hud(); save();
+  P.bucket = P.bucket.filter((_, i) => !ids.includes(i)); P.coins += pay; setErrand(e, -1); tune([523, 659, 784, 1047, 1319], .08); App.buzz([40, 40, 80]); gainXp(Folk.xp(q)); hud(); save();
   const told = !e.small && chores()[e.i].n === Folk.DONE, n = chores().filter(s => s.n === Folk.DONE).length; if (told) onBoard(b => { b.x.hood = { v: n }; const got = Board.check(b, Date.now()); saveBoard(); for (const m of got) toast('Achievement: ' + m.n + '!', 5000) });
-  return { pay, told, p };
+  return { pay, xp: Folk.xp(q), told, p };
 }
 const face2 = (id, call) => { const c = el('canvas', { width: 156, height: 228, cls: 'who' }); Folk.draw(c.getContext('2d'), IMG.folk, id, 70, 226, 222, call, 'big'); return c };
 // an errand's item, small, for the windows
@@ -581,12 +584,12 @@ const itemPic = art => { const m = tackle(art), c = el('canvas', { width: m.widt
 function talk(i, over) {
   const p = Folk.LIST[i], drop = bringing(i), e = drop || errand(i), say = (words, note, ...b) => show('talk', el('div', { cls: 'win' }, el('div', { cls: 'who' }, face2(p.id, 1), el('div', {}, el('h2', {}, p.name), el('p', {}, words))), note && el('p', { cls: 'goals' + (e?.q?.art ? ' withitem' : '') }, e?.q?.art && itemPic(e.q.art), el('span', {}, note)), el('div', { cls: 'rowb' }, ...b)));
   const bye = (t = 'Bye!') => el('button', { cls: 'alt', on: hide }, t), next = () => el('button', { on: () => talk(i) }, 'What else is new?'); tone(over ? 700 : 560, .08, .05);
-  if (drop) { const w = finish(drop), from = Folk.LIST[drop.i]; return say(drop.q.got, `You delivered the ${drop.q.what}. +${w.pay} coins${w.told ? `. That's the end of ${from.name}'s story!` : ''}`, next(), bye()) }
+  if (drop) { const w = finish(drop), from = Folk.LIST[drop.i]; return say(drop.q.got, `You delivered the ${drop.q.what}. +${w.pay} coins, +${w.xp} XP${w.told ? `. That's the end of ${from.name}'s story!` : ''}`, next(), bye()) }
   if (!e) return say(p.bye, '', bye()); const q = e.q;
   if (e.shut) return say(p.hi + ' I\'ll have something for you when you\'ve been around a little longer.', `Come back at level ${e.shut}.`, bye());
-  if (ready(e)) return say(q.t === 'find' ? `Is that my ${q.what}?` : 'Is that for me?', q.t === 'find' ? '' : 'You have: ' + Folk.picks(q, P.bucket).map(j => `${FISH[P.bucket[j].k].name}, ${P.bucket[j].lb.toFixed(2)} lb`).join('; '), el('button', { on: () => { const w = finish(e); if (!w) return talk(i); say(q.ty, `+${w.pay} coins${w.told ? `. That's the end of ${p.name}'s story!` : ''}`, !e.small && next(), bye()) } }, q.t === 'find' ? 'Give it back' : q.n > 1 ? `Hand over ${q.n} fish` : 'Hand it over'), bye('Not yet'));
+  if (ready(e)) return say(q.t === 'find' ? `Is that my ${q.what}?` : 'Is that for me?', q.t === 'find' ? '' : 'You have: ' + Folk.picks(q, P.bucket).map(j => `${FISH[P.bucket[j].k].name}, ${P.bucket[j].lb.toFixed(2)} lb`).join('; '), el('button', { on: () => { const w = finish(e); if (!w) return talk(i); say(q.ty, `+${w.pay} coins, +${w.xp} XP${w.told ? `. That's the end of ${p.name}'s story!` : ''}`, !e.small && next(), bye()) } }, q.t === 'find' ? 'Give it back' : q.n > 1 ? `Hand over ${q.n} fish` : 'Hand it over'), bye('Not yet'));
   if (e.on) return say(q.wait, Folk.short(q) + '.', bye('On my way'));
-  say(q.say, `${Folk.short(q)}. Pays ${q.pay} coins${q.t === 'fish' || q.t === 'kinds' ? ', and what the fish is worth' : ''}.`, el('button', { on: () => { setErrand(e, 1); save(); tune([659, 880]); hide(); if (ready(errand(i))) talk(i); else toast(q.t === 'take' ? `You have the ${q.what}. Take it to ${Folk.LIST[q.to].name}.` : 'It\'s on your Errands list, under Today.', 4500) } }, 'I\'ll do it'), bye('Not now'));
+  say(q.say, `${Folk.short(q)}. Pays ${q.pay} coins and ${Folk.xp(q)} XP${q.t === 'fish' || q.t === 'kinds' ? ', and what the fish is worth' : ''}.`, el('button', { on: () => { setErrand(e, 1); save(); tune([659, 880]); hide(); if (ready(errand(i))) talk(i); else toast(q.t === 'take' ? `You have the ${q.what}. Take it to ${Folk.LIST[q.to].name}.` : 'It\'s on your Errands list, under Today.', 4500) } }, 'I\'ll do it'), bye('Not now'));
 }
 function errandStep() {
   if (scene !== 'ride' || racing() || waiting() || me.boat) return;
@@ -700,7 +703,7 @@ function raceNews(os, now) {                             // the other riders in 
 }
 function raceStep(dt) {
   if (!R) return; const now = Net.now(), q = Race.COURSES[R.c];
-  if (R.done) { if (R.judge && now > R.judge) { R.judge = 0; readBoard(); const all = [...R.seen.values()]; if (all.length && !all.some(r => r.done && r.done < R.done)) { onBoard(b => { Board.add(b, 'racew'); saveBoard() }); tune([523, 659, 784, 1047, 1319], .09); toast('You won the race!', 4000) } } if (panelKind === 'race') raceList(); if (now > R.at + Race.LONG + Race.AFTER) R = null; return }
+  if (R.done) { if (R.judge && now > R.judge) { R.judge = 0; readBoard(); const all = [...R.seen.values()]; if (all.length && !all.some(r => r.done && r.done < R.done)) { onBoard(b => { Board.add(b, 'racew'); saveBoard() }); tune([523, 659, 784, 1047, 1319], .09); const more = Math.round(R.paid.coins * Earn.RACEWIN); P.coins += more; hud(); save(); toast(`You won the race! +${more} coins`, 4000) } } if (panelKind === 'race') raceList(); if (now > R.at + Race.LONG + Race.AFTER) R = null; return }
   const togo = (R.at - now) / 1000; if (togo <= 3 && togo > 0 && Math.ceil(togo) < R.beep) { R.beep = Math.ceil(togo); tone(440, .12) } if (togo > 0) return;
   if (R.beep) { R.beep = 0; tone(880, .35); landed = false }
   R.push = Math.max(0, R.push - dt); const [x, y] = q.gates[R.gate];
@@ -709,9 +712,9 @@ function raceStep(dt) {
 }
 function raceDone() {
   const id = Race.COURSES[R.c].id; R.done = Math.max(Race.COURSES[R.c].least, Math.round((Net.now() - R.at) / 10) / 100); R.judge = Net.now() + 2000; R.push = 0; stopInput(); tune([659, 784, 1047]);
-  onBoard(b => { R.was = Board.raced(b, id, R.done); R.told = true; saveBoard() }); dailyHit({ race: R.c }); save(); hud();
+  onBoard(b => { R.was = Board.raced(b, id, R.done); R.told = true; saveBoard() }); dailyHit({ race: R.c }); R.paid = payFor('race', Earn.race());
   const again = () => raceStart(R.c, Math.round(Net.now() + (playing().length ? Race.WAIT : Race.SOLO)));
-  show('race', el('div', { cls: 'win' }, el('h2', {}, Race.COURSES[R.c].n), el('p', { id: 'raceMine' }), el('div', { id: 'raceList', cls: 'cup' }), el('p', { id: 'raceBest', cls: 'soft' }), el('div', { cls: 'rowb' }, el('button', { on: again }, 'Race again'), el('button', { cls: 'alt', on: () => todayScreen('race') }, 'Other races'), el('button', { cls: 'alt', on: hide }, 'Keep riding')))); raceList();
+  show('race', el('div', { cls: 'win' }, el('h2', {}, Race.COURSES[R.c].n), el('p', { id: 'raceMine' }), paidLine(R.paid), el('div', { id: 'raceList', cls: 'cup' }), el('p', { id: 'raceBest', cls: 'soft' }), el('div', { cls: 'rowb' }, el('button', { on: again }, 'Race again'), el('button', { cls: 'alt', on: () => todayScreen('race') }, 'Other races'), el('button', { cls: 'alt', on: hide }, 'Keep riding')))); raceList();
 }
 // the fastest anyone has gone, as last read from the Leader Board
 const record = id => Board.rank(LB.all, id, 'a', pid)[0];
@@ -1617,9 +1620,9 @@ function dartsIn(dt) {
   const turned = s.turn !== m.turn, fresh = s.seq > m.seq && s.darts.length > 0; Object.assign(m, { score: s.score, marks: s.marks, seq: s.seq, turn: s.turn, darts: s.darts, bust: s.bust, wait: s.held ? 1 : 0, was: s.was, over: s.over, win: s.win }); if (turned) dartTurn(); if (fresh) { const d = s.darts.at(-1); dartLands(d.x, d.y) }
 }
 function dartsOver() {
-  const m = DG.m, kind = DG.kind, i = DG.i, won = m.win === i, host = DG.host, boss = DG.boss, cr = Darts.cricket(m), size = m.score.length, level = DG.level, alone = !dartsLive();
+  const m = DG.m, kind = DG.kind, i = DG.i, won = m.win === i, host = DG.host, boss = DG.boss, cr = Darts.cricket(m), size = m.score.length, level = DG.level, alone = !dartsLive(), paid = payFor('darts', Earn.darts(won, !alone, level, kind > 0));
   const list = m.score.map((s, j) => ({ n: j === i ? P.name : dName(j), s, j })).sort((a, b) => (b.j === m.win) - (a.j === m.win) || (cr ? b.s - a.s : a.s - b.s)); clearDarts();
-  show('darts', el('div', { cls: 'win' }, el('h2', {}, won ? 'You win!' : list[0].n + ' wins'), el('p', {}, Darts.KINDS[kind].n), el('div', { cls: 'items' }, ...list.map((q, n) => el('div', { cls: 'rank' + (q.j === i ? ' me' : '') }, el('span', { cls: 'n n' + (n + 1) }, n + 1), el('span', { cls: 'who' }, q.n), el('span', { cls: 'money' }, cr ? q.s + ' points' : q.s ? q.s + ' left' : 'Zero!')))),
+  show('darts', el('div', { cls: 'win' }, el('h2', {}, won ? 'You win!' : list[0].n + ' wins'), el('p', {}, Darts.KINDS[kind].n), paidLine(paid), el('div', { cls: 'items' }, ...list.map((q, n) => el('div', { cls: 'rank' + (q.j === i ? ' me' : '') }, el('span', { cls: 'n n' + (n + 1) }, n + 1), el('span', { cls: 'who' }, q.n), el('span', { cls: 'money' }, cr ? q.s + ' points' : q.s ? q.s + ' left' : 'Zero!')))),
     el('div', { cls: 'rowb' }, el('button', { on: () => { if (host) { DG.size = size; return openDarts(kind) } const o = playing().find(o => o.id === boss.id); o && o.scene === 'garage' ? joinDarts(o, true) : (hide(), toast(boss.name + ' left the garage.')) } }, 'Play again'), alone && won && level < 2 && el('button', { cls: 'alt', on: () => { DG.size = size; DG.level = level + 1; openDarts(kind) } }, `Try ${Darts.LEVELS[level + 1].n}`), el('button', { cls: 'alt', on: dartsMenu }, 'Other games'), el('button', { cls: 'alt', on: hide }, 'Back to the garage'))));
 }
 // the scores: a line for each player. In Cricket each number shows / for one hit, X for two and a circled X once it's closed
@@ -1668,7 +1671,7 @@ function parkScreen(end) {
     end ? el('p', {}, end.score > end.was ? end.was ? `A new best! Your old one was ${fine(end.was)}.` : 'That\'s your first score. Can you beat it?' : `Your best is ${fine(end.was)}.`) : myTrick() > 0 && el('p', {}, `Your best is ${fine(myTrick())}.`),
     end ? el('p', { cls: 'soft' }, `${end.tricks} ${end.tricks === 1 ? 'trick' : 'tricks'} landed, ${end.falls} ${end.falls === 1 ? 'fall' : 'falls'}. Best trick: ${fine(end.best)} points.`)
       : el('p', { cls: 'soft' }, `Hold ${btn} on a ramp and let go at the top to jump. In the air, hold ${l} for a backflip or ${r} for a front flip, and tap ${touch ? 'Spin' : 'X'} to spin. Let go in time and the bike levels out for the landing. Jump onto the yellow rails to grind. Each trick you land is worth more than the last, up to 5 times, until you fall.`),
-    el('div', { cls: 'rowb' }, el('button', { cls: 'grow', on: runTricks }, end ? 'Go again' : 'Start')), el('h3', {}, 'High scores'), top.length ? el('div', { cls: 'items' }, ...top.map((q, i) => el('div', { cls: 'rank' + (q.id === pid ? ' me' : '') }, el('span', { cls: 'n n' + (i + 1) }, i + 1), face(q.r), el('span', { cls: 'who' }, q.r.n), el('span', { cls: 'money' }, fine(q.v))))) : el('p', { cls: 'soft' }, 'Nobody has one yet.'),
+    paidLine(end?.paid), el('div', { cls: 'rowb' }, el('button', { cls: 'grow', on: runTricks }, end ? 'Go again' : 'Start')), el('h3', {}, 'High scores'), top.length ? el('div', { cls: 'items' }, ...top.map((q, i) => el('div', { cls: 'rank' + (q.id === pid ? ' me' : '') }, el('span', { cls: 'n n' + (i + 1) }, i + 1), face(q.r), el('span', { cls: 'who' }, q.r.n), el('span', { cls: 'money' }, fine(q.v))))) : el('p', { cls: 'soft' }, 'Nobody has one yet.'),
     el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: leavePark }, 'Leave the park'))));
 }
 function parkPrompt() {
@@ -1688,7 +1691,7 @@ function drawPark(dt) {
     if (e.k === 'trick') { tune([523, 659, 784, 1047].slice(0, 2 + Math.min(2, e.m - 1)), .07); App.buzz(25); PK.pops.push({ t: 0, n: e.n + (e.clean ? ', perfect!' : ''), p: '+' + fine(e.p), c: '#ffd23e' }) }
     if (e.k === 'done') { tune([523, 659, 784, 1047, 1319], .09); PK.out = 1.6 }
   }
-  if (PK.out > 0 && (PK.out -= dt) <= 0) { const end = { score: s.score, tricks: s.tricks, falls: s.falls, best: s.best, was: myTrick() }; if (s.score) onBoard(b => { const r = Board.trick(b, s.score, Date.now()); saveBoard(); for (const m of r.got) toast('Achievement: ' + m.n + '!', 5000) }); parkScreen(end) }
+  if (PK.out > 0 && (PK.out -= dt) <= 0) { const end = { score: s.score, tricks: s.tricks, falls: s.falls, best: s.best, was: myTrick(), paid: payFor('tricks', Earn.tricks(s.score)) }; if (s.score) onBoard(b => { const r = Board.trick(b, s.score, Date.now()); saveBoard(); for (const m of r.got) toast('Achievement: ' + m.n + '!', 5000) }); parkScreen(end) }
   const cam = s.x - VW * (VW < 500 ? .26 : .3) / z, high = Math.max(0, (s.h + 120) * z - base + 110); PK.lift = lerp(PK.lift, high, Math.min(1, dt * 6)); const lift = PK.lift, X = x => (x - cam) * z, Y = h => base + lift - h * z;
   Tricks.draw({ pics: { strip: IMG.park, sky: IMG.parksky, ramps: IMG.ramps }, q: g, W: VW, Hh: VH, base, z, cam, lift, T, skin: { ...Season.now.trees, lawn: Season.id === 'fall' ? '#4f9a3f' : Season.now.ground, ...(Season.id === 'winter' ? { winter: 1, sky: ['#7fa6cc', '#a3c0dc', '#c4d8ea', '#e4eef6'] } : {}) }, words: (t, x, y, k) => text(t, x, y, k) }); falling(cam * z * .35);
   for (const o of playing()) if (o.scene === 'park') { const q = smooth(o, dt); q.tx = q.tx == null || Math.abs(q.tx - o.tx) > 400 ? o.tx : lerp(q.tx, o.tx, Math.min(1, dt * 9)); q.ty = q.ty == null || Math.abs(q.ty - o.ty) > 300 ? o.ty : lerp(q.ty, o.ty, Math.min(1, dt * 12)); const x = X(q.tx); if (x < -80 || x > VW + 80) continue; g.globalAlpha = .6; stunt(o.av, x, Y(q.ty), o.tr, o.ts, q.tx / 16, z, { paint: o.paint, hat: o.hat }); g.globalAlpha = 1; tag(o.av, o.name + (o.tp ? ' ' + fine(o.tp) : ''), x, Y(q.ty) - 104 * z, 15, AVATARS[o.av].c, -1); bubble(o.id, x, Y(q.ty) - 118 * z) }
@@ -1771,7 +1774,7 @@ function golfScreen() {
   const card = s && el('div', { cls: 'golfcard', role: 'table', 'aria-label': 'Scorecard' }, ...[['Hole', ...Array.from({ length: 9 }, (_, i) => i + 1), 'Total'], ['Par', ...s.hs.map(q => q.par), Golf.PAR], [team ? 'Team' : 'You', ...s.hs.map((_, i) => s.card[i] ?? ''), s.card.length ? Golf.total(s) : ''], ...foes.map(w => [w.name, ...s.hs.map((_, i) => w.card[i] ?? ''), w.gone && w.card.length < 9 ? 'left' : w.card.length ? cardSum(w.card) : ''])].map((r, j) => { const p = j === 2 ? s.card : foes[j - 3]?.card; return el('div', { role: 'row' }, ...r.map((v, i) => el('span', { role: 'cell', cls: p && i && i < 10 && p[i - 1] ? p[i - 1] < s.hs[i - 1].par ? 'low' : p[i - 1] > s.hs[i - 1].par ? 'high' : '' : '' }, v))) }));
   const pals = playing().filter(o => o.scene === 'golf' && o.golf.y > 0), open = golfOpen(), quiet = !on || !GF.vs;
   show('golf', el('div', { cls: 'win' }, el('h2', {}, res ? res.t : end ? say(end.n) : on ? 'Scorecard' : 'Golf'), res && el('p', {}, team ? `${say(end.n)[0].toUpperCase() + say(end.n).slice(1)}, with ${golfFoes().map(w => w.name).join(' and ')}.` : 'You: ' + say(end.n) + '.'),
-    end ? !team && el('p', {}, !end.was ? 'That\'s your first round. Can you beat it?' : end.n < end.was ? `A new best! Your old one was ${end.was}.` : `Your best is ${end.was}.`) : !on && was > 0 && el('p', {}, `Your best round is ${say(was)}.`), end && end.won + end.prize + end.coins > 0 && el('p', {}, 'Coins: ' + [end.won && `+${end.won} on the course`, end.prize && `+${end.prize} for ${end.n < Golf.PAR ? 'beating par' : 'matching par'}`, end.coins && `+${end.coins} for your first round today`].filter(Boolean).join(', ') + '.'), card,
+    end ? !team && el('p', {}, !end.was ? 'That\'s your first round. Can you beat it?' : end.n < end.was ? `A new best! Your old one was ${end.was}.` : `Your best is ${end.was}.`) : !on && was > 0 && el('p', {}, `Your best round is ${say(was)}.`), paidLine(end?.paid, end?.xp), end && end.won + end.prize + end.coins > 0 && el('p', {}, 'More coins: ' + [end.won && `+${end.won} on the course`, end.prize && `+${end.prize} for ${end.n < Golf.PAR ? 'beating par' : 'matching par'}`, end.coins && `+${end.coins} for your first round today`].filter(Boolean).join(', ') + '.'), card,
     on && el('p', { cls: 'soft' }, `Hole ${s.i + 1} of 9${s.card.length ? `, ${Golf.vs(Golf.over(s))}${Golf.over(s) ? '' : ' par'} so far` : ''}.`),
     el('div', { cls: 'rowb' }, on ? el('button', { cls: 'grow', on: hide }, 'Keep playing') : el('button', { cls: 'grow', on: () => runGolf() }, 'Play alone'), on && !foes.length && el('button', { cls: 'alt', on: () => runGolf() }, 'Start over'), el('button', { cls: 'alt', on: leaveGolf }, on && GF.vs ? 'Leave the match' : 'Leave the course')),
     quiet && el('h3', {}, 'With friends'), quiet && el('div', { cls: 'rowb' }, ...open.map(o => el('button', { cls: 'grow', on: () => { const q = golfOpen().find(q => q.id === o.id); q ? joinGolf(q) : golfScreen() } }, `Join ${o.name}'s match`)), el('button', { cls: 'alt grow', on: hostGolf }, end && GF.vs ? 'Play another match' : 'Start a match')),
@@ -1779,7 +1782,7 @@ function golfScreen() {
     quiet && on && el('p', { cls: 'soft' }, 'Starting a new game ends this round.'),
     !on && !end && el('p', {}, 'Every round is a new course: nine holes out of 100, in three different places. Roll over a purple pad for a boost, pick up coins, and stop your first shot in the white ring on a par 3 for more. Two holes each round are wild.'),
     !on && !end && el('p', { cls: 'soft' }, `Aim with ${l}. Hold ${h} and let go when the needle is in the green. Early goes short and left, late goes long and right. The brightest part is a perfect shot. The wind moves the ball, so aim against it. ${c} changes clubs. Now and then a swing just goes wrong, about 1 in 7, so leave room for a slice. Greens slope: watch which way the white specks slide, and aim your putt to the high side.`),
-    !on && !end && el('p', {}, `Coins: a birdie pays ${Golf.pay(3, 4, P.lvl)}, an eagle ${Golf.pay(2, 4, P.lvl)}, and a hole in one ${Golf.pay(1, 3, P.lvl)}. Finish at par or better for ${Golf.prize(Golf.PAR, P.lvl)} more, plus 2 for every stroke under. A scramble pays half.`),
+    !on && !end && el('p', {}, `Coins: a birdie pays ${Golf.pay(3, 4, P.lvl)}, an eagle ${Golf.pay(2, 4, P.lvl)}, and a hole in one ${Golf.pay(1, 3, P.lvl)}. Finish at par or better for ${Golf.prize(Golf.PAR, P.lvl)} more, plus 2 for every stroke under. A scramble pays half of that. Finishing a round pays ${Earn.coins(P.lvl) * Earn.golf(1, 1)} coins at par or better, or ${Earn.coins(P.lvl) * Earn.golf(1, 0)} over par, and XP too.`),
     pals.length > 0 && !GF.vs && el('p', {}, 'On the course: ' + pals.map(o => `${o.name}, hole ${o.golf.i + 1}${o.golf.n ? ' (' + Golf.vs(o.golf.n) + ')' : ''}`).join(', ')),
     el('h3', {}, 'Best rounds'), top.length ? el('div', { cls: 'items' }, ...top.map((q, i) => el('div', { cls: 'rank' + (q.id === pid ? ' me' : '') }, el('span', { cls: 'n n' + (i + 1) }, i + 1), face(q.r), el('span', { cls: 'who' }, q.r.n), el('span', { cls: 'money' }, SCORE.g(q.v))))) : el('p', { cls: 'soft' }, 'Nobody has one yet.')));
 }
@@ -1788,9 +1791,9 @@ function golfPrompt() {
   setText($('bBack'), 'Leave'); $('bBack').hidden = !!panelKind; setText($('bBox'), 'Scorecard'); $('bBox').hidden = !on; setText($('hint'), aim && !touch && s.i === 0 && s.shots < 2 ? 'Left and right to aim. Hold Space, and let go in the green' : '');
 }
 function golfDone() {
-  const s = GF.s, n = Golf.total(s), was = myGolf(), day = today1(), team = s.team; let coins = 0;      // a scramble isn't my own score, so it earns the day's coins but isn't a best round
-  delete P.equip.gbest; if (P.equip.golf !== day) { P.equip.golf = day; coins = Daily.bonus(P.lvl); P.coins += coins; gainXp(10 + 2 * P.lvl) }
-  if (!team) onBoard(b => { const r = Board.golf(b, n, Date.now()); saveBoard(); for (const m of r.got) toast('Achievement: ' + m.n + '!', 5000) }); const prize = Golf.prize(n, P.lvl, team); P.coins += prize; GF.end = { n, was, coins, prize, won: GF.coins || 0 }; hud(); save(); golfScreen();
+  const s = GF.s, n = Golf.total(s), was = myGolf(), day = today1(), team = s.team; let coins = 0, xp = 0;      // a scramble isn't my own score, so it earns the day's coins but isn't a best round
+  delete P.equip.gbest; if (P.equip.golf !== day) { P.equip.golf = day; coins = Daily.bonus(P.lvl); P.coins += coins; xp = 10 + 2 * P.lvl; gainXp(xp) }
+  if (!team) onBoard(b => { const r = Board.golf(b, n, Date.now()); saveBoard(); for (const m of r.got) toast('Achievement: ' + m.n + '!', 5000) }); const prize = Golf.prize(n, P.lvl, team); P.coins += prize; GF.end = { n, was, coins, prize, xp, won: GF.coins || 0, paid: payFor('golf', Earn.golf(n, Golf.PAR)) }; hud(); save(); golfScreen();
 }
 // what friends see: the match I'm in, which hole, where I'm standing, my ball, what I'm doing and my score
 function golfOut() {
@@ -2016,10 +2019,10 @@ function courtEvent(e) {
   if (e.k === 'win') { HC.end = T + 2.2; us ? tune([523, 659, 784, 1047, 1319], .1) : tune([392, 330, 262], .14); says(HC.duo && !m.kind ? us ? 'Your team wins!' : 'They win' : my ? 'You win!' : n + ' wins', c, 3) }
 }
 function courtOver() {
-  const m = HC.m, kind = HC.kind, me2 = Hoops.side(m, HC.i), won = m.win === me2, f = HC.foe, lv = HC.level, sc = `${m.score[me2]} to ${m.score[1 - me2]}`, duo = HC.duo && { host: HC.host, boss: HC.boss, list: kind && m.p.map((_, i) => [i === HC.i ? P.name : nameOf(i), m.score[i], i]).sort((a, b) => (b[2] === m.win) - (a[2] === m.win) || (kind === 2 ? a[1] - b[1] : b[1] - a[1])), mate: nameOf(Hoops.mate(m, HC.i)), them: them() }; HC.last = HC.i; shootAround();
-  if (duo) return show('court', el('div', { cls: 'win' }, el('h2', {}, kind ? won ? 'You win!' : duo.list[0][0] + ' wins' : won ? 'Your team wins!' : 'They win'), kind ? el('div', { cls: 'items' }, ...duo.list.map((q, i) => el('div', { cls: 'rank' + (q[2] === HC.last ? ' me' : '') }, el('span', { cls: 'n n' + (i + 1) }, i + 1), el('span', { cls: 'who' }, q[0]), el('span', { cls: 'money' }, kind === 2 ? Hoops.WORD.slice(0, q[1]) || 'No letters' : q[1])))) : el('p', {}, `You and ${duo.mate} against ${duo.them}. The score was ${sc}.`),
+  const m = HC.m, kind = HC.kind, me2 = Hoops.side(m, HC.i), won = m.win === me2, f = HC.foe, lv = HC.level, sc = `${m.score[me2]} to ${m.score[1 - me2]}`, duo = HC.duo && { host: HC.host, boss: HC.boss, list: kind && m.p.map((_, i) => [i === HC.i ? P.name : nameOf(i), m.score[i], i]).sort((a, b) => (b[2] === m.win) - (a[2] === m.win) || (kind === 2 ? a[1] - b[1] : b[1] - a[1])), mate: nameOf(Hoops.mate(m, HC.i)), them: them() }, paid = payFor('court', Earn.court(won, online(), lv, kind === 2 || m.score[me2] > 0)); HC.last = HC.i; shootAround();
+  if (duo) return show('court', el('div', { cls: 'win' }, el('h2', {}, kind ? won ? 'You win!' : duo.list[0][0] + ' wins' : won ? 'Your team wins!' : 'They win'), kind ? el('div', { cls: 'items' }, ...duo.list.map((q, i) => el('div', { cls: 'rank' + (q[2] === HC.last ? ' me' : '') }, el('span', { cls: 'n n' + (i + 1) }, i + 1), el('span', { cls: 'who' }, q[0]), el('span', { cls: 'money' }, kind === 2 ? Hoops.WORD.slice(0, q[1]) || 'No letters' : q[1])))) : el('p', {}, `You and ${duo.mate} against ${duo.them}. The score was ${sc}.`), paidLine(paid),
     el('div', { cls: 'rowb' }, el('button', { on: () => { if (duo.host) return openDuo(kind); const o = playing().find(o => o.id === duo.boss.id); o ? joinDuo(o, true, kind) : (hide(), toast(duo.boss.name + ' stopped playing.')) } }, 'Play again'), el('button', { cls: 'alt', on: hide }, 'Free shooting'), el('button', { cls: 'alt', on: courtMenu }, 'Other games'))));
-  show('court', el('div', { cls: 'win' }, el('h2', {}, won ? 'You win!' : (f ? f.name : 'Computer') + ' wins'), el('p', {}, `The score was ${sc}.`),
+  show('court', el('div', { cls: 'win' }, el('h2', {}, won ? 'You win!' : (f ? f.name : 'Computer') + ' wins'), el('p', {}, `The score was ${sc}.`), paidLine(paid),
     el('div', { cls: 'rowb' }, el('button', { on: () => { if (!f) return playCpu(lv); const o = playing().find(o => o.id === f.id); o ? challenge(o) : (hide(), toast(f.name + ' stopped playing.')) } }, 'Play again'), !f && won && lv < 2 && el('button', { cls: 'alt', on: () => playCpu(lv + 1) }, `Try ${Hoops.LEVELS[lv + 1].n}`), el('button', { cls: 'alt', on: hide }, 'Free shooting'), el('button', { cls: 'alt', on: courtMenu }, 'Other games'))));
 }
 const defending = () => { const h = Hoops.holder(HC.m); return HC.m.vs && !horse() && h >= 0 && !ours(h) };

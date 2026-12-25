@@ -33,6 +33,7 @@ const HELP = [
 ];
 // the rest, for anyone who wants it
 const TIPS = [
+  ['Coins and levels', `Fish aren't the only way up. Bike races, runs at the bike park, basketball, darts and golf all pay coins and XP when you finish. Winning pays more, and so does a harder computer or playing with friends. The first ${Earn.FULL} of each every day pay in full, and after that they pay less until midnight. Neighbors pay well too, and once their story is done they need a small favor every day.`],
   ['Lures', 'A lure has no bobber. Cast it, hold Reel to bring it in, and steer it past a fish by going left and right (at Keegan\'s Cove and Autumn Lake you can\'t see them). Yank when one strikes. Your tackle box holds the bait and lures you can switch between at the water.'],
   ['How fish fight', 'Bass jump: let go until they land, or the hook tears out. Pike and gar run: go the same way and don\'t pull. Catfish dive: keep pulling. Carp just wear you down. Right after a jump or a run a fish is worn out, so that\'s the time to pull hard. Big fish take longer to land and pay more, and the two legends fight for three rounds.'],
   ['Snags', 'Fish like logs, weeds and trees, but your line can catch on them. A snag costs you the bait, and the more often you cast into them, the more it happens.'],
