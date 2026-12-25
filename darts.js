@@ -1,6 +1,7 @@
-// Darts in the garage: the board, 301, 501 and Cricket 200, the computer players, and what's shared online. No screens here, only rules and
-// the board's picture. Lengths are in millimetres from the middle of the board, y down, the way a real board is measured. The two thin
-// rings and the bull are a little bigger than real ones, so a finger on a phone can find them.
+// Darts in the garage: the board's measures, 301, 501 and Cricket 200, the computer players, and what's shared online. No screens here.
+// Lengths are in millimetres from the middle of the board, y down, the way a real board is measured. The two thin rings and the bull are a
+// little bigger than real ones, so a finger on a phone can find them. The board's picture, img/dartboard.webp, is made to fit these numbers:
+// after changing a ring, run dartboard.py again.
 if (typeof module !== 'undefined') module.exports = {};
 const Darts = (() => {
 const RING = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];          // clockwise from the top
@@ -69,27 +70,6 @@ function read(g) {
   return { ph: Math.min(4, h % 10), kind: Math.min(KINDS.length - 1, Math.floor(h / 10) % 10), size, level: Math.min(2, Math.floor(h / 1e3) % 10), room: num(g.d1, 0, 1e15), line: [g.d2, g.d3, g.d4, g.d5].map(v => num(v, 0, 1e15)), no: num(g.d6, 0, 1e7), seat: num(g.dj, 0, 4), beat: num(g.di, 0, 100), aim: get(g.df), out: { n: num(g.dg, 0, 1e5), ...get(g.dh) },
     m: { score: [...two(g.d7), ...two(g.d8)].slice(0, size), marks: [...marks(g.d9), ...marks(g.da)].slice(0, size), seq: Math.floor(b / 1e3), turn: Math.min(size - 1, Math.floor(b / 100) % 10), darts: [g.dc, g.dd, g.de].slice(0, n).map(get), over: !!(b & 1 && b % 10 & 1), bust: !!(b % 10 & 2), held: !!(b % 10 & 4), was: num(g.dk, 0, 99999), win: Math.min(size, num(g.dl, 0, 4)) - 1 } };
 }
-// ---- the board's picture, in big square dots like everything else. The numbers go on top of it, drawn with the game's own letters ----
-function art(make) {
-  const D = 1.6, N = Math.ceil(EDGE * 2 / D), c = make(N, N), q = c.getContext('2d'), im = q.createImageData(N, N), px = im.data;
-  const C = { black: [35, 31, 48], cream: [240, 222, 180], red: [205, 45, 50], green: [30, 140, 82], rim: [24, 21, 36], edge: [62, 57, 80], wire: [178, 184, 200] };
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-    const x = (i + .5) * D - EDGE, y = (j + .5) * D - EDGE, r = Math.hypot(x, y), o = (j * N + i) * 4; if (r > EDGE) continue;
-    let k; if (r > EDGE - 7) k = C.edge; else if (r > DOUBLE[1]) k = C.rim; else {
-      const w = (Math.atan2(x, -y) / Math.PI * 10 + 20.5) % 20, dark = Math.floor(w) % 2 === 0, ring = r >= TRIPLE[0] && r <= TRIPLE[1] || r >= DOUBLE[0], f = Math.min(w % 1, 1 - w % 1) * r * Math.PI / 10;
-      k = r <= BULL ? C.red : r <= OUTER ? C.green : ring ? dark ? C.red : C.green : dark ? C.black : C.cream;
-      if (r > OUTER && f < .8 || [BULL, OUTER, ...TRIPLE, ...DOUBLE].some(v => Math.abs(r - v) < .8)) k = C.wire;
-    }
-    const lit = r > DOUBLE[1] ? 1 : 1.07 - .16 * (y + EDGE) / (2 * EDGE) - ((i * 7 + j * 13) % 11 === 0 ? .06 : 0); px[o] = k[0] * lit; px[o + 1] = k[1] * lit; px[o + 2] = k[2] * lit; px[o + 3] = 255;
-  }
-  q.putImageData(im, 0, 0); return c;
-}
-// a dart in the board, its point at x,y. s: how big, c: the color of its flights
-function dart(q, x, y, s, c) {
-  const P = (a, b) => [x + a * s, y + b * s], line = (a, b, w, k) => { q.lineWidth = w * s; q.strokeStyle = k; q.beginPath(); q.moveTo(...P(...a)); q.lineTo(...P(...b)); q.stroke() }; q.lineCap = 'butt';
-  line([3, 3], [15, 34], 7, '#14122455'); line([0, 0], [11, 30], 7.5, '#141224'); line([0, 0], [4, 11], 2.4, '#e8edf5'); line([3.6, 10], [8.4, 23], 5, '#aab2c4'); for (const t of [12, 15, 18]) line([t * .367, t], [t * .367 + .5, t + 1.3], 5, '#6d7488'); line([8.4, 23], [11, 30], 3, '#4d5368');
-  q.beginPath(); [[11, 20], [15, 28], [23, 32], [15, 36], [12, 45], [8, 36], [0, 33], [8, 28]].forEach((p, i) => q[i ? 'lineTo' : 'moveTo'](...P(...p))); q.closePath(); q.lineWidth = 3 * s; q.strokeStyle = '#141224'; q.stroke(); q.fillStyle = c; q.fill(); q.fillStyle = '#14122466'; q.fillRect(...P(10.4, 31), 2.6 * s, 2.6 * s);
-}
-return { RING, KINDS, NUMS, CLOSED, HAND, CLOCK, PAUSE, SWEEP, GREEN, EDGE, TRIPLE, DOUBLE, LEVELS, SWAY, swing, sway, land, at, spot, start, hit, next, pick, toss, cricket, shut, best, pack, read, put, art, dart };
+return { RING, KINDS, NUMS, CLOSED, HAND, CLOCK, PAUSE, SWEEP, GREEN, EDGE, TRIPLE, DOUBLE, LEVELS, SWAY, swing, sway, land, at, spot, start, hit, next, pick, toss, cricket, shut, best, pack, read, put };
 })();
 if (typeof module !== 'undefined') module.exports = Darts;
