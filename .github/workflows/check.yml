@@ -1,9 +1,10 @@
-# Runs on every pull request, and again when something reaches main. It only reads the code.
+# Runs on every pull request, when something reaches main, and before the database rules are published. It only reads the code.
 name: Check the game
 on:
   pull_request:
   push:
     branches: [main]
+  workflow_call:
 permissions:
   contents: read
 jobs:
@@ -11,20 +12,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
           persist-credentials: false
       - name: Every script can be read
         run: for f in *.js tools/*.js; do node --check "$f"; done
       - name: The database will take what the game saves
         run: node tools/check-rules.js
-      - name: The database rules are the ones in Firebase
-        if: github.event_name == 'pull_request'
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-        run: |
-          if ! git diff --quiet "$BASE...HEAD" -- database.rules.json; then
-            echo "::error file=database.rules.json::The rules changed. Merging doesn't put them into Firebase. For a new item, use an id such as x1 and leave this file alone. Otherwise the owner pastes the rules into Firebase first, then merges."
-            exit 1
-          fi
+      - name: The rules let players save and keep everyone else out
+        run: npx --yes firebase-tools@14.27.0 emulators:exec --project grandview-games "node tools/test-rules.js"
