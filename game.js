@@ -193,7 +193,7 @@ let slow = false;
 const known = () => (box('gg-known') || []).filter(k => typeof k?.name === 'string');   // players who have signed in on this device
 function remember() { const k = { name: P.name, av: P.av, lvl: P.lvl, coins: P.coins }; box('gg-known', [k, ...known().filter(o => o.name.toLowerCase() !== k.name.toLowerCase())].slice(0, 6)) }
 function titleScreen() {
-  scene = 'title'; GV = PK = GF = null; HC.m = HC.foe = HC.wait = HC.ask = HC.lob = null; HC.who = []; HC.duo = false; $('hud').hidden = $('bb').hidden = $('bBack').hidden = true; setText($('hint'), '');
+  scene = 'title'; clearDarts(); GV = PK = GF = null; HC.m = HC.foe = HC.wait = HC.ask = HC.lob = null; HC.who = []; HC.duo = false; $('hud').hidden = $('bb').hidden = $('bBack').hidden = true; setText($('hint'), '');
   const win = el('div', { cls: 'win' });
   if (Store.error) win.append(el('p', { cls: 'err' }, Store.error), el('button', { on: () => location.reload() }, 'Reload'));
   else if (!Store.ready) win.append(el('p', {}, slow ? 'Still connecting. Check your connection if this doesn\'t finish.' : 'Connecting…'));
@@ -789,11 +789,11 @@ addEventListener('keydown', e => {
   if (KEY[e.code]) { keys.add(KEY[e.code]); e.preventDefault(); if (scene === 'golf' && !e.repeat && 'ud'.includes(KEY[e.code])) golfClub(KEY[e.code] === 'u' ? -1 : 1) }
   else if (e.code === 'Space' || e.code === 'Enter') { if (e.target.tagName === 'BUTTON' && !['b1', 'b2', 'b3', 'b4'].includes(e.target.id)) return; e.preventDefault(); if (!e.repeat) press() }
   else if (padded() && (e.code === 'KeyX' || e.code === 'KeyF')) { if (!e.repeat) padTwo() }
-  else if (scene === 'court' && (e.code === 'KeyZ' || e.code === 'KeyV')) { if (!e.repeat) courtPass() }
+  else if ((scene === 'court' || scene === 'garage') && (e.code === 'KeyZ' || e.code === 'KeyV')) { if (!e.repeat) scene === 'court' ? courtPass() : dartsOn() || dartsMenu() }
   else if (padded() && /^Shift|^KeyC$/.test(e.code)) HC.tb = true;
   else if (/^Digit[1-6]$/.test(e.code) && !e.repeat && playing().length) emote(+e.code[5]);
   else if (e.code === 'KeyT' && scene === 'lake') tackleScreen();
-  else if (e.key === 'Escape') scene === 'lake' ? leaveLake() : scene === 'garage' ? leaveGarage() : scene === 'park' ? leavePark() : scene === 'golf' ? golfScreen() : scene === 'court' ? courtMenu() : menuScreen();
+  else if (e.key === 'Escape') scene === 'lake' ? leaveLake() : scene === 'garage' ? dartsOn() ? dartsMenu() : leaveGarage() : scene === 'park' ? leavePark() : scene === 'golf' ? golfScreen() : scene === 'court' ? courtMenu() : menuScreen();
 });
 addEventListener('keyup', e => { if (KEY[e.code]) keys.delete(KEY[e.code]); if (e.code === 'Space' || e.code === 'Enter') release(); if (/^Shift|^KeyC$/.test(e.code)) HC.tb = false });
 addEventListener('blur', stopInput);
@@ -807,16 +807,16 @@ function joyAt(e) {
 }
 for (const c of [cv, $('joy')]) {
   c.addEventListener('pointerdown', e => {
-    if (c === cv) { if (!P || panelKind) return; cv.focus({ preventScroll: true }); if (scene === 'garage') return void takeDown(e); if (scene !== 'ride' || joy.id != null) return } else e.preventDefault();
+    if (c === cv) { if (!P || panelKind) return; cv.focus({ preventScroll: true }); if (scene === 'garage') return dartsOn() ? undefined : void takeDown(e); if (scene !== 'ride' || joy.id != null) return } else e.preventDefault();
     joy.id = e.pointerId; joy.from = c === cv ? [e.clientX, e.clientY] : null; c.setPointerCapture(e.pointerId); joyAt(e);
   });
   c.addEventListener('pointermove', e => { if (joy.id === e.pointerId) joyAt(e) });
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) c.addEventListener(t, e => { if (joy.id === e.pointerId) { joy.id = null; joyOff() } });
 }
-for (const [id, down, up] of [['b1', () => { press(); if (scene === 'park' && PK.s.air > 0) PK.press = false }, () => release()], ['b2', () => padTwo()], ['b4', () => courtPass()], ['b3', () => { HC.tb = true }, () => { HC.tb = false }]]) {
+for (const [id, down, up] of [['b1', () => { press(); if (scene === 'park' && PK.s.air > 0) PK.press = false }, () => release()], ['b2', () => padTwo()], ['b4', () => scene === 'garage' ? dartsOn() || dartsMenu() : courtPass()], ['b3', () => { HC.tb = true }, () => { HC.tb = false }]]) {
   $(id).addEventListener('pointerdown', e => { e.preventDefault(); $(id).setPointerCapture(e.pointerId); down() }); if (up) for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $(id).addEventListener(t, up);
 }
-$('bBack').addEventListener('click', () => scene === 'court' ? leaveCourt() : scene === 'garage' ? leaveGarage() : scene === 'park' ? leavePark() : scene === 'golf' ? leaveGolf() : scene === 'ride' ? me.boat ? tieUp() : (R = null, toast('You left the race.')) : leaveLake()); $('bBox').addEventListener('click', () => scene === 'court' ? courtMenu() : scene === 'garage' ? decorScreen() : scene === 'park' ? runTricks() : scene === 'golf' ? golfScreen() : F.st === 'fight' ? waitHelp() : tackleScreen());
+$('bBack').addEventListener('click', () => scene === 'court' ? leaveCourt() : scene === 'garage' ? dartsOn() ? leaveDarts() : leaveGarage() : scene === 'park' ? leavePark() : scene === 'golf' ? leaveGolf() : scene === 'ride' ? me.boat ? tieUp() : (R = null, toast('You left the race.')) : leaveLake()); $('bBox').addEventListener('click', () => scene === 'court' ? courtMenu() : scene === 'garage' ? decorScreen() : scene === 'park' ? runTricks() : scene === 'golf' ? golfScreen() : F.st === 'fight' ? waitHelp() : tackleScreen());
 $('bLog').addEventListener('click', () => logScreen()); $('bToday').addEventListener('click', () => { if (TF.offer) helpOut(TF.offer); else if (lineup) raceStart(lineup.c, lineup.at); else todayScreen(C && !C.done || offer ? 'cup' : undefined) }); $('bMenu').addEventListener('click', () => menuScreen());
 document.addEventListener('contextmenu', e => { if (e.target.tagName !== 'INPUT') e.preventDefault() });
 
@@ -849,7 +849,7 @@ function near() {
 function press() {
   if (panelKind || !P || held) return; held = true;
   if (scene === 'ride') { held = false; if (racing() || waiting()) return racePush(); const n = near(); if (n === 'court') enterCourt(); else if (n === 'garage') enterGarage(pid); else if (n === 'park') enterPark(); else if (n === 'golf') enterGolf(); else if (n === 'folk') talk(folkNear()); else if (n === 'boat') shove(); else if (n === 'dock') tieUp(); else if (n === 'home') { tab = 'sell'; trying = {}; $('toasts').replaceChildren(); tone(520); if (!packed().length) { setPack(['bait0']); save(); toast('Fresh Red Worms are in your tackle box. They\'re always free.', 4500) } homeScreen() } else if (n === 'lake') { scene = 'lake'; F.st = 'idle'; stepUp(); tone(440, .2, .08, 'triangle', 0, 880); if (P.bucket.length >= cap()) toast('Your bucket is full. Ride to the Market to turn in your fish.') } }
-  else if (scene === 'lake') fishPress(); else if (scene === 'court') courtPress(); else if (scene === 'garage') { held = false; byTank() ? tankScreen() : visitScreen() } else if (scene === 'park') PK.press = true;
+  else if (scene === 'lake') fishPress(); else if (scene === 'court') courtPress(); else if (scene === 'garage') { held = false; dartsOn() ? throwDart() : byTank() ? tankScreen() : visitScreen() } else if (scene === 'park') PK.press = true;
 }
 function release() { if (!held) return; held = false; if (scene === 'lake') fishRelease(); else if (scene === 'court') courtRelease() }
 function leaveLake() { if (scene !== 'lake') return; if (F.help) return goHome(); F.st = 'idle'; scene = 'ride'; held = false; cv.focus({ preventScroll: true }) }
@@ -988,7 +988,7 @@ function drawRide(dt) {
   for (const q of list.sort((a, b) => a.y - b.y)) {
     if (q.folk != null) drawFolk(q.folk); else if (q.tree) xmas(...scr(...q.tree), .8); else if (q.me && me.boat) sailor(me.boat, P.av, ...scr(me.x, me.y), me.a, me.mv, me.dir, me.flip, P.name, '#fff3d6', hatNo(), pid); else if (q.o?.boat) { q.s.a = Boat.turn(q.s.a ?? 0, Boat.angle(q.o.dir, q.o.flip), dt * 7); sailor(q.o.boat, q.o.av, ...scr(q.s.x, q.s.y), q.s.a, q.o.mv, q.o.dir, q.o.flip, q.o.scene === 'lake' ? q.o.name + ' is fishing' : q.o.name, AVATARS[q.o.av].c, q.o.hat, q.o.id) }
     else if (q.me) rider(P.av, ...scr(me.x, me.y), me.dir, me.flip, me.ph, P.name, '#fff3d6', { paint: paintNo(), hat: hatNo() }, pid);
-    else rider(q.o.av, ...scr(q.s.x, q.s.y), q.o.dir, q.o.flip, q.s.ph, q.o.scene === 'lake' ? q.o.name + ' is fishing' : q.o.scene === 'court' ? q.o.name + ' is playing basketball' : q.o.scene === 'garage' ? q.o.name + ' is in a garage' : q.o.scene === 'park' ? q.o.name + ' is doing tricks' : q.o.scene === 'golf' ? q.o.name + ' is playing golf' : q.o.name, AVATARS[q.o.av].c, q.o, q.o.id);
+    else rider(q.o.av, ...scr(q.s.x, q.s.y), q.o.dir, q.o.flip, q.s.ph, q.o.scene === 'lake' ? q.o.name + ' is fishing' : q.o.scene === 'court' ? q.o.name + ' is playing basketball' : q.o.scene === 'garage' ? q.o.name + (q.o.dt.ph > 2 ? ' is playing darts' : ' is in a garage') : q.o.scene === 'park' ? q.o.name + ' is doing tricks' : q.o.scene === 'golf' ? q.o.name + ' is playing golf' : q.o.name, AVATARS[q.o.av].c, q.o, q.o.id);
   }
   if (me.boat) { const d = depth(), [x, y] = scr(me.x, me.y); text(`${Boat.feet(d)} ft deep`, x, y + 40, 17, d > Boat.DEEP ? '#ffd23e' : '#cfe9ff') }
   drawWeather(cam.x, cam.y);
@@ -1397,8 +1397,8 @@ function garageOf(id) {
 }
 const shared = () => ({ ...Garage.share(P, paintNo(), hatNo()), ...Aquarium.share(P) });
 function shareGarage() { if (!P || !LB.me) return; const q = shared(); if (Object.entries(q).every(([k, v]) => (LB.me.x[k]?.v || 0) === v)) return; for (const k in q) LB.me.x[k] = { v: q[k] }; saveBoard() }
-function enterGarage(id) { if (racing() || waiting()) return; if (scene === 'garage' && GV.id !== id) fade = 1; else if (scene !== 'garage') fade = .6; GV = { id, x: Garage.DOOR, dir: 1, go: 0, cam: null, d: garageOf(id), at: T, met: new Set() }; scene = 'garage'; hide(); stopInput(); tone(150, .5, .07, 'sawtooth', 0, 240); toast(id === pid ? 'Your garage' : `${GV.d.name}'s garage`, 2200); if (id !== pid && Date.now() - LB.at > 4000 && !LB.busy) readBoard() }
-function leaveGarage() { if (scene !== 'garage') return; GV = null; scene = 'ride'; held = false; fade = .6; tone(240, .4, .07, 'sawtooth', 0, 150); if (['decor', 'visit', 'tank'].includes(panelKind)) hide(); cv.focus({ preventScroll: true }) }
+function enterGarage(id) { if (racing() || waiting()) return; leaveDarts(); if (scene === 'garage' && GV.id !== id) fade = 1; else if (scene !== 'garage') fade = .6; GV = { id, x: Garage.DOOR, dir: 1, go: 0, cam: null, d: garageOf(id), at: T, met: new Set() }; scene = 'garage'; hide(); stopInput(); tone(150, .5, .07, 'sawtooth', 0, 240); toast(id === pid ? 'Your garage' : `${GV.d.name}'s garage`, 2200); if (id !== pid && Date.now() - LB.at > 4000 && !LB.busy) readBoard() }
+function leaveGarage() { if (scene !== 'garage') return; leaveDarts(); GV = null; scene = 'ride'; held = false; fade = .6; tone(240, .4, .07, 'sawtooth', 0, 150); if (['decor', 'visit', 'tank', 'darts'].includes(panelKind)) hide(); cv.focus({ preventScroll: true }) }
 const guests = () => playing().filter(o => o.scene === 'garage' && o.door === Garage.door(GV.id));
 const called2 = new Map();                               // who I've been told about, visiting my garage while I'm somewhere else
 function garageStep() {
@@ -1407,7 +1407,8 @@ function garageStep() {
 }
 const byTank = () => !!GV && GV.x > Aquarium.LEFT;
 function garagePrompt() {
-  const on = !panelKind, own = GV.id === pid; padShow(on); padSet('b1', byTank() ? 'Tank' : 'Visit', 0, byTank() ? 'fish' : 'door', ''); padSet('b2', 'Decorate', 0, 'brush', ''); $('b2').hidden = !own; padSet('b3', 'Run', 5, 'fast', HC.tb ? 'on' : '');
+  if (dartsOn()) return dartsPrompt();
+  const on = !panelKind, own = GV.id === pid; padShow(on); padSet('b1', byTank() ? 'Tank' : 'Visit', 0, byTank() ? 'fish' : 'door', ''); padSet('b2', 'Decorate', 0, 'brush', ''); $('b2').hidden = !own; padSet('b3', 'Run', 5, 'fast', HC.tb ? 'on' : ''); padSet('b4', 'Darts', 0, 'dart', ''); $('b4').hidden = false; $('bbs').className = 'duo';
   setText($('bBack'), 'Leave the garage'); $('bBack').hidden = !on; $('bBox').hidden = true; setText($('hint'), '');
 }
 // a pole or reel on the garage's rack, its foot at x,y. L: a pole's length or a reel's width. out: it's in use, so just its shadow
@@ -1415,10 +1416,11 @@ const hung = (id, w, h, out) => made[`${id}${out ? '-' : '+'}${Math.round(w)}`] 
 const garageArt = { room: () => IMG.room, furnish: () => IMG.furnish, tanks: () => IMG.tanks, gear: (kind, i, x, y, L, out) => { const id = GEAR[kind].items[i].id, [, , w, h] = GEARART[id], k = kind === 'pole' ? L / w : Math.min(L / w, L * 1.1 / h), W = kind === 'pole' ? h * k * 1.45 : w * k, H = kind === 'pole' ? L : h * k, m = hung(id, W, H, out); g2.drawImage(m, Math.round(x - (kind === 'pole' ? W * .42 : W / 2)), Math.round(y - H), W, H) }, decor: () => IMG.decor, fish: (k, x, y, w, h, back) => { const f = FISHART[k], q = f || THG[k], s = Math.min(w / q[2], h / q[3]); g2.save(); g2.translate(x, y); if (back) g2.scale(-1, 1); g2.imageSmoothingEnabled = true; g2.imageSmoothingQuality = 'high'; g2.drawImage(f ? IMG.fish : IMG.things, ...q, -q[2] * s / 2, -q[3] * s / 2, q[2] * s, q[3] * s); g2.restore(); g2.imageSmoothingEnabled = false }, hat: i => tackle(HATS[i].id), finds: (l, put) => l.forEach((on, i) => { if (on) put(tackle(Finds.KINDS[i].id), i) }) };
 let g2 = g;                                              // where the garage is being drawn: the screen, or the small picture on the Decorate page
 function drawGarage(dt) {
+  if (DG.m) { drawDarts(dt); if (DG.m) return }
   const d = panelKind ? 0 : lean(), up = Math.round(((padRoom()) + App.safe.bottom) * VH / innerHeight), y = VH - 46 - up, z = Math.min(3, Math.max(2.2, (y - 20) / 160)), Y = Math.round(y - (Garage.FEET - Garage.WALL) * z);
   GV.go = d; if (d) { GV.dir = d; GV.x = clamp(GV.x + d * (HC.tb ? 124 : 72) * dt, 16, Aquarium.END - 16) }
   const full = Aquarium.END * z, want = full <= VW ? (full - VW) / 2 : clamp(GV.x * z - VW / 2, 0, full - VW); GV.cam = GV.cam == null || full <= VW ? want : lerp(GV.cam, want, Math.min(1, dt * 7)); const X = -Math.round(GV.cam);
-  GV.at0 = [X, Y, z]; g.fillStyle = '#0d0b1a'; g.fillRect(0, 0, VW, VH); g2 = g; Garage.draw({ q: g, X, Y, z, d: GV.d, T, h: VH - Y, art: garageArt, own: GV.id === pid });
+  GV.at0 = [X, Y, z]; g.fillStyle = '#0d0b1a'; g.fillRect(0, 0, VW, VH); g2 = g; Garage.draw({ q: g, X, Y, z, d: GV.d.things[3] || !guests().some(o => o.dt.ph > 2) ? GV.d : { ...GV.d, things: GV.d.things.map((v, i) => v || i === 3) }, T, h: VH - Y, art: garageArt, own: GV.id === pid });
   if (X + Aquarium.LEFT * z < VW + 20) Aquarium.draw({ q: g, X, Y, z, d: GV.d, T, h: VH - Y, art: garageArt, near: byTank() ? GV.x : 0 });
   if (Season.lights) { const y = Math.max(26, Y - 122 * z); for (let i = 0; i < 12; i++) wire(X + (-15 + i * 85) * z, y, X + (70 + i * 85) * z, y, 7 * z, 22, 5); const t = X + 682 * z; xmas(t, Y + 14 * z, z * .85) }
   for (const o of guests()) { const s = smooth(o, dt); s.gx = s.gx == null || Math.abs(s.gx - o.wx) > 200 ? o.wx : lerp(s.gx, o.wx, Math.min(1, dt * 10)); stroller(o.av, X + s.gx * z, y, o.st === 'walk', o.fx < 0 ? -1 : 1, { name: o.name, hat: o.hat, col: AVATARS[o.av].c, id: o.id }) }
@@ -1464,6 +1466,156 @@ function tankScreen() {
 function visitScreen() {
   const fill = () => { if (panelKind !== 'visit') return; const ids = Object.keys(LB.all).filter(id => id !== pid).sort((a, b) => LB.all[b].up - LB.all[a].up).slice(0, 30), out = playing(); list.replaceChildren(...(GV.id !== pid ? [el('button', { on: () => enterGarage(pid) }, 'Go back to mine')] : []), ...ids.map(id => { const r = LB.all[id], here = GV.id === id, on = out.some(o => o.id === id); return el('button', { cls: 'pl', disabled: here, on: () => enterGarage(id) }, face(r), el('span', {}, r.n, el('small', {}, here ? 'You\'re here' : on ? 'Playing now' : 'Level ' + r.lv))) }), ...(ids.length ? [] : [el('p', {}, LB.at ? 'Nobody else has a garage yet. Invite a friend from the menu.' : 'Loading…')])) };
   tone(520); const list = el('div', { cls: 'list' }); show('visit', el('div', { cls: 'win' }, el('h2', {}, 'Visit a garage'), el('p', { cls: 'soft' }, 'Look around anyone\'s garage, even when they\'re not playing. Only the owner can change things.'), list, el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: hide }, 'Back')))); fill(); if (Date.now() - LB.at > 10000) readBoard().then(fill);
+}
+
+// ---------- darts ----------
+// The board, the rules and the computer players are in darts.js. The game is played in the garage where it was started. Whoever starts it
+// runs it: they keep the score, throw for the computer players, and share it all. A friend shares only where they aim and their own dart
+const DG = { m: null, lob: null, i: 0, who: [], line: [], host: true, room: 0, boss: null, no: 0, kind: 0, size: 2, level: 0, aim: { x: 0, y: 0 }, eye: { x: 0, y: 0 }, t: 0, clock: 0, cpu: null, fly: [], out: { n: 0, x: 0, y: 0 }, say: null, told: new Set(), stale: new Map(), end: 0, stop: null };
+const DARTC = ['#ffd23e', '#6fd3ff', '#ff8ad4', '#9be86a'], dartsOn = () => scene === 'garage' && !!DG.m, myThrow = () => dartsOn() && !DG.m.over && !DG.m.wait && DG.m.turn === DG.i, dartsLive = () => DG.who.some(w => w && !w.cpu), dName = i => i === DG.i ? 'You' : DG.who[i]?.name || 'Player';
+const dartSay = (s, c = '#fff3d6', d = 1.5, sub = '') => { DG.say = { s, c, sub, t: T + d, up: DG.eye.y > 0 } }, openGame = o => o.scene === 'garage' && (o.dt.ph === 1 || o.dt.ph === 3) && o.dt.room === o.joined;
+// whose garage a friend is in, from its door number
+const garageAt = o => [pid, o.id, ...Object.keys(LB.all)].find(id => Garage.door(id) === o.door) ?? o.id;
+function dartsMenu() {
+  if (panelKind && panelKind !== 'darts' || scene !== 'garage') return; if (DG.lob) { DG.lob.key = ''; return dartsLobby() } tone(520); const open = playing().filter(o => openGame(o) && o.id !== DG.boss?.id);
+  show('darts', el('div', { cls: 'win' }, el('h2', {}, 'Darts'), DG.m && el('p', {}, 'Picking a new game ends this one.'),
+    open.length > 0 && el('div', { cls: 'rowb' }, ...open.map(o => el('button', { cls: 'grow', on: () => joinDarts(o) }, `Join ${o.name}'s game of ${Darts.KINDS[o.dt.kind].n}`))),
+    el('h3', {}, 'Start a game'), el('div', { cls: 'rowb', id: 'rooms' }, ...Darts.KINDS.map((k, i) => el('button', { cls: 'alt grow', on: () => openDarts(i) }, k.n))), el('p', { cls: 'soft' }, 'For two to four players. Friends can join from anywhere in the neighborhood, and the computer plays any empty spots.'),
+    el('h3', {}, 'How to throw'), el('p', { cls: 'soft' }, DARTHOW()), el('p', { cls: 'soft' }, '301 and 501: ' + DARTRULES[0]), el('p', { cls: 'soft' }, 'Cricket 200: ' + DARTRULES[2]),
+    el('div', { cls: 'rowb' }, el('button', { on: hide }, DG.m ? 'Keep playing' : 'Back to the garage'), DG.m && el('button', { cls: 'alt', on: () => { hide(); leaveDarts() } }, 'Leave darts'))));
+}
+const DARTHOW = () => `Move the ring with the ${touch ? 'round stick' : 'arrow keys'}. Your hand sways a little. ${touch ? 'Tap Throw' : 'Press Space'} when the needle on the dial is in the green. Dead center goes right where you aim. To the left lands low, and to the right lands high.`;
+const DARTRULES = (a => [a, a, 'Hit 15, 16, 17, 18, 19, 20 and the bull three times each to close them. The outer thin ring counts as two hits, the inner one as three, and the middle of the bull as two. Once you\'ve closed a number, more hits on it are points, until everyone has closed it. Nobody can score more points while they\'re 200 or more ahead. Close everything with the most points to win.'])('Three darts a turn. Everything you hit comes off your score, right from the first dart. The outer thin ring counts double and the inner one triple. Land on exactly zero to win, with any dart. Go below zero and that\'s a bust: the turn doesn\'t count.');
+function clearDarts() { DG.m = null; DG.lob = null; DG.boss = null; DG.who = []; DG.line = []; DG.room = 0; DG.fly = []; DG.end = 0; DG.cpu = null; DG.say = null; DG.out = { n: 0, x: 0, y: 0 }; DG.host = true }
+function leaveDarts(why) { if (!DG.m && !DG.lob) return; const on = !!DG.m; clearDarts(); if (panelKind === 'darts') hide(); if (why || on) toast(why || 'You left the game of darts.', 4000) }
+function openDarts(kind) { clearDarts(); DG.kind = kind; DG.no = 1 + Math.floor(Math.random() * 1e6); DG.lob = { host: true, kind, size: DG.size, line: [joined, 0, 0, 0] }; dartsLobby() }
+function joinDarts(o, again) {
+  if (scene !== 'garage' || Garage.door(GV.id) !== o.door) { if (scene !== 'ride' && scene !== 'garage' || racing() || waiting()) return; enterGarage(garageAt(o)) }
+  const kind = o.dt.kind; clearDarts(); DG.kind = kind; DG.lob = { id: o.id, name: o.name, j: o.joined, kind, size: o.dt.size, line: o.dt.line, spot: 0, at: T, again }; dartsLobby();
+}
+// the one running it gives each friend a place: the one they tapped if it's empty, or else the first empty one. Returns whether anything changed
+function dartSeats(line, size) {
+  const was = line.join(), asks = playing().filter(o => o.scene === 'garage' && (o.dt.ph === 2 || o.dt.ph === 4) && o.dt.room === joined && DG.stale.get(o.joined) !== o.dt.beat); line.forEach((j, i) => { if (j && j !== joined && !asks.some(o => o.joined === j)) line[i] = 0 });
+  for (const o of asks) { const at = line.indexOf(o.joined), want = o.dt.seat - 1; let to = at; if (!DG.m && want >= 0 && want < size && !line[want]) to = want; else if (at < 0 || at >= size) to = [0, 1, 2, 3].find(i => i < size && !line[i]); if (to != null && to !== at) { if (at >= 0) line[at] = 0; line[to] = o.joined } }
+  return line.join() !== was;
+}
+function dartsLobby() {
+  const l = DG.lob, os = playing(), name = j => j === joined ? 'You' : os.find(o => o.joined === j)?.name || 'Player', key = JSON.stringify([l.line.map(j => j && name(j)), l.size, l.on, DG.level]); if (l.key === key && panelKind === 'darts' && panel.dataset.lob === '1') return; l.key = key;
+  const go = i => { if (l.host) { l.line[l.line.indexOf(joined)] = 0; l.line[i] = joined } else { l.spot = i + 1; l.at = T } l.key = ''; dartsLobby() };
+  const place = i => { const j = l.line[i]; return el('button', { cls: 'grow' + (j === joined ? '' : ' alt'), 'data-spot': i, disabled: !!j || !l.host && !l.on, on: () => go(i) }, `${i + 1}. ${j ? name(j) : 'Computer'}`) };
+  show('darts', el('div', { cls: 'win' }, el('h2', {}, Darts.KINDS[l.kind].n), el('p', {}, l.host ? 'Friends who are playing get an invite. The computer plays any empty spots.' : l.on ? `Waiting for ${l.name} to start the game.` : `Waiting for ${l.name} to pick Play again.`),
+    l.host && el('h3', {}, 'How many players?'), l.host && el('div', { cls: 'rowb' }, ...[2, 3, 4].map(n => el('button', { cls: (n === l.size ? '' : 'alt ') + 'grow', 'data-size': n, disabled: l.line.filter(Boolean).length > n, on: () => { l.line.forEach((j, i) => { if (j && i >= n) { l.line[i] = 0; l.line[l.line.indexOf(0)] = j } }); DG.size = l.size = n; dartsLobby() } }, n))),
+    (l.host || l.on) && el('div', { cls: 'duo' }, ...[0, 1].map(t => el('div', {}, place(t), t + 2 < l.size && place(t + 2)))), (l.host || l.on) && el('p', { cls: 'soft' }, 'Player 1 throws first. Tap a computer spot to move there.'),
+    l.host && el('h3', {}, 'How good is the computer?'), l.host && el('div', { cls: 'rowb' }, ...Darts.LEVELS.map((q, i) => el('button', { cls: (i === DG.level ? '' : 'alt ') + 'grow', on: () => { DG.level = i; dartsLobby() } }, q.n))),
+    el('div', { cls: 'rowb' }, l.host && el('button', { cls: 'grow', on: () => playDarts(l) }, 'Start the game'), el('button', { cls: 'alt', on: () => { DG.lob = null; l.host ? dartsMenu() : hide() } }, l.host ? 'Cancel' : 'Never mind')), el('p', { cls: 'soft' }, DARTRULES[l.kind]), el('p', { cls: 'soft' }, DARTHOW())));
+  panel.dataset.lob = '1';
+}
+// o: the player running it, or nobody if that's me
+function playDarts(l, o) {
+  const line = [...l.line.slice(0, l.size), 0, 0, 0].slice(0, 4), no = o ? o.dt.no : 1 + Math.floor(Math.random() * 1e6); clearDarts(); DG.kind = l.kind; DG.no = no; DG.host = !o; DG.room = o ? o.joined : joined; DG.boss = o ? { id: o.id, name: o.name } : null; DG.i = line.indexOf(joined); if (o) DG.level = o.dt.level;
+  DG.m = Darts.start(l.kind, l.size); dartLine(line, true); Object.assign(DG.aim, Darts.spot(20, 3)); DG.eye = { ...DG.aim }; DG.t = Math.random() * 9; DG.clock = 0; DG.stale.clear(); if (panelKind) hide(); $('toasts').replaceChildren(); dartSay(Darts.KINDS[l.kind].n, '#ffd23e', 2, DG.i ? `${dName(0)} throws first` : 'You throw first'); tune([523, 659, 784, 1047]);
+}
+// who is in each place now. If someone leaves, the computer takes over, and a friend can take a computer's place
+function dartLine(line, fresh) {
+  const os = playing(), old = DG.who, n = DG.m.score.length; DG.line = [...line]; const people = line.slice(0, n).map((j, i) => i === DG.i || !j ? null : old[i]?.j === j && old[i].id ? old[i] : (o => o ? { id: o.id, name: o.name, av: o.av, j, lost: 0 } : { name: 'Player', av: 'jagger', j, lost: 0 })(os.find(o => o.joined === j)));
+  const free = CREW.filter(a => a !== P.av && !people.some(w => w?.av === a)); DG.who = people.map((w, i) => w || i === DG.i ? w : (a => ({ cpu: true, av: a, name: AVATARS[a].name }))(free.shift() || CREW[i])); DG.cpu = null;
+  if (!fresh) DG.who.forEach((w, i) => { if (!w || !old[i] || w.j === old[i].j) return; if (w.cpu) toast(`${old[i].name} left. ${w.name} is a computer player.`, 4000); else if (w.id) { toast(`${w.name} is in the game!`, 3000); tune([659, 784]) } });
+}
+// runs in every scene: invites, the list of who's in, and friends coming and going
+function dartInvites() {
+  const os = playing(), l = DG.lob;
+  if (DG.m && DG.host) { if (!DG.m.over && dartSeats(DG.line, DG.m.score.length)) dartLine(DG.line) }
+  else if (l?.host) { dartSeats(l.line, l.size); if (panelKind === 'darts' && panel.dataset.lob === '1') dartsLobby() }
+  else if (l) {
+    const o = os.find(o => o.id === l.id), on = !!o && openGame(o) && !(l.again && o.dt.ph === 3); if (!o || !on && !l.again) return leaveDarts(l.name + ' closed the game.');
+    l.on = on; if (on) { l.again = false; l.kind = o.dt.kind; l.size = o.dt.size; l.line = o.dt.line; const at = l.line.indexOf(joined); if (l.spot && (at === l.spot - 1 || T > l.at + 1.5)) l.spot = 0; if (o.dt.ph === 3 && at >= 0) return playDarts(l, o) } if (panelKind === 'darts' && panel.dataset.lob === '1') dartsLobby();
+  }
+  for (const o of os) {
+    if (!openGame(o) || o.dt.ph !== 1 || DG.m || DG.lob) continue; const key = o.id + 'd' + o.dt.no, far = key + 'far', what = 'a game of ' + Darts.KINDS[o.dt.kind].n; if (DG.told.has(key)) continue;
+    const free = (scene === 'garage' || scene === 'ride' && !racing() && !waiting() && !me.boat) && !panelKind; if (!free) { if (!DG.told.has(far)) { DG.told.add(far); toast(`${o.name} is starting ${what} in the garage.`, 6000); tune([659, 784]) } continue }
+    DG.told.add(key); tune([659, 784, 988]);
+    show('darts', el('div', { cls: 'win' }, el('h2', {}, `${o.name} is starting darts!`), el('p', {}, `${Darts.KINDS[o.dt.kind].n}: ${Darts.KINDS[o.dt.kind].about}${scene === 'ride' ? ' Joining takes you straight to the garage.' : ''}`), el('div', { cls: 'rowb' }, el('button', { on: () => { const q = playing().find(q => q.id === o.id); hide(); q && openGame(q) ? joinDarts(q) : toast(o.name + ' closed the game.') } }, 'Join'), el('button', { cls: 'alt', on: hide }, 'Not now'))));
+  }
+}
+function dartsOut() {
+  if (scene !== 'garage') return {}; const m = DG.m, l = DG.lob; if (!m && !l) return { d0: 0 };
+  const line = DG.host && m ? DG.line : l?.host ? l.line : [0, 0, 0, 0], ph = m ? DG.host ? 3 : 4 : l.host ? 1 : 2, a = DG.eye;
+  return { d0: ph + 10 * (m ? DG.kind : l.kind) + 100 * (m ? m.score.length : l.size) + 1000 * DG.level, d1: m ? DG.room : l.host ? joined : l.j, d2: line[0], d3: line[1], d4: line[2], d5: line[3], d6: DG.no, di: Math.floor(T) % 100, ...(m ? { df: Darts.put(Math.round(a.x), Math.round(a.y)), dg: DG.out.n, dh: Darts.put(DG.out.x, DG.out.y), ...(DG.host ? Darts.pack(m) : {}) } : { dj: l.spot || 0 }) };
+}
+// a dart is on its way: what everyone sees and hears
+function dartFlies(d) { DG.fly.push({ d, t: 0 }); tone(420, .12, .05, 'sine', 0, 200) }
+function dartLands(x, y, e) {
+  const m = DG.m, i = e ? e.i : m.turn, s = Darts.at(x, y), c = DARTC[i], big = s.by === 3 || s.n === 25, scored = !Darts.cricket(m) || Darts.NUMS.includes(s.n); dartFlies(m.darts.at(-1)); DG.note = { at: T + .2, f: () => {
+    if (!DG.m) return; if (m.bust) { dartSay('Bust!', '#ffa24d', 1.6, `Back to ${m.score[i]}`); return tune([220, 175, 131], .12, 'sawtooth') }
+    const sum = m.darts.reduce((a, d) => a + Darts.at(d.x, d.y).pts, 0); dartSay(s.say + (big ? '!' : ''), scored && s.n ? c : '#cfe0fb', 1.5, !Darts.cricket(m) && m.darts.length === Darts.HAND ? `${sum} this turn` : Darts.cricket(m) && s.n && !scored ? 'Not in Cricket' : ''); tone(170, .07, .09, 'square', 0, 90); if (big && scored) { tune([659, 880, 1175], .07); App.buzz(25) }
+  } };
+}
+function throwDart() {                                    // the round red button
+  if (!myThrow() || panelKind || T < (DG.next || 0)) return; const m = DG.m, p = Darts.swing(DG.t), d = Darts.land(DG.eye, p); d.x = Math.round(d.x * 10) / 10; d.y = Math.round(d.y * 10) / 10; DG.stop = { p, t: T + .55 }; DG.next = T + .6; const e = Darts.hit(m, d.x, d.y); DG.out = { n: m.seq, ...d }; DG.clock = 0; App.buzz(10); dartLands(d.x, d.y, e);
+}
+function dartsStep(dt) {
+  const m = DG.m, live = dartsLive(); if (panelKind && !live && !m.over) return;
+  if (DG.note && T >= DG.note.at) { const f = DG.note.f; DG.note = null; f() } for (const f of DG.fly) f.t += dt / .2; DG.fly = DG.fly.filter(f => f.t < 1); if (DG.stop && T > DG.stop.t) { DG.stop = null; DG.t = Math.random() * 9 }
+  if (!DG.host) { dartsIn(dt); if (DG.m !== m) return } else for (const [i, w] of DG.who.entries()) {
+    if (!w || w.cpu || !w.id) continue; const o = playing().find(o => o.id === w.id), q = o?.dt; if (!o || o.scene !== 'garage' || q.ph !== 4 || q.room !== joined || q.beat === w.beat) w.lost += dt; else { w.lost = 0; w.beat = q.beat }
+    if (!m.over && w.lost > (o && o.scene === 'garage' && q.ph ? 7 : 2.5)) { DG.stale.set(w.j, w.beat); DG.line[i] = 0; dartLine(DG.line); break }
+    if (m.turn === i && !m.over && q && q.ph === 4 && q.no === DG.no && q.room === joined) { if (!m.wait) DG.goal = q.aim; if (!m.wait && q.out.n === m.seq + 1) { const e = Darts.hit(m, q.out.x, q.out.y); DG.clock = 0; dartLands(q.out.x, q.out.y, e) } }
+  }
+  const w = DG.who[m.turn], my = myThrow();
+  if (my) {
+    let x = joy.x, y = joy.y; if (!x && !y) { x = keys.has('r') - keys.has('l'); y = keys.has('d') - keys.has('u'); if (x && y) { x *= .71; y *= .71 } } if (panelKind) x = y = 0; const v = Math.hypot(x, y); DG.run = v ? Math.min(1, (DG.run || .25) + dt * 1.4) : 0; const k = 210 * v * DG.run * dt;
+    DG.aim.x += x * k; DG.aim.y += y * k; const r = Math.hypot(DG.aim.x, DG.aim.y); if (r > 190) { DG.aim.x *= 190 / r; DG.aim.y *= 190 / r } const s = Darts.sway(T); DG.eye = { x: DG.aim.x + s.x, y: DG.aim.y + s.y }; if (!DG.stop && T > (DG.next || 0)) DG.t += dt;
+    if (live && !DG.stop) { DG.clock += dt; if (DG.clock > Darts.CLOCK && !panelKind || DG.clock > Darts.CLOCK + 4) { if (panelKind) hide(); throwDart() } }
+  } else if (!m.over && !m.wait) {
+    if (DG.host && w?.cpu) { const c = DG.cpu ??= { a: Darts.pick(m, m.turn, DG.level), t: m.darts.length ? .75 : 1.05 }; DG.goal = c.a; if ((c.t -= dt) <= 0) { const d = Darts.toss(c.a, DG.level); DG.cpu = null; const e = Darts.hit(m, d.x, d.y); dartLands(d.x, d.y, e) } }
+    else if (DG.host && w && (DG.clock += dt) > Darts.CLOCK + 8) { DG.clock = 0; const d = Darts.toss(Darts.pick(m, m.turn, 0), 0), e = Darts.hit(m, d.x, d.y); dartLands(d.x, d.y, e) }          // a friend who has walked away from their phone
+    if (DG.goal) { const k = Math.min(1, dt * 7); DG.eye = { x: lerp(DG.eye.x, DG.goal.x, k), y: lerp(DG.eye.y, DG.goal.y, k) } }
+  }
+  if (m.wait > 0 && DG.host && (m.wait -= dt) <= 0) { Darts.next(m); dartTurn() }
+  if (m.over && !DG.end) { DG.end = T + 2.4; setTimeout(() => { if (DG.m === m) tune(m.win === DG.i ? [523, 659, 784, 1047, 1319] : [392, 349, 330, 262]) }, 450) } if (m.over && T > DG.end) dartsOver();
+}
+function dartTurn() { DG.clock = 0; DG.cpu = null; DG.goal = null; DG.stop = null; DG.note = null; const my = DG.m.turn === DG.i; if (my) { DG.t = Math.random() * 9; DG.next = T + .35; if (DG.who.some(w => w)) tune([659, 880]); App.buzz(20) } dartSay(my ? 'Your turn' : `${dName(DG.m.turn)}'s turn`, DARTC[DG.m.turn], 1.1) }
+// the others take the score and the board from the one running the game
+function dartsIn(dt) {
+  const m = DG.m, o = playing().find(o => o.id === DG.boss.id), q = o?.dt; DG.lost = !o || o.scene !== 'garage' || q.beat === DG.beat ? (DG.lost || 0) + dt : 0; DG.beat = q?.beat;
+  const gone = !o || o.scene !== 'garage' || q.ph !== 3 || q.no !== DG.no || q.room !== o.joined; if (!m.over && (DG.lost > 9 || gone && (DG.gone = (DG.gone || 0) + dt) > 1.5)) { DG.gone = 0; return leaveDarts(`${DG.boss.name} left, so the game is over.`) } if (gone) return; DG.gone = 0;
+  if (!q.line.includes(joined)) return leaveDarts('You dropped out of the game.'); if (q.line.join() !== DG.line.join() || DG.who.some(w => w && !w.cpu && !w.id)) dartLine(q.line);
+  const s = q.m; if (s.turn !== DG.i) DG.goal = q.aimBy?.[s.turn] ?? (DG.who[s.turn]?.cpu || DG.line[s.turn] === o.joined ? q.aim : playing().find(p => p.id === DG.who[s.turn]?.id)?.dt.aim);
+  if (s.seq < m.seq || m.over || s.seq === m.seq && s.turn === m.turn && !m.bust === !s.bust && !m.wait === !s.held && !s.over) return;          // nothing new, or my own dart hasn't reached them yet
+  const turned = s.turn !== m.turn, fresh = s.seq > m.seq && s.darts.length > 0; Object.assign(m, { score: s.score, marks: s.marks, seq: s.seq, turn: s.turn, darts: s.darts, bust: s.bust, wait: s.held ? 1 : 0, was: s.was, over: s.over, win: s.win }); if (turned) dartTurn(); if (fresh) { const d = s.darts.at(-1); dartLands(d.x, d.y) }
+}
+function dartsOver() {
+  const m = DG.m, kind = DG.kind, i = DG.i, won = m.win === i, host = DG.host, boss = DG.boss, cr = Darts.cricket(m), size = m.score.length, level = DG.level, alone = !dartsLive();
+  const list = m.score.map((s, j) => ({ n: j === i ? P.name : dName(j), s, j })).sort((a, b) => (b.j === m.win) - (a.j === m.win) || (cr ? b.s - a.s : a.s - b.s)); clearDarts();
+  show('darts', el('div', { cls: 'win' }, el('h2', {}, won ? 'You win!' : list[0].n + ' wins'), el('p', {}, Darts.KINDS[kind].n), el('div', { cls: 'items' }, ...list.map((q, n) => el('div', { cls: 'rank' + (q.j === i ? ' me' : '') }, el('span', { cls: 'n n' + (n + 1) }, n + 1), el('span', { cls: 'who' }, q.n), el('span', { cls: 'money' }, cr ? q.s + ' points' : q.s ? q.s + ' left' : 'Zero!')))),
+    el('div', { cls: 'rowb' }, el('button', { on: () => { if (host) { DG.size = size; return openDarts(kind) } const o = playing().find(o => o.id === boss.id); o && o.scene === 'garage' ? joinDarts(o, true) : (hide(), toast(boss.name + ' left the garage.')) } }, 'Play again'), alone && won && level < 2 && el('button', { cls: 'alt', on: () => { DG.size = size; DG.level = level + 1; openDarts(kind) } }, `Try ${Darts.LEVELS[level + 1].n}`), el('button', { cls: 'alt', on: dartsMenu }, 'Other games'), el('button', { cls: 'alt', on: hide }, 'Back to the garage'))));
+}
+// the scores: a line for each player. In Cricket each number shows / for one hit, X for two and a circled X once it's closed
+const markPic = (c, n) => { if (c.dataset.n === n + '') return; c.dataset.n = n; const x = c.getContext('2d'); x.clearRect(0, 0, 22, 22); x.lineWidth = 3; x.lineCap = 'round'; x.strokeStyle = n >= 3 ? '#ffd23e' : '#fff3d6'; x.beginPath(); if (n) { x.moveTo(6, 16); x.lineTo(16, 6) } if (n > 1) { x.moveTo(6, 6); x.lineTo(16, 16) } x.stroke(); if (n > 2) { x.beginPath(); x.arc(11, 11, 9, 0, 7); x.stroke() } c.setAttribute('aria-label', ['open', 'one hit', 'two hits', 'closed'][n]) };
+function dartScore() {
+  const m = DG.m, box = $('oche'), cr = Darts.cricket(m), key = DG.kind + ',' + m.score.length; box.hidden = false;
+  if (box.dataset.k !== key) { box.dataset.k = key; box.className = cr ? 'cricket' : ''; box.replaceChildren(...[cr && el('div', { cls: 'top' }, el('span'), ...Darts.NUMS.map(n => el('i', {}, n === 25 ? 'B' : n)), el('b', {}, 'Pts')), ...m.score.map((_, i) => el('div', { cls: 'pl' + i }, el('span'), ...(cr ? Darts.NUMS.map(() => el('canvas', { width: 22, height: 22, role: 'img' })) : []), el('b'))), el('p')].filter(Boolean)) }
+  const rows = box.querySelectorAll('div:not(.top)'); m.score.forEach((s, i) => { const d = rows[i]; d.classList.toggle('on', m.over ? i === m.win : i === m.turn); setText(d.firstChild, dName(i)); d.firstChild.style.color = DARTC[i]; setText(d.lastChild, s + ''); if (cr) m.marks[i].forEach((n, k) => markPic(d.children[k + 1], n)) });
+  if (cr) Darts.NUMS.forEach((_, k) => box.querySelector('.top').children[k + 1].classList.toggle('shut', m.marks.every(q => q[k] >= Darts.CLOSED)));
+  const left = Math.ceil(Darts.CLOCK - DG.clock), late = myThrow() && dartsLive() && left <= 10; box.classList.toggle('late', late); const l = m.darts.map(d => { const s = Darts.at(d.x, d.y); return s.n ? ['', '', 'D', 'T'][s.by === 2 && s.n === 25 ? 0 : s.by] + (s.n === 25 ? s.pts : s.n) : '0' });
+  setText(box.lastChild, m.over ? dName(m.win) + (m.win === DG.i ? ' win!' : ' wins!') : late ? `Throw in ${Math.max(0, left)}` : l.length ? l.join('\u2002') : `${m.turn === DG.i ? 'Your' : dName(m.turn) + '\'s'} turn, 3 darts`);
+}
+function dartsPrompt() {
+  dartScore(); const on = !panelKind, my = myThrow(); padShow(on); $('b2').hidden = $('b3').hidden = true; $('joy').className = my ? '' : 'dim'; padSet('b1', 'Throw', 0, 'dart', my ? '' : 'dim'); setText($('bBack'), 'Leave'); $('bBack').hidden = !on; setText($('hint'), '');
+}
+let dartWall = null;                                     // the garage behind the board, blurred and dimmed, made once for each size of screen
+function drawDarts(dt) {
+  dartsStep(dt); if (!DG.m) return; const m = DG.m, k = VH / innerHeight, tall = innerHeight > innerWidth, box = $('oche').getBoundingClientRect(), top = tall ? (box.bottom || 150) * k + 12 : 10 + App.safe.top * k, foot = tall ? (196 + App.safe.bottom) * k + 8 : 8 + App.safe.bottom * k;
+  const R = Math.min((VH - top - foot) / 2, VW / 2 - 8), side = tall ? 0 : (box.right || 0) * k + 14, X = tall ? VW / 2 : Math.max(VW / 2, side + R), Y = top + (VH - top - foot) / 2, s = R / Darts.EDGE, at = p => [X + p.x * s, Y + p.y * s];
+  const wk = [Math.round(VW), Math.round(VH), GV.d.wall, GV.d.floor].join(); if (dartWall?.k !== wk) { const c = el('canvas', { width: Math.ceil(VW / 4), height: Math.ceil(VH / 4) }), q = c.getContext('2d'), z = Math.max(VW, VH) / 4 / 150; g2 = q; Garage.draw({ q, X: VW / 8 - 337 * z, Y: VH / 8 + 66 * z, z, d: { ...GV.d, things: GV.d.things.map((v, i) => v && i !== 3) }, T, h: VH, art: garageArt, own: false }); g2 = g; q.fillStyle = '#0d0b1a99'; q.fillRect(0, 0, c.width, c.height); dartWall = { k: wk, c } }
+  g.imageSmoothingEnabled = true; g.drawImage(dartWall.c, 0, 0, VW, VH); g.imageSmoothingEnabled = false;
+  g.fillStyle = '#14122488'; g.beginPath(); g.arc(X + 7, Y + 10, R + 3, 0, 7); g.fill(); g.drawImage(made.dartboard ??= Darts.art((w, h) => el('canvas', { width: w, height: h })), X - R, Y - R, R * 2, R * 2);
+  const cr = Darts.cricket(m), mine = m.marks[DG.i]; Darts.RING.forEach((n, i) => { const a = i * Math.PI / 10, r = 190 * s, j = Darts.NUMS.indexOf(n), open = cr && j >= 0 && m.marks.some(q => q[j] < Darts.CLOSED); text(n + '', X + Math.sin(a) * r, Y - Math.cos(a) * r + 8 * s + 1, Math.max(13, 21 * s), !cr ? '#fff3d6' : open ? mine[j] < Darts.CLOSED ? '#ffd23e' : '#9be86a' : '#77728c') });
+  for (const d of m.darts) if (!DG.fly.some(f => f.d === d)) Darts.dart(g, ...at(d), s, DARTC[m.turn]);
+  const my = myThrow(), w = DG.who[m.turn], e = at(DG.eye); if (!m.over && !m.wait) { const r = 15 * s + 2; for (const [c, l] of [['#141224', 6], [DARTC[m.turn], 3]]) { g.strokeStyle = c; g.lineWidth = l; g.beginPath(); g.arc(...e, r, 0, 7); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(e[0] + a * r * .55, e[1] + b * r * .55); g.lineTo(e[0] + a * r * 1.6, e[1] + b * r * 1.6) } g.stroke() } if (!my && w) tag(w.av, w.name, e[0], Math.min(e[1] + r * 1.6 + 20, VH - 20), 17, DARTC[m.turn], 1) }
+  for (const f of DG.fly) { const [x, y] = at(f.d), u = 1 - (1 - f.t) ** 2, sx = X + 60 * s, sy = VH + 40; Darts.dart(g, lerp(sx, x, u), lerp(sy, y, u) - Math.sin(u * Math.PI) * 40, s * (3.2 - 2.2 * u), DARTC[m.turn]) }
+  if (my || DG.stop) { const r = 40, dx = Math.min(X + R + 14, VW - r - 18), dy = Y + R - (tall ? 12 : 60) - (tall ? 0 : Math.max(0, 230 - (VW - X - R)) * .6), p = DG.stop ? DG.stop.p : Darts.swing(DG.t); Golf.dialAt(g, dx, dy, r, .5 - Darts.GREEN, .5 + Darts.GREEN, .05, Math.max(.001, p)); text('Throw', dx, dy - 2, 17, '#ffd23e'); text(`${Math.min(Darts.HAND, m.darts.length + (DG.stop ? 0 : 1))} of ${Darts.HAND}`, dx, dy + 16, 16) }
+  if (DG.say && T < DG.say.t) { const y = DG.say.up ? Y - R * .42 : Y + R * .5; text(DG.say.s, X, y, 36, DG.say.c); if (DG.say.sub) text(DG.say.sub, X, y + 28, 20) }
 }
 
 // ---------- bike park ----------
@@ -1828,7 +1980,7 @@ const defending = () => { const h = Hoops.holder(HC.m); return HC.m.vs && !horse
 function courtPress() { const m = HC.m; if (m.ft && isMine()) { const off = Hoops.tap(m, HC.i); if (off != null) { Math.abs(off) <= 1 ? tone(880, .08, .08, 'square') : tone(200, .12, .08, 'square'); App.buzz(15) } } else if (isMine()) { if (Hoops.wind(m, HC.i)) tone(220, .06, .05) } else if (mateHas()) courtCall(); else if (m.vs) courtJump() }
 function courtPass() { if (panelKind || !HC.duo || solo()) return; if (!isMine()) { if (mateHas()) courtCall(); return } if (Hoops.pass(HC.m, HC.i)) { HC.n.p++; HC.hush = .6 } }
 function courtCall() { if ((HC.calls[HC.i] || 0) > T + .5) return; HC.n.k++; wantsIt(HC.i) }
-function padTwo() { if (scene === 'court') return courtTwo(); if (panelKind) return; if (scene === 'golf') golfClub(1); else if (scene === 'park') PK.press ||= PK.s.air > 0; else if (GV.id === pid) decorScreen() }
+function padTwo() { if (scene === 'court') return courtTwo(); if (panelKind) return; if (scene === 'golf') golfClub(1); else if (scene === 'park') PK.press ||= PK.s.air > 0; else if (GV.id === pid && !dartsOn()) decorScreen() }
 function courtTwo() { const m = HC.m; if (panelKind) return; if (isMine()) { if (Hoops.cross(m, HC.i)) { HC.n.x++; if (HC.host) Hoops.fooled(m, HC.i) } } else if (defending()) courtSteal() }
 function courtSteal() { const m = HC.m, p = mine(); if (Hoops.still(m, HC.i)) return; if (HC.host) { Hoops.steal(m, HC.i); return } if (m.live && p.cool <= 0 && p.jt <= 0) { p.cool = .9; p.swipe = .25; HC.n.l++ } }
 function courtJump() { if (HC.m.vs && !panelKind && Hoops.jump(HC.m, HC.i)) HC.n.j++ }
@@ -1938,7 +2090,7 @@ function mark(p, a, foot, need, at) {
   if (need) { const d = Hoops.far(p) || 1, o = 58 + Math.sin(T * 8) * 7, ux = p.x / d, uz = d < 30 ? 1 : p.z / d, e = at(p.x + ux * (o + 34), 0, p.z + uz * (o + 34)), l = at(p.x + ux * o - uz * 24, 0, p.z + uz * o + ux * 24), r = at(p.x + ux * o + uz * 24, 0, p.z + uz * o - ux * 24); g.beginPath(); g.moveTo(e.x, e.y); g.lineTo(l.x, l.y); g.lineTo(r.x, r.y); g.closePath(); g.lineWidth = 6; g.strokeStyle = '#141224'; g.stroke(); g.fillStyle = '#ffd23e'; g.fill() }
 }
 // a button's picture: the rider's own outline in white. f: which frame. extra: small lines or a ball beside it
-const ICON = { hook: ['.......www..', '.......w.w..', '.......www..', '........w...', '........w...', '.w......w...', 'www.....w...', '.w......w...', '.ww....ww...', '..wwwwww....'], yank: ['.....ww.....', '....wwww....', '...wwwwww...', '..wwwwwwww..', '....wwww....', '....wwww....', '....wwww....', '....wwww....', '............', '..wwwwwwww..'], reel: ['...wwwww....', '..w.....w...', '.w..www..w..', '.w.wwwww.w..', '.w.wwwww.www', '.w..www..w.w', '..w.....w.ww', '...wwwww....'], talk: ['.wwwwwwwwww.', 'wwwwwwwwwwww', 'ww..ww..ww.w', 'ww..ww..ww.w', 'wwwwwwwwwwww', '.wwwwwwwwww.', '..www.......', '..ww........', '..w.........'], boat: ['.....ww.....', '.....www....', '.....wwww...', '.....wwwww..', '.....ww.....', 'wwwwwwwwwwww', '.wwwwwwwwww.', '..wwwwwwww..'], flag: ['..wwww......', '..wwwwwww...', '..wwwwwwwww.', '..wwwwwww...', '..wwww......', '..ww........', '..ww........', '..ww........', '..ww........', 'wwwwwww.....'], club: ['.........ww.', '........ww..', '.......ww...', '......ww....', '.....ww.....', '....ww......', 'wwwwww......', 'wwwwww......', '.wwww....ww.', '.........ww.'], fish: ['....www.....', '..wwwwwww..w', '.ww.wwwwwwww', 'wwwwwwwwwww.', '.wwwwwwwwwww', '..wwwwwww..w', '....www.....'], door: ['.....ww.....', '...wwwwww...', '.wwwwwwwwww.', 'wwwwwwwwwwww', '.ww......ww.', '.ww.wwww.ww.', '.ww......ww.', '.ww.wwww.ww.', '.ww......ww.'], brush: ['.........ww.', '........wwww', '.......wwww.', '......wwww..', '..www.www...', '.wwwww.w....', '.wwwww......', 'wwwwww......', 'wwwww.......', 'www.........'], spin: ['...wwwww..w.', '..ww...ww.ww', '.ww.....wwww', '.w.....wwwww', '............', 'wwwww.....w.', 'wwww.....ww.', 'ww.ww...ww..', '.w..wwwww...'] };
+const ICON = { dart: ['.........ww.', '........www.', '.......wwwww', '.......wwww.', '......ww....', '.....ww.....', '...www......', '..www.......', '.ww.........', 'w...........'], hook: ['.......www..', '.......w.w..', '.......www..', '........w...', '........w...', '.w......w...', 'www.....w...', '.w......w...', '.ww....ww...', '..wwwwww....'], yank: ['.....ww.....', '....wwww....', '...wwwwww...', '..wwwwwwww..', '....wwww....', '....wwww....', '....wwww....', '....wwww....', '............', '..wwwwwwww..'], reel: ['...wwwww....', '..w.....w...', '.w..www..w..', '.w.wwwww.w..', '.w.wwwww.www', '.w..www..w.w', '..w.....w.ww', '...wwwww....'], talk: ['.wwwwwwwwww.', 'wwwwwwwwwwww', 'ww..ww..ww.w', 'ww..ww..ww.w', 'wwwwwwwwwwww', '.wwwwwwwwww.', '..www.......', '..ww........', '..w.........'], boat: ['.....ww.....', '.....www....', '.....wwww...', '.....wwwww..', '.....ww.....', 'wwwwwwwwwwww', '.wwwwwwwwww.', '..wwwwwwww..'], flag: ['..wwww......', '..wwwwwww...', '..wwwwwwwww.', '..wwwwwww...', '..wwww......', '..ww........', '..ww........', '..ww........', '..ww........', 'wwwwwww.....'], club: ['.........ww.', '........ww..', '.......ww...', '......ww....', '.....ww.....', '....ww......', 'wwwwww......', 'wwwwww......', '.wwww....ww.', '.........ww.'], fish: ['....www.....', '..wwwwwww..w', '.ww.wwwwwwww', 'wwwwwwwwwww.', '.wwwwwwwwwww', '..wwwwwww..w', '....www.....'], door: ['.....ww.....', '...wwwwww...', '.wwwwwwwwww.', 'wwwwwwwwwwww', '.ww......ww.', '.ww.wwww.ww.', '.ww......ww.', '.ww.wwww.ww.', '.ww......ww.'], brush: ['.........ww.', '........wwww', '.......wwww.', '......wwww..', '..www.www...', '.wwwww.w....', '.wwwww......', 'wwwwww......', 'wwwww.......', 'www.........'], spin: ['...wwwww..w.', '..ww...ww.ww', '.ww.....wwww', '.w.....wwwww', '............', 'wwwww.....w.', 'wwww.....ww.', 'ww.ww...ww..', '.w..wwwww...'] };
 const padShow = on => { $('bb').hidden = !on; $('joy').className = $('bbs').className = ''; $('b1').hidden = $('b2').hidden = $('b3').hidden = false; $('b4').hidden = true }, padSet = (id, s, f, x, c) => { setText($(id).children[1], s); padIcon(id, f, x); $(id).className = c };
 const padRoom = () => innerWidth < 700 && innerHeight > innerWidth ? 196 : 92;      // how much of the screen's foot the round buttons need, where they'd cover the rider
 const padIcon = (id, f, extra) => { const key = P.av + f + extra; if ($(id).dataset.k === key) return; $(id).dataset.k = key; const x = $(id).firstElementChild.getContext('2d'), [sx, sy, w, h] = HOOPER[P.av][f].r, k = 34 / Math.max(w, h); x.clearRect(0, 0, 40, 40); x.globalCompositeOperation = 'source-over'; if (ICON[extra]) { x.fillStyle = '#fff'; return ICON[extra].forEach((r, j) => [...r].forEach((c, i) => { if (c === 'w') x.fillRect(2 + i * 3, 20 - ICON[extra].length * 1.5 + j * 3, 3, 3) })) } x.drawImage(IMG.hoop, sx, sy, w, h, 20 - w * k / 2, 38 - h * k, w * k, h * k); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, 40, 40); x.globalCompositeOperation = 'source-over'; for (const [a, b, c, d] of { ball: [[17, 0, 7, 5]], low: [[31, 27, 7, 7]], fast: [[0, 14, 8, 2], [0, 21, 6, 2], [0, 28, 8, 2]], hand: [[33, 12, 6, 3], [33, 18, 6, 3]], up: [[2, 4, 3, 10], [35, 4, 3, 10]], wall: [[36, 4, 3, 34]] }[extra]) x.fillRect(a, b, c, d) };
@@ -1983,9 +2135,9 @@ function frame(ms) {
   if (panelKind === 'help') helpPic();
   if (fade > 0) { g.globalAlpha = Math.min(1, fade * 1.4); g.fillStyle = '#141224'; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; fade -= dt * 1.7 }
   if (scene !== 'lake') me.sx = null;
-  if ((slowT += dt) > .12) { slowT = 0; App.fit(); mini(); prompt(); invites(); golfStep(); garageStep(); findStep(); errandStep(); skyStep(); emoteStep(); if (later.length && F.st !== 'yay' && !panelKind) for (const q of later.splice(0)) toast(...q); newsStep(); teamStep(); cupStep(); crowd(); listen() }
+  if ((slowT += dt) > .12) { slowT = 0; App.fit(); mini(); prompt(); invites(); golfStep(); dartInvites(); garageStep(); findStep(); errandStep(); skyStep(); emoteStep(); if (later.length && F.st !== 'yay' && !panelKind) for (const q of later.splice(0)) toast(...q); newsStep(); teamStep(); cupStep(); crowd(); listen() }
   Net.share({ id: pid, n: P.name, a: P.av, l: P.lvl, j: joined, x: Math.round(me.x * 10) / 10, y: Math.round(me.y * 10) / 10, d: me.dir, f: me.flip, m: me.mv, s: scene, wx: Math.round((GV ? GV.x : me.wx) || 0), gh: GV ? Garage.door(GV.id) : 0, st: GV ? GV.go ? 'walk' : 'idle' : F.walk ? 'walk' : F.st, c: Math.round(out() * 50) / 50, h: held, fx: GV ? GV.dir : F.walk ? F.walk : F.snag ? F.snag.fx : F.st === 'fight' ? Math.round(F.fx * 10) / 10 : F.st === 'lure' || F.st === 'bite' && luring() ? Math.round(F.lx * 20) / 20 : 0, bt: GEAR.bait.items.indexOf(eq('bait')),
-    b: F.st === 'fight' ? Math.round((F.run ? .75 : .3 + F.ten / 300) * 100) / 100 : 0, p: GEAR.pole.items.indexOf(eq('pole')), re: GEAR.reel.items.indexOf(eq('reel')), nc: catches, fi: lastFish?.k ?? null, lb: lastFish?.lb ?? 0, fp: lastFish?.at || 0, mp: here, bo: me.boat, ...teamOut(), ct: C?.at || 0, ck: C?.k || 0, cs: C?.s || 0, em: said.get(pid)?.n || 0, et: emoted, pa: paintNo(), ha: hatNo(), la: +has('lantern'), rt: R?.at || 0, rc: R?.c || 0, rp: R?.gate || 0, rf: R?.done || 0, ...courtOut(), ...(PK ? { tx: Math.round(PK.s.x), ty: Math.round(PK.s.h), tr: Math.round(PK.s.a * 20) / 20, ts: Math.round((PK.s.left > 0 ? 1 - PK.s.left % 1 : 0) * 20) / 20, tp: PK.s.score } : {}), ...golfOut() }, ms);
+    b: F.st === 'fight' ? Math.round((F.run ? .75 : .3 + F.ten / 300) * 100) / 100 : 0, p: GEAR.pole.items.indexOf(eq('pole')), re: GEAR.reel.items.indexOf(eq('reel')), nc: catches, fi: lastFish?.k ?? null, lb: lastFish?.lb ?? 0, fp: lastFish?.at || 0, mp: here, bo: me.boat, ...teamOut(), ct: C?.at || 0, ck: C?.k || 0, cs: C?.s || 0, em: said.get(pid)?.n || 0, et: emoted, pa: paintNo(), ha: hatNo(), la: +has('lantern'), rt: R?.at || 0, rc: R?.c || 0, rp: R?.gate || 0, rf: R?.done || 0, ...courtOut(), ...dartsOut(), ...(PK ? { tx: Math.round(PK.s.x), ty: Math.round(PK.s.h), tr: Math.round(PK.s.a * 20) / 20, ts: Math.round((PK.s.left > 0 ? 1 - PK.s.left % 1 : 0) * 20) / 20, tp: PK.s.score } : {}), ...golfOut() }, ms);
 }
 // tells sound.js where I am, so it plays that place's tune and what can be heard there
 function listen() {
@@ -2001,7 +2153,7 @@ function crowd() {                                       // five at once: the la
 }
 const touch = matchMedia('(pointer: coarse)').matches, still = matchMedia('(prefers-reduced-motion:reduce)').matches; let lakeHint = '';
 function prompt() {
-  $('mini').hidden = $('bLog').hidden = $('bToday').hidden = ['court', 'garage', 'park', 'golf'].includes(scene); if (scene !== 'court') $('score').hidden = $('many').hidden = true; document.body.classList.toggle('many', scene === 'court' && solo()); document.body.classList.toggle('oncourt', scene === 'court'); document.body.classList.toggle('ongolf', scene === 'golf'); document.body.classList.toggle('indoors', scene === 'garage' || scene === 'park' || scene === 'golf'); if (scene === 'court') return courtPrompt(); if (scene === 'garage') return garagePrompt(); if (scene === 'park') return parkPrompt(); if (scene === 'golf') return golfPrompt();
+  $('mini').hidden = $('bLog').hidden = $('bToday').hidden = ['court', 'garage', 'park', 'golf'].includes(scene); if (scene !== 'court') $('score').hidden = $('many').hidden = true; if (!dartsOn()) $('oche').hidden = true; document.body.classList.toggle('darts', dartsOn()); document.body.classList.toggle('many', scene === 'court' && solo()); document.body.classList.toggle('oncourt', scene === 'court'); document.body.classList.toggle('ongolf', scene === 'golf'); document.body.classList.toggle('indoors', scene === 'garage' || scene === 'park' || scene === 'golf'); if (scene === 'court') return courtPrompt(); if (scene === 'garage') return garagePrompt(); if (scene === 'park') return parkPrompt(); if (scene === 'golf') return golfPrompt();
   const run = scene === 'ride' && (racing() || waiting()), n = scene === 'ride' && !run ? near() : '', st = F.st;
   let act = '', hint = '', pic = 'hook';
   if (run) { act = racing() ? R.left ? `Boost ${R.left}` : '' : !R.seen.size && R.at - Net.now() > 5000 ? 'Start now' : ''; pic = racing() ? 'fast' : 'flag'; hint = act && !touch ? 'Space is the red button' : '' }
@@ -2038,6 +2190,6 @@ async function start() {
   } catch {}
   Net.quit(); Store.signOut();
 }
-window.GG = { eq, lucky, mid, lake, get VW() { return VW }, get GF() { return GF }, enterGolf, runGolf, golfScreen, tankScreen, shareGarage, lives, talk, errands, errand, folkNear, lostAt, errandStep, pickFish, myth, PL: PLACES, IMG, goTo,  hide, me, spr, courtPose, F, HC, courtOut, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, get GV() { return GV }, enterGarage, get PK() { return PK }, finds, reachable, findStep, enterPark, runTricks, save, goTo, gainXp, fishPress, land, near, depth, lives, helpOut, TF, shove, tieUp, Boat,  dailyHit, get C() { return C }, get R() { return R }, FISH, open, playing };   // for testing in the console
+window.GG = { DG, openDarts, playDarts, throwDart, leaveDarts, dartsMenu, eq, lucky, mid, lake, get VW() { return VW }, get GF() { return GF }, enterGolf, runGolf, golfScreen, tankScreen, shareGarage, lives, talk, errands, errand, folkNear, lostAt, errandStep, pickFish, myth, PL: PLACES, IMG, goTo,  hide, me, spr, courtPose, F, HC, courtOut, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, get GV() { return GV }, enterGarage, get PK() { return PK }, finds, reachable, findStep, enterPark, runTricks, save, goTo, gainXp, fishPress, land, near, depth, lives, helpOut, TF, shove, tieUp, Boat,  dailyHit, get C() { return C }, get R() { return R }, FISH, open, playing };   // for testing in the console
 start();
 }

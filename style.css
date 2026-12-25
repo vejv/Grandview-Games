@@ -225,3 +225,10 @@ input::placeholder{color:#8fa6cf;opacity:1}
 #many p{margin:3px 0 0;text-align:center;font-size:16px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#cfe0fb}#many.late p{color:#ffa24d}
 .many.oncourt #bBack,.many.oncourt #bBox{top:147px}@media(max-width:480px){.many.oncourt #toasts{top:198px}}#rooms button{white-space:nowrap;flex:1 1 auto;min-width:0}
 @media(max-width:480px){.rowb .grow{padding-left:6px;padding-right:6px}}
+/* darts in the garage: up to four names with their scores, and in Cricket the hits on each number */
+#oche{width:206px;box-sizing:border-box;padding:5px 8px;background:var(--night);box-shadow:0 0 0 4px var(--cream),0 0 0 8px var(--ink)}#oche[hidden],.darts #card{display:none}#oche.cricket{width:262px;padding:5px 5px}
+#oche div{display:flex;align-items:center;height:26px;padding:0 4px;font-size:18px;line-height:26px}#oche div.on{background:#2b4f8f}#oche span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#oche b{font-weight:400;font-size:24px;color:#fff3d6;text-align:right}#oche.cricket b{width:34px;font-size:19px}#oche canvas,#oche i{flex:none;width:20px;height:20px;font-style:normal;text-align:center}#oche .top{height:20px;line-height:20px;font-size:15px;color:#cfe0fb}#oche .top b{font-size:15px;color:#cfe0fb}#oche .top i.shut{opacity:.35}
+#oche p{margin:3px 0 0;text-align:center;font-size:17px;line-height:21px;white-space:nowrap;color:#cfe0fb}#oche.late p{color:#ffa24d}
+.darts #bBack{left:auto;right:16px;top:124px}
+.darts #toasts{top:auto;bottom:16px}@media(max-width:480px){.darts #toasts{bottom:206px}#oche.cricket{width:212px;padding:5px 3px}#oche.cricket div{font-size:16px;padding:0 3px}#oche.cricket canvas,#oche.cricket i{width:16px;height:16px;line-height:16px}#oche.cricket .top i{height:20px;line-height:20px;font-size:13px;letter-spacing:-.5px}#oche.cricket b{width:32px;font-size:18px}}
