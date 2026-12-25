@@ -300,32 +300,35 @@ function turf(h, season) {
     q.putImageData(D, 0, 0); for (const b of h.pads) { q.fillStyle = '#141224'; q.beginPath(); q.arc(b.x / 2, b.y / 2, 9.5, 0, 7); q.fill(); q.fillStyle = '#7a3ff0'; q.beginPath(); q.arc(b.x / 2, b.y / 2, 8.2, 0, 7); q.fill() } return c;      // the arrows on the pads move, see draw
   });
 }
-// the trees of the other places: palms, cactuses, burnt trunks and rocks, firs with lights, lollipops and gumdrops
-const GROVE = {
-  beach(n, R) { const h = 62 + n % 3 * 7, w = 62, c = sheet(w, h), q = c.getContext('2d'), lean = (n % 2 ? 1 : -1) * (5 + n), top = 20, X = y => w / 2 - lean / 2 + lean * ((h - y) / (h - top)) ** 1.6; for (const [m, k] of [[4, '#141224'], [3, '#8a5a2c']]) for (let y = top; y < h; y++) { q.fillStyle = k === '#141224' ? k : y % 5 ? k : '#6d4020'; q.fillRect(Math.round(X(y)) - m, y, m * 2, 1) }
-    const t = X(top); for (const o of [2, 0]) for (let i = 0; i < 7; i++) { const a = -2.9 + i * .46, L = 25; for (let u = 0; u < 1; u += .05) { const x = t + Math.cos(a) * L * u, y = top + Math.sin(a) * L * .6 * u + 19 * u * u, s = 5 * (1 - u * .6); q.fillStyle = o ? '#16261c' : R[(i + (u * 5 | 0)) % 2 + (Math.sin(a) < -.5 ? 2 : 1)]; q.fillRect(Math.round(x - s / 2) - o / 2, Math.round(y - s / 2) - o / 2, s + o, s + o) } } q.fillStyle = '#5b3418'; q.fillRect(t - 4, top + 2, 4, 4); q.fillRect(t + 1, top + 3, 4, 4); return c },
-  desert(n, R) { const w = 44, h = 44 + n % 3 * 9, c = sheet(w, h), q = c.getContext('2d'); if (n > 3) { for (const o of [1, 0]) for (let y = 14; y < h; y++) { const e = 10 + (y - 14) * .42 + (y > 26 ? 3 : 0) + (y > 38 ? 2 : 0); q.fillStyle = o ? '#4a2216' : y % 9 < 2 ? '#c8703c' : y / 7 & 1 ? '#a8552e' : '#9a4a28'; q.fillRect(w / 2 - e / 1.6 - o * 1.5, y - o, e * 1.25 + o * 3, 1 + o) } return c }
-    const P = [[w / 2 - 6, 4, 12, h - 4], [w / 2 - 17, 20, 7, 16], [w / 2 - 17, 31, 14, 7], [w / 2 + 10, 13, 7, 17], [w / 2 + 3, 25, 14, 7]]; q.fillStyle = '#16261c'; for (const [x, y, a, b] of P) { q.beginPath(); q.roundRect(x - 1.5, y - 1.5, a + 3, b + 3, 5); q.fill() } for (const [x, y, a, b] of P) { q.fillStyle = R[1]; q.beginPath(); q.roundRect(x, y, a, b, 4); q.fill() } q.fillStyle = R[2]; for (const [x, y, a, b] of P) if (b > 9) q.fillRect(x + 2, y + 2, 2, b - 4); q.fillStyle = R[3]; q.fillRect(w / 2, 7, 1, h - 10); q.fillStyle = '#ff6ab0'; q.fillRect(w / 2 - 3, 1, 6, 4); return c },
-  volcano(n, R) { const w = 50, h = 48 + n % 3 * 8, c = sheet(w, h), q = c.getContext('2d'), m = w / 2; if (n % 2) { for (let y = 6; y < h; y++) { const e = (y - 6) * .4 + 2 + hash(y >> 2, n) * 4; q.fillStyle = '#0d090c'; q.fillRect(m - e - 2, y, e * 2 + 4, 1); q.fillStyle = R[2]; q.fillRect(m - e, y, e * .7, 1); q.fillStyle = R[1]; q.fillRect(m - e * .3, y, e * 1.3, 1); const k = Math.sin(y * .5 + n) * e * .5; q.fillStyle = y % 7 ? '#ff7a1e' : '#ffd04a'; if (y > 16) q.fillRect(Math.round(m + k), y, 2, 1) } return c }
-    q.lineCap = 'round'; const B = [[m, h, m - 1, 8], [m, 34, m - 15, 17], [m, 27, m + 14, 10], [m - 9, 24, m - 17, 6], [m + 8, 18, m + 18, 20]]; for (const [k, a] of [['#0d090c', 9], [R[2], 5]]) { q.strokeStyle = k; B.forEach(([x, y, X, Y], i) => { q.lineWidth = Math.max(2, a - (i ? 3 : 0)); q.beginPath(); q.moveTo(x, y); q.lineTo(X, Y); q.stroke() }) } q.fillStyle = '#ff7a1e'; for (const [, , x, y] of B) q.fillRect(x - 1, y - 1, 3, 3); q.fillStyle = '#ffd04a'; q.fillRect(m - 1, h - 8, 2, 5); return c },
-  night(n, R) { const w = 46, h = 58 + n % 3 * 8, c = sheet(w, h), q = c.getContext('2d'), m = w / 2; q.fillStyle = '#0a1420'; q.fillRect(m - 4, h - 12, 8, 12); q.fillStyle = '#4a3040'; q.fillRect(m - 2, h - 12, 4, 12); for (const o of [2, 0]) for (let j = 0; j < 4; j++) { const t = 3 + j * (h - 24) / 4.6, H = (h - 24) / 2.6; for (let y = 0; y < H; y++) { const e = (6 + j * 4) * y / H + 1 + o; q.fillStyle = o ? '#0a1420' : R[1]; q.fillRect(m - e, t + y, e * 2, 1); if (!o) { q.fillStyle = R[2]; q.fillRect(m - e, t + y, e * .7, 1) } } } for (let i = 0; i < 9; i++) { const y = 14 + i * (h - 32) / 9, e = (y / h) * 15; q.fillStyle = ['#ffd23e', '#ff6ab0', '#7ad0f0'][(i + n) % 3]; q.fillRect(Math.round(m + Math.sin(i * 2.4 + n) * e) - 1, Math.round(y), 3, 3) } q.fillStyle = '#fff6c8'; q.fillRect(m - 1, 0, 3, 6); q.fillRect(m - 3, 2, 7, 2); return c },
-  candy(n, R) { const w = 46, r = 15 + n % 3 * 2, h = n > 3 ? 32 : 58 + n * 3, c = sheet(w, h), q = c.getContext('2d'), m = w / 2; if (n > 3) { for (const o of [2, 0]) for (let y = 2; y < h; y++) { const e = Math.min(18, Math.sqrt(Math.max(0, y - 1)) * 5.5) + o; q.fillStyle = o ? '#5a1e3a' : hash(y, n) < .2 ? R[2] : R[1]; q.fillRect(m - e, y - (o ? 1 : 0), e * 2, 2); if (!o && y > 6 && y < 18) { q.fillStyle = R[3]; q.fillRect(m - e + 4, y, 4, 1) } } return c }
-    q.fillStyle = '#5a1e3a'; q.fillRect(m - 4, r * 2, 8, h); q.fillStyle = '#ffffff'; q.fillRect(m - 2, r * 2, 4, h); for (let y = r * 2; y < h; y++) if ((y >> 2) % 3 === 0) { q.fillStyle = R[1]; q.fillRect(m - 2, y, 4, 1) } for (let y = -r - 2; y <= r + 2; y++) for (let x = -r - 2; x <= r + 2; x++) { const d = Math.hypot(x, y); if (d > r + 2) continue; q.fillStyle = d > r ? '#5a1e3a' : Math.sin(Math.atan2(y, x) * 2 + d * .55) > 0 ? R[1] : R[2]; q.fillRect(m + x, r + 2 + y, 1, 1) } q.fillStyle = '#ffffffcc'; q.fillRect(m - r * .55, r * .5, 5, 3); return c }
-};
-// six trees: lumps of leaves lit from the upper left, with a dark edge and a trunk
-const SHAPE = [[40, 44, 0, 0], [34, 58, 3, 1], [44, 40, 1, 0], [30, 50, 0, 1], [38, 46, 2, 0], [42, 52, 3, 0]];
+// Erick's trees, made by golftrees.py: for each place, which picture each of the six kinds of tree is, how tall in dots, 1 if it's turned round, and which of the place's tree colors it has on the little map
+const TREES = {
+  home: [['round', 53, 0, 0], ['fir', 69, 0, 3], ['orange', 49, 0, 1], ['slim', 61, 0, 0], ['yellow', 53, 0, 2], ['large', 56, 0, 1]],
+  beach: [['palm', 62, 0, 0], ['palm3', 69, 1, 0], ['palm2', 76, 0, 0], ['bush', 58, 0, 0], ['palm', 69, 1, 0], ['palm3', 76, 0, 0]],
+  desert: [['', 48, 0, 0], ['cactus', 46, 0, 0], ['', 62, 0, 0], ['cactus', 42, 1, 0], ['rock', 46, 0, 3], ['rock', 58, 1, 3]],
+  volcano: [['burnt', 50, 0, 0], ['lava', 46, 0, 0], ['burnt', 64, 1, 0], ['lava', 42, 1, 0], ['stump', 44, 0, 0], ['lava', 52, 0, 0]],
+  night: [['lights', 58, 0, 0], ['lights2', 66, 0, 0], ['lights2', 74, 1, 0], ['lights', 62, 1, 0], ['hedge', 40, 0, 0], ['lights', 74, 0, 0]],
+  candy: [['red', 58, 0, 0], ['blue', 61, 0, 1], ['red', 64, 1, 0], ['blue', 67, 1, 1], ['gum', 36, 0, 2], ['gum', 40, 1, 2]]
+}, sort = (n, season) => (TREES[season] || TREES.home)[n];
+// a tall cactus, drawn by the code
+function tallCactus(h, R) {
+  const w = 44, c = sheet(w, h), q = c.getContext('2d'), P = [[w / 2 - 6, 4, 12, h - 4], [w / 2 - 17, 20, 7, 16], [w / 2 - 17, 31, 14, 7], [w / 2 + 10, 13, 7, 17], [w / 2 + 3, 25, 14, 7]]; q.fillStyle = '#16261c'; for (const [x, y, a, b] of P) { q.beginPath(); q.roundRect(x - 1.5, y - 1.5, a + 3, b + 3, 5); q.fill() } for (const [x, y, a, b] of P) { q.fillStyle = R[1]; q.beginPath(); q.roundRect(x, y, a, b, 4); q.fill() } q.fillStyle = R[2]; for (const [x, y, a, b] of P) if (b > 9) q.fillRect(x + 2, y + 2, 2, b - 4); q.fillStyle = R[3]; q.fillRect(w / 2, 7, 1, h - 10); q.fillStyle = '#ff6ab0'; q.fillRect(w / 2 - 3, 1, 6, 4); return c;
+}
+// the leaves in the season's four colors, by how light each dot is. The trunk and the dark lines stay
+function leaves(c, R, dark) {
+  const q = c.getContext('2d', { willReadFrequently: true }), D = q.getImageData(0, 0, c.width, c.height), a = D.data, K = [dark, ...R].map(rgb), at = [0, .2, .45, .72, 1];
+  for (let i = 0; i < a.length; i += 4) {
+    const r = a[i], g = a[i + 1], b = a[i + 2]; if (!a[i + 3] || r >= g && b > r * .22 && r < 190) continue; const t = clamp((Math.max(r, g) * .7 + g * .3 - 28) / 185, 0, 1); let j = 1; while (t > at[j]) j++; const u = (t - at[j - 1]) / (at[j] - at[j - 1]); for (let n = 0; n < 3; n++) a[i + n] = lerp(K[j - 1][n], K[j][n], u);
+  } q.putImageData(D, 0, 0);
+}
+// a tree: how big it is in dots, and at(h), its picture for drawing h tall on the screen. Each has smaller ready-made copies, so far away trees are quick to draw and don't flicker
 function wood(n, season) {
   return keep('tree' + n, season, () => {
-    if (GROVE[season]) return GROVE[season](n, look(season).trees[SHAPE[n][2]]);
-    const [w, h, ramp, tall] = SHAPE[n], T = 9, c = sheet(w + 4, h + T + 2), q = c.getContext('2d'), R = look(season).trees[ramp], cx = w / 2 + 2, cy = h / 2 + 1, S = 6, lumps = [];
-    for (let j = 0; j * S < h + S; j++) for (let i = -1; i * S < w + S; i++) lumps.push([i * S + (j % 2) * 3 + hash(i + n * 9, j) * 3, j * S * .82 + hash(j, i + n * 5) * 3]);
-    const inside = (x, y) => { const X = (x - cx) / (w / 2), Y = (y - cy) / (h / 2), m = tall ? Math.abs(X) ** 1.7 * (Y < 0 ? 1.25 : 1) + Math.abs(Y) ** 2.4 : X * X + Y * Y; return m < 1 - .16 * hash(Math.round(Math.atan2(Y, X) * 3.4) + 40, n) };
-    q.fillStyle = '#141224'; q.fillRect(cx - 4, h - 3, 8, T + 2); q.fillStyle = '#6d4020'; q.fillRect(cx - 3, h - 3, 6, T + 1); q.fillStyle = '#8a5a2c'; q.fillRect(cx - 3, h - 3, 2, T + 1);
-    for (let y = 0; y < h + 3; y++) for (let x = 0; x < w + 4; x++) {
-      if (!inside(x, y)) { if (inside(x - 1, y) || inside(x + 1, y) || inside(x, y - 1) || inside(x, y + 1)) { q.fillStyle = season === 'winter' ? '#3a4a66' : '#16261c'; q.fillRect(x, y, 1, 1) } continue }
-      let b = 1e9, l; for (const p of lumps) { const d = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (d < b) { b = d; l = p } } const lit = 1.9 - (y - cy) / h * 2.5 - (x - cx) / w * 1.1 + ((l[1] - y) + (l[0] - x) * .6) * .2 - (b > 11 ? .8 : 0) + (hash(x, y + n) - .5) * .5;
-      q.fillStyle = R[clamp(Math.round(lit), 0, 3)]; q.fillRect(x, y, 1, 1);
-    } return c;
+    const [name, height, flip, ramp] = sort(n, season), L = look(season); let c; if (!name) c = tallCactus(height, L.trees[0]); else {
+      const [x, y, w, h] = GOLFART[name]; c = sheet(w, h); const q = c.getContext('2d'); if (flip) { q.translate(w, 0); q.scale(-1, 1) } q.drawImage(Golf.trees(), x, y, w, h, 0, 0, w, h);
+      if (!TREES[season] && season !== 'fall') leaves(c, L.trees[season === 'winter' && ramp > 1 ? 5 - ramp : ramp], season === 'winter' ? '#3a4a66' : '#16261c');
+    }
+    const all = [c]; while (c.height > 24) { const s = sheet(Math.ceil(c.width / 2), Math.ceil(c.height / 2)), q = s.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(c, 0, 0, s.width, s.height); all.push(c = s) }
+    return { width: height * all[0].width / all[0].height, height, at: h => all.findLast(c => c.height >= h) || all[0] };
   });
 }
 function clubhouse(season) {
@@ -349,7 +352,7 @@ function mapArt(season) {
     }
     for (const [x, y] of [[150, 40], [198, 92]]) { q.fillStyle = '#141224'; q.fillRect(x - 1, y - 21, 4, 23); q.fillStyle = '#fff3d6'; q.fillRect(x, y - 20, 2, 21); q.fillStyle = '#141224'; q.fillRect(x + 1, y - 22, 14, 11); q.fillStyle = '#dd1322'; q.fillRect(x + 2, y - 21, 12, 9) }
     const put = [[16, 44, 0], [38, 36, 3], [97, 40, 4], [116, 34, 0], [190, 34, 0], [208, 54, 5], [215, 124, 3], [11, 82, 4], [12, 118, 1], [32, 140, 0], [58, 148, 2], [86, 150, 4], [114, 150, 5], [142, 152, 0], [204, 152, 3], [98, 112, 2], [122, 132, 3]]; q.imageSmoothingEnabled = true;
-    q.drawImage(clubhouse(season), 14, 48); for (const [x, y, n] of put.sort((a, b) => a[1] - b[1])) { const t = wood(n, season), k = .74; q.drawImage(t, Math.round(x - t.width * k / 2), Math.round(y - t.height * k), Math.round(t.width * k), Math.round(t.height * k)) } return c;
+    q.drawImage(clubhouse(season), 14, 48); for (const [x, y, n] of put.sort((a, b) => a[1] - b[1])) { const t = wood(n, season), k = .74; q.drawImage(t.at(t.height * k), Math.round(x - t.width * k / 2), Math.round(y - t.height * k), Math.round(t.width * k), Math.round(t.height * k)) } return c;
   });
 }
 
@@ -490,9 +493,10 @@ function draw({ q, s, cam, VW, VH, T, dt, season, words, me, others = [], top, f
     const d = putt ? s.D + 3 : s.D, n = putt ? 26 : Math.max(8, s.D / 13 | 0), run = T * 1.5 % 1, end = putt ? clamp(26 / s.D, .5, 1) : 1; for (let i = 1; i <= n; i++) { const t = (i - 1 + run) / n; if (t > end) break; const [x, y] = putt ? rolled(s, [s.x, s.y], s.a, d, d * t) : [lerp(s.x, target(s)[0], t), lerp(s.y, target(s)[1], t)], [X, Y, z] = P(x, y); if (z < 14) continue; const w = clamp((putt ? .7 : 1.6) * f / z, 2, 6); q.globalAlpha = putt ? 1 - .75 * t / end : 1; q.fillStyle = '#141224aa'; q.fillRect(X - w / 2 - 1, Y - w / 2 - 1, w + 2, w + 2); q.fillStyle = '#ffffff'; q.fillRect(X - w / 2, Y - w / 2, w, w) } q.globalAlpha = 1;
     if (!putt) { const [X, Y, z] = P(...target(s)), r = Math.max(9, (13 + Math.sin(T * 5) * 1.5) * f / z); for (const [c, w] of [['#141224', 6], ['#ffd23e', 3]]) { q.strokeStyle = c; q.lineWidth = w; q.beginPath(); q.ellipse(X, Y, r, Math.max(3.5, r * cam.H / z), 0, 0, 7); q.stroke() } }
   }
+  const sharp = q.getTransform().a;                      // the screen's own dots in one of ours
   for (const t of h.wood) {
     const [X, Y, z] = P(t[0], t[1]); if (z < 34 || z > 1200 || Math.abs(X - cam.cx) > cam.cx + 40 * f / z) continue; const side = Math.abs(X - cam.cx) * z / f, close = z < cam.B + 80 && side < 46; if (close && z < cam.B + 6) continue;
-    list.push([z, () => { const M = wood(t[2], season), k = 1.12 * f / z, w = M.width * k, H = M.height * k; if (close && aiming) q.globalAlpha = .4; q.fillStyle = '#14122444'; q.beginPath(); q.ellipse(X, Y, w * .42, w * .42 * Math.min(.5, cam.H / z), 0, 0, 7); q.fill(); q.drawImage(M, Math.round(X - w / 2), Math.round(Y - H + 3 * k), Math.ceil(w), Math.ceil(H)); q.globalAlpha = 1 }]);
+    list.push([z, () => { const M = wood(t[2], season), k = 1.12 * f / z, w = M.width * k, H = M.height * k, I = M.at(H * sharp); if (close && aiming) q.globalAlpha = .4; q.fillStyle = '#14122444'; q.beginPath(); q.ellipse(X, Y, w * .42, w * .42 * Math.min(.5, cam.H / z), 0, 0, 7); q.fill(); q.imageSmoothingEnabled = I.height > H; q.drawImage(I, Math.round(X - w / 2), Math.round(Y - H + 3 * k), Math.ceil(w), Math.ceil(H)); q.imageSmoothingEnabled = false; q.globalAlpha = 1 }]);
   }
   const lies = (x, y, e) => e > 0 ? '' : Math.hypot(x - h.tee[0], y - h.tee[1]) < 1.5 ? 'tee' : ground(h, x, y) === 'sand' ? 'sand' : '', dune = ['volcano', 'night', 'candy'].includes(season) ? look(season).sand[0] : '', up = (x, y) => lies(x, y, 0) === 'tee' ? 9 : 0;      // how a ball is lying, and how much higher the club meets it on a tee
   others.forEach((o, i) => {                             // someone standing where I am steps aside, so we can both be seen
@@ -514,7 +518,7 @@ function chart(q, s, x, y, w, hh, season, others = []) {
   const h = s.hs[s.i], xs = h.pts.map(p => p[0]), putt = s.club === PUTT && aims(s); let l = Math.min(...xs) - h.w - 60, r = Math.max(...xs) + h.w + 60, t = h.pin[1] - h.g[1] - 34, b = h.tee[1] + 30; if (putt) { l = h.pin[0] - h.g[0] - 14; r = h.pin[0] + h.g[0] + 14; t = h.pin[1] - h.g[1] - 14; b = h.pin[1] + h.g[1] + 14 }
   const k = Math.min(w / (r - l), hh / (b - t)), W2 = w / k, H2 = hh / k, L = clamp((l + r - W2) / 2, 0, Math.max(0, W - W2)), O = clamp((t + b - H2) / 2, 0, Math.max(0, h.H - H2)), X = v => x + (v - L) * k, Y = v => y + (v - O) * k;
   q.save(); q.fillStyle = '#141224'; q.fillRect(x - 5, y - 5, w + 10, hh + 10); q.fillStyle = '#fff3d6'; q.fillRect(x - 3, y - 3, w + 6, hh + 6); q.beginPath(); q.rect(x, y, w, hh); q.clip(); q.fillStyle = look(season).rough[0]; q.fillRect(x, y, w, hh); q.imageSmoothingEnabled = true; q.drawImage(turf(h, season), X(0), Y(0), W * k, h.H * k);
-  if (!putt) for (const p of h.wood) { q.fillStyle = look(season).trees[SHAPE[p[2]][2]][1]; const n = Math.max(3, 34 * k); q.beginPath(); q.arc(X(p[0]), Y(p[1]) - n * .4, n / 2, 0, 7); q.fill() }
+  if (!putt) for (const p of h.wood) { q.fillStyle = look(season).trees[sort(p[2], season)[3]][1]; const n = Math.max(3, 34 * k); q.beginPath(); q.arc(X(p[0]), Y(p[1]) - n * .4, n / 2, 0, 7); q.fill() }
   if (!putt) h.coins.forEach(([a, b], i) => { if (!s.took[i]) { q.fillStyle = '#141224'; q.fillRect(X(a) - 2, Y(b) - 2, 4, 4); q.fillStyle = '#ffd23e'; q.fillRect(X(a) - 1, Y(b) - 1, 2.5, 2.5) } });
   const px = X(h.pin[0]), py = Y(h.pin[1]); q.fillStyle = '#141224'; q.fillRect(px - 1.5, py - 13, 3, 14); q.fillStyle = '#dd1322'; q.fillRect(px, py - 14, 9, 7);
   if (aims(s)) { const [a, c] = target(s); q.lineCap = 'round'; for (const [e, n] of [['#141224', 5], ['#ffffff', 2.5]]) { q.strokeStyle = e; q.lineWidth = n; q.beginPath(); q.moveTo(X(s.x), Y(s.y)); q.lineTo(X(a), Y(c)); q.stroke() } if (!putt) { q.strokeStyle = '#ffd23e'; q.lineWidth = 2.5; q.beginPath(); q.arc(X(a), Y(c), 5, 0, 7); q.stroke() } }
