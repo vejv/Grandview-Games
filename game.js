@@ -35,7 +35,7 @@ const HOME = [455, 129], RIDE = 118, ZOOM = 1.7, SMALL = .55, MAPW = 1287, MAPH 
 // The places to ride, all drawn at the same size. ways: ride within r of x,y and you come out at to, in place go. bank: the water's edge, where a bike can stop to fish.
 // lvl: the level it opens at. rare: how many times as many of the less common fish live there. big: the smallest the common fish get there, from 0 to 1 of their size range. pier: a box to fish from, out over the water. reach: how near the water's edge you can fish. market: where to stop to go in, in front of the door. shop: the middle of the building and the foot of its wall, see SPOTS
 const PLACES = [
-  { map: 'map', market: HOME, shop: [462, 120], tree: [540, 138], runs: MASK_RUNS, bank: BANK, fish: [700, 822], sign: [712, 772], water: 'Lake', back: 'back', sky: '#23a2fb', ways: [{ x: 6, y: 366, r: 17, go: 1, to: [985, 44], dir: 'down', label: 'Nana\'s Pond', at: [34, 340] }, { x: 20, y: 1056, r: 16, go: 2, to: [1236, 327], dir: 'side', flip: true, label: 'Keegan\'s Cove', at: [70, 1004] }, { x: 1264, y: 569, r: 15, go: 3, to: [50, 1669], dir: 'side', label: 'Autumn Lake', at: [1196, 622] }],
+  { map: 'map', market: HOME, shop: [462, 120], tree: [540, 138], runs: MASK_RUNS, bank: BANK, fish: [700, 822], sign: [712, 772], water: 'Grandview Pond', leave: 'Leave the pond', back: 'back', sky: '#23a2fb', ways: [{ x: 6, y: 366, r: 17, go: 1, to: [985, 44], dir: 'down', label: 'Nana\'s Pond', at: [34, 340] }, { x: 20, y: 1056, r: 16, go: 2, to: [1236, 327], dir: 'side', flip: true, label: 'Keegan\'s Cove', at: [70, 1004] }, { x: 1264, y: 569, r: 15, go: 3, to: [50, 1669], dir: 'side', label: 'Autumn Lake', at: [1196, 622] }],
     deep: ['#0d5c99', '#0a5390', '#084b86', '#07437a', '#063b6d', '#053461'], glint: '#3f8fce' },
   { map: 'pondmap', market: [338, 305], shop: [345, 296], tree: [278, 330], runs: POND_RUNS, bank: POND_BANK, fish: [896, 520], sign: [800, 560], water: 'Nana\'s Pond', lvl: 3, rare: 2.5, back: 'pondback', ways: [{ x: 990, y: 6, r: 22, go: 0, to: [44, 366], dir: 'side', label: 'Grandview', at: [985, 60] }, { x: 24, y: 1204, r: 24, go: 0, to: [44, 366], dir: 'side', label: 'Grandview', at: [66, 1150] }],
     deep: ['#256b5c', '#1d5f55', '#17534e', '#124746', '#0e3b3d', '#0a3034'], glint: '#5fa890', shore: 'pondbank', wide: 1700, reach: 24, sky: '#1c3109', rays: 1, leave: 'Leave the pond', how: 'Take the road out the west side.' },
@@ -273,7 +273,7 @@ async function enter(id, d, err, resume) {
   goTo(0); Object.assign(me, { x: HOME[0], y: HOME[1], dir: 'down', mv: false }); catches = 0; lastFish = null; F.st = 'idle';
   C = R = lineup = null; said.clear(); emoted = 0; $('emotes').hidden = true; invited.clear(); called.clear(); const cup = Cup.load(P.equip.cup, Net.now()); if (cup) cupJoin(cup.at, cup.k, cup.s); else delete P.equip.cup;      // back in the one I was in
   scene = 'ride'; $('hud').hidden = false; hide(); hud(); tune([392, 523, 659, 784]); if (!d.sess) helpScreen(0);      // the first time out
-  if (d.sess) toast(P.bucket.length ? 'Welcome back, ' + P.name + '!' : 'Ride to the lake and catch some fish, ' + P.name + '!', 4500);
+  if (d.sess) toast(P.bucket.length ? 'Welcome back, ' + P.name + '!' : 'Ride to Grandview Pond and catch some fish, ' + P.name + '!', 4500);
   return true;
 }
 function leave(msg, cls = 'err') { if (P) remember(); Net.quit(); Store.signOut(); P = null; pid = sess = null; LB.me = null; LB.log = null; LB.wait = []; titleScreen(); if (msg) panel.querySelector('.win')?.prepend(el('p', { cls }, msg)) }
@@ -409,7 +409,7 @@ const ABOUT = {
   live: 'Live and prepared bait sits under a bobber. Yank when it goes under. Bites is how soon fish go for it, and Hook is how well it holds on.',
   lures: 'Lures have no bobber. Cast one out, hold Reel, and steer it past the fish. Bites is how soon they go for it, and Hook is how well it holds on.',
   boat: 'A boat takes you out to deep water at Autumn Lake, where the giants are. It waits for you at the end of the dock there.',
-  box: 'Only what\'s in your tackle box goes to the lake with you. Everything else you own waits here on your shelf.' };
+  box: 'Only what\'s in your tackle box goes fishing with you. Everything else you own waits here on your shelf.' };
 // what's in the tackle box and what's on the shelf, with a button to move each one
 function boxRows() {
   const p = packed(), move = ids => { setPack(ids); tone(660); save(); homeScreen() }, row = (it, label, off, go) => el('div', { cls: 'it slim' }, icon('bait', it), el('div', {}, el('b', {}, it.name), el('p', { cls: 'soft' }, takers(it, 3))), el('button', { cls: 'alt', disabled: off, on: go }, label));
@@ -450,7 +450,7 @@ function wall(r) {
 function homeScreen() {
   const tabs = { sell: 'Turn in fish', style: 'Show off', board: 'Leader Board', medals: 'Achievements', pole: 'Poles', reel: 'Reels', live: 'Live bait', lures: 'Lures', box: 'Tackle box', extra: 'Accessories', boat: 'Boats' }, kind = tab === 'live' || tab === 'lures' ? 'bait' : tab, items = el('div', { cls: 'items' });
   if (tab === 'sell') {
-    if (!P.bucket.length) items.append(el('p', {}, 'Your bucket is empty. Ride to the lake, catch some fish and bring them here.'));
+    if (!P.bucket.length) items.append(el('p', {}, 'Your bucket is empty. Catch some fish and bring them here.'));
     else {
       items.append(...P.bucket.map(f => el('div', { cls: 'it' }, icon('fish', f.k), el('div', {}, el('b', {}, FISH[f.k].name), el('p', {}, `${inches(f.k, f.lb)} in, ${f.lb.toFixed(2)} lb`), wants(f).length > 0 && el('p', { cls: 'goals' }, `${wants(f).join(' and ')} would like this one`)), el('span', { cls: 'money' }, worth(f) + ' coins'))));
       const sum = P.bucket.reduce((a, f) => a + worth(f), 0), rest = P.bucket.filter(f => !wants(f).length), some = rest.reduce((a, f) => a + worth(f), 0);
@@ -836,7 +836,7 @@ const shut = i => P.lvl < (PLACES[i].lvl || 1); let told = 0;
 // ride into a way out and you're in the next place
 function ways() {
   const w = me.mv && !racing() && !me.boat && place().ways.find(w => Math.hypot(me.x - w.x, me.y - w.y) < w.r); if (!w) return;
-  if (shut(w.go)) { if (T > told) { told = T + 6; tone(180, .2); toast(`${w.label} opens at level ${PLACES[w.go].lvl}. You're level ${P.lvl}. Catch more fish at the lake to level up.`, 5000) } return }
+  if (shut(w.go)) { if (T > told) { told = T + 6; tone(180, .2); toast(`${w.label} opens at level ${PLACES[w.go].lvl}. You're level ${P.lvl}. Catch more fish to level up.`, 5000) } return }
   goTo(w.go); me.x = w.to[0]; me.y = w.to[1]; me.dir = w.dir; me.flip = !!w.flip; me.mv = false; landed = true; fade = 1; tune(w.go ? [523, 659, 784, 1047] : [784, 659, 523], .09); toast(w.go ? `Welcome to ${place().water}!` : 'Back in Grandview', 3000); noShadows();
 }
 const alongside = o => o.place === here, together = o => alongside(o) && !!o.boat === !!me.boat && (!me.boat || Math.hypot(o.x - me.x, o.y - me.y) < 130);      // together: close enough to fish side by side. Boats see only boats
@@ -996,7 +996,7 @@ function smooth(o, dt) {
   return s;
 }
 // a big fish is news to everyone, wherever they are. Runs a few times a second
-const caughtAt = o => PLACES[o.at - 1] ? ' at ' + (o.at === 1 ? 'the lake' : PLACES[o.at - 1].water) : '';          // where a friend's fish was caught, even if they've moved on. An old page doesn't say
+const caughtAt = o => PLACES[o.at - 1] ? ' at ' + PLACES[o.at - 1].water : '';          // where a friend's fish was caught, even if they've moved on. An old page doesn't say
 const news = new Map();
 function newsStep() {
   for (const o of playing()) {
@@ -2218,7 +2218,7 @@ function prompt() {
   const lk = scene === 'lake', fight = lk && st === 'fight', sail = scene === 'ride' && me.boat;
   if (fight && F.mv === 'jump') act = 'Let go'; padShow(!panelKind); $('b2').hidden = $('b3').hidden = true; $('b1').hidden = !act; if (act) padSet('b1', act, pic === 'ball' ? 6 : pic === 'fast' ? 5 : 0, pic, lk && st === 'bite' || fight && (F.mv === 'dive' || F.spent > 0) ? 'go' : fight && (F.mv === 'jump' || F.mv === 'dash') ? 'dim' : '');
   if (lk) $('joy').className = 'sides ' + (fight ? F.side ? (F.side < 0 ? 'l' : 'r') + (lean() === F.side ? ' good' : ' go') : '' : st === 'lure' || st === 'idle' && !me.boat ? '' : 'dim');      // in a fight the side to push lights up
-  setText($('bBack'), run ? 'Leave the race' : F.help ? 'Stop helping' : me.boat ? lk ? 'Stop fishing' : 'Back to the dock' : place().leave || 'Leave the lake'); $('bBack').hidden = !lk && !run && !sail || !!panelKind; const ask = fight && !!F.giant && !F.mate && !F.rested && playing().length > 0; $('bBox').hidden = !lk || !!panelKind || st !== 'idle' && !ask; if (lk) setText($('bBox'), ask ? 'Wait for help' : packed().length ? 'Bait: ' + eq('bait').name : 'No bait left'); lakeHint = scene === 'lake' && !panelKind ? hint : ''; setText($('hint'), panelKind || scene === 'lake' ? '' : hint);
+  setText($('bBack'), run ? 'Leave the race' : F.help ? 'Stop helping' : me.boat ? lk ? 'Stop fishing' : 'Back to the dock' : place().leave); $('bBack').hidden = !lk && !run && !sail || !!panelKind; const ask = fight && !!F.giant && !F.mate && !F.rested && playing().length > 0; $('bBox').hidden = !lk || !!panelKind || st !== 'idle' && !ask; if (lk) setText($('bBox'), ask ? 'Wait for help' : packed().length ? 'Bait: ' + eq('bait').name : 'No bait left'); lakeHint = scene === 'lake' && !panelKind ? hint : ''; setText($('hint'), panelKind || scene === 'lake' ? '' : hint);
 }
 
 // ---------- start, and carry on after a reload ----------

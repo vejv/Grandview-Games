@@ -106,7 +106,7 @@ const BOXES = [
   { id: 'box0', name: 'Basic Tackle Box', cost: 0,    lvl: 1, holds: 3,  w: 62, about: 'One small tray. Everyone starts with it.' },
   { id: 'box1', name: 'Two-Tray Box',     cost: 180,  lvl: 3, was: 2, holds: 6,  w: 70, hue: 190, about: 'Room for live bait and a few lures.' },
   { id: 'box2', name: 'Angler\'s Box',    cost: 3000,  lvl: 18, was: 5, holds: 10, w: 78, hue: 95, about: 'Fold-out trays for a bigger collection.' },
-  { id: 'box3', name: 'Pro Tackle Station', cost: 15000, lvl: 30, was: 8, holds: 16, w: 88, hue: 265, about: 'The most anyone carries on this lake.' }
+  { id: 'box3', name: 'Pro Tackle Station', cost: 15000, lvl: 30, was: 8, holds: 16, w: 88, hue: 265, about: 'The most anyone carries.' }
 ];
 
 // small pictures, one letter a pixel; game.js adds the dark outline
