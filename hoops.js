@@ -4,8 +4,8 @@
 // The hoop is at x 0, z 0. x goes along the back of the court, z goes from the hoop out toward half court, y is height. A rider is about 165 tall.
 const Hoops = (() => {
 const G = 900, R = 11, RIM = 285, RR = 25, BOARD = -42, HAND = 165, WIDE = 420, BACK = -75, FRONT = 610, ARC = 385;      // BOARD: z of the backboard. ARC: shots from outside it count 2
-const LINE = 262, TO21 = 21, BACKTO = 15, FREE = 3, TIGHT = .7, WORD = 'HORSE';                                          // LINE: z of the free throw line. 21: over TO21 drops back to BACKTO, up to FREE free throws in a row, with a green part TIGHT times as big
 const WIN = 11, CLOCK = 20, FILL = .85, LATE = 1.12, SWEET = .86, JUMP = .6, LEAP = 85, HOP = 66;                        // FILL: seconds for the shot meter to fill. SWEET: the middle of its green part. LATE: held this long, the shot goes by itself
+const LINE = 262, TO21 = 21, BACKTO = 15, FREE = 3, WORD = 'HORSE', SWEEP = .45, POWER = [SWEET / LATE, .067], AIM = [.5, .067];                                          // LINE: z of the free throw line. 21: over TO21 drops back to BACKTO, up to FREE free throws in a row
 const LEVELS = [{ n: 'Easy', off: .17, block: .08, steal: .1, spd: .74, see: .5 }, { n: 'Medium', off: .115, block: .2, steal: .22, spd: .86, see: .32 }, { n: 'Hard', off: .075, block: .38, steal: .38, spd: .97, see: .18 }];
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), far = p => Math.hypot(p.x, p.z), gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const TIMERS = ['stun', 'cool', 'safe', 'yay', 'swipe', 'dash', 'dcool', 'land', 'toss'];
@@ -48,8 +48,8 @@ const mine = (m, i) => teams(m) ? m.man[i] : m.kind ? holder(m) >= 0 && holder(m
 // two on two: who guards whom. Teammates trade when that saves enough running
 function pair(m) { for (const i of [0, 1]) { const a = m.p[i], b = m.p[i + 2], c = m.p[1 - i], d = m.p[3 - i], q = m.man[i] === 1 - i, now = gap(a, c) + gap(b, d), swap = gap(a, d) + gap(b, c); if (q ? swap < now - 70 : now >= swap - 70) { m.man[i] = 3 - i; m.man[i + 2] = 1 - i } else { m.man[i] = 1 - i; m.man[i + 2] = 3 - i } } }
 const guarded = (m, i) => foes(m, i).some(j => { const p = m.p[i], o = m.p[j], d = gap(p, o); return d < 100 && (d < 45 || far(o) < far(p) + 15) });
-// half the width of the green part of the meter: a bit smaller in HORSE and on free throws in 21, small from far out, and smaller with someone in your face or on the run
-const green = (m, i) => { const p = m.p[i]; if (m.ft) return (.125 - .062 * LINE / ARC) * TIGHT; return clamp(.125 - .062 * far(p) / ARC, .052, .125) * (m.kind === 'horse' ? .75 : 1) * (guarded(m, i) ? .66 : 1) * (p.mv ? .85 : 1) };
+// half the width of the green part of the meter: a bit smaller in HORSE, small from far out, and smaller with someone in your face or on the run
+const green = (m, i) => { const p = m.p[i]; return clamp(.125 - .062 * far(p) / ARC, .052, .125) * (m.kind === 'horse' ? .75 : 1) * (guarded(m, i) ? .66 : 1) * (p.mv ? .85 : 1) };
 // how well a shot was timed: 0 is the middle of the green, -1 to 1 is green, below is early, above is late
 const timing = p => (p.pow - SWEET) / p.w;
 const noise = (x, z, e) => { const v = Math.sin(x * 12.9898 + z * 78.233 + e * 37.719) * 43758.5453; return (v - Math.floor(v)) * 2 - 1 };          // the same on both phones in an online game
@@ -74,16 +74,29 @@ function stand(m, who) {
   else { set(who, 0, ARC + 65); rest.forEach((i, k) => k ? set(i, k > 1 ? -200 : 200, 150, 0, 1) : set(i, 0, ARC - 45, 0, 1)) }
 }
 const give21 = (m, who, wait) => { m.live = false; m.wait = wait; m.last = who; m.clear = false; m.resets++; Object.assign(m.ball, { by: who, st: 'held', in: false, dead: false, touch: false, t: 0 }); for (const i of robots(m)) mind(m, i).spot = null; place(m, who); hold(m) };
+// a free throw has two meters, one after the other: how hard, then left or right. The needle runs from end to end and back, SWEEP seconds each way, from a random place and direction, and a tap stops it.
+// POWER and AIM: the middle of each green part and half its width. p.aim: st 0 and 1 while they run, 2 when both are stopped and the ball is on its way up. e, s: how far off each was, 1 is the edge of the green
+const swing = a => a.u < 1 ? a.u : 2 - a.u;
+const spin = green => { let u; do u = Math.random() * 2; while (Math.abs(swing({ u }) - green[0]) < green[1] + .12); return u };
+const aiming = (m, i) => !!m.ft && free(m) && m.ball.st === 'held' && m.ball.by === i;
+function aimStep(m, dt) {
+  const i = m.ball.by; if (!aiming(m, i) || away(m, i) || robots(m).includes(i)) return; const p = m.p[i], a = p.aim ??= { st: 0, u: spin(POWER), hold: 0, e: 0, s: 0, at: 0 };
+  if (a.hold > 0) { if ((a.hold -= dt) <= 0) { a.hold = 0; a.st = 1; a.u = spin(AIM) } } else if (a.st < 2) a.u = (a.u + dt / SWEEP) % 2; else p.pow ??= .4;
+}
+function tap(m, i) {                                      // stop the needle that's running. Returns how far off it was, or nothing if none is
+  const p = m.p[i], a = p.aim; if (!aiming(m, i) || !a || a.hold > 0 || a.st > 1) return null; const g = a.st ? AIM : POWER, off = (swing(a) - g[0]) / g[1];
+  if (a.st) { a.s = off; a.st = 2; p.pow = .4; face(p, -p.x, -p.z) } else { a.e = off; a.at = swing(a); a.hold = .3 } return off;
+}
 function shootFree(m, who, n) { m.ft = n; give21(m, who, .9); m.clock = 10; say(m, 'free', who, n) }          // 21: the nth free throw in a row
 // HORSE. m.lead picks the spots. m.spot: the one the others have to match, m.line: who still has to. m.score: letters. m.old: where the leader last made it, so they can't stay there
 const inIt = m => m.score.flatMap((n, i) => n < WORD.length ? [i] : []);
 const after = (m, i) => { do i = (i + 1) % m.p.length; while (m.score[i] >= WORD.length); return i };
 function turn(m, who) { give21(m, who, .8); m.clock = CLOCK; say(m, m.spot ? 'match' : 'lead', who) }
 function judge(m, i, made) {
-  if (m.spot) {
+  if (m.spot) {                                           // a miss is a letter, and the next player starts over from anywhere
     if (!made) { m.score[i]++; say(m, 'letter', i, m.score[i] - 1) } m.line.shift();
     const left = inIt(m), bots = robots(m); if (left.length === 1 || left.every(j => bots.includes(j))) { const w = left.reduce((a, j) => m.score[j] < m.score[a] ? j : a); m.over = true; m.win = w; m.p[w].yay = 9; say(m, 'win', w); return }          // when only computers are left, the one with the fewest letters wins
-    if (m.line.length) return turn(m, m.line[0]); m.old = m.spot; m.spot = null; return turn(m, m.lead);
+    if (!made) { m.spot = m.old = null; m.line = []; m.lead = after(m, i); return turn(m, m.lead) } if (m.line.length) return turn(m, m.line[0]); m.old = m.spot; m.spot = null; return turn(m, m.lead);
   }
   if (made) { m.spot = { x: m.p[i].x, z: m.p[i].z }; m.line = []; for (let j = after(m, i); j !== i; j = after(m, j)) m.line.push(j); return turn(m, m.line[0]) }
   m.old = null; m.lead = after(m, i); turn(m, m.lead);
@@ -100,12 +113,13 @@ function wind(m, i) {                                     // start a jump shot: 
   const p = m.p[i]; if (!free(m) || m.ball.by !== i || p.pow != null || p.stun > 0 || p.land > 0) return false; if (m.clear) { say(m, 'back', i); return false } if (m.old && !m.spot && gap(p, m.old) < 90) { say(m, 'moved', i); return false }
   p.w = green(m, i); p.pow = 0; p.dash = 0; face(p, -p.x, -p.z); return true;
 }
-function shoot(m, i, e = timing(m.p[i])) {                // e: how it was timed
+function shoot(m, i, e = timing(m.p[i]), s = 0) {         // e: how it was timed. s: free throws only, how far left (below 0) or right it was aimed
   const p = m.p[i]; if (!free(m) || m.ball.by !== i || m.clear) { p.pow = null; return false }
   p.x = Math.round(p.x); p.z = Math.round(p.z); e = Math.round(clamp(e, -9, 9) * 100) / 100; const up = lift(p), a = Math.abs(e), d = far(p) || 1, ux = -p.x / d, uz = -p.z / d;
   let miss = 0, side = 0; if (a > 1) { miss = Math.sign(e) * ((e > 0 ? 16 : 12) + Math.min(4, a - 1) * (e > 0 ? 27 : 21)); side = noise(p.x, p.z, e) * (5 + Math.min(4, a - 1) * 9) }          // early is short, late is long. Just outside the green can still roll in
+  if (m.ft) { s = Math.round(clamp(s, -9, 9) * 100) / 100; const b = Math.abs(s); miss = a <= 1 ? 0 : e < 0 ? -27 - Math.min(4, a - 1) * 9 : a < 3 ? 23.5 + (a - 1) : 48 + Math.min(4, a - 3); side = b > 1 ? Math.sign(s) * (31 + Math.min(4, b - 1) * 12) : 0 } p.aim = null;          // both have to be good, and it goes the way it was off. The long ones are picked so they don't bank in off the board
   m.from = m.ft ? 1 : (d > ARC ? 2 : 1) + (m.kind === '21' ? 1 : 0); m.tried++; p.from = up; p.land = .26; p.pow = null; p.jt = 0; face(p, ux, uz);
-  Object.assign(m.ball, launch(p.x + ux * 6, HAND + 31 + up, p.z + uz * 6, ux * miss - uz * side, uz * miss + ux * side), { by: -1, st: 'air', t: 0, who: i, in: false, dead: false, touch: false }); say(m, 'shot', i, e); return true;
+  Object.assign(m.ball, launch(p.x + ux * 6, HAND + 31 + up, p.z + uz * 6, ux * miss - uz * side, uz * miss + ux * side), { by: -1, st: 'air', t: 0, who: i, in: false, dead: false, touch: false }); say(m, 'shot', i, e); m.ev.at(-1).s = s; return true;
 }
 function jump(m, i) { const p = m.p[i]; if (!free(m) || still(m, i) || m.kind === 'horse' || m.ball.by === i || p.jt > 0 || p.stun > 0 || p.land > 0) return false; p.jt = .001; say(m, 'jump', i); return true }
 function steal(m, i) {
@@ -154,7 +168,7 @@ function apart(m, i, j) {                                 // two players can't s
 }
 // rule: whether this device decides what happens (always, except for the guest in an online game). m.far: the players other devices move, one bit each
 function step(m, dt, rule = true) {
-  const b = m.ball, all = m.vs ? m.p.map((_, i) => i) : [0]; if (teams(m)) pair(m); if (rule) for (const i of robots(m)) think(m, i, dt);
+  const b = m.ball, all = m.vs ? m.p.map((_, i) => i) : [0]; if (teams(m)) pair(m); if (rule) for (const i of robots(m)) think(m, i, dt); aimStep(m, dt);
   for (const i of all) if (!away(m, i)) move(m, i, dt); else { const p = m.p[i]; tick(p, dt); if (p.pow != null) p.pow = Math.min(LATE, p.pow + dt / FILL); if (p.mv) p.ph += dt * 9 }
   if (m.vs && m.live && m.kind !== 'horse' && !(m.ft && b.st === 'held')) for (const i of all) for (const j of all) if (j > i) apart(m, i, j);
   if (m.over) { if (b.st !== 'held') fly(b, dt); return }
@@ -255,11 +269,13 @@ function closest(m, i, h) {
 function hang(m, i, h, go) { const p = m.p[i], o = m.p[h], k = robots(m).filter(j => j !== h && j !== m.guard).indexOf(i), d = far(o) || 1, s = k ? -1 : 1; p.turbo = false; if (go(o.x / d * 95 + s * 95, Math.max(20, o.z / d * 120) + s * 20, 22)) face(p, o.x - p.x, o.z - p.z) }
 // free throws and HORSE: walk to a spot when it's mine to pick, then take the shot
 function spotShot(m, i, a, dt) {
-  const p = m.p[i], L = LEVELS[m.ai.level]; p.mx = p.mz = 0; p.turbo = false; if (m.ball.by !== i) return; if (p.pow != null) { if (p.pow >= a.pow) shoot(m, i); return }
+  const p = m.p[i], L = LEVELS[m.ai.level]; p.mx = p.mz = 0; p.turbo = false; if (m.ball.by !== i) return; if (p.pow != null) { if (p.pow >= a.pow) m.ft ? shoot(m, i, luck(m), luck(m)) : shoot(m, i); return }
   if (a.resets !== m.resets) { a.resets = m.resets; a.t = 0; do { const r = Math.random() < .15 + .15 * m.ai.level ? ARC + 12 + Math.random() * 40 : 110 + 70 * m.ai.level + Math.random() * (240 - 60 * m.ai.level), t = (Math.random() - .5) * 2.4; a.spot = { x: clamp(Math.sin(t) * r, -WIDE, WIDE), z: Math.max(-10, Math.cos(t) * r) } } while (m.old && gap(a.spot, m.old) < 110) }
   if (!still(m, i)) { const d = gap(a.spot, p); if (d > 12) { p.mx = (a.spot.x - p.x) / d; p.mz = (a.spot.z - p.z) / d; return } }
-  if ((a.t += dt) > .55 && wind(m, i)) a.pow = clamp(SWEET + near0(L.off), .3, LATE - .02);
+  if ((a.t += dt) > (m.ft ? 1.1 : .55) && wind(m, i)) a.pow = m.ft ? SWEET : clamp(SWEET + near0(L.off), .3, LATE - .02);
 }
+// how far off a computer stops one of the free throw meters. Half to three quarters of them are green, so about half its free throws go in
+const luck = m => Math.random() < [.62, .69, .75][m.ai.level] ? Math.random() * 1.8 - .9 : (Math.random() < .5 ? -1 : 1) * (1.2 + Math.random() * 2.5);
 const b0 = m => m.ball.by + '.' + m.resets;
 // without the ball in two on two: run to a spot with room around it, then to another
 function roam(m, i, a, dt, go) {
@@ -268,6 +284,6 @@ function roam(m, i, a, dt, go) {
   }
   p.turbo = L > 0 && gap(p, { x: a.rx, z: a.rz }) > 130 && p.gas > .4; if (go(a.rx, a.rz, 16)) face(p, h.x - p.x, h.z - p.z);
 }
-return { still, LINE, TO21, BACKTO, FREE, WORD, inIt, side, mate, foes, holder, nearest, pass, lane, R, RIM, RR, BOARD, HAND, WIDE, BACK, FRONT, ARC, WIN, CLOCK, FILL, SWEET, LATE, JUMP, LEVELS, start, place, check, take, wind, shoot, timing, green, jump, steal, cross, fooled, block, canBlock, step, fly, launch, lift, guarded, face, far, gap, bounce };
+return { SWEEP, POWER, AIM, swing, aiming, tap, still, LINE, TO21, BACKTO, FREE, WORD, inIt, side, mate, foes, holder, nearest, pass, lane, R, RIM, RR, BOARD, HAND, WIDE, BACK, FRONT, ARC, WIN, CLOCK, FILL, SWEET, LATE, JUMP, LEVELS, start, place, check, take, wind, shoot, timing, green, jump, steal, cross, fooled, block, canBlock, step, fly, launch, lift, guarded, face, far, gap, bounce };
 })();
 if (typeof module !== 'undefined') module.exports = Hoops;
