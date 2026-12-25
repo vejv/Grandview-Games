@@ -192,7 +192,7 @@ let slow = false;
 const known = () => (box('gg-known') || []).filter(k => typeof k?.name === 'string');   // players who have signed in on this device
 function remember() { const k = { name: P.name, av: P.av, lvl: P.lvl, coins: P.coins }; box('gg-known', [k, ...known().filter(o => o.name.toLowerCase() !== k.name.toLowerCase())].slice(0, 6)) }
 function titleScreen() {
-  scene = 'title'; GV = PK = GF = null; HC.m = HC.foe = HC.wait = HC.ask = HC.lob = null; HC.who = []; HC.duo = false; $('bb').hidden = true; $('hud').hidden = $('pad').hidden = $('bBack').hidden = true; setText($('hint'), '');
+  scene = 'title'; GV = PK = GF = null; HC.m = HC.foe = HC.wait = HC.ask = HC.lob = null; HC.who = []; HC.duo = false; $('hud').hidden = $('bb').hidden = $('bBack').hidden = true; setText($('hint'), '');
   const win = el('div', { cls: 'win' });
   if (Store.error) win.append(el('p', { cls: 'err' }, Store.error), el('button', { on: () => location.reload() }, 'Reload'));
   else if (!Store.ready) win.append(el('p', {}, slow ? 'Still connecting. Check your connection if this doesn\'t finish.' : 'Connecting…'));
@@ -267,7 +267,7 @@ async function enter(id, d, err, resume) {
   ['pondmap', 'pondback', 'pondbank', 'covemap', 'coveback', 'covebank', 'autumnmap', 'autumnback', 'autumnbank', 'back', 'cover'].forEach((n, i) => setTimeout(() => IMG[n], 3000 + i * 600));      // paint the season onto the rest while nothing much is happening
   goTo(0); Object.assign(me, { x: HOME[0], y: HOME[1], dir: 'down', mv: false }); catches = 0; lastFish = null; F.st = 'idle';
   C = R = lineup = null; said.clear(); emoted = 0; $('emotes').hidden = true; invited.clear(); called.clear(); const cup = Cup.load(P.equip.cup, Net.now()); if (cup) cupJoin(cup.at, cup.k, cup.s); else delete P.equip.cup;      // back in the one I was in
-  scene = 'ride'; $('hud').hidden = $('pad').hidden = false; hide(); hud(); tune([392, 523, 659, 784]); if (!d.sess) helpScreen(0);      // the first time out
+  scene = 'ride'; $('hud').hidden = false; hide(); hud(); tune([392, 523, 659, 784]); if (!d.sess) helpScreen(0);      // the first time out
   if (d.sess) toast(P.bucket.length ? 'Welcome back, ' + P.name + '!' : 'Ride to the lake and catch some fish, ' + P.name + '!', 4500);
   return true;
 }
@@ -743,8 +743,9 @@ function tipScreen() { tone(520); show('tips', el('div', { cls: 'win' }, el('h2'
 function helpPic() {
   const c = $('helpPic'); if (!c) return; const x = c.getContext('2d'), k = HELP[helpAt].pic, av = P ? P.av : 'jagger', t = T, W = 480, H = 240; x.imageSmoothingEnabled = false;
   const say = (s, X, Y, size, col = '#fff3d6') => { x.font = `400 ${size}px 'Jersey 20','Trebuchet MS',sans-serif`; x.textAlign = 'center'; x.lineJoin = 'round'; x.lineWidth = size / 4; x.strokeStyle = '#141224'; x.strokeText(s, X, Y); x.fillStyle = col; x.fillText(s, X, Y) };
-  const map = (X, Y) => x.drawImage(IMG.map, X - 120, Y - 60, 240, 120, 0, 0, W, H) || drawSpots(x, 0, (120 - X) * 2, (60 - Y) * 2, 2), button = (s, X, Y, on) => { x.fillStyle = '#141224'; x.fillRect(X - 48, Y - 20, 96, 40); x.fillStyle = on ? '#ff6b6b' : '#dd1322'; x.fillRect(X - 44, Y - 16, 88, 32); say(s, X, Y + 8, 24, '#fff') };
-  if (k === 'ride') { const X = 940 + Math.sin(t * .9) * 60, right = Math.cos(t * .9) > 0; map(X, 420); spr(x, av, 'side' + Math.floor(t * 10) % 8, 240, 138, { flip: !right, k: .9 }); if (touch) { x.fillStyle = '#14122466'; x.beginPath(); x.arc(390, 180, 42, 0, 7); x.fill(); x.fillStyle = '#fff3d6'; x.beginPath(); x.arc(390 + (right ? 22 : -22), 180, 18, 0, 7); x.fill() } }
+  const map = (X, Y) => x.drawImage(IMG.map, X - 120, Y - 60, 240, 120, 0, 0, W, H) || drawSpots(x, 0, (120 - X) * 2, (60 - Y) * 2, 2), disc = (X, Y, r, c) => { x.fillStyle = c; x.beginPath(); x.arc(X, Y, r, 0, 7); x.fill() }, button = (s, X, Y, on) => { disc(X, Y, 36, '#141224'); disc(X, Y, 32, on ? '#ff6b6b' : '#dd1322'); say(s, X, Y + 7, 21, '#fff') },
+    joypad = (X, Y, side, lit) => { disc(X, Y, 45, '#141224'); disc(X, Y, 41, '#e9dfc4'); if (lit) { x.fillStyle = '#ffd23e'; x.beginPath(); x.arc(X, Y, 41, side > 0 ? -Math.PI / 2 : Math.PI / 2, side > 0 ? Math.PI / 2 : Math.PI * 1.5); x.fill() } disc(X + side * 18, Y, 21, '#141224'); disc(X + side * 18, Y, 18, '#3b6fc4') };
+  if (k === 'ride') { const X = 940 + Math.sin(t * .9) * 60, right = Math.cos(t * .9) > 0; map(X, 420); spr(x, av, 'side' + Math.floor(t * 10) % 8, 240, 138, { flip: !right, k: .9 }); if (touch) joypad(62, 178, right ? 1 : -1) }
   else if (k === 'market') { map(440, 112); spr(x, av, 'side' + Math.floor(t * 8) % 8, 196, 196, { k: 1.4 }); for (let i = 0; i < 3; i++) thing(x, ['bluegill', 'bass', 'crappie'][i], 62, 50 + i * 62, 92); const a = t * 1.2 % 1; x.globalAlpha = 1 - a; say('+36 coins', 330, 56 - a * 24, 30, '#ffd23e'); x.globalAlpha = 1 }
   else if (k === 'more') { map(182, 330); const all = CREW; all.forEach((a, i) => spr(x, a, i < 2 ? 'side' + (Math.floor(t * 9) + i * 3) % 8 : ['cheer0', 'drib0' + Math.floor(t * 8) % 6, 'ready1'][i - 2], [66, 158, 256, 342, 428][i], 214, { k: i < 2 ? 1.05 : .75 })) }
   else {                                                 // the water
@@ -753,9 +754,9 @@ function helpPic() {
     spr(x, av, st, X, Y, { k: z }); const hx = X + (f.h[0] - f.a[0]) * z, hy = Y + (f.h[1] - f.a[1]) * z, tx = X + (f.t[0] - f.a[0]) * z, ty = Y + (f.t[1] - f.a[1]) * z; for (const [q, w] of [['#141224', 6], ['#8a5a2c', 3]]) { x.strokeStyle = q; x.lineWidth = w; x.beginPath(); x.moveTo(hx, hy); x.lineTo(tx, ty); x.stroke() }
     const dip = k === 'yank' && u > 1.4, out = k === 'cast' ? Math.max(0, Math.min(1, (u - 1.25) / .5)) : 1, bx = lerp(tx, k === 'fight' ? 320 + Math.sin(t * 1.3) * 60 : 320, out), by = lerp(ty + 14, 122, out) - Math.sin(out * Math.PI) * 40 + (dip ? 8 : 0); x.strokeStyle = '#f4f8ff'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(tx, ty); x.lineTo(bx, by - 4); x.stroke();
     if (k === 'fight' || dip) thing(x, Math.floor(t * 8) % 2 ? 'sp1' : 'sp2', bx, by - 6, 60); else thing(x, 'bob', bx, by, 18);
-    if (k === 'cast') { button(u < 1.2 ? 'Hold' : 'Let go', 410, 210, u < 1.2); if (u < 1.2) { x.fillStyle = '#141224'; x.fillRect(150, 14, 184, 24); x.fillStyle = '#ffd23e'; x.fillRect(154, 18, 176 * u / 1.2, 16) } }
-    if (k === 'yank') { button('Yank', 410, 210, dip && Math.floor(t * 8) % 2); if (dip) say('!!', X, 40, 44, '#ff3b30') }
-    if (k === 'fight') { say(side > 0 ? 'Go right ▶' : '◀ Go left', 240, 40, 32, '#ffd23e'); button('Left', 330, 210, side < 0); button('Right', 430, 210, side > 0) }
+    if (k === 'cast') { button(u < 1.2 ? 'Hold' : 'Let go', 420, 190, u < 1.2); if (u < 1.2) { x.fillStyle = '#141224'; x.fillRect(150, 14, 184, 24); x.fillStyle = '#ffd23e'; x.fillRect(154, 18, 176 * u / 1.2, 16) } }
+    if (k === 'yank') { button('Yank', 420, 190, dip && Math.floor(t * 8) % 2); if (dip) say('!!', X, 40, 44, '#ff3b30') }
+    if (k === 'fight') { say(side > 0 ? 'Go right ▶' : '◀ Go left', 240, 40, 32, '#ffd23e'); joypad(62, 180, side, true); button('Yank', 420, 190, Math.floor(t * 4) % 2) }
   }
 }
 // on phones, or wherever the browser has its own install window
@@ -776,16 +777,16 @@ function menuScreen() {
 }
 
 // ---------- controls ----------
-const keys = new Set(); let stick = null, held = false, leanB = 0;            // leanB: the Left or Right button being held
+const keys = new Set(); let held = false;
 const KEY = { ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r' };
-const lean = () => leanB || (Math.abs(joy.x) > .3 ? Math.sign(joy.x) : 0) || (keys.has('l') ? -1 : 0) + (keys.has('r') ? 1 : 0);
-const padded = () => scene === 'court' || scene === 'garage' || scene === 'park' || scene === 'golf';      // the places with the round stick and buttons
-function stopInput() { if (GF?.s?.st === 'power') { GF.s.st = 'aim'; GF.s.p = 0 } keys.clear(); leanB = 0; joy.x = joy.y = 0; HC.tb = false; if (scene === 'court' && HC.m) mine().pow = null; stick = null; $('joy').firstElementChild.style.transform = ''; $('stick').hidden = true; if (held) release() }
+const lean = () => (Math.abs(joy.x) > .3 ? Math.sign(joy.x) : 0) || (keys.has('l') ? -1 : 0) + (keys.has('r') ? 1 : 0);
+const padded = () => scene === 'court' || scene === 'garage' || scene === 'park' || scene === 'golf';      // the places where all three round buttons do something
+function stopInput() { if (GF?.s?.st === 'power') { GF.s.st = 'aim'; GF.s.p = 0 } keys.clear(); joyOff(); HC.tb = false; if (scene === 'court' && HC.m) mine().pow = null; if (held) release() }
 addEventListener('keydown', e => {
   if (scene === 'title') return;
   if (panelKind) { if (e.key === 'Escape') { panelKind === 'catch' ? keep() : hide() } else if (panelKind === 'catch' && (e.code === 'Space' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); keep() } return }
   if (KEY[e.code]) { keys.add(KEY[e.code]); e.preventDefault(); if (scene === 'golf' && !e.repeat && 'ud'.includes(KEY[e.code])) golfClub(KEY[e.code] === 'u' ? -1 : 1) }
-  else if (e.code === 'Space' || e.code === 'Enter') { if (e.target.tagName === 'BUTTON' && !['bAct', 'bLeft', 'bRight', 'b1', 'b2', 'b3', 'b4'].includes(e.target.id)) return; e.preventDefault(); if (!e.repeat) press() }
+  else if (e.code === 'Space' || e.code === 'Enter') { if (e.target.tagName === 'BUTTON' && !['b1', 'b2', 'b3', 'b4'].includes(e.target.id)) return; e.preventDefault(); if (!e.repeat) press() }
   else if (padded() && (e.code === 'KeyX' || e.code === 'KeyF')) { if (!e.repeat) padTwo() }
   else if (scene === 'court' && (e.code === 'KeyZ' || e.code === 'KeyV')) { if (!e.repeat) courtPass() }
   else if (padded() && /^Shift|^KeyC$/.test(e.code)) HC.tb = true;
@@ -796,21 +797,21 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { if (KEY[e.code]) keys.delete(KEY[e.code]); if (e.code === 'Space' || e.code === 'Enter') release(); if (/^Shift|^KeyC$/.test(e.code)) HC.tb = false });
 addEventListener('blur', stopInput);
 document.addEventListener('visibilitychange', () => document.hidden && stopInput());
-cv.addEventListener('pointerdown', e => { if (!P || panelKind) return; cv.focus({ preventScroll: true }); if (scene === 'garage') return void takeDown(e); if (scene !== 'ride') return; stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; cv.setPointerCapture(e.pointerId); const s = $('stick'); s.hidden = false; s.style.left = e.clientX - App.safe.left + 'px'; s.style.top = e.clientY - App.safe.top + 'px'; s.firstChild.style.transform = '' });
-cv.addEventListener('pointermove', e => { if (stick?.id !== e.pointerId) return; let dx = e.clientX - stick.x, dy = e.clientY - stick.y; const m = Math.hypot(dx, dy), k = m > 45 ? 45 / m : 1; stick.dx = m > 10 ? dx / m : 0; stick.dy = m > 10 ? dy / m : 0; $('stick').firstChild.style.transform = `translate(${dx * k}px,${dy * k}px)` });
-for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, e => { if (stick?.id === e.pointerId) { stick = null; $('stick').hidden = true } });
-$('bAct').addEventListener('pointerdown', e => { e.preventDefault(); $('bAct').setPointerCapture(e.pointerId); press() });
-for (const t of ['pointerup', 'pointercancel']) $('bAct').addEventListener(t, release);
-for (const [id, d] of [['bLeft', -1], ['bRight', 1]]) {
-  $(id).addEventListener('pointerdown', e => { e.preventDefault(); $(id).setPointerCapture(e.pointerId); leanB = d });
-  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $(id).addEventListener(t, () => { if (leanB === d) leanB = 0 });
+// one round stick on the left and round buttons on the right, wherever you are. On the map a finger can also drag anywhere, and the stick follows it
+const joy = { id: null, x: 0, y: 0, from: null };        // from: where a drag on the map began
+const joyOff = () => { joy.x = joy.y = 0; $('joyKnob').style.transform = '' };
+function joyAt(e) {
+  const r = $('joy').getBoundingClientRect(), full = r.width * .36, f = joy.from, R = f ? 45 : full, x = e.clientX - (f ? f[0] : r.left + r.width / 2), y = e.clientY - (f ? f[1] : r.top + r.height / 2), d = Math.hypot(x, y), k = (d > R ? R / d : 1) * full / R, w = d < R * .2 ? 0 : Math.min(1, d / R / .8) / d;
+  joy.x = x * w || 0; joy.y = y * w || 0; $('joyKnob').style.transform = `translate(${x * k}px,${y * k}px)`;
 }
-// the basketball court, the garage and the bike park: a round stick on the left, round buttons on the right
-const joy = { id: null, x: 0, y: 0 };
-const joyAt = e => { const r = $('joy').getBoundingClientRect(), R = r.width * .36, x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2, d = Math.hypot(x, y), k = d > R ? R / d : 1, w = d < R * .2 ? 0 : Math.min(1, d / R / .8) / d; joy.x = x * w || 0; joy.y = y * w || 0; $('joy').firstElementChild.style.transform = `translate(${x * k}px,${y * k}px)` };
-$('joy').addEventListener('pointerdown', e => { e.preventDefault(); joy.id = e.pointerId; $('joy').setPointerCapture(e.pointerId); joyAt(e) });
-$('joy').addEventListener('pointermove', e => { if (joy.id === e.pointerId) joyAt(e) });
-for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $('joy').addEventListener(t, e => { if (joy.id === e.pointerId) { joy.id = null; joy.x = joy.y = 0; $('joy').firstElementChild.style.transform = '' } });
+for (const c of [cv, $('joy')]) {
+  c.addEventListener('pointerdown', e => {
+    if (c === cv) { if (!P || panelKind) return; cv.focus({ preventScroll: true }); if (scene === 'garage') return void takeDown(e); if (scene !== 'ride' || joy.id != null) return } else e.preventDefault();
+    joy.id = e.pointerId; joy.from = c === cv ? [e.clientX, e.clientY] : null; c.setPointerCapture(e.pointerId); joyAt(e);
+  });
+  c.addEventListener('pointermove', e => { if (joy.id === e.pointerId) joyAt(e) });
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) c.addEventListener(t, e => { if (joy.id === e.pointerId) { joy.id = null; joyOff() } });
+}
 for (const [id, down, up] of [['b1', () => { press(); if (scene === 'park' && PK.s.air > 0) PK.press = false }, () => release()], ['b2', () => padTwo()], ['b4', () => courtPass()], ['b3', () => { HC.tb = true }, () => { HC.tb = false }]]) {
   $(id).addEventListener('pointerdown', e => { e.preventDefault(); $(id).setPointerCapture(e.pointerId); down() }); if (up) for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $(id).addEventListener(t, up);
 }
@@ -824,17 +825,17 @@ const shut = i => P.lvl < (PLACES[i].lvl || 1); let told = 0;
 function ways() {
   const w = me.mv && !racing() && !me.boat && place().ways.find(w => Math.hypot(me.x - w.x, me.y - w.y) < w.r); if (!w) return;
   if (shut(w.go)) { if (T > told) { told = T + 6; tone(180, .2); toast(`${w.label} opens at level ${PLACES[w.go].lvl}. You're level ${P.lvl}. Catch more fish at the lake to level up.`, 5000) } return }
-  goTo(w.go); me.x = w.to[0]; me.y = w.to[1]; me.dir = w.dir; me.flip = !!w.flip; me.mv = false; stick = null; $('stick').hidden = true; landed = true; fade = 1; tune(w.go ? [523, 659, 784, 1047] : [784, 659, 523], .09); toast(w.go ? `Welcome to ${place().water}!` : 'Back in Grandview', 3000); noShadows();
+  goTo(w.go); me.x = w.to[0]; me.y = w.to[1]; me.dir = w.dir; me.flip = !!w.flip; me.mv = false; landed = true; fade = 1; tune(w.go ? [523, 659, 784, 1047] : [784, 659, 523], .09); toast(w.go ? `Welcome to ${place().water}!` : 'Back in Grandview', 3000); noShadows();
 }
 const alongside = o => o.place === here, together = o => alongside(o) && !!o.boat === !!me.boat && (!me.boat || Math.hypot(o.x - me.x, o.y - me.y) < 130);      // together: close enough to fish side by side. Boats see only boats
 // ---------- boats ----------
 const boatNo = () => BOATS.findIndex(b => b.id === P.equip.boat && has(b.id)) + 1;
 function shove() {                                       // off the dock
   if (!boatNo()) { tab = 'boat'; trying = {}; tone(520); return homeScreen() }
-  me.boat = boatNo(); [me.x, me.y] = place().off; me.a = 0; me.sp = 0; me.dir = 'side'; me.flip = false; me.mv = false; stick = null; $('stick').hidden = true; tune([196, 262, 330], .1, 'triangle');
+  me.boat = boatNo(); [me.x, me.y] = place().off; me.a = 0; me.sp = 0; me.dir = 'side'; me.flip = false; me.mv = false; landed = true; tune([196, 262, 330], .1, 'triangle');
   if (!P.equip.sailed) { P.equip.sailed = '1'; save(); toast('Steer for the dark water. The deeper it is, the bigger the fish. Stop anywhere to cast.', 7000) }
 }
-function tieUp() { if (!me.boat) return; if (scene === 'lake') leaveLake(); me.boat = 0; [me.x, me.y] = place().dock; me.dir = 'side'; me.flip = true; me.mv = false; stick = null; $('stick').hidden = true; tune([330, 262, 196], .1, 'triangle') }
+function tieUp() { if (!me.boat) return; if (scene === 'lake') leaveLake(); me.boat = 0; [me.x, me.y] = place().dock; me.dir = 'side'; me.flip = true; me.mv = false; landed = true; tune([330, 262, 196], .1, 'triangle') }
 const GARAGE = { x: 536, y: 380, sign: [536, 324] }, atGarage = () => !here && Math.hypot(me.x - GARAGE.x, me.y - GARAGE.y) < 22;
 const PARK = { x: 725, y: 322, sign: [725, 268] }, atPark = () => !here && me.x > 684 && me.x < 776 && me.y > 280 && me.y < 336;
 const GOLF = { x: 1185, y: 1114, sign: [1218, 1120] }, atGolf = () => !here && me.x > 1164 && me.x < 1208 && me.y > 1100 && me.y < 1130;
@@ -855,7 +856,7 @@ function leaveLake() { if (scene !== 'lake') return; if (F.help) return goHome()
 // ---------- riding ----------
 function ride(dt) {
   if (me.boat) me.a = Boat.turn(me.a, Boat.angle(me.dir, me.flip), dt * 7);
-  let dx = keys.has('r') - keys.has('l'), dy = keys.has('d') - keys.has('u'); if (stick && !dx && !dy) { dx = stick.dx; dy = stick.dy }
+  let dx = keys.has('r') - keys.has('l'), dy = keys.has('d') - keys.has('u'); if (!dx && !dy) { dx = joy.x; dy = joy.y }
   me.slipT = Math.max(0, (me.slipT || 0) - dt); me.mv = false; if (waiting()) return; if (!dx && !dy) landed = false; const go = (dx || dy) && !panelKind && !landed; if (me.boat) me.sp = lerp(me.sp, go ? BOATS[me.boat - 1].speed : 0, Math.min(1, dt * 2.6)); if (!go) return;       // landed: let go first, so nobody rides straight back
   const v = (me.boat ? me.sp : racing() ? Race.SPEED * (R.push > 0 ? Race.PUSH : 1) : RIDE * (has('tires') ? 1.35 : 1)) * dt, a = Math.atan2(dy, dx);
   for (const off of [0, .35, -.35, .7, -.7, 1.05, -1.05, 1.3, -1.3]) {       // steer along the curb instead of stopping dead
@@ -1188,7 +1189,7 @@ const teamOut = () => ({ ga: TF.id, gw: TF.st, gs: F.giant ? F.side : 0, gt: F.g
 let caught = null;
 function land() {
   const f = F.fish, k = FISH[f.k], old = P.log[f.k], best = !old || f.lb > old.best, xp = 10 * (k.at ? Math.min(10, k.lvl) : k.lvl) + Math.round((k.at ? Math.min(16, f.lb) : f.lb) * 5);      // the giants pay in coins, not in a rush of levels
-  F.st = 'yay'; F.t = 0; F.slump = 0; splash(1.4); App.buzz([40, 40, 40, 40, 120]); held = false; leanB = 0; tune([523, 659, 784, 1047]);
+  F.st = 'yay'; F.t = 0; F.slump = 0; splash(1.4); App.buzz([40, 40, 40, 40, 120]); held = false; tune([523, 659, 784, 1047]);
   P.bucket.push({ k: f.k, lb: f.lb }); P.log[f.k] = { n: (old?.n || 0) + 1, best: best ? f.lb : old.best }; catches++; lastFish = f; gainXp(xp); boardCatch(f); cupCatch(f); const goals = dailyHit({ k: f.k, lb: f.lb, lure: !!eq('bait').lure, place: here }); save(); hud(); caught = f;
   const pal = F.help ? F.help.name : F.pal; F.pal = ''; if (pal) onBoard(b => { const got = Board.team(b, Date.now()); saveBoard(); for (const m of got) toast('Achievement: ' + m.n + '!', 5000) });
   setTimeout(() => {
@@ -1292,7 +1293,7 @@ function lamp(x, y) {
   glow(x, y - 16, 58, 1.3); g.fillStyle = `rgba(255,250,225,${sky.dark})`; for (let i = 0; i < 4; i++) g.fillRect(Math.round(x + Math.sin(T * (1.7 + i * .4) + i * 2) * (20 + i * 5)), Math.round(y - 26 + Math.cos(T * (2.1 + i * .3) + i * 3) * 20), 3, 3 - (Math.sin(T * 22 + i) > 0));
 }
 function drawLake(dt) {
-  const hz = lake.hz = Math.round(VH * .36), up = Math.round((($('pad').offsetHeight || 80) + (VH > 700 ? 34 : 12) + App.safe.bottom) * VH / innerHeight),   // room for the buttons
+  const hz = lake.hz = Math.round(VH * .36), tall = VW < VH, q = VH / innerHeight, up = Math.round(((tall && innerWidth < 700 ? clamp(100 + (innerHeight - 600) * .4, 100, 196) : 92) + App.safe.bottom) * q),   // room for the buttons
     sh = lake.shore = VH - 118 - up, bw = 1440, W = sh - hz;
   if (me.wx == null) stepUp(); me.cx = me.sx == null ? me.wx : lerp(me.cx, me.wx, Math.min(1, dt * 8)); const cam = lake.cam = VW >= Bank.WIDE ? 0 : Math.round(clamp(me.cx - VW / 2, 0, Bank.WIDE - VW)); me.sx = me.wx - cam;
   const row = f => { for (let i = Math.floor(cam / bw); i * bw < cam + VW; i++) { g.save(); g.translate(i * bw - cam + (i % 2 ? bw : 0), 0); if (i % 2) g.scale(-1, 1); f(); g.restore() } };      // every other one is mirrored, so the ends meet
@@ -1321,7 +1322,8 @@ function drawLake(dt) {
   if (here && !me.boat && Season.id === 'fall') leaffall();
   drawWeather(lake.cam * .5);
   // power and tension bars, over the water
-  const w = Math.min(360, VW - 60), bx = (VW - w) / 2, by = hz + (VH > 700 ? 22 : -74);   // phones have room over the water, wide screens over the trees
+  const w = Math.min(360, VW - 60), bx = (VW - w) / 2, low = n => Math.max(hz + 22, (n + App.safe.top) * q);          // low: under the buttons on the right, which end n down the page
+  const by = Math.round(!tall ? hz + (VH > 700 ? 22 : -74) : F.st === 'fight' || F.st === 'bite' ? low(242) : Math.min(low(296), y - 192));      // upright phones have room over the water, wide screens over the trees
   if (lakeHint) text(lakeHint, VW / 2, by + 20, 20);
   if (F.st === 'charge') { boxy(bx, by, w, 24, '#061431'); g.fillStyle = '#ffd23e'; g.fillRect(bx, by, w * charge(), 24); text(`${coverAt(Math.max(.08, charge() * eq('pole').cast), 0) ? pl.blind ? 'It could snag there! ' : 'Fish hide there, but it could snag! ' : 'Let go to cast '}${Math.round(12 + Math.max(.08, charge() * eq('pole').cast) * 32)} ft`, VW / 2, by + 50, 20) }
   if (F.st === 'fight') {
@@ -1794,8 +1796,8 @@ function mark(p, a, foot, need, at) {
   if (need) { const d = Hoops.far(p) || 1, o = 58 + Math.sin(T * 8) * 7, ux = p.x / d, uz = d < 30 ? 1 : p.z / d, e = at(p.x + ux * (o + 34), 0, p.z + uz * (o + 34)), l = at(p.x + ux * o - uz * 24, 0, p.z + uz * o + ux * 24), r = at(p.x + ux * o + uz * 24, 0, p.z + uz * o - ux * 24); g.beginPath(); g.moveTo(e.x, e.y); g.lineTo(l.x, l.y); g.lineTo(r.x, r.y); g.closePath(); g.lineWidth = 6; g.strokeStyle = '#141224'; g.stroke(); g.fillStyle = '#ffd23e'; g.fill() }
 }
 // a button's picture: the rider's own outline in white. f: which frame. extra: small lines or a ball beside it
-const ICON = { flag: ['..wwww......', '..wwwwwww...', '..wwwwwwwww.', '..wwwwwww...', '..wwww......', '..ww........', '..ww........', '..ww........', '..ww........', 'wwwwwww.....'], club: ['.........ww.', '........ww..', '.......ww...', '......ww....', '.....ww.....', '....ww......', 'wwwwww......', 'wwwwww......', '.wwww....ww.', '.........ww.'], fish: ['....www.....', '..wwwwwww..w', '.ww.wwwwwwww', 'wwwwwwwwwww.', '.wwwwwwwwwww', '..wwwwwww..w', '....www.....'], door: ['.....ww.....', '...wwwwww...', '.wwwwwwwwww.', 'wwwwwwwwwwww', '.ww......ww.', '.ww.wwww.ww.', '.ww......ww.', '.ww.wwww.ww.', '.ww......ww.'], brush: ['.........ww.', '........wwww', '.......wwww.', '......wwww..', '..www.www...', '.wwwww.w....', '.wwwww......', 'wwwwww......', 'wwwww.......', 'www.........'], spin: ['...wwwww..w.', '..ww...ww.ww', '.ww.....wwww', '.w.....wwwww', '............', 'wwwww.....w.', 'wwww.....ww.', 'ww.ww...ww..', '.w..wwwww...'] };
-const padShow = on => { $('pad').hidden = true; $('bb').hidden = !on; $('bbs').className = ''; $('b2').hidden = $('b3').hidden = false; $('b4').hidden = true }, padSet = (id, s, f, x, c) => { setText($(id).children[1], s); padIcon(id, f, x); $(id).className = c };
+const ICON = { hook: ['.......www..', '.......w.w..', '.......www..', '........w...', '........w...', '.w......w...', 'www.....w...', '.w......w...', '.ww....ww...', '..wwwwww....'], yank: ['.....ww.....', '....wwww....', '...wwwwww...', '..wwwwwwww..', '....wwww....', '....wwww....', '....wwww....', '....wwww....', '............', '..wwwwwwww..'], reel: ['...wwwww....', '..w.....w...', '.w..www..w..', '.w.wwwww.w..', '.w.wwwww.www', '.w..www..w.w', '..w.....w.ww', '...wwwww....'], talk: ['.wwwwwwwwww.', 'wwwwwwwwwwww', 'ww..ww..ww.w', 'ww..ww..ww.w', 'wwwwwwwwwwww', '.wwwwwwwwww.', '..www.......', '..ww........', '..w.........'], boat: ['.....ww.....', '.....www....', '.....wwww...', '.....wwwww..', '.....ww.....', 'wwwwwwwwwwww', '.wwwwwwwwww.', '..wwwwwwww..'], flag: ['..wwww......', '..wwwwwww...', '..wwwwwwwww.', '..wwwwwww...', '..wwww......', '..ww........', '..ww........', '..ww........', '..ww........', 'wwwwwww.....'], club: ['.........ww.', '........ww..', '.......ww...', '......ww....', '.....ww.....', '....ww......', 'wwwwww......', 'wwwwww......', '.wwww....ww.', '.........ww.'], fish: ['....www.....', '..wwwwwww..w', '.ww.wwwwwwww', 'wwwwwwwwwww.', '.wwwwwwwwwww', '..wwwwwww..w', '....www.....'], door: ['.....ww.....', '...wwwwww...', '.wwwwwwwwww.', 'wwwwwwwwwwww', '.ww......ww.', '.ww.wwww.ww.', '.ww......ww.', '.ww.wwww.ww.', '.ww......ww.'], brush: ['.........ww.', '........wwww', '.......wwww.', '......wwww..', '..www.www...', '.wwwww.w....', '.wwwww......', 'wwwwww......', 'wwwww.......', 'www.........'], spin: ['...wwwww..w.', '..ww...ww.ww', '.ww.....wwww', '.w.....wwwww', '............', 'wwwww.....w.', 'wwww.....ww.', 'ww.ww...ww..', '.w..wwwww...'] };
+const padShow = on => { $('bb').hidden = !on; $('joy').className = $('bbs').className = ''; $('b1').hidden = $('b2').hidden = $('b3').hidden = false; $('b4').hidden = true }, padSet = (id, s, f, x, c) => { setText($(id).children[1], s); padIcon(id, f, x); $(id).className = c };
 const padRoom = () => innerWidth < 700 && innerHeight > innerWidth ? 196 : 92;      // how much of the screen's foot the round buttons need, where they'd cover the rider
 const padIcon = (id, f, extra) => { const key = P.av + f + extra; if ($(id).dataset.k === key) return; $(id).dataset.k = key; const x = $(id).firstElementChild.getContext('2d'), [sx, sy, w, h] = HOOPER[P.av][f].r, k = 34 / Math.max(w, h); x.clearRect(0, 0, 40, 40); x.globalCompositeOperation = 'source-over'; if (ICON[extra]) { x.fillStyle = '#fff'; return ICON[extra].forEach((r, j) => [...r].forEach((c, i) => { if (c === 'w') x.fillRect(2 + i * 3, 20 - ICON[extra].length * 1.5 + j * 3, 3, 3) })) } x.drawImage(IMG.hoop, sx, sy, w, h, 20 - w * k / 2, 38 - h * k, w * k, h * k); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, 40, 40); x.globalCompositeOperation = 'source-over'; for (const [a, b, c, d] of { ball: [[17, 0, 7, 5]], low: [[31, 27, 7, 7]], fast: [[0, 14, 8, 2], [0, 21, 6, 2], [0, 28, 8, 2]], hand: [[33, 12, 6, 3], [33, 18, 6, 3]], up: [[2, 4, 3, 10], [35, 4, 3, 10]], wall: [[36, 4, 3, 34]] }[extra]) x.fillRect(a, b, c, d) };
 // the score and the clock, or how free shooting is going. It takes the name card's place, so the phone's own edges and the buttons can't cover it
@@ -1808,7 +1810,7 @@ function courtScore() {
 function courtPrompt() {
   courtScore();
   const m = HC.m, has = isMine(), d = defending(), loose = m.vs && !has && !d, p = mine(), on = !panelKind, mt = mateHas(), off = !d && !loose || mt; $('b4').hidden = !(HC.duo && has); 
-  $('pad').hidden = true; $('bb').hidden = $('bBack').hidden = $('bBox').hidden = !on; $('bbs').className = (off ? '' : 'def') + (HC.duo ? ' duo' : '');
+  $('bb').hidden = $('bBack').hidden = $('bBox').hidden = !on; $('joy').className = ''; $('b1').hidden = false; $('bbs').className = (off ? '' : 'def') + (HC.duo ? ' duo' : '');
   const set = padSet; $('b2').hidden = false;
   if (mt) { set('b1', 'Call', 0, 'ball', ''); set('b2', 'Crossover', 1, 'low', 'dim'); set('b3', 'Sprint', 5, 'fast', p.turbo ? 'on' : p.gas < .2 ? 'dim' : '') }
   else if (off) { set('b4', 'Pass', 1, 'hand', ''); set('b1', p.pow != null ? 'Let go' : 'Shoot', 6, 'ball', !has || m.clear || !m.live ? 'dim' : ''); set('b2', 'Crossover', 1, 'low', !has || p.dcool > 0 ? 'dim' : ''); set('b3', 'Sprint', 5, 'fast', p.turbo ? 'on' : p.gas < .2 ? 'dim' : '') }
@@ -1847,21 +1849,21 @@ function crowd() {                                       // five at once: the la
 }
 const touch = matchMedia('(pointer: coarse)').matches, still = matchMedia('(prefers-reduced-motion:reduce)').matches; let lakeHint = '';
 function prompt() {
-  $('mini').hidden = $('bLog').hidden = $('bToday').hidden = ['court', 'garage', 'park', 'golf'].includes(scene); if (scene !== 'court') $('score').hidden = true; document.body.classList.toggle('oncourt', scene === 'court'); document.body.classList.toggle('indoors', scene === 'garage' || scene === 'park' || scene === 'golf'); if (scene === 'court') return courtPrompt(); if (scene === 'garage') return garagePrompt(); if (scene === 'park') return parkPrompt(); if (scene === 'golf') return golfPrompt(); $('bb').hidden = true; $('bAct').classList.remove('dim');
+  $('mini').hidden = $('bLog').hidden = $('bToday').hidden = ['court', 'garage', 'park', 'golf'].includes(scene); if (scene !== 'court') $('score').hidden = true; document.body.classList.toggle('oncourt', scene === 'court'); document.body.classList.toggle('indoors', scene === 'garage' || scene === 'park' || scene === 'golf'); if (scene === 'court') return courtPrompt(); if (scene === 'garage') return garagePrompt(); if (scene === 'park') return parkPrompt(); if (scene === 'golf') return golfPrompt();
   const run = scene === 'ride' && (racing() || waiting()), n = scene === 'ride' && !run ? near() : '', st = F.st;
-  let act = 'Go', hint = '';
-  if (run) { act = racing() ? R.left ? `Boost (${R.left})` : '' : !R.seen.size && R.at - Net.now() > 5000 ? 'Start now' : ''; hint = act && !touch ? 'Space is the red button' : '' }
-  else if (scene === 'ride') { act = n === 'home' ? 'Go in' : n === 'lake' ? 'Fish' : n === 'court' ? 'Play' : n === 'garage' ? 'Go in' : n === 'park' ? 'Tricks' : n === 'golf' ? 'Golf' : n === 'folk' ? 'Talk' : n === 'boat' ? boatNo() ? 'Boat' : 'Boats' : n === 'dock' ? 'Dock' : ''; hint = touch ? '' : n === 'boat' ? boatNo() ? 'Press Space to get in your boat' : 'Press Space to look at boats' : n === 'dock' ? 'Press Space to tie up at the dock' : n === 'court' ? touch ? '' : 'Press Space to play basketball' : n === 'folk' ? touch ? '' : `Press Space to talk to ${Folk.LIST[folkNear()]?.name}` : n === 'garage' ? touch ? '' : 'Press Space to go into your garage' : n === 'park' ? touch ? '' : 'Press Space to do bike tricks' : n === 'golf' ? touch ? '' : 'Press Space to play golf' : n === 'home' ? touch ? '' : 'Press Space to turn in fish and shop' : n === 'lake' ? touch ? '' : 'Press Space to fish here' : '' }
+  let act = '', hint = '', pic = 'hook';
+  if (run) { act = racing() ? R.left ? `Boost ${R.left}` : '' : !R.seen.size && R.at - Net.now() > 5000 ? 'Start now' : ''; pic = racing() ? 'fast' : 'flag'; hint = act && !touch ? 'Space is the red button' : '' }
+  else if (scene === 'ride') { pic = { home: 'door', lake: 'fish', court: 'ball', garage: 'door', park: 'spin', golf: 'flag', folk: 'talk', boat: 'boat', dock: 'boat' }[n]; act = n === 'home' ? 'Go in' : n === 'lake' ? 'Fish' : n === 'court' ? 'Play' : n === 'garage' ? 'Go in' : n === 'park' ? 'Tricks' : n === 'golf' ? 'Golf' : n === 'folk' ? 'Talk' : n === 'boat' ? boatNo() ? 'Boat' : 'Boats' : n === 'dock' ? 'Dock' : ''; hint = touch ? '' : n === 'boat' ? boatNo() ? 'Press Space to get in your boat' : 'Press Space to look at boats' : n === 'dock' ? 'Press Space to tie up at the dock' : n === 'court' ? touch ? '' : 'Press Space to play basketball' : n === 'folk' ? touch ? '' : `Press Space to talk to ${Folk.LIST[folkNear()]?.name}` : n === 'garage' ? touch ? '' : 'Press Space to go into your garage' : n === 'park' ? touch ? '' : 'Press Space to do bike tricks' : n === 'golf' ? touch ? '' : 'Press Space to play golf' : n === 'home' ? touch ? '' : 'Press Space to turn in fish and shop' : n === 'lake' ? touch ? '' : 'Press Space to fish here' : '' }
   else {
     const lure = luring();
-    act = st === 'idle' || st === 'cast' || st === 'snag' ? 'Cast' : st === 'charge' ? 'Let go' : lure && st !== 'bite' ? 'Reel' : 'Yank';
-    hint = st === 'snag' ? 'Snagged!' : st === 'idle' ? !packed().length ? 'No bait left. Ride to the Market' : F.walked || me.boat ? `Hold ${touch ? 'Cast' : 'Space'}. Bigger fish are farther out` : 'Walk with Left and Right, then cast' : st === 'wait' ? 'Yank when the bobber goes under' : st === 'bite' ? lure ? 'Strike! Yank!' : 'Yank!'
+    act = st === 'idle' || st === 'cast' || st === 'snag' ? 'Cast' : st === 'charge' ? 'Let go' : lure && st !== 'bite' ? 'Reel' : 'Yank'; pic = act === 'Reel' ? 'reel' : act === 'Yank' ? 'yank' : 'hook';
+    hint = st === 'snag' ? 'Snagged!' : st === 'idle' ? !packed().length ? 'No bait left. Ride to the Market' : F.walked || me.boat ? `Hold ${touch ? 'Cast' : 'Space'}. Bigger fish are farther out` : `Walk with the ${touch ? 'round stick' : 'left and right arrows'}, then cast` : st === 'wait' ? 'Yank when the bobber goes under' : st === 'bite' ? lure ? 'Strike! Yank!' : 'Yank!'
       : st === 'lure' ? F.chase ? held ? place().blind ? 'You feel a bump! Wiggle left and right' : 'It\'s following! Wiggle left and right' : 'Don\'t stop! Keep reeling' : held ? place().blind ? 'Keep reeling and feel for a bump' : 'Steer it past a fish' : `Hold ${touch ? 'Reel' : 'Space'} to reel in your ${eq('bait').lure}` : '';
   }
-  const lk = scene === 'lake', fight = lk && st === 'fight'; $('pad').className = lk ? 'lake' : ''; $('bLeft').hidden = $('bRight').hidden = !lk; const sail = scene === 'ride' && me.boat;
-  for (const [id, d] of [['bLeft', -1], ['bRight', 1]]) $(id).className = lk && (st === 'lure' || st === 'idle') ? lean() === d ? 'good' : '' : !fight ? 'dim' : F.side === d ? lean() === d ? 'good' : 'go' : '';
-  $('bAct').classList.toggle('go', lk && st === 'bite');
-  $('bAct').hidden = !act; setText($('bAct'), act || 'Go'); setText($('bBack'), run ? 'Leave the race' : F.help ? 'Stop helping' : me.boat ? lk ? 'Stop fishing' : 'Back to the dock' : place().leave || 'Leave the lake'); $('bBack').hidden = !lk && !run && !sail || !!panelKind; const ask = fight && !!F.giant && !F.mate && !F.rested && playing().length > 0; $('bBox').hidden = !lk || !!panelKind || st !== 'idle' && !ask; if (lk) setText($('bBox'), ask ? 'Wait for help' : packed().length ? 'Bait: ' + eq('bait').name : 'No bait left'); lakeHint = scene === 'lake' && !panelKind ? hint : ''; setText($('hint'), panelKind || scene === 'lake' ? '' : hint); $('pad').hidden = !!panelKind;
+  const lk = scene === 'lake', fight = lk && st === 'fight', sail = scene === 'ride' && me.boat;
+  document.body.classList.toggle('hooked', fight); padShow(!panelKind); $('b2').hidden = $('b3').hidden = true; $('b1').hidden = !act; if (act) padSet('b1', act, pic === 'ball' ? 6 : pic === 'fast' ? 5 : 0, pic, lk && st === 'bite' ? 'go' : '');
+  if (lk) $('joy').className = 'sides ' + (fight ? F.side ? (F.side < 0 ? 'l' : 'r') + (lean() === F.side ? ' good' : ' go') : '' : st === 'lure' || st === 'idle' && !me.boat ? '' : 'dim');      // in a fight the side to push lights up
+  setText($('bBack'), run ? 'Leave the race' : F.help ? 'Stop helping' : me.boat ? lk ? 'Stop fishing' : 'Back to the dock' : place().leave || 'Leave the lake'); $('bBack').hidden = !lk && !run && !sail || !!panelKind; const ask = fight && !!F.giant && !F.mate && !F.rested && playing().length > 0; $('bBox').hidden = !lk || !!panelKind || st !== 'idle' && !ask; if (lk) setText($('bBox'), ask ? 'Wait for help' : packed().length ? 'Bait: ' + eq('bait').name : 'No bait left'); lakeHint = scene === 'lake' && !panelKind ? hint : ''; setText($('hint'), panelKind || scene === 'lake' ? '' : hint);
 }
 
 // ---------- start, and carry on after a reload ----------
