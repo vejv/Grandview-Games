@@ -234,3 +234,5 @@ input::placeholder{color:#8fa6cf;opacity:1}
 #oche p{margin:3px 0 0;text-align:center;font-size:17px;line-height:21px;white-space:nowrap;color:#cfe0fb}#oche.late p{color:#ffa24d}
 .darts #bBack{left:auto;right:16px;top:124px}
 .darts #toasts{top:auto;bottom:16px}@media(max-width:480px){.darts #toasts{bottom:206px}#oche.cricket{width:212px;padding:5px 3px}#oche.cricket div{font-size:16px;padding:0 3px}#oche.cricket canvas,#oche.cricket i{width:16px;height:16px;line-height:16px}#oche.cricket .top i{height:20px;line-height:20px;font-size:13px;letter-spacing:-.5px}#oche.cricket b{width:32px;font-size:18px}}
+/* pool: the players' names are drawn along the top, so the buttons stay on the right, and there's only room for one more under Menu */
+.pool #right{margin-left:auto}.pool #right:has(#bEmote:not([hidden])) #bMute{display:none!important}
