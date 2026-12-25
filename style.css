@@ -239,3 +239,17 @@ input::placeholder{color:#8fa6cf;opacity:1}
 /* upright, the picture, name and coins share the top line and the rest gets the full width */
 @media(max-width:480px){.log .it{grid-template-columns:auto minmax(0,1fr) auto;row-gap:5px}.log .it>div{display:contents}.log .it p{grid-column:1/-1;order:9}.log .it .money{grid-column:3;text-align:end}}
 @media(max-width:350px){.log .it .money{grid-column:2;text-align:start}}
+/* the Market and Today on a phone: the same bigger letters as the fish log */
+@media(max-width:480px),(max-height:480px){
+:is(.home,.today,.profile) :is(.soft,.it p){font-size:22px}:is(.home,.today) .it b,:is(.home,.profile) .medal b{font-size:25px}
+:is(.home,.today) .it p.soft{font-size:21px;color:#b9cdf0}:is(.home,.today) .it p,.home :is(.medal,.award) p{text-wrap:pretty}
+:is(.home,.today) .it .money{font-size:27px}:is(.home,.today,.profile) .items h3{font-size:20px}
+.home .bars{font-size:21px;gap:5px}.home .bars>div{grid-template-columns:100px minmax(24px,1fr) 104px}
+.home .rank{font-size:22px}:is(.home,.profile) :is(.rank small,.award p,.medal p,dt){font-size:20px;color:#b9cdf0}.home .rank .money{font-size:22px}.home .award b,:is(.home,.profile) dd{font-size:23px}:is(.home,.profile) .ptitle{font-size:17px}
+.today .kinds button{font-size:22px}.today .kinds small,.today .finds small{font-size:20px}}
+/* upright, a piece of gear has its picture and name on the top line, and the rest gets the full width */
+@media(max-width:480px){.home .it:not(.slim):has(.bars)>div{display:contents}.home .it:not(.slim):has(.bars) :is(p,.bars){grid-column:1/-1;margin:0}.home .it:not(.slim):has(.bars){row-gap:7px}.home .it:not(.slim):has(.bars)>:last-child{order:9;margin-top:4px}
+.home .award>div:first-child{flex:1;min-width:0}.home .award .won{flex:0 0 auto;max-width:48%}
+:is(.home,.today) .tabs button,.today .trow button{font-size:clamp(15px,5.2vw,20px)}.home select{font-size:21px}}
+@media(max-width:350px){.home .trow{gap:8px}.home .tabs button{font-size:15.5px;padding:4px 0}.home .bars{font-size:19px}.home .bars>div{grid-template-columns:84px minmax(16px,1fr) 92px}}
+@media(max-width:370px){.home .it.slim :is(button:not(.pic),.on){grid-column:2/-1;justify-self:start}.home .rank{grid-template-columns:32px 44px minmax(0,1fr)}.home .rank .money{grid-column:3;text-align:start}}
