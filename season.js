@@ -20,17 +20,18 @@ function set(day) { today = day; const was = id + lights; id = shown || of(day);
 const fish = () => LIST[of(today)].fish;
 const lim = v => v < 0 ? 0 : v > 1 ? 1 : v;
 // each picture, painted: leaves and grass first, then the trees that were already orange and yellow. The buildings are brown and yellow too, so on those only the green changes
-// parts of a picture that aren't trees and keep their color: Autumn Lake's cabins, the cove's lighthouse and its house
-const STILL = { autumnback: [[226, 212, 318, 271], [410, 216, 496, 271], [596, 222, 670, 266], [886, 211, 974, 271]], coveback: [[860, 50, 1030, 286]] };
+// parts of a picture that aren't trees and keep their color: Autumn Lake's cabins, the cove's lighthouse and its house, and on its map the lighthouse, canoe, tents, fire, bridge and dock
+const STILL = { autumnback: [[226, 212, 318, 271], [410, 216, 496, 271], [596, 222, 670, 266], [886, 211, 974, 271]], coveback: [[860, 50, 1030, 286]],
+  covemap: [[674, 560, 714, 674], [552, 906, 604, 936], [556, 118, 614, 170], [778, 92, 834, 144], [744, 144, 788, 188], [944, 206, 1028, 268], [416, 912, 544, 946]] };
 const done = {}, BULBS = {}, HUES = ['#fc121b', '#fdde14', '#67d922', '#0b8ffe', '#fd7b01'], OFF = ['#940614', '#a27405', '#305718', '#20327c', '#9b3801'];
 function paint(name, img) {
   if (id === 'fall') return img; const key = name + id; if (done[key]) return done[key]; for (const k in done) if (!k.endsWith(id)) delete done[k];
-  const c = document.createElement('canvas'), W = c.width = img.width, H = c.height = img.height, x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0); const D = x.getImageData(0, 0, W, H), a = D.data, map = name.endsWith('map'), soil = /^(pond|cove|autumn)bank$/.test(name), red = name === 'autumnback' || name === 'coveback' || name === 'autumnbank', still = STILL[name] || [], tree = ['spots', 'court', 'cover'].includes(name) ? 0 : 1, leaf = map && id === 'winter' ? new Uint8Array(W * H) : null;
+  const c = document.createElement('canvas'), W = c.width = img.width, H = c.height = img.height, x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0); const D = x.getImageData(0, 0, W, H), a = D.data, map = name.endsWith('map'), soil = /^(pond|cove|autumn)bank$/.test(name), red = name === 'autumnback' || name === 'coveback' || name === 'covemap' || name === 'autumnbank', still = STILL[name] || [], tree = ['spots', 'court', 'cover'].includes(name) ? 0 : 1, leaf = map && id === 'winter' ? new Uint8Array(W * H) : null;
   for (let i = 0, p = 0; i < a.length; i += 4, p++) {
     if (!a[i + 3]) continue; const r = a[i] / 255, g = a[i + 1] / 255, b = a[i + 2] / 255, X = p % W, Y = p / W | 0, kept = still.some(q => X >= q[0] && X < q[2] && Y >= q[1] && Y < q[3]) && !(name === 'autumnback' && r > (Y < 246 ? .2 : .52) && b < r * .4);      // (leaves behind a cabin's roof do change)
     if (name === 'autumnback' && Y < 165 && b > .3 && g > r * .7 && r + g + b > 1.5) continue;      // the glow in the sky stays
     const rosy = red && !kept ? lim((r - Math.max(g, b) * 1.6) * 6) : 0, mx = Math.max(r, g, b); if (mx < .05) continue; const s = (mx - Math.min(r, g, b)) / mx, v = .3 * r + .59 * g + .11 * b;
-    const green = lim((g - Math.max(r * .96, b * 1.02)) * 9), warm = tree * lim((r - g * 1.12) * 4) * (name === 'park' || name === 'back' ? 1 : lim((g - b * 1.25) * 6)) * lim((s - (soil ? .8 : .62)) * 5) * (kept ? 0 : 1), yellow = (name === 'court' ? lim((g - r * .8) * 9) : tree) * lim((Math.min(r, g) - b * 1.9) * 5) * lim((s - .55) * 5); let k, R, G, B;
+    const green = lim((g - Math.max(r * .96, b * 1.02)) * 9), warm = tree * lim((r - g * 1.12) * 4) * (name === 'park' || name === 'back' ? 1 : lim((g - b * 1.25) * 6)) * lim((s - (soil ? .8 : .62)) * 5) * (kept ? 0 : 1), yellow = (kept ? 0 : 1) * (name === 'court' ? lim((g - r * .8) * 9) : tree) * lim((Math.min(r, g) - b * 1.9) * 5) * lim((s - .55) * 5); let k, R, G, B;
     if (id === 'winter') {                               // shadows go blue, and everything else to snow
       k = Math.max(green, Math.min(1, yellow * 1.6), warm, rosy, soil && Y > H * (name === 'pondbank' ? .055 : .11) && r > b * 1.25 ? .62 : 0); if (k < .02) continue; const t = lim((v - .07) / .42) ** .62;
       if (t < .5) { R = .13 + .98 * t; G = .2 + 1.04 * t; B = .3 + 1.12 * t } else { const u = t * 2 - 1; R = .62 + .35 * u; G = .72 + .265 * u; B = .86 + .14 * u }
