@@ -15,7 +15,7 @@ let bad = 0; for (const [what, ids, rule] of checks) { const ok = inside(rule), 
 const digit = [...new Set([...all.matchAll(/'((?!2d')[0-9][a-z])'|\['([0-9])' \+/g)].map(m => m[1] || m[2] + '…'))];
 console.log(digit.length ? 'REFUSED' : 'ok     ', 'names shared online', digit.length ? digit.join(', ') : '');
 // a fish or bait without a picture stops the game where it's drawn (bait2's is in the older things.webp)
-const art = get(['fishart.js', 'gearart.js'], '{ fish: Object.keys(FISH).filter(k => !FISHART[k]), bait: BAITS.map(b => b.id).filter(k => k !== 'bait2' && !GEARART[k] && !PIX[k]) }'), bare = [...art.fish, ...art.bait];
+const art = get(['fishart.js', 'gearart.js'], '{ fish: Object.keys(FISH).filter(k => !FISHART[k]), bait: BAITS.map(b => b.id).filter(k => k !== "bait2" && !GEARART[k] && !PIX[k]) }'), bare = [...art.fish, ...art.bait];
 console.log(bare.length ? 'MISSING' : 'ok     ', 'pictures', bare.join(', '));
 if (bad) console.log('\nGive each new one an id of x and one or two more letters or numbers, such as x1. The rules in Firebase already take those.');
 if (digit.length) console.log('\nStart each name shared online with a small letter, such as uj in place of 0j.');
