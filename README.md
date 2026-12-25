@@ -49,7 +49,7 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | `store.js` | Everything that talks to Firebase: signing in, saves, who is online. |
 | `firebase-config.js` | Which Firebase project to use. Public by design. |
 | `database.rules.json` | Who can read and write what. Paste into Firebase > Realtime Database > Rules after changing it. |
-| `tools/check-rules.js` | Checks that the rules know every fish, bait, award and saved setting in the game. Run `node tools/check-rules.js` after adding one. |
+| `tools/check-rules.js` | Checks that the database will take every fish, bait, award, saved setting and shared name in the game, and that each fish and bait has a picture. GitHub runs it on every pull request (`.github/workflows/check.yml`). Run `node tools/check-rules.js` after adding one. |
 | `data.js`, `riders.js`, `img/` | Generated sprites, ride mask and pictures. `riders.js` holds each rider's frames. They include slanted rides and five views on the court: `MOVES` and `courtPose` in `game.js` pick those. |
 | `art/` | `rider_from.py` makes a new rider out of Jagger's frames and a picture of five heads. Keegan was made with it, on Jagger's blue bike. |
 
@@ -69,7 +69,9 @@ A forgotten PIN can't be looked up. To rescue a save, have the player make a new
 To keep a player off everyone else's Leader Board, such as one used for testing, set `board/<uid>/test` to `true` in Firebase > Realtime Database > Data. Players can't change it themselves. Remove it to rank them again.
 
 ## Safety
-- **Adding a fish, bait, award, achievement or saved setting (`equip.something`)?** Add its id to the lists in `database.rules.json` too, run `node tools/check-rules.js`, and put the new rules into Firebase **before** the game goes live. The rules refuse a save with a name they don't know. An id that starts with `x` and has one or two more letters or numbers, such as `x1`, works without a rules change. What riders share online can use any new key of one or two small letters and numbers.
+- **Adding a fish, bait, award, achievement or saved setting (`equip.something`)?** Give it an id of `x` and one or two more letters or numbers, such as `x1` or `xab`. The rules in Firebase already take those, so nothing else is needed. The rules refuse a save with any other name they don't know, and that player's progress stops saving. `CLAUDE.md` has the steps.
+- **Changing `database.rules.json`?** The file here doesn't reach Firebase by itself. Only the owner can paste it in, and that has to happen **before** the game goes live. The check on a pull request stays red when the file differs, as a reminder.
+- What riders share online can use any new name of one or two small letters and numbers that starts with a letter.
 - Names are the only words players can show each other. There is no chat, no links and no uploads. Names are always drawn as text, never as HTML. `names.js` refuses swearing and rude names when a player is made, and shows one that slips past as "Player" on everyone else's screen. Its words are scrambled: run `Names.code('word')` in the browser console to get the form to add.
 - Everything read from other players is checked before use (`Net.others()` in `store.js`, `Board.clean()` in `board.js`). Check anything new there too, because the database rules only limit sizes and types. Look names up with `Object.hasOwn`, since a word like `constructor` exists on every plain object.
 - The policy at the top of `index.html` lists the only places the page may load code from or talk to. A new outside service has to be added there.
