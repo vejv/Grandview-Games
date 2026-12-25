@@ -970,7 +970,7 @@ function smooth(o, dt) {
   return s;
 }
 // a big fish is news to everyone, wherever they are. Runs a few times a second
-const caughtAt = o => o.at ? ' at ' + (o.at === 1 ? 'the lake' : PLACES[o.at - 1].water) : '';          // where a friend's fish was caught, even if they've moved on. An old page doesn't say
+const caughtAt = o => PLACES[o.at - 1] ? ' at ' + (o.at === 1 ? 'the lake' : PLACES[o.at - 1].water) : '';          // where a friend's fish was caught, even if they've moved on. An old page doesn't say
 const news = new Map();
 function newsStep() {
   for (const o of playing()) {
