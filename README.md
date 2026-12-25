@@ -42,7 +42,7 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | `finds.js` | Hidden finds: the 15 kinds, and where the day's are. The same for everyone, from the date. |
 | `neighbors.js` | The neighbors: who they are, their stories and errands, the daily ones, and how it is saved. Their pictures are `img/folk.webp`, cut by `folk.py`, with the places in `folkart.js`. Talking to them is under "the neighbors" in `game.js`. |
 | `spotart.js` | Where the Market, garage, bike park and court are in `img/spots.webp`. |
-| `season.js` | The seasons, by date: how the maps are painted, what falls from the sky, holiday lights, and the season's own fish. Add `?season=spring` to the address to look ahead. |
+| `season.js` | The seasons, by date: how the maps are painted, what falls from the sky, holiday lights (the Christmas tree is `img/xmas.webp`, made by `xmas.py`, and drawn by `xmas()` in `game.js`), and the season's own fish. Add `?season=spring` to the address to look ahead. |
 | `emotes.js` | The six quick emotes. There is still nothing to type. |
 | `app.js`, `manifest.webmanifest` | The home screen icon (opens full screen and stays signed in), buzzing on phones that allow it, and the text of How to play. |
 | `names.js` | Which names are refused, and how other players' names are shown. |
