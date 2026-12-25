@@ -911,7 +911,7 @@ function tag(av, name, x, y, size, col, up, real = true) {
   g.fillStyle = t.ink; g.textAlign = 'center'; g.fillText(t.n, X + F + (w - F) / 2, Y + 11);
 }
 function sign(label, x, y) {
-  const b = Math.round(Math.sin(T * 3) * 3); g.font = "400 14px 'Jersey 20','Trebuchet MS',sans-serif"; const w = Math.ceil(g.measureText(label).width) + 16;
+  const b = Math.round(Math.sin(T * 3) * 3); g.font = "400 17px 'Jersey 20','Trebuchet MS',sans-serif"; const w = Math.ceil(g.measureText(label).width) + 12;
   boxy(x - w / 2, y - 23 + b, w, 18, '#dd1322'); g.fillStyle = '#141224'; for (let i = 0; i < 5; i++) g.fillRect(x - 5 + i, y - 1 + b + i, 10 - i * 2, 1.5); text(label, x, y - 9 + b, 14);
 }
 // the places to go, drawn on top of the map: name, and the map point of the picture's top left corner. A Market is placed by its middle and the foot of its wall
