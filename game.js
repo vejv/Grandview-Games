@@ -1516,7 +1516,7 @@ function drawPark(dt) {
 // The holes, the rules and the pictures are in golf.js. Friends on the same hole can be seen playing it
 const myGolf = () => LB.me?.x.golf?.v || 0, holeBest = i => +(P.equip.gbest || '')[i] || 0;
 function enterGolf() { fade = .6; scene = 'golf'; GF ||= { s: null, cam: {} }; GF.pops = []; stopInput(); $('toasts').replaceChildren(); tone(523, .25, .08, 'triangle', 0, 784); golfScreen(); if (Date.now() - LB.at > 20000 && !LB.busy) readBoard().then(() => { if (panelKind === 'golf' && !GF.end) golfScreen() }) }
-function leaveGolf() { if (scene !== 'golf') return; stopInput(); GF.end = null; if (GF.s?.st === 'done') GF = null; scene = 'ride'; held = false; fade = .6; if (panelKind === 'golf') hide(); cv.focus({ preventScroll: true }) }
+function leaveGolf() { if (scene !== 'golf') return; stopInput(); GF.end = null; if (GF.s?.st === 'done') GF = null; else if (GF.s) toast('Your round is waiting. Come back and pick up where you left off, any time before you quit the game.', 5000); scene = 'ride'; held = false; fade = .6; if (panelKind === 'golf') hide(); cv.focus({ preventScroll: true }) }
 function runGolf() { GF = { s: Golf.start(), cam: {}, pops: [] }; hide(); fade = .5; tune([523, 659, 784], .08); cv.focus({ preventScroll: true }) }
 const golfClub = by => { if (scene === 'golf' && !panelKind && GF.s && Golf.club(GF.s, by)) tone(520, .06, .05) };
 // before, during and after a round. During one it's the scorecard
@@ -1528,14 +1528,13 @@ function golfScreen() {
     end ? el('p', {}, !end.was ? 'That\'s your first round. Can you beat it?' : end.n < end.was ? `A new best! Your old one was ${end.was}.` : `Your best is ${end.was}.`) : !on && was > 0 && el('p', {}, `Your best round is ${say(was)}.`), end?.coins > 0 && el('p', {}, `First round today: +${end.coins} coins.`), card,
     on ? el('p', { cls: 'soft' }, `Hole ${s.i + 1} of 9${s.card.length ? `, ${Golf.vs(Golf.over(s))}${Golf.over(s) ? '' : ' par'} so far` : ''}.`) : !end && el('p', { cls: 'soft' }, `Nine short holes, about three minutes. Hold ${h} and let go when the dial is in the green. Early goes short and left, late goes long and right. The wind moves the ball, so turn your line against it with ${l}. ${c} changes clubs. On the green, let go when the bar gets to the hole. Fewest strokes wins.`),
     pals.length > 0 && el('p', {}, 'On the course: ' + pals.map(o => `${o.name}, hole ${o.golf.i + 1}${o.golf.n ? ' (' + Golf.vs(o.golf.n) + ')' : ''}`).join(', ')),
-    el('div', { cls: 'rowb' }, on ? el('button', { cls: 'grow', on: hide }, 'Keep playing') : el('button', { cls: 'grow', on: runGolf }, end ? 'Play again' : 'Tee off'), on && el('button', { cls: 'alt', on: runGolf }, 'Start over')),
-    el('h3', {}, 'Best rounds'), top.length ? el('div', { cls: 'items' }, ...top.map((q, i) => el('div', { cls: 'rank' + (q.id === pid ? ' me' : '') }, el('span', { cls: 'n n' + (i + 1) }, i + 1), face(q.r), el('span', { cls: 'who' }, q.r.n), el('span', { cls: 'money' }, SCORE.g(q.v))))) : el('p', { cls: 'soft' }, 'Nobody has one yet.'),
-    el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: leaveGolf }, 'Leave the course'))));
+    el('div', { cls: 'rowb' }, on ? el('button', { cls: 'grow', on: hide }, 'Keep playing') : el('button', { cls: 'grow', on: runGolf }, end ? 'Play again' : 'Tee off'), on && el('button', { cls: 'alt', on: runGolf }, 'Start over'), el('button', { cls: 'alt', on: leaveGolf }, 'Leave the course')),
+    el('h3', {}, 'Best rounds'), top.length ? el('div', { cls: 'items' }, ...top.map((q, i) => el('div', { cls: 'rank' + (q.id === pid ? ' me' : '') }, el('span', { cls: 'n n' + (i + 1) }, i + 1), face(q.r), el('span', { cls: 'who' }, q.r.n), el('span', { cls: 'money' }, SCORE.g(q.v))))) : el('p', { cls: 'soft' }, 'Nobody has one yet.')));
 }
 function golfPrompt() {
   const s = GF.s, on = !!s && !panelKind && s.st !== 'done', aim = on && s.st === 'aim', go = on && s.st === 'power'; padShow(on); padSet('b1', go ? 'Let go' : s?.club === Golf.PUTT ? 'Putt' : 'Swing', 1, 'club', go ? 'go' : aim ? '' : 'dim'); padSet('b2', 'Club', 0, 'spin', aim ? '' : 'dim'); padSet('b3', 'See flag', 0, 'flag', aim ? HC.tb ? 'on' : '' : 'dim');
   $('b2').hidden = !!s && s.lie === 'green'; $('b3').hidden = !s || !HC.tb && (!aim || Golf.toPin(s) < s.D * 1.15 + 20);      // only the buttons that do something
-  setText($('bBack'), 'Leave the course'); $('bBack').hidden = !!panelKind || on; setText($('bBox'), 'Scorecard'); $('bBox').hidden = !on; setText($('hint'), aim && !touch && s.i === 0 && s.shots < 2 ? s.club === Golf.PUTT ? 'Hold Space, and let go when the bar gets to the hole' : 'Left and right to aim. Hold Space, and let go in the green' : '');
+  setText($('bBack'), 'Leave'); $('bBack').hidden = !!panelKind; setText($('bBox'), 'Scorecard'); $('bBox').hidden = !on; setText($('hint'), aim && !touch && s.i === 0 && s.shots < 2 ? s.club === Golf.PUTT ? 'Hold Space, and let go when the bar gets to the hole' : 'Left and right to aim. Hold Space, and let go in the green' : '');
 }
 function golfDone() {
   const s = GF.s, n = Golf.total(s), was = myGolf(), day = today1(); let coins = 0;
@@ -1635,7 +1634,7 @@ function courtMenu() {
     el('h3', {}, 'Two on two'), el('div', { cls: 'rowb' }, ...open.map(o => el('button', { cls: 'grow', on: go(() => joinDuo(o)) }, `Join ${o.name}'s game`)), el('button', { cls: 'alt grow', on: go(openDuo) }, open.length ? 'Start another one' : 'Set up a game')),
     el('h3', {}, 'One on one against the computer'), el('div', { cls: 'rowb' }, ...Hoops.LEVELS.map((l, i) => el('button', { cls: 'alt grow', on: go(() => playCpu(i)) }, l.n))),
     el('h3', {}, 'One on one against a player'), os.length ? el('div', { cls: 'rowb' }, ...os.map(o => el('button', { cls: 'alt grow', on: go(() => challenge(o)) }, `${o.name}${o.scene === 'court' ? '' : o.scene === 'lake' ? ' (fishing)' : ' (riding)'}`))) : el('p', { cls: 'soft' }, 'Nobody else is on right now.'),
-    el('p', { cls: 'soft' }, `Move with the ${touch ? 'round stick' : 'arrow keys'}. ${touch ? 'Hold Shoot' : 'Hold Space'} to jump, and let go when the meter is in the green. The green is bigger close to the hoop and smaller with someone in front of you. ${touch ? 'Crossover' : 'X'} is a quick move to get past them, and ${touch ? 'Sprint' : 'Shift'} makes you faster for a while. When they have the ball, the same buttons are Block, Steal and Guard. Hold Guard to stay between them and the hoop. After you win the ball, take it back past the white line first. Shots from behind it count 2. In two on two, ${touch ? 'Pass' : 'Z'} throws the ball to your teammate, and when they have it ${touch ? 'Call' : 'Space'} asks for it.`),
+    el('p', { cls: 'soft' }, `Move with the ${touch ? 'round stick' : 'arrow keys'}. ${touch ? 'Hold Shoot' : 'Hold Space'} to jump, and let go when the needle on the dial is in the green, just like golf. Amber can still roll in. The green is bigger close to the hoop and smaller with someone in front of you. ${touch ? 'Crossover' : 'X'} is a quick move to get past them, and ${touch ? 'Sprint' : 'Shift'} makes you faster for a while. When they have the ball, the same buttons are Block, Steal and Guard. Hold Guard to stay between them and the hoop. After you win the ball, take it back past the white line first. Shots from behind it count 2. In two on two, ${touch ? 'Pass' : 'Z'} throws the ball to your teammate, and when they have it ${touch ? 'Call' : 'Space'} asks for it.`),
     el('div', { cls: 'rowb' }, el('button', { on: hide }, busy ? 'Keep playing' : 'Close'), el('button', { cls: 'alt', on: leaveCourt }, 'Leave the court'))));
 }
 function challenge(o) {
@@ -1720,7 +1719,7 @@ function courtEvent(e) {
   const my = e.who === HC.i, us = ours(e.who), n = HC.m.vs ? nameOf(e.who) : '', m = HC.m, good = '#8df08a', bad = '#ffb0a8', c = us ? good : bad;
   if (HC.host && (HC.foe || HC.duo && online()) && EVS.includes(e.k)) HC.news.push(EVS.indexOf(e.k) * m.p.length * 5 + e.who * 5 + (e.n || 0));
   if (e.k === 'rim') tone(300, .09, .07, 'triangle'); else if (e.k === 'board') tone(170, .08, .09, 'triangle'); else if (e.k === 'bounce') tone(95, .09, .12, 'sine', 0, 60); else if (e.k === 'shot') tone(420, .12, .04, 'triangle', 0, 620); else if (e.k === 'jump') tone(260, .1, .04, 'square', 0, 420);
-  if (e.k === 'shot' && my) { const a = Math.abs(e.n); HC.pop = { s: a <= .4 ? 'Perfect!' : a <= 1 ? 'Good release' : e.n < 0 ? a < 2 ? 'A little early' : 'Too early' : a < 2 ? 'A little late' : 'Too late', c: a <= 1 ? '#8df08a' : '#ffd23e', t: T + 1.1 } }
+  if (e.k === 'shot' && my) { const a = Math.abs(e.n); HC.pop = { e: e.n, s: a <= .4 ? 'Perfect!' : a <= 1 ? 'Good release' : e.n < 0 ? a < 2 ? 'A little early' : 'Too early' : a < 2 ? 'A little late' : 'Too late', c: a <= 1 ? '#8df08a' : '#ffd23e', t: T + 1.1 } }
   if (e.k === 'cross') tone(520, .09, .05, 'square', 0, 300); if (e.k === 'fooled') { if (my || e.n === HC.i || !HC.duo) says(my ? 'You lost them!' : n + ' got past you!', c, 1); my && tune([784, 988], .06) }
   if (e.k === 'score') { Sound.fx('swish'); if (m.vs || m.row > 2) Sound.fx('cheer', !m.vs ? .35 : us ? 1 : .5) }
   if (m.vs && (e.k === 'block' || e.k === 'miss' || e.k === 'steal')) Sound.fx('ooh'); if (e.k === 'win') Sound.fx('cheer', us ? 1.6 : .7);
@@ -1836,11 +1835,14 @@ function ball(x, y, k) {
 }
 // what only I see around my player: the shot meter, how the last shot was timed, sprint left, and the way back to the line
 function mark(p, a, foot, need, at) {
-  const m = HC.m, k = Math.max(a.k, .45);
-  if (p.pow != null) {                                    // a curved meter beside the shooter. It fills upward, and the green part is near the top
-    const left = a.x + 120 * k > VW - 8, x = a.x, y = a.y - 98 * a.k, r = 92 * k, A = f => { const t = .95 - 2.05 * clamp(f, 0, 1.04) / 1.04; return left ? Math.PI - t : t }, arc = (f0, f1, c, w) => { g.strokeStyle = c; g.lineWidth = w * k; g.beginPath(); g.arc(x, y, r, A(f0), A(f1), !left); g.stroke() };
-    arc(-.03, 1.04, '#141224', 27); arc(0, 1.03, '#44506b', 18); arc(0, Math.min(p.pow, 1.03), '#ffffff', 18); const z = Math.abs(p.pow - Hoops.SWEET) < p.w; arc(Hoops.SWEET - p.w, Math.min(1.03, Hoops.SWEET + p.w), z ? '#a8ff9a' : '#2fc93a', 18); const f = Math.min(p.pow, 1.03); arc(f - .012, f + .012, '#141224', 27); arc(f - .006, f + .006, '#ffd23e', 27);
-  } else if (HC.pop && T < HC.pop.t) text(HC.pop.s, a.x, a.y - 222 * a.k - (HC.pop.t - T < .9 ? (.9 - HC.pop.t + T) * 14 : 0), 20, HC.pop.c);
+  // golf's dial, on the side away from the hoop. The whole dial is the time until the shot goes by itself, green is a sure make and amber can still roll in. The needle stays where I let go for a moment
+  const pop = HC.pop && T < HC.pop.t ? HC.pop : null, on = p.pow != null, F = Hoops.LATE;
+  if (on || pop && pop.t - T > .5) {
+    const r = 44, s = Hoops.SWEET, w = p.w || .08, hoop = at(0, 0, 0).x, o = r + 24 + 34 * a.k; let side = hoop > a.x ? -1 : 1; if (a.x + side * (o + r + 8) < 0 || a.x + side * (o + r + 8) > VW) side = -side;
+    const u = VW / innerWidth, y = Math.max(a.y - 100 * a.k, r + 14); if (side < 0 && y - r - 14 < (176 + App.safe.top) * u && a.x - o - r - 14 < 258 * u) side = 1;      // not under the buttons at the top left
+    const x = clamp(a.x + side * o, r + 14, VW - r - 14); Golf.dialAt(g, x, y, r, (s - w) / F, (s + w) / F, w / F, clamp((on ? p.pow : s + pop.e * w) / F, .001, 1)); text('Shot', x, y - 4, 17, '#ffd23e'); text(Math.round(Hoops.far(p) * 19.75 / Hoops.ARC) + ' ft', x, y + 15, 17);
+  }
+  if (!on && pop) text(pop.s, a.x, a.y - 222 * a.k - 14 - (pop.t - T < .9 ? (.9 - pop.t + T) * 14 : 0), 20, pop.c);
   if (p.gas < .98) { const w = 70 * foot.k; boxy(foot.x - w / 2, foot.y + 14 * foot.k, w, 7, '#061431'); g.fillStyle = p.gas > .3 ? '#ffd23e' : '#ff5a5f'; g.fillRect(foot.x - w / 2 | 0, foot.y + 14 * foot.k | 0, w * p.gas, 7) }
   if (need) { const d = Hoops.far(p) || 1, o = 58 + Math.sin(T * 8) * 7, ux = p.x / d, uz = d < 30 ? 1 : p.z / d, e = at(p.x + ux * (o + 34), 0, p.z + uz * (o + 34)), l = at(p.x + ux * o - uz * 24, 0, p.z + uz * o + ux * 24), r = at(p.x + ux * o + uz * 24, 0, p.z + uz * o - ux * 24); g.beginPath(); g.moveTo(e.x, e.y); g.lineTo(l.x, l.y); g.lineTo(r.x, r.y); g.closePath(); g.lineWidth = 6; g.strokeStyle = '#141224'; g.stroke(); g.fillStyle = '#ffd23e'; g.fill() }
 }
@@ -1862,7 +1864,7 @@ function courtPrompt() {
   $('bb').hidden = $('bBack').hidden = $('bBox').hidden = !on; $('joy').className = ''; $('b1').hidden = false; $('bbs').className = (off ? '' : 'def') + (HC.duo ? ' duo' : '');
   const set = padSet; $('b2').hidden = false;
   if (mt) { set('b1', 'Call', 0, 'ball', ''); set('b2', 'Crossover', 1, 'low', 'dim'); set('b3', 'Sprint', 5, 'fast', p.turbo ? 'on' : p.gas < .2 ? 'dim' : '') }
-  else if (off) { set('b4', 'Pass', 1, 'hand', ''); set('b1', p.pow != null ? 'Let go' : 'Shoot', 6, 'ball', !has || m.clear || !m.live ? 'dim' : ''); set('b2', 'Crossover', 1, 'low', !has || p.dcool > 0 ? 'dim' : ''); set('b3', 'Sprint', 5, 'fast', p.turbo ? 'on' : p.gas < .2 ? 'dim' : '') }
+  else if (off) { set('b4', 'Pass', 1, 'hand', ''); set('b1', p.pow != null ? 'Let go' : 'Shoot', 6, 'ball', p.pow != null ? 'go' : !has || m.clear || !m.live ? 'dim' : ''); set('b2', 'Crossover', 1, 'low', !has || p.dcool > 0 ? 'dim' : ''); set('b3', 'Sprint', 5, 'fast', p.turbo ? 'on' : p.gas < .2 ? 'dim' : '') }
   else { set('b1', d ? 'Block' : 'Jump', 6, 'up', d && m.p.some((q, i) => !ours(i) && q.pow != null && Hoops.gap(p, q) < (HC.duo ? 130 : 1e4)) ? 'go' : ''); set('b2', 'Steal', 1, 'hand', !d || p.cool > 0 ? 'dim' : ''); set('b3', d ? 'Guard' : 'Sprint', d ? 1 : 5, d ? 'wall' : 'fast', p.turbo ? 'on' : p.gas < .2 ? 'dim' : '') }
   setText($('bBack'), 'Leave'); setText($('bBox'), 'Change game'); setText($('hint'), '');
 }
@@ -1898,7 +1900,7 @@ function crowd() {                                       // five at once: the la
 }
 const touch = matchMedia('(pointer: coarse)').matches, still = matchMedia('(prefers-reduced-motion:reduce)').matches; let lakeHint = '';
 function prompt() {
-  $('mini').hidden = $('bLog').hidden = $('bToday').hidden = ['court', 'garage', 'park', 'golf'].includes(scene); if (scene !== 'court') $('score').hidden = true; document.body.classList.toggle('oncourt', scene === 'court'); document.body.classList.toggle('indoors', scene === 'garage' || scene === 'park' || scene === 'golf'); if (scene === 'court') return courtPrompt(); if (scene === 'garage') return garagePrompt(); if (scene === 'park') return parkPrompt(); if (scene === 'golf') return golfPrompt();
+  $('mini').hidden = $('bLog').hidden = $('bToday').hidden = ['court', 'garage', 'park', 'golf'].includes(scene); if (scene !== 'court') $('score').hidden = true; document.body.classList.toggle('oncourt', scene === 'court'); document.body.classList.toggle('ongolf', scene === 'golf'); document.body.classList.toggle('indoors', scene === 'garage' || scene === 'park' || scene === 'golf'); if (scene === 'court') return courtPrompt(); if (scene === 'garage') return garagePrompt(); if (scene === 'park') return parkPrompt(); if (scene === 'golf') return golfPrompt();
   const run = scene === 'ride' && (racing() || waiting()), n = scene === 'ride' && !run ? near() : '', st = F.st;
   let act = '', hint = '', pic = 'hook';
   if (run) { act = racing() ? R.left ? `Boost ${R.left}` : '' : !R.seen.size && R.at - Net.now() > 5000 ? 'Start now' : ''; pic = racing() ? 'fast' : 'flag'; hint = act && !touch ? 'Space is the red button' : '' }

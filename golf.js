@@ -258,12 +258,17 @@ function meter(q, s, X, Y, z) {
   const p = s.st === 'power' ? s.p : s.st === 'swing' ? s.pow : 0; if (p) { line(0, p, '#ffffff', w * .5); const [x, y] = at(p), c = -Math.sin(s.a), d = Math.cos(s.a), r = w + 9; for (const [k, l, m] of [['#141224', 10, r + 2], ['#ffffff', 5, r]]) { q.strokeStyle = k; q.lineWidth = l; q.beginPath(); q.moveTo(x - c * m, y - d * m); q.lineTo(x + c * m, y + d * m); q.stroke() } } q.restore();
 }
 // the dial: power goes round it, and the green part is where to let go
-function gauge(q, s, x, y, r, words) {
-  const at = p => Math.PI * (.75 + p * 1.5), arc = (a, b, c, w) => { q.strokeStyle = c; q.lineWidth = w; q.beginPath(); q.arc(x, y, r, at(a), at(b)); q.stroke() }; q.save(); q.lineCap = 'butt'; arc(-.02, 1.02, '#141224', 24); arc(0, 1, '#3a4a70', 16);
-  const lo = clamp(s.need - s.band, 0, 1), hi = clamp(s.need + s.band, 0, 1); arc(clamp(lo - .07, 0, 1), clamp(hi + .07, 0, 1), '#ffb02e', 16); arc(lo, hi, '#4fd04a', 16); arc(clamp(s.need - .008, 0, 1), clamp(s.need + .008, 0, 1), '#e9ffe4', 16);
-  const p = s.st === 'power' ? s.p : s.st === 'swing' ? s.pow : 0; if (p) { const a = at(p); if (p > .02) { q.globalAlpha = .45; arc(0, p, '#ffffff', 6); q.globalAlpha = 1 } for (const [c, w] of [['#141224', 9], ['#ffffff', 5]]) { q.strokeStyle = c; q.lineWidth = w; q.beginPath(); q.moveTo(x + Math.cos(a) * (r - 13), y + Math.sin(a) * (r - 13)); q.lineTo(x + Math.cos(a) * (r + 13), y + Math.sin(a) * (r + 13)); q.stroke() } }
-  q.restore(); const d = Math.round(s.D / YD); words(CLUBS[s.club].n, x, y - 4, 17, '#ffd23e'); words(d + ' yd', x, y + 15, 17, '#fff3d6');
+// the dial itself, which basketball uses too. lo, hi: the green part, from 0 to 1. near: how much amber on each side of it. p: where the needle is, 0 for none
+function dialAt(q, x, y, r, lo, hi, near, p) {
+  const at = p => Math.PI * (.75 + p * 1.5), arc = (a, b, c, w) => { q.strokeStyle = c; q.lineWidth = w; q.beginPath(); q.arc(x, y, r, at(a), at(b)); q.stroke() }, mid = (lo + hi) / 2; q.save(); q.lineCap = 'butt'; arc(-.02, 1.02, '#141224', 24); arc(0, 1, '#3a4a70', 16);
+  lo = clamp(lo, 0, 1); hi = clamp(hi, 0, 1); arc(clamp(lo - near, 0, 1), clamp(hi + near, 0, 1), '#ffb02e', 16); arc(lo, hi, '#4fd04a', 16); arc(clamp(mid - .008, 0, 1), clamp(mid + .008, 0, 1), '#e9ffe4', 16);
+  if (p) { const a = at(p); if (p > .02) { q.globalAlpha = .45; arc(0, p, '#ffffff', 6); q.globalAlpha = 1 } for (const [c, w] of [['#141224', 9], ['#ffffff', 5]]) { q.strokeStyle = c; q.lineWidth = w; q.beginPath(); q.moveTo(x + Math.cos(a) * (r - 13), y + Math.sin(a) * (r - 13)); q.lineTo(x + Math.cos(a) * (r + 13), y + Math.sin(a) * (r + 13)); q.stroke() } }
+  q.restore();
 }
-return { mapArt, turf, wood, clubhouse, golfer, act, draw, gauge, HOLES, PAR, LEAST, YD, W, CLUBS, PUTT, LIE, CLIMB, CUP, climb, leftie, start, step, club, plan, target, toPin, total, over, vs, name, ground, off, oval, hash, OVER };
+function gauge(q, s, x, y, r, words) {
+  dialAt(q, x, y, r, s.need - s.band, s.need + s.band, .07, s.st === 'power' ? s.p : s.st === 'swing' ? s.pow : 0);
+  const d = Math.round(s.D / YD); words(CLUBS[s.club].n, x, y - 4, 17, '#ffd23e'); words(d + ' yd', x, y + 15, 17, '#fff3d6');
+}
+return { mapArt, turf, wood, clubhouse, golfer, act, draw, gauge, dialAt, HOLES, PAR, LEAST, YD, W, CLUBS, PUTT, LIE, CLIMB, CUP, climb, leftie, start, step, club, plan, target, toPin, total, over, vs, name, ground, off, oval, hash, OVER };
 })();
 if (typeof module !== 'undefined') module.exports = Golf;
