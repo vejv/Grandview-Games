@@ -1,6 +1,6 @@
 # Grandview Games
 
-A 16-bit style neighborhood game for up to 4 players: ride a bike, fish the lake, trade the catch at the Market.
+A 16-bit style neighborhood game for up to 6 players: ride a bike, fish the lake, trade the catch at the Market.
 
 Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this folder as it is.
 

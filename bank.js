@@ -1,7 +1,7 @@
 // The bank of the lake and what's in the water. No drawing here, so it can be simulated and tuned on its own.
 // Places along the bank are x, in the same units as the screen. d is how far out: 0 at the bank, 1 at the far side.
 const Bank = {
-  WIDE: 2200, SPEED: 150, SPOTS: [1000, 1090, 1180, 1270],                 // where riders step up: open water in front of them
+  WIDE: 2200, SPEED: 150, SPOTS: [1000, 1090, 1180, 1270, 1360, 910],               // where riders step up: open water in front of them
   // r: half as wide as its picture, as a share. near and far: how much nearer or farther than d still counts as in it
   KINDS: {
     log:    { n: 'log', r: .4, near: .07, far: .07, risk: .04 },

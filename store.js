@@ -98,10 +98,10 @@ const Net = {
     this._off?.(); this._all = {};
     return Promise.race([new Promise(ok => { this._off = fb.onValue(fb.ref(D, 'online'), s => { this._all = s.val() || {}; ok() }, ok) }), new Promise(r => setTimeout(r, 5000))]);
   },
-  // share where I am and what I'm doing, about 8 times a second, sending only what changed
+  // share where I am and what I'm doing, about 8 times a second, sending only what changed. far: nobody can see me, so twice a second will do
   share(state, now) {
-    if (!this.on || !Store.uid || document.hidden || now - this._at < 120) return;
-    const { id, ...s } = state, at = 'online/' + id + '/' + this._key, diff = {};
+    if (!this.on || !Store.uid || document.hidden || now - this._at < (state.far ? 500 : 120)) return;
+    const { id, far, ...s } = state, at = 'online/' + id + '/' + this._key, diff = {};
     for (const k in s) if (!this._sent || this._sent[k] !== s[k]) diff[k] = s[k];
     if (!Object.keys(diff).length) return;
     const ref = fb.ref(D, at);
