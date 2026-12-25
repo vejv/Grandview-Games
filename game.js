@@ -324,12 +324,16 @@ function mini() {
 // ---------- the Market: turn in fish, shop ----------
 let tab = 'sell';
 // the Leader Board tab
-const GLYPH = { flag: ['.####..', '.######', '.####..', '.#.....', '.#.....', '.#.....'], up: ['...#...', '..###..', '.#####.', '...#...', '...#...', '...#...'], star: ['...#...', '..###..', '#######', '.#####.', '.##.##.', '##...##'], cup: ['#.###.#', '#.###.#', '.#####.', '...#...', '...#...', '.#####.'], sun: ['#..#..#', '..###..', '#######', '#######', '..###..', '#..#..#'], moon: ['..###..', '.##....', '##.....', '##.....', '.##...#', '..####.'] };
+// Erick's medal, tinted to the medal's color, with its symbol or number in the middle. Not won yet: all in dark blue
 function medal(m, got) {
-  const c = el('canvas', { width: 64, height: 60, 'aria-hidden': 'true' }), x = c.getContext('2d'), p = (X, Y, w, h, k) => { x.fillStyle = k; x.fillRect(X, Y, w, h) }, disc = (R, k) => { for (let y = -R; y < R; y += 2) { const w = Math.round(Math.sqrt(R * R - (y + 1) ** 2) / 2) * 2; p(32 - w, 36 + y, w * 2, 2, k) } };
-  p(16, 0, 14, 22, '#141224'); p(34, 0, 14, 22, '#141224'); p(18, 0, 10, 20, got ? '#dd1322' : '#3a4a70'); p(36, 0, 10, 20, got ? '#3b6fc4' : '#3a4a70'); disc(24, '#141224'); disc(22, got ? m.c : '#33456f'); disc(17, got ? '#141224' : '#22325a'); disc(16, got ? m.c : '#2a3b66');
-  if (m.art === 'fish') { if (!got) x.globalAlpha = .35; thing(x, 'bluegill', 32, 37, 28) } else if (GLYPH[m.art]) GLYPH[m.art].forEach((r, Y) => [...r].forEach((ch, X) => ch === '#' && p(21 + X * 3, 27 + Y * 3, 3, 3, got ? '#141224' : '#5b6f9f')));
-  else { x.font = `400 ${m.art.length > 2 ? 21 : 26}px 'Jersey 20','Trebuchet MS',sans-serif`; x.textAlign = 'center'; x.fillStyle = got ? '#141224' : '#5b6f9f'; x.fillText(m.art, 32, m.art.length > 2 ? 43 : 45) }
+  const c = el('canvas', { width: 128, height: 120, 'aria-hidden': 'true' }), x = c.getContext('2d'), [X, Y, w, h] = FINDART.medal, k = .77, cut = 32, y0 = 1, H = (h - cut) * k, cy = y0 + (118 - cut) * k, round = (r, f) => { x.save(); x.beginPath(); x.arc(64, cy, r, 0, 7); x.clip(); f(); x.restore() }, wash = (mode, col) => { x.globalCompositeOperation = mode; x.fillStyle = col; x.fillRect(0, 0, 128, 120); x.globalCompositeOperation = 'source-over' };
+  x.imageSmoothingQuality = 'high'; const big = () => x.drawImage(IMG.finds, X, Y + cut, w, h - cut, 64 - w * k / 2, y0, w * k, H); big();
+  if (got && m.c !== '#ffd23e') { const d = sheet(128, 120, q => q.drawImage(c, 0, 0)); round(56, () => { wash('saturation', '#808080'); wash('multiply', m.c); wash('screen', m.c + '55') }); x.globalCompositeOperation = 'destination-in'; x.drawImage(d, 0, 0); x.globalCompositeOperation = 'source-over' }
+  round(33, () => { x.fillStyle = got ? '#2a143088' : '#00000044'; x.fillRect(0, 0, 128, 120) });
+  const at = FINDART['g-' + m.art];
+  if (m.art === 'fish') thing(x, 'bluegill', 64, cy, 62); else if (at) { const s = 58 / Math.max(at[2], at[3]); x.drawImage(IMG.finds, ...at, 64 - at[2] * s / 2, cy - at[3] * s / 2, at[2] * s, at[3] * s) }
+  else { x.font = `400 ${m.art.length > 2 ? 44 : 54}px 'Jersey 20','Trebuchet MS',sans-serif`; x.textAlign = 'center'; x.lineJoin = 'round'; x.lineWidth = 9; x.strokeStyle = '#141224'; x.strokeText(m.art, 64, cy + (m.art.length > 2 ? 14 : 17)); x.fillStyle = '#ffffff'; x.fillText(m.art, 64, cy + (m.art.length > 2 ? 14 : 17)) }
+  if (!got) { x.globalCompositeOperation = 'source-atop'; x.fillStyle = '#26376add'; x.fillRect(0, 0, 128, 120) }
   return c;
 }
 const face = r => faceCanvas(riderOf(r.av)), day = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -611,11 +615,12 @@ function emoteStep() {
     tone(o.emote === 3 ? 784 : 660, .1, .05); if (T > (e.told || 0) && !(o.scene === scene && (scene === 'ride' ? alongside(o) : scene === 'lake' ? alongside(o) : scene === 'garage' ? o.door === Garage.door(GV.id) : scene === 'park' || scene === 'golf' ? o.scene === scene : HC.who.some(w => w?.id === o.id)))) { e.told = T + 6; toast(`${o.name} ${EMOTES[o.emote - 1].does}!`, 2600) } }
 }
 function bubble(id, x, y) {                              // drawn with its tail at x,y
-  const n = saying(id); if (!n) return; const m = tackle(EMOTES[n - 1].id), k = 2, w = m.width * k + 10, h = m.height * k + 8, up = Math.abs(Math.sin(T * 5)) * 4; x = Math.round(x - w / 2); y = Math.round(y - h - 12 - up);
-  boxy(x, y, w, h, '#ffffff', '#ffffff'); g.fillStyle = '#141224'; g.fillRect(x + w / 2 - 6, y + h + 3, 12, 6); g.fillStyle = '#ffffff'; g.fillRect(x + w / 2 - 4, y + h, 8, 6); g.imageSmoothingEnabled = false; g.drawImage(m, x + 5, y + 4, m.width * k, m.height * k);
+  const n = saying(id); if (!n) return; const m = tackle(EMOTES[n - 1].id), k = 32 / Math.max(m.width, m.height), w = m.width * k + 10, h = m.height * k + 8, up = Math.abs(Math.sin(T * 5)) * 4; x = Math.round(x - w / 2); y = Math.round(y - h - 12 - up);
+  boxy(x, y, w, h, '#ffffff', '#ffffff'); g.fillStyle = '#141224'; g.fillRect(x + w / 2 - 6, y + h + 3, 12, 6); g.fillStyle = '#ffffff'; g.fillRect(x + w / 2 - 4, y + h, 8, 6); soft(() => g.drawImage(m, x + 5, y + 4, m.width * k, m.height * k));
 }
-for (const [i, e] of EMOTES.entries()) { const c = el('canvas', { width: 42, height: 42 }), b = el('button', { 'aria-label': e.n, title: `${e.n} (${i + 1})`, on: () => emote(i + 1) }, c); $('emotes').append(b); const m = tackle(e.id), x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(m, 21 - m.width * 1.5, 21 - m.height * 1.5, m.width * 3, m.height * 3) }
-{ const m = tackle('e-wave'), x = $('bEmote').firstElementChild.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(m, 0, 0, m.width * 2, m.height * 2) }
+const onIcon = async (c, id) => { c.icon = id; await loading.catch(() => {}); if (c.icon !== id || !IMG.finds.width) return; const m = tackle(id), x = c.getContext('2d'), k = Math.min(c.width / m.width, c.height / m.height); x.clearRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(m, (c.width - m.width * k) / 2, (c.height - m.height * k) / 2, m.width * k, m.height * k) };
+for (const [i, e] of EMOTES.entries()) { const c = el('canvas', { width: 126, height: 126 }), b = el('button', { 'aria-label': e.n, title: `${e.n} (${i + 1})`, on: () => emote(i + 1) }, c); $('emotes').append(b); onIcon(c, e.id) }
+onIcon($('bEmote').firstElementChild, 'e-wave');
 $('bEmote').addEventListener('click', () => { $('emotes').hidden = !$('emotes').hidden; tone(520) });
 
 // ---------- fishing tournaments ----------
@@ -1832,7 +1837,7 @@ function listen() {
   Sound.at({ place: scene !== 'ride' && scene !== 'lake' ? scene : race ? 'park' : scene === 'lake' && !here ? 'lake' : ['town', 'pond', 'cove', 'autumn'][here], hot: race || F.st === 'fight' && scene === 'lake', night: sky.dark > .6 && out && !race && scene !== 'park' && scene !== 'golf', water: scene === 'lake' ? 1 : me.boat ? .7 : 0,
     rain: warm && out ? sky.rain : 0, birds: warm && out && sky.dark < .2 && sky.rain < .3, bugs: warm && out && sky.dark > .6 && sky.rain < .3, crowd: scene === 'court' ? HC.m?.vs ? 1 : .25 : 0 });
 }
-const muteLook = () => { const b = $('bMute'), x = b.firstElementChild.getContext('2d'), m = tackle(Sound.quiet() ? 'm-off' : 'm-on'); x.clearRect(0, 0, 28, 26); x.imageSmoothingEnabled = false; x.drawImage(m, 0, 0, m.width * 2, m.height * 2); b.setAttribute('aria-label', Sound.quiet() ? 'Turn the sound on' : 'Mute'); b.className = Sound.quiet() ? 'alt' : '' };
+const muteLook = () => { const b = $('bMute'), id = Sound.quiet() ? 'm-off' : 'm-on'; onIcon(b.firstElementChild, id); b.setAttribute('aria-label', Sound.quiet() ? 'Turn the sound on' : 'Mute'); b.className = Sound.quiet() ? 'alt' : '' };
 Sound.onChange = muteLook; muteLook(); $('bMute').addEventListener('click', () => { Sound.mute(); tone(660); if (!panelKind) cv.focus({ preventScroll: true }) });
 function crowd() {                                       // five at once: the last one in steps out
   const ahead = playing().filter(o => o.joined < joined || (o.joined === joined && o.id < pid)).length; full = ahead >= 4 ? full + 1 : 0;
