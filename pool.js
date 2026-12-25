@@ -106,17 +106,17 @@ return { L, W, R, STEP, SPOT, CLOCK, LEVELS, POCKETS, start, shoot, step, place,
 // The building on the map is Erick's with the sign on its roof, img/cocohouse.webp, cut by cocohouse.py: 3.2 pixels to a map dot.
 // The sign is from photos of the real one, brought down to 16 bit colors
 const Coco = (() => {
-const ID = 'cocos', W = 760, WALL = 130, FEET = 164, DOOR = 44, SLOT = 705, ROOM = [0, 0, 760, 166], HOUSE = [0, 0, 384, 196], LOGO = [318, 168, 152, 72], AT = { x: 865, y: 338, sign: [865, 276] };
+const ID = 'cocos', W = 800, WALL = 130, FEET = 164, DOOR = 44, SLOT = 718, ROOM = [0, 0, 800, 166], SMALL = [650, 310, 208, 336], HOUSE = [0, 0, 384, 196], LOGO = [318, 168, 152, 72], AT = { x: 865, y: 338, sign: [865, 276] };
 if (typeof SPOTART !== 'undefined') SPOTART.cocos = HOUSE;
 const SPOT = ['cocos', 805, 280], near = (x, y) => x > 846 && x < 884 && y > 322 && y < 357;
 // X, Y: where the wall's foot starts on the screen. z: how big a room dot is, best a whole number. h: how far down the floor goes
-function draw({ q, X, Y, z, T, h, im }) {
+function draw({ q, X, Y, z, T, h, im, slots }) {
   const R = (x, y, w, H, c) => { const a = Math.round(X + x * z), b = Math.round(Y + (y - WALL) * z); q.fillStyle = c; q.fillRect(a, b, Math.round(X + (x + w) * z) - a, Math.round(Y + (y + H - WALL) * z) - b) }, pic = (box, x, y, k = 1) => q.drawImage(im, ...box, Math.round(X + x * z), Math.round(Y + (y - WALL) * z), Math.round(box[2] * k * z), Math.round(box[3] * k * z));
   const say = (s, x, y, size, c) => { q.font = `400 ${Math.round(size * z)}px 'Jersey 20','Trebuchet MS',sans-serif`; q.textAlign = 'center'; q.lineJoin = 'round'; q.lineWidth = size * z / 5; q.strokeStyle = '#141224'; q.strokeText(s, X + x * z, Y + (y - WALL) * z); q.fillStyle = c; q.fillText(s, X + x * z, Y + (y - WALL) * z) }, top = Math.min(0, WALL - Y / z), deep = h / z;
   q.save(); q.imageSmoothingEnabled = false;
   for (let y = 0, i = 0; y < deep; y += 9, i++) { R(0, WALL + y, W, 9, ['#c98f56', '#bd834c', '#d29a62'][i % 3]); R(0, WALL + y, W, 1, '#e4b47c'); R(0, WALL + y + 8, W, 1, '#7d4f2a'); for (let x = i * 47 % 90; x < W; x += 90) { R(x, WALL + y, 1, 9, '#7d4f2a'); for (let k = 0; k < 3; k++) R(x + 14 + k * 23, WALL + y + 3 + k % 2 * 2, 9, 1, '#a86f3c') } } for (let x = 0; x < W; x += 2) R(x, WALL + x / 2 % 2, 1, 3, '#7d4f2a'); R(174, 157, 34, 2, '#fff3d6');
   if (top < 0) { for (let x = 0; x < W; x += 8) { R(x, top, 8, -top, '#1c7fd8'); R(x, top, 1, -top, '#3aa8f2'); R(x + 7, top, 1, -top, '#1452a8') } for (let y = -12; y > top; y -= 54) { R(0, y - 1, W, 9, '#141224'); R(0, y, W, 7, '#6d3d1e'); R(0, y, W, 1, '#bb7c42'); R(0, y + 6, W, 1, '#4a2716') } for (const x of [370, 441]) R(x, top, 1, -top, '#141224'); if (top < -96) for (const x of [120, 510]) { for (const k of [30, 120]) R(x + k, top, 1, -top - 74, '#141224'); pic(LOGO, x, -88) } }
-  pic(ROOM, 0, 0);
+  pic(ROOM, 0, 0); q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high'; for (const x of [650, 723]) { R(x, 163, 64, 3, '#5a3218'); q.drawImage(slots, ...SMALL, X + x * z, Y + (53 - WALL) * z, SMALL[2] / 3 * z, 112 * z) } q.imageSmoothingEnabled = false;      // Erick's slot machines
   for (let i = 0; i * 9 < W; i++) { const y = Math.round(1 + Math.sin(i * 9 % 72 / 72 * Math.PI) * 5), on = Math.sin(T * 2 + i * 1.7) > -.6; if (i) for (let k = 0; k < 9; k += 3) R(i * 9 - 8 + k, y, 3, 1, '#141224'); R(i * 9 - 1, y, 4, 5, '#141224'); R(i * 9, y + 1, 2, 3, on ? ['#ffc81e', '#ff7a6b', '#9be86a', '#8fdcff'][i % 4] : '#5a5470'); if (on) R(i * 9, y + 1, 1, 1, '#ffffff') }
   say('WELCOME', 44, 23, 9, '#fff3d6'); say('DARTS', 192, 88, 11, '#ffd23e'); say('POOL', 400, 87, 8, '#fff3d6'); q.restore();
 }
