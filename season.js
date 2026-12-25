@@ -20,8 +20,8 @@ function set(day) { today = day; const was = id + lights; id = shown || of(day);
 const fish = () => LIST[of(today)].fish;
 const lim = v => v < 0 ? 0 : v > 1 ? 1 : v;
 // each picture, painted: leaves and grass first, then the trees that were already orange and yellow. The buildings are brown and yellow too, so on those only the green changes
-// parts of a picture that aren't trees and keep their color: Autumn Lake's cabins, the cove's lighthouse and its house, and on its map the lighthouse, canoe, tents, fire, bridge and dock
-const STILL = { autumnback: [[226, 212, 318, 271], [410, 216, 496, 271], [596, 222, 670, 266], [886, 211, 974, 271]], coveback: [[860, 50, 1030, 286]],
+// parts of a picture that aren't trees and keep their color: Autumn Lake's cabins and Heritage Lake's, the cove's lighthouse and its house, and on its map the lighthouse, canoe, tents, fire, bridge and dock
+const STILL = { autumnback: [[226, 212, 318, 271], [410, 216, 496, 271], [596, 222, 670, 266], [886, 211, 974, 271]], heritageback: [[226, 212, 318, 271], [410, 216, 496, 271], [596, 222, 670, 266], [886, 211, 974, 271]], coveback: [[860, 50, 1030, 286]],
   covemap: [[674, 560, 714, 674], [552, 906, 604, 936], [556, 118, 614, 170], [778, 92, 834, 144], [744, 144, 788, 188], [944, 206, 1028, 268], [416, 912, 544, 946]] };
 const done = {}, BULBS = {}, HUES = ['#fc121b', '#fdde14', '#67d922', '#0b8ffe', '#fd7b01'], OFF = ['#940614', '#a27405', '#305718', '#20327c', '#9b3801'];
 function paint(name, img) {

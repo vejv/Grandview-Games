@@ -35,7 +35,7 @@ const HOME = [455, 129], RIDE = 118, ZOOM = 1.7, SMALL = .55, MAPW = 1287, MAPH 
 // The places to ride, all drawn at the same size. ways: ride within r of x,y and you come out at to, in place go. bank: the water's edge, where a bike can stop to fish.
 // lvl: the level it opens at. rare: how many times as many of the less common fish live there. big: the smallest the common fish get there, from 0 to 1 of their size range. pier: a box to fish from, out over the water. reach: how near the water's edge you can fish. market: where to stop to go in, in front of the door. shop: the middle of the building and the foot of its wall, see SPOTS
 const PLACES = [
-  { map: 'map', market: HOME, shop: [462, 120], tree: [540, 138], runs: MASK_RUNS, bank: BANK, fish: [700, 822], sign: [728, 884], water: 'Grandview Pond', leave: 'Leave the pond', back: 'back', sky: '#23a2fb', ways: [{ x: 6, y: 366, r: 17, go: 1, to: [985, 44], dir: 'down', label: 'Nana\'s Pond', at: [34, 340] }, { x: 20, y: 1056, r: 16, go: 2, to: [1236, 327], dir: 'side', flip: true, label: 'Keegan\'s Cove', at: [70, 1004] }, { x: 1264, y: 569, r: 15, go: 3, to: [50, 1669], dir: 'side', label: 'Autumn Lake', at: [1196, 622] }],
+  { map: 'map', market: HOME, shop: [462, 120], tree: [540, 138], runs: MASK_RUNS, bank: BANK, fish: [700, 822], sign: [728, 884], water: 'Grandview Pond', leave: 'Leave the pond', back: 'back', sky: '#23a2fb', ways: [{ x: 6, y: 366, r: 17, go: 1, to: [985, 44], dir: 'down', label: 'Nana\'s Pond', at: [34, 340] }, { x: 20, y: 1056, r: 16, go: 2, to: [1236, 327], dir: 'side', flip: true, label: 'Keegan\'s Cove', at: [70, 1004] }, { x: 1264, y: 569, r: 15, go: 3, to: [50, 1669], dir: 'side', label: 'Autumn Lake', at: [1196, 622] }, { x: 511, y: 1166, r: 16, go: 4, to: [1786, 1857], dir: 'side', flip: true, label: 'Heritage Lake', at: [511, 1100] }],
     deep: ['#0d5c99', '#0a5390', '#084b86', '#07437a', '#063b6d', '#053461'], glint: '#3f8fce' },
   { map: 'pondmap', market: [338, 305], shop: [345, 296], tree: [278, 330], runs: POND_RUNS, bank: POND_BANK, fish: [896, 520], sign: [800, 560], water: 'Nana\'s Pond', lvl: 3, rare: 2.5, back: 'pondback', ways: [{ x: 990, y: 6, r: 22, go: 0, to: [44, 366], dir: 'side', label: 'Grandview', at: [985, 60] }, { x: 24, y: 1204, r: 24, go: 0, to: [44, 366], dir: 'side', label: 'Grandview', at: [66, 1150] }],
     deep: ['#256b5c', '#1d5f55', '#17534e', '#124746', '#0e3b3d', '#0a3034'], glint: '#5fa890', shore: 'pondbank', wide: 1700, reach: 24, sky: '#1c3109', rays: 1, leave: 'Leave the pond', how: 'Take the road out the west side.' },
@@ -43,7 +43,11 @@ const PLACES = [
     deep: ['#2482a8', '#1d739c', '#1a6494', '#165687', '#124776', '#0e3b68'], glint: '#8fd8ec', shore: 'covebank', wide: 2204, rim: 30, sky: '#2f8fe8', leave: 'Leave the cove', how: 'Take the short road in the southwest corner.' },
   // the big one. w and h: its size, where it isn't MAPW by MAPH. boats: where a boat can go. wet: where there's water. z: how much bigger its Market is. dock: where you get in and out of a boat, off: where the boat waits. best: the deepest spot. blind: no fish can be seen, so it takes the right choices and some luck. The higher the number, the kinder the luck
   { map: 'autumnmap', w: AUTUMN_W, h: AUTUMN_H, market: [232, 768], shop: [237, 748], z: 1.4, tree: [140, 752], runs: AUTUMN_RUNS, boats: AUTUMN_BOAT, wet: AUTUMN_WATER, bank: AUTUMN_BANK, pier: [368, 752, 436, 792], dock: [462, 772], off: [508, 772], best: [602, 1070], fish: [410, 772], sign: [410, 806], water: 'Autumn Lake', blind: 1, lvl: 15, rare: 4, big: .5, reach: 26, back: 'autumnback', ways: [{ x: 5, y: 1669, r: 20, go: 0, to: [1226, 569], dir: 'side', flip: true, label: 'Grandview', at: [70, 1630] }],
-    deep: ['#2a6fae', '#1f619f', '#18548f', '#12477e', '#0d3b6c', '#092f5a'], glint: '#8fc4ee', shore: 'autumnbank', wide: 1700, rim: 30, sky: '#2490ff', leave: 'Leave the lake', how: 'Take the short road on the east side.' }
+    deep: ['#2a6fae', '#1f619f', '#18548f', '#12477e', '#0d3b6c', '#092f5a'], glint: '#8fc4ee', shore: 'autumnbank', wide: 1700, rim: 30, sky: '#2490ff', leave: 'Leave the lake', how: 'Take the short road on the east side.' },
+  // free: a pontoon anyone can take out, see boat.js. garage: where to stop to go into your own garage. ft: how deep the deepest water is. Ways that lead to the same place are roads that meet again past the edge of the map
+  { map: 'heritagemap', w: HERITAGE_W, h: HERITAGE_H, market: [1235, 1604], shop: [1240, 1580], z: 1.4, tree: [1130, 1590], garage: { x: 1465, y: 1604, sign: [1465, 1500] }, runs: HERITAGE_RUNS, boats: HERITAGE_BOAT, wet: HERITAGE_WATER, bank: HERITAGE_BANK, free: 1, ft: 120, shoal: [252, 1634, 300], pier: [150, 1617, 234, 1650], dock: [252, 1634], off: [312, 1634], best: [342, 1312], fish: [215, 1634], sign: [215, 1690], water: 'Heritage Lake', blind: 1.1, lvl: 13, rare: 4.5, big: .45, reach: 30, back: 'heritageback',
+    ways: [{ x: 1829, y: 1857, r: 20, go: 0, to: [528, 1126], dir: 'uside', label: 'Grandview', at: [1764, 1818] }, { x: 1829, y: 618, r: 18, go: 4, to: [1790, 402], dir: 'side', flip: true, label: 'North shore', at: [1750, 580] }, { x: 1829, y: 405, r: 18, go: 4, to: [1792, 660], dir: 'dside', flip: true, label: 'East shore', at: [1750, 368] }, { x: 201, y: 4, r: 18, go: 4, to: [1706, 46], dir: 'down', label: 'North shore', at: [201, 70] }, { x: 1688, y: 4, r: 18, go: 4, to: [206, 46], dir: 'down', label: 'West shore', at: [1688, 70] }],
+    deep: ['#1f6c9c', '#175a8a', '#114a79', '#0c3b68', '#082d56', '#052245'], glint: '#7fb8e6', shore: 'autumnbank', wide: 1700, rim: 30, sky: '#2490ff', leave: 'Leave the lake', how: 'Take the dead end street at the bottom of the neighborhood, west of the pond.' }
 ];
 for (const p of PLACES) { p.w ??= MAPW; p.h ??= MAPH; p.mw = Math.ceil(p.w / 2); p.mh = Math.ceil(p.h / 2); p.z ??= 1 }
 // ==========================================================================================
@@ -80,17 +84,17 @@ let scene = 'title', VW = 960, VH = 540, S = 1, T = 0;
 let GF = null;                                          // the round of golf I'm playing, { s: the round, cam }. See golf.js. It waits here if I leave the course
 let PK = null;                                          // my run at the bike park: { s: the run, see tricks.js, go: is it on, press: tapped since the last frame }
 let GV = null;                                          // the garage I'm in: { id: whose, x, dir, go: walking }
-const me = { x: HOME[0], y: HOME[1], dir: 'down', flip: false, mv: false, ph: 0, boat: 0, a: 0, sp: 0 };      // boat: 0, or which one of BOATS I'm in, from 1. a: where its bow points. sp: how fast it's going
+const me = { x: HOME[0], y: HOME[1], dir: 'down', flip: false, mv: false, ph: 0, boat: 0, a: 0, sp: 0, cap: 0, seat: 0, crew: [] };      // boat: 0, or which one of BOATS I'm in, from 1, or RAFT for the pontoon. cap: who has the wheel (their `joined`), or 0 when I do. seat and crew: my place in it and who else is aboard. a: where its bow points. sp: how fast it's going
 const seen = new Map();                                  // peer -> smoothed copy for drawing
 let catches = 0, lastFish = null;
 
 // ---------- pictures ----------
 const IMG = {}; let loaded = 0;
 const VER = (document.currentScript?.src.match(/\?v=\d+/) || [''])[0];      // new pictures arrive together with the code that knows where things are in them
-const pics = ['map', ...Object.keys(AVATARS), 'things', 'fish', 'gear', 'room', 'furnish', 'tanks', 'finds', 'boats', 'bassboat', 'lakedock', 'walk', 'hoop', 'spots', 'folk', 'decor', 'dartboard', 'darts', 'buttons', 'hats', 'gates', 'falling', 'golfball', 'golfart', 'golfmap', 'court', 'courthoop', 'park', 'parksky', 'ramps', 'cover', 'pondmap', 'pondback', 'pondbank', 'covemap', 'coveback', 'covebank', 'autumnmap', 'autumnback', 'autumnbank'].map(n => [n, 'img/' + n + '.webp' + VER]).concat([['back', 'img/lakeback.webp' + VER]]);
+const pics = ['map', ...Object.keys(AVATARS), 'things', 'fish', 'gear', 'room', 'furnish', 'tanks', 'finds', 'boats', 'bassboat', 'lakedock', 'walk', 'hoop', 'spots', 'folk', 'decor', 'dartboard', 'darts', 'buttons', 'hats', 'gates', 'falling', 'golfball', 'golfart', 'golfmap', 'court', 'courthoop', 'park', 'parksky', 'ramps', 'cover', 'pondmap', 'pondback', 'pondbank', 'covemap', 'coveback', 'covebank', 'autumnmap', 'autumnback', 'autumnbank', 'heritagemap', 'heritageback', 'pontoon'].map(n => [n, 'img/' + n + '.webp' + VER]).concat([['back', 'img/lakeback.webp' + VER]]);
 const loading = Promise.all(pics.map(([n, src]) => new Promise((ok, no) => { const i = IMG[n] = new Image(); i.onload = () => { loaded++; ok() }; i.onerror = () => no(new Error(src)); i.src = src })));
 Season.set(Board.when(Date.now()).id.d);
-for (const n of ['map', 'spots', 'golfmap', 'pondmap', 'covemap', 'back', 'pondback', 'coveback', 'pondbank', 'covebank', 'autumnmap', 'autumnback', 'autumnbank', 'cover', 'court', 'park']) { const i = IMG[n]; Object.defineProperty(IMG, n, { get: () => i.complete && i.width ? Season.paint(n, i) : i }) }      // the season's own look
+for (const n of ['map', 'spots', 'golfmap', 'pondmap', 'covemap', 'back', 'pondback', 'coveback', 'pondbank', 'covebank', 'autumnmap', 'autumnback', 'autumnbank', 'heritagemap', 'heritageback', 'cover', 'court', 'park']) { const i = IMG[n]; Object.defineProperty(IMG, n, { get: () => i.complete && i.width ? Season.paint(n, i) : i }) }      // the season's own look
 
 const unroll = (runs, n) => { const m = new Uint8Array(n); let i = 0, v = 0; for (const r of runs) { if (v) m.fill(1, i, i + r); i += r; v ^= 1 } return m };
 for (const p of PLACES) { p.mask = unroll(p.runs, p.mw * p.mh); if (p.boats) p.boatMask = unroll(p.boats, p.mw * p.mh);
@@ -103,7 +107,7 @@ for (const [a, b, c, d] of [[690, 290, 770, 314], [716, 314, 734, 352], [512, 37
 for (let y = 1096; y <= 1128; y += 2) { const x = y < 1112 ? 1179 : y + 67; for (let i = -6; i <= 6; i += 2) PLACES[0].mask[(y >> 1) * MASK_W + (x + i >> 1)] = 1 }      // the way in to the golf course
 const open = (x, y) => { const p = place(); return x >= 0 && x < p.w && (me.boat ? p.boatMask : p.mask)[(y >> 1) * p.mw + (x >> 1)] === 1 };
 // how deep the water is here, 0 to 1. Only lakes for boats have it
-const depth = (x = me.x, y = me.y) => { const p = place(); if (!p.wet) return 0; p.depths ??= Boat.depths(unroll(p.wet, p.mw * p.mh), p.mw); return p.depths[(y >> 1) * p.mw + (x >> 1)] || 0 };
+const depth = (x = me.x, y = me.y) => { const p = place(); if (!p.wet) return 0; p.depths ??= Boat.depths(unroll(p.wet, p.mw * p.mh), p.mw, p.shoal); return p.depths[(y >> 1) * p.mw + (x >> 1)] || 0 };
 
 const pose = (av, name) => ART[av][name];
 function spr(ctx, av, name, x, y, o = {}) {              // draw a figure standing at x,y
@@ -257,7 +261,8 @@ function avatarScreen(id, d) {
   show('title', el('div', { cls: 'win' }, el('h2', { cls: 'mid' }, 'Select your avatar'), row, el('p', { cls: 'soft' }, `Level ${d.lvl}, ${d.coins} coins. Your gear, coins and level come with you whichever avatar you pick.`), err,
     el('div', { cls: 'rowb' }, go, el('button', { cls: 'alt', on: () => leave() }, 'Back'))));
 }
-const playing = () => { const m = new Map(); for (const o of Net.others()) if (o.id !== pid && !m.has(o.id)) m.set(o.id, o); return [...m.values()] };
+// whoever rides in someone else's pontoon goes where it goes
+const playing = () => { const m = new Map(); for (const o of Net.others()) if (o.id !== pid && !m.has(o.id)) m.set(o.id, o); const all = [...m.values()]; for (const o of all) if (o.boat === RAFT && o.cap) { const c = o.cap === joined ? me.boat === RAFT && !me.cap && here === o.place && me : all.find(q => q.joined === o.cap && atWheel(q) && q.place === o.place); if (c) for (const k of ['x', 'y', 'dir', 'flip', 'mv']) o[k] = c[k] } return all };
 // Erick made the game and has all of it, whatever gets added later too. Lost lures come back the next time
 function everything() {
   if (P.lvl < TOP) delete P.equip.paint; for (const k of ['pole', 'reel', 'box', 'boat']) { const it = GEAR[k].items.at(-1); if (!has(it.id)) P.equip[k] = it.id }      // the newest best is put to use once, and after that it's their choice
@@ -272,7 +277,7 @@ async function enter(id, d, err, resume) {
   const mine = sess; Promise.resolve(save()).then(() => { if (sess === mine) { Store.watch(id, mine); joinBoard(log) } }); remember();
   { const S = Season.of(Board.when(Date.now()).id.d), k = 'gg-season', v = S + new Date().getFullYear(); try { if (localStorage.getItem(k) !== v) { localStorage.setItem(k, v); setTimeout(() => P && toast(Season.LIST[S].hello, 8000), 2500) } } catch {} }
   if (!P.equip.santa) { P.equip.santa = '1'; save(); setTimeout(() => P && toast('You got a Santa hat! Put it on in the Market, under Show off.', 9000), 4000) }      // Erick's present to every player, said once
-  ['pondmap', 'pondback', 'pondbank', 'covemap', 'coveback', 'covebank', 'autumnmap', 'autumnback', 'autumnbank', 'back', 'cover'].forEach((n, i) => setTimeout(() => IMG[n], 3000 + i * 600));      // paint the season onto the rest while nothing much is happening
+  ['pondmap', 'pondback', 'pondbank', 'covemap', 'coveback', 'covebank', 'autumnmap', 'autumnback', 'autumnbank', 'heritagemap', 'heritageback', 'back', 'cover'].forEach((n, i) => setTimeout(() => IMG[n], 3000 + i * 600));      // paint the season onto the rest while nothing much is happening
   goTo(0); Object.assign(me, { x: HOME[0], y: HOME[1], dir: 'down', mv: false }); catches = 0; lastFish = null; F.st = 'idle';
   C = R = lineup = null; said.clear(); emoted = 0; $('emotes').hidden = true; invited.clear(); called.clear(); const cup = Cup.load(P.equip.cup, Net.now()); if (cup) cupJoin(cup.at, cup.k, cup.s); else delete P.equip.cup;      // back in the one I was in
   scene = 'ride'; $('hud').hidden = false; hide(); hud(); tune([392, 523, 659, 784]); if (!d.sess) helpScreen(0);      // the first time out
@@ -324,7 +329,7 @@ function hud() {
 function mini() {
   const c = $('mini'), x = c.getContext('2d'), p = place(), k = Math.min(c.width / p.w, c.height / p.h), ox = Math.round((c.width - p.w * k) / 2); x.fillStyle = Season.id === 'winter' ? '#c9d6e8' : '#0c3a12'; x.fillRect(0, 0, c.width, c.height); x.drawImage(IMG[p.map], ox, 0, Math.round(p.w * k), Math.round(p.h * k));
   const dot = (px, py, col, r = 3) => { px += ox / k; x.fillStyle = '#141224'; x.fillRect(px * k - r - 1.5, py * k - r - 1.5, r * 2 + 3, r * 2 + 3); x.fillStyle = col; x.fillRect(px * k - r, py * k - r, r * 2, r * 2) };
-  dot(...place().market, '#dd1322'); dot(...place().fish, '#fff3d6'); if (p.dock) dot(...p.dock, '#36c5d8'); if (!here) { dot(COURT.x, COURT.y, '#ff8a3b'); dot(GARAGE.x, GARAGE.y, '#78a6ee'); dot(PARK.x, 300, '#c98dff'); dot(GOLF.x, 1140, '#2fd6a0') } for (const w of place().ways) dot(clamp(w.x, 40, p.w - 40), clamp(w.y, 40, p.h - 40), '#ffd23e');
+  dot(...place().market, '#dd1322'); dot(...place().fish, '#fff3d6'); if (p.dock) dot(...p.dock, '#36c5d8'); if (p.garage) dot(p.garage.x, p.garage.y, '#78a6ee'); if (!here) { dot(COURT.x, COURT.y, '#ff8a3b'); dot(PARK.x, 300, '#c98dff'); dot(GOLF.x, 1140, '#2fd6a0') } for (const w of place().ways) dot(clamp(w.x, 40, p.w - 40), clamp(w.y, 40, p.h - 40), '#ffd23e');
   Folk.LIST.forEach((q, i) => { if (q.at !== here) return; const e = errand(i); if (bringing(i) || ready(e) || e && !e.on && !e.shut) dot(q.x, q.y, '#4fd04a', 2.5) }); for (const e of errands()) if (lost(e) && e.q.in === here && T % 1 < .6) dot(...lostAt(e.q), '#ffffff', 2.5);
   for (const o of playing()) if (alongside(o)) dot(o.x, o.y, AVATARS[o.av].c);
   if (racing() || waiting()) dot(...Race.COURSES[R.c].gates[R.gate], '#ffd23e', 5);
@@ -411,7 +416,7 @@ const ABOUT = {
   reel: 'Yank is how fast you bring in line, with a yank or by reeling a lure. Reel strength adds to your pole\'s, and a reel is a quarter stronger against the fish it\'s best for.',
   live: 'Live and prepared bait sits under a bobber. Yank when it goes under. Bites is how soon fish go for it, and Hook is how well it holds on.',
   lures: 'Lures have no bobber. Cast one out, hold Reel, and steer it past the fish. Bites is how soon they go for it, and Hook is how well it holds on.',
-  boat: 'A boat takes you out to deep water at Autumn Lake, where the giants are. It waits for you at the end of the dock there.',
+  boat: 'A boat takes you out to deep water at Autumn Lake, where the giants are. It waits for you at the end of the dock there. You can use it at Heritage Lake too, where the pontoon is free for everyone.',
   box: 'Only what\'s in your tackle box goes fishing with you. Everything else you own waits here on your shelf.' };
 // what's in the tackle box and what's on the shelf, with a button to move each one
 function boxRows() {
@@ -533,7 +538,7 @@ function reachable(i) {
   return trails[i] = out.sort((a, b) => a[1] - b[1] || a[0] - b[0]);
 }
 function finds() {
-  const day = Board.when(Date.now()).id.d; if (hidden.day !== day) hidden = { day, list: Finds.today(day, PLACES.map((_, i) => reachable(i)), PLACES.map((p, i) => [p.market, ...p.ways.map(w => [w.x, w.y]), ...(i ? [] : [[COURT.x, COURT.y], [GARAGE.x, GARAGE.y], [PARK.x, 300], [GOLF.x, GOLF.y]])])), have: 0 };
+  const day = Board.when(Date.now()).id.d; if (hidden.day !== day) hidden = { day, list: Finds.today(day, PLACES.map((_, i) => reachable(i)), PLACES.map((p, i) => [p.market, ...p.ways.map(w => [w.x, w.y]), ...(i ? p.garage ? [[p.garage.x, p.garage.y]] : [] : [[COURT.x, COURT.y], [GARAGE.x, GARAGE.y], [PARK.x, 300], [GOLF.x, GOLF.y]])])), have: 0 };
   hidden.have = Finds.read(P.equip.finds, day); return hidden;
 }
 function findStep() {
@@ -562,7 +567,7 @@ function errand(i) {
   const s = chores()[i], p = Folk.LIST[i]; if (s.n < Folk.DONE) { const q = p.jobs[s.n]; return { i, q, on: s.st > 0, got: s.st > 1 || q.t === 'take' && s.st > 0, shut: P.lvl < q.lvl ? q.lvl : 0 } }
   const d = today1(), t = Folk.today(P.equip.nbd, d); const on = !!Folk.bit(t.yes, i), kept = on ? Object.keys(FISH)[parseInt(String(P.equip.nbk || '')[i], 36)] : ''; return Folk.bit(t.done, i) ? null : { i, q: smalls[d + i + P.lvl + kept] ??= Folk.small(i, d, P.lvl, canCatch, kept), on, small: 1 };
 }
-const smalls = {}, canCatch = k => (!FISH[k].boat || !!P.equip.boat) && BAITS.some(b => b.takes[k] && (has(b.id) || unlocked(b) && b.cost <= 45));
+const smalls = {}, canCatch = k => (!FISH[k].boat || !!P.equip.boat || PLACES[FISH[k].at].free) && BAITS.some(b => b.takes[k] && (has(b.id) || unlocked(b) && b.cost <= 45));
 const errands = () => Folk.LIST.map((_, i) => errand(i)), ready = e => !!e?.on && (e.q.t === 'find' ? e.got : e.q.t !== 'take' && !!Folk.picks(e.q, P.bucket)), bringing = i => errands().find(e => e?.on && e.q.t === 'take' && e.q.to === i);
 const wants = f => errands().filter(e => e?.on && Folk.fits(e.q, f)).map(e => Folk.LIST[e.i].name);          // who is waiting for a fish like this one
 const folkNear = () => { let b = -1, best = 34; Folk.LIST.forEach((p, i) => { const d = p.at === here ? Math.hypot(p.x - me.x, p.y - me.y) : 99; if (d < best) { b = i; best = d } }); return b };
@@ -834,24 +839,64 @@ for (const c of [cv, $('joy'), ...['b1', 'b2', 'b3', 'b4'].map($)]) c.addEventLi
 { const meta = document.querySelector('meta[name=viewport]'), was = meta.content, vv = window.visualViewport; let wait = 0; const check = () => { clearTimeout(wait); wait = setTimeout(() => { if (vv.scale < 1.02) return; meta.content = was.replace('initial-scale=1,', 'initial-scale=1,minimum-scale=1,'); setTimeout(() => { meta.content = was }, 120) }, 200) }; vv?.addEventListener('resize', check); vv?.addEventListener('scroll', check) }
 document.addEventListener('contextmenu', e => { if (e.target.tagName !== 'INPUT') e.preventDefault() });
 
-function goTo(i) { here = i; me.boat = 0; F.help = F.mate = null; Bank.COVER = Bank.LAKES[i]; F.st = 'idle' }
+function goTo(i) { here = i; me.boat = me.cap = me.seat = 0; me.crew = []; F.help = F.mate = null; Bank.COVER = Bank.LAKES[i]; F.st = 'idle' }
 const shut = i => P.lvl < (PLACES[i].lvl || 1); let told = 0;
 // ride into a way out and you're in the next place
 function ways() {
   const w = me.mv && !racing() && !me.boat && place().ways.find(w => Math.hypot(me.x - w.x, me.y - w.y) < w.r); if (!w) return;
   if (shut(w.go)) { if (T > told) { told = T + 6; tone(180, .2); toast(`${w.label} opens at level ${PLACES[w.go].lvl}. You're level ${P.lvl}. Catch more fish to level up.`, 5000) } return }
-  goTo(w.go); me.x = w.to[0]; me.y = w.to[1]; me.dir = w.dir; me.flip = !!w.flip; me.mv = false; landed = true; fade = 1; tune(w.go ? [523, 659, 784, 1047] : [784, 659, 523], .09); toast(w.go ? `Welcome to ${place().water}!` : 'Back in Grandview', 3000); noShadows();
+  const same = w.go === here; goTo(w.go); me.x = w.to[0]; me.y = w.to[1]; me.dir = w.dir; me.flip = !!w.flip; me.mv = false; landed = true; fade = 1; tune(w.go ? [523, 659, 784, 1047] : [784, 659, 523], .09); toast(same ? w.label : w.go ? `Welcome to ${place().water}!` : 'Back in Grandview', 3000); noShadows();
 }
-const alongside = o => o.place === here, together = o => alongside(o) && !!o.boat === !!me.boat && (!me.boat || Math.hypot(o.x - me.x, o.y - me.y) < 130);      // together: close enough to fish side by side. Boats see only boats
+const alongside = o => o.place === here, together = o => alongside(o) && !!o.boat === !!me.boat && (!me.boat || aboard(o) || Math.hypot(o.x - me.x, o.y - me.y) < 130);      // together: close enough to fish side by side. Boats see only boats
 // ---------- boats ----------
 const boatNo = () => BOATS.findIndex(b => b.id === P.equip.boat && has(b.id)) + 1;
-function shove() {                                       // off the dock
-  if (!boatNo()) { tab = 'boat'; trying = {}; tone(520); return homeScreen() }
-  me.boat = boatNo(); [me.x, me.y] = place().off; me.a = 0; me.sp = 0; me.dir = 'side'; me.flip = false; me.mv = false; landed = true; tune([196, 262, 330], .1, 'triangle');
+function shove(n) {                                      // off the dock. n: which boat
+  if (!n && place().free) return dockScreen();
+  if (!n && !boatNo()) { tab = 'boat'; trying = {}; tone(520); return homeScreen() }
+  me.boat = n || boatNo(); me.cap = me.seat = 0; me.crew = []; [me.x, me.y] = place().off; me.a = 0; me.sp = 0; me.dir = 'side'; me.flip = false; me.mv = false; landed = true; tune([196, 262, 330], .1, 'triangle');
   if (!P.equip.sailed) { P.equip.sailed = '1'; save(); toast('Steer for the dark water. The deeper it is, the bigger the fish. Stop anywhere to cast.', 7000) }
 }
-function tieUp() { if (!me.boat) return; if (scene === 'lake') leaveLake(); me.boat = 0; [me.x, me.y] = place().dock; me.dir = 'side'; me.flip = true; me.mv = false; landed = true; tune([330, 262, 196], .1, 'triangle') }
-const GARAGE = { x: 536, y: 380, sign: [536, 324] }, atGarage = () => !here && Math.hypot(me.x - GARAGE.x, me.y - GARAGE.y) < 22;
+// ---------- the pontoon: one steers, up to three more ride along, and everyone fishes ----------
+// Each page only says whose boat it's in (cap) and which seat. Whoever has the wheel shares where it is, and the rest follow. If they get off or lose the connection, the next one aboard takes the wheel
+const atWheel = o => o.boat === RAFT && !o.cap, raftOf = o => o.boat === RAFT ? o.cap || o.joined : 0, myRaft = () => me.boat === RAFT ? me.cap || joined : 0, aboard = o => !!myRaft() && o.place === here && raftOf(o) === myRaft();
+const riders = cap => playing().filter(o => o.place === here && raftOf(o) === cap), rafts = () => playing().filter(o => atWheel(o) && o.place === here), seatIn = cap => { const got = riders(cap).map(o => o.cap ? o.seat : 0); return [1, 2, 3].find(i => !got.includes(i)) || 0 };
+const seatX = i => Bank.BOATAT + PONTOON.spots[i], FISHING = ['cast', 'wait', 'lure', 'bite', 'fight', 'snag'];
+function getOn(o, quiet) {                               // o: who has the wheel
+  const seat = seatIn(o.joined); if (!seat) return quiet || toast('That pontoon is full. Take another one, they\'re free.'), false;
+  me.boat = RAFT; me.cap = o.joined; me.seat = seat; me.x = o.x; me.y = o.y; me.dir = o.dir; me.flip = o.flip; me.a = Boat.angle(o.dir, o.flip); me.mv = false; me.lost = 0; me.crew = riders(o.joined).map(q => q.joined); if (!quiet) { landed = true; fade = .7; tune([196, 262, 330], .1, 'triangle'); toast(`You're aboard with ${o.name}. Tap Fish any time.`, 4500) } return true;
+}
+function dockScreen() {
+  const out = rafts(), own = boatNo(); if (!out.length && !own) return shove(RAFT); tone(520); $('toasts').replaceChildren();
+  show('dock', el('div', { cls: 'win' }, el('h2', {}, 'At the dock'), el('p', { cls: 'soft' }, 'The pontoon is free and holds four. Whoever takes it out steers, and everyone aboard can fish.'), el('div', { cls: 'list' },
+    ...out.map(o => { const n = riders(o.joined).length; return el('button', { cls: 'pl', disabled: n > 3, on: () => { hide(); const q = rafts().find(q => q.id === o.id); q ? getOn(q) : toast('That one just came back in.') } }, face(o), el('span', {}, 'Ride with ' + o.name, el('small', {}, n > 3 ? 'Full' : `${n} of 4 aboard`))) }),
+    el('button', { on: () => { hide(); shove(RAFT) } }, out.length ? 'Take out another pontoon' : 'Take out the pontoon'), own > 0 && el('button', { on: () => { hide(); shove(own) } }, `Use my ${BOATS[own - 1].name}`)), el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: hide }, 'Back'))));
+}
+const seenOut = new Set();                               // whose pontoon I've been told about
+// runs every frame. Aboard someone's pontoon, I go where it goes
+function follow(dt) {
+  if (me.boat !== RAFT || !me.cap) return; const c = playing().find(o => o.joined === me.cap && atWheel(o) && o.place === here); if (!c) return void (me.mv = false);
+  const k = Math.hypot(c.x - me.x, c.y - me.y) > 200 ? 1 : Math.min(1, dt * 8); me.x = lerp(me.x, c.x, k); me.y = lerp(me.y, c.y, k); me.dir = c.dir; me.flip = c.flip; me.mv = c.mv; me.a = Boat.turn(me.a, Boat.angle(c.dir, c.flip), dt * 7);
+  if (c.mv && scene === 'lake' && F.st === 'idle' && !F.help && !panelKind) { leaveLake(); toast(`${c.name} is moving the boat.`, 2500) }
+}
+// a few times a second: who is aboard, and who takes the wheel if nobody has it
+function raftStep() {
+  if (place().free && !me.boat) for (const o of rafts()) if (!seenOut.has(o.joined)) { seenOut.add(o.joined); if (scene === 'ride' && riders(o.joined).length < 4) toast(`${o.name} took a pontoon out. Get on with them at the dock!`, 5000) }
+  if (me.boat !== RAFT || !Net.on) return; const all = playing().filter(o => o.place === here && o.boat === RAFT);
+  if (!me.cap) { me.crew = riders(joined).map(o => o.joined); return }
+  const c = all.find(o => o.joined === me.cap && !o.cap);
+  if (c) {
+    me.lost = 0; me.crew = riders(me.cap).map(o => o.joined); if (F.help) return;
+    if (riders(me.cap).some(o => o.cap && o.seat === me.seat && o.joined < joined)) { me.seat = seatIn(me.cap); if (!me.seat) { me.seat = 1; tieUp(); toast('That pontoon was full, so you\'re back at the dock.', 4000) } }      // two got on at the same moment
+    return;
+  }
+  if (F.help) return; me.lost = (me.lost || 0) + .12; const next = all.find(o => !o.cap && me.crew.includes(o.joined)); if (next && getOn(next, true)) return toast(`${next.name} has the wheel now.`, 3000);
+  const gone = playing().some(o => o.joined === me.cap), mates = all.filter(o => o.cap === me.cap), first = !mates.some(o => o.seat < me.seat || o.seat === me.seat && o.joined < joined);      // gone: they got off. Otherwise it may only be their connection, so give it a moment
+  if (me.lost > (gone ? .3 : 3) && first || me.lost > 9) { me.cap = me.seat = 0; me.sp = 0; me.lost = 0; toast('You have the wheel now!', 4000); tune([392, 523], .1, 'triangle') }
+}
+// who aboard has a line in the water, so the boat has to stay put
+const lineOut = () => riders(joined).find(o => o.cap && o.scene === 'lake' && FISHING.includes(o.st)); let waitTold = 0;
+function tieUp() { if (!me.boat) return; if (scene === 'lake') leaveLake(); if (myRaft() && !me.cap) { const o = riders(joined).sort((a, b) => a.seat - b.seat)[0]; if (o) toast(`${o.name} has the wheel now.`, 3000) } me.boat = me.cap = me.seat = 0; me.crew = []; [me.x, me.y] = place().dock; me.dir = 'side'; me.flip = true; me.mv = false; landed = true; tune([330, 262, 196], .1, 'triangle') }
+const GARAGE = PLACES[0].garage = { x: 536, y: 380, sign: [536, 324] }, atGarage = () => { const q = place().garage; return !!q && Math.hypot(me.x - q.x, me.y - q.y) < 22 };
 const PARK = { x: 725, y: 322, sign: [725, 268] }, atPark = () => !here && me.x > 684 && me.x < 776 && me.y > 280 && me.y < 336;
 const GOLF = { x: 1185, y: 1117, sign: [1232, 1105], at: [1165, 1106, 94, 80] }, atGolf = () => !here && me.x > 1164 && me.x < 1208 && me.y > 1100 && me.y < 1130;
 function near() {
@@ -870,9 +915,9 @@ function leaveLake() { if (scene !== 'lake') return; if (F.help) return goHome()
 
 // ---------- riding ----------
 function ride(dt) {
-  if (me.boat) me.a = Boat.turn(me.a, Boat.angle(me.dir, me.flip), dt * 7);
+  if (me.cap) return; if (me.boat) me.a = Boat.turn(me.a, Boat.angle(me.dir, me.flip), dt * 7);
   let dx = keys.has('r') - keys.has('l'), dy = keys.has('d') - keys.has('u'); if (!dx && !dy) { dx = joy.x; dy = joy.y }
-  me.slipT = Math.max(0, (me.slipT || 0) - dt); me.mv = false; if (waiting()) return; if (!dx && !dy) landed = false; const go = (dx || dy) && !panelKind && !landed; if (me.boat) me.sp = lerp(me.sp, go ? BOATS[me.boat - 1].speed : 0, Math.min(1, dt * 2.6)); if (!go) return;       // landed: let go first, so nobody rides straight back
+  me.slipT = Math.max(0, (me.slipT || 0) - dt); me.mv = false; if (waiting()) return; if (!dx && !dy) landed = false; let go = (dx || dy) && !panelKind && !landed; if (go && me.boat === RAFT) { const o = lineOut(); if (o) { go = false; if (T > waitTold) { waitTold = T + 4; toast(`${o.name} has a line in the water. Wait until they reel in.`, 3000) } } } if (me.boat) me.sp = lerp(me.sp, go ? craft(me.boat).speed : 0, Math.min(1, dt * 2.6)); if (!go) return;       // landed: let go first, so nobody rides straight back
   const v = (me.boat ? me.sp : racing() ? Race.SPEED * (R.push > 0 ? Race.PUSH : 1) : RIDE * (has('tires') ? 1.35 : 1)) * dt, a = Math.atan2(dy, dx);
   for (const off of [0, .35, -.35, .7, -.7, 1.05, -1.05, 1.3, -1.3]) {       // steer along the curb instead of stopping dead
     const c = Math.cos(a + off), s = Math.sin(a + off), k = Math.cos(off) * .5 + .5, nx = me.x + c * v * k, ny = me.y + s * v * k;
@@ -897,13 +942,17 @@ function rider(av, x, y, dir, flip, ph, name, col, look, id) {
   if (av === 'erick' && !look?.paint) for (let i = 0; i < 3; i++) { const t = (T * .7 + i / 3) % 1, n = Math.floor(T * .7 + i / 3) * 7 + i * 5, X = x + (n * 13 % 41 - 20) * (across(v) ? 1 : .3), Y = y - 4 - n * 11 % 24, s = Math.sin(t * Math.PI) * 5; g.fillStyle = '#fffbe0'; g.fillRect(X - s, Y - .75, s * 2, 1.5); g.fillRect(X - .75, Y - s, 1.5, s * 2) }      // the gold glints
 }
 // a rider out in a boat, with its wake behind it
-function sailor(n, av, x, y, a, go, dir, flip, name, col, hat, id) {
-  const b = BOATS[n - 1], c = Math.cos(a), s = Math.sin(a) * .66; y += Math.round(Math.sin(T * 2 + x * .01) * 1.5);
+// who: everyone in it, { av, name, col, hat, id, seat }
+function sailor(n, who, x, y, a, go, dir, flip) {
+  const b = craft(n), c = Math.cos(a), s = Math.sin(a) * .66; y += Math.round(Math.sin(T * 2 + x * .01) * 1.5);
   if (go) for (let i = 0; i < 7; i++) { const t = (T * 1.6 + i / 7) % 1, d = b.L + t * 46; g.fillStyle = `rgba(230,246,255,${.7 * (1 - t)})`; for (const q of [-1, 1]) g.fillRect(Math.round(x - c * d - s * q * (6 + t * 16)), Math.round(y - s * d + c * q * (6 + t * 16) * .66), 5 - t * 2, 3) }
-  Boat.draw(g, b, x, y, a); const [ox, oy] = Boat.stand(b, a), k = SMALL * .5, X = x + ox, Y = y - b.H + 2 + oy, side = across(dir), w = side && WALK[av]?.[0], h = 160 * k;
-  if (w) { const [sx, sy, sw, sh] = w.r; g.save(); g.imageSmoothingEnabled = true; g.translate(Math.round(X), Math.round(Y)); g.scale(flip ? -k : k, k); g.drawImage(IMG.walk, sx, sy, sw, sh, -w.a[0], -w.a[1], sw, sh); if (hat) wear(g, av, 'walk0', hat, w.a); g.restore() }
-  else spr(g, av, dir === 'up' && ART[av].wait1 ? 'wait1' : 'stand', X, Y, { k, hat });
-  Boat.draw(g, b, x, y, a, 1, true); tag(av, name, X, Y - h - 2, 15, col, -1); bubble(id, X, Y - h - (titleOf(name, av) ? 37 : 15));
+  Boat.draw(g, b, x, y, a); const k = SMALL * .5, h = 160 * k, side = across(dir), all = who.map(q => { const [ox, oy] = Boat.stand(b, a, q.seat); return { ...q, X: x + ox, Y: y - b.H + 2 + oy } }).sort((p, q) => p.Y - q.Y);
+  for (const { av, hat, X, Y } of all) { const w = side && WALK[av]?.[0]; if (w) { const [sx, sy, sw, sh] = w.r; g.save(); g.imageSmoothingEnabled = true; g.translate(Math.round(X), Math.round(Y)); g.scale(flip ? -k : k, k); g.drawImage(IMG.walk, sx, sy, sw, sh, -w.a[0], -w.a[1], sw, sh); if (hat) wear(g, av, 'walk0', hat, w.a); g.restore() }
+  else spr(g, av, dir === 'up' && ART[av].wait1 ? 'wait1' : 'stand', X, Y, { k, hat }) }
+  Boat.draw(g, b, x, y, a, 1, true); for (const { av, name, id, X, Y } of all) bubble(id, X, Y - h - (all.length < 2 && titleOf(name, av) ? 37 : 15));
+  if (all.length < 2) { const [{ av, name, col, X, Y }] = all; return tag(av, name, X, Y - h - 2, 15, col, -1) }
+  const names = who.map((q, i) => [q.name + (i < who.length - 1 ? ',' : ''), q.col]), rows = names.length > 2 ? [names.slice(0, 2), names.slice(2)] : [names]; g.font = "400 18px 'Jersey 20','Trebuchet MS',sans-serif";      // more than one: their names go under the boat, so they don't cover each other
+  rows.forEach((r, j) => { const ws = r.map(q => g.measureText(q[0]).width + 6); let X = x - ws.reduce((p, q) => p + q, 0) / 2; r.forEach(([s, col], i) => { text(s, X, y + 58 + j * 16, 15, col, 'left'); X += ws[i] }) });
 }
 // a rider's name, with their title above it (up -1) or, when they're standing (up 1), after it for a short one and under it for a long one. real: false for the computer's players
 function tag(av, name, x, y, size, col, up, real = true) {
@@ -918,7 +967,7 @@ function sign(label, x, y) {
   boxy(x - w / 2, y - 23 + b, w, 18, '#dd1322'); g.fillStyle = '#141224'; for (let i = 0; i < 5; i++) g.fillRect(x - 5 + i, y - 1 + b + i, 10 - i * 2, 1.5); text(label, x, y - 9 + b, 14);
 }
 // the places to go, drawn on top of the map: name, and the map point of the picture's top left corner. A Market is placed by its middle and the foot of its wall
-const SPOTS = [[['garage', 489.5, 326.5], ['park', 662, 271], ['court', 136, 295], shop(462, 120)], [shop(345, 296)], [shop(655, 185)], [shop(237, 748, 1.4)]];
+const SPOTS = [[['garage', 489.5, 326.5], ['park', 662, 271], ['court', 136, 295], shop(462, 120)], [shop(345, 296)], [shop(655, 185)], [shop(237, 748, 1.4)], [['garage', 1400, 1516, 1.4], shop(1240, 1580, 1.4)]];
 function shop(x, y, z = 1) { return ['market', x - 49.3 * z, y - 45.1 * z, z] }
 // left, top: where the map's corner is on that screen. k: how big a map dot is there
 function drawSpots(q, i, left, top, k) { q.imageSmoothingEnabled = true; for (const [n, x, y, z = 1] of SPOTS[i]) { const [sx, sy, w, h] = SPOTART[n]; q.drawImage(IMG.spots, sx, sy, w, h, Math.round(left + x * k), Math.round(top + y * k), Math.round(w * k * z / 3.2), Math.round(h * k * z / 3.2)) } if (!i) { const [x, y, w, h] = GOLF.at; q.drawImage(IMG.golfmap, Math.round(left + x * k), Math.round(top + y * k), Math.round(w * k), Math.round(h * k)) }; q.imageSmoothingEnabled = false }
@@ -1008,20 +1057,20 @@ function newsStep() {
   }
 }
 function drawRide(dt) {
-  drawWorld(dt, me.x, me.y); const list = [{ y: me.y, me: 1 }];
-  for (const o of playing()) { const s = smooth(o, dt); if (alongside(o)) list.push({ y: s.y, o, s }) }
+  drawWorld(dt, me.x, me.y); const list = [{ y: me.y, me: 1 }], crews = new Map(), of = o => ({ av: o.av, name: o.scene === 'lake' ? o.name + ' (fishing)' : o.name, col: AVATARS[o.av].c, hat: o.hat, id: o.id, seat: o.cap ? o.seat : 0, wheel: !o.cap }), mine = () => ({ av: P.av, name: P.name, col: '#fff3d6', hat: hatNo(), id: pid, seat: me.seat, wheel: !me.cap }); if (myRaft()) crews.set(myRaft(), [mine()]);
+  const others = playing(); for (const o of others) { const s = smooth(o, dt); if (!alongside(o)) continue; const k = raftOf(o); if (k && crews.has(k)) { crews.get(k).push(of(o)); continue } if (k) crews.set(k, [of(o)]); list.push({ y: s.y, o, s }) }
   const [mx, my] = place().shop; if (Season.lights) list.push({ y: place().tree[1], tree: place().tree }); const run = racing() || waiting(); if (run) drawGates(); else { drawFinds(); drawLost() } Folk.LIST.forEach((p, i) => { if (p.at === here) list.push({ y: p.y, folk: i }) });
   sign(place().water, ...scr(...place().sign)); for (const w of place().ways) { const [x, y] = scr(...w.at), k = Math.min(VW / 2, shut(w.go) ? 92 : 60); if (x > -60 && x < VW + 60 && y > -60 && y < VH + 60) sign(shut(w.go) ? `${w.label}: Level ${PLACES[w.go].lvl}` : w.label, clamp(x, k, VW - k), y) }
   { const [x, y] = scr(mx, my - 8); glow(x, y, 130); if (!here) { for (const [a, b, r] of [[518, 352, 40], [549, 352, 40], [159, 298, 60], [212, 298, 60]]) glow(...scr(a, b), r * 1.3, .8) } const [a, b] = scr(me.x, me.y); glow(a + (across(me.dir) ? me.flip ? -26 : 26 : 0), b + (me.dir[0] === 'u' ? -24 : me.dir[0] === 'd' ? 16 : 0), 74, .8); if (has('lantern')) glow(a, b - 8, 180, .5) }
   for (const q of list) if (q.o) { const [x, y] = scr(q.s.x, q.s.y); glow(x, y, q.o.lamp ? 130 : 56, .6) }
   for (const q of list.sort((a, b) => a.y - b.y)) {
-    if (q.folk != null) drawFolk(q.folk); else if (q.tree) xmas(...scr(...q.tree), .8); else if (q.me && me.boat) sailor(me.boat, P.av, ...scr(me.x, me.y), me.a, me.mv, me.dir, me.flip, P.name, '#fff3d6', hatNo(), pid); else if (q.o?.boat) { q.s.a = Boat.turn(q.s.a ?? 0, Boat.angle(q.o.dir, q.o.flip), dt * 7); sailor(q.o.boat, q.o.av, ...scr(q.s.x, q.s.y), q.s.a, q.o.mv, q.o.dir, q.o.flip, q.o.scene === 'lake' ? q.o.name + ' is fishing' : q.o.name, AVATARS[q.o.av].c, q.o.hat, q.o.id) }
+    if (q.folk != null) drawFolk(q.folk); else if (q.tree) xmas(...scr(...q.tree), .8); else if (q.me && me.boat) sailor(me.boat, crews.get(myRaft()) || [mine()], ...scr(me.x, me.y), me.a, me.mv, me.dir, me.flip); else if (q.o?.boat) { q.s.a = Boat.turn(q.s.a ?? 0, Boat.angle(q.o.dir, q.o.flip), dt * 7); sailor(q.o.boat, crews.get(raftOf(q.o)) || [{ ...of(q.o), name: q.o.scene === 'lake' ? q.o.name + ' is fishing' : q.o.name }], ...scr(q.s.x, q.s.y), q.s.a, q.o.mv, q.o.dir, q.o.flip) }
     else if (q.me) rider(P.av, ...scr(me.x, me.y), me.dir, me.flip, me.ph, P.name, '#fff3d6', { paint: paintNo(), hat: hatNo() }, pid);
     else rider(q.o.av, ...scr(q.s.x, q.s.y), q.o.dir, q.o.flip, q.s.ph, q.o.scene === 'lake' ? q.o.name + ' is fishing' : q.o.scene === 'court' ? q.o.name + ' is playing basketball' : q.o.scene === 'garage' ? q.o.name + (q.o.dt.ph > 2 ? ' is playing darts' : ' is in a garage') : q.o.scene === 'park' ? q.o.name + ' is doing tricks' : q.o.scene === 'golf' ? q.o.name + ' is playing golf' : q.o.name, AVATARS[q.o.av].c, q.o, q.o.id);
   }
-  if (me.boat) { const d = depth(), [x, y] = scr(me.x, me.y); text(`${Boat.feet(d)} ft deep`, x, y + 40, 17, d > Boat.DEEP ? '#ffd23e' : '#cfe9ff') }
+  if (me.boat) { const d = depth(), [x, y] = scr(me.x, me.y); text(`${Boat.feet(d, place().ft)} ft deep`, x, y + (me.boat === RAFT ? 42 : 40), 17, d > Boat.DEEP ? '#ffd23e' : '#cfe9ff') }
   drawWeather(cam.x, cam.y);
-  sign('Market', ...scr(mx, my - 47 * place().z)); if (place().dock) sign('Boats', ...scr(place().dock[0], place().dock[1] - 38)); if (!here) { sign('Basketball', ...scr(...COURT.sign)); sign('Garage', ...scr(...GARAGE.sign)); sign('Bike park', ...scr(...PARK.sign)); sign('Golf', ...scr(...GOLF.sign)) }
+  sign('Market', ...scr(mx, my - 47 * place().z)); if (place().garage) sign('Garage', ...scr(...place().garage.sign)); if (place().dock) sign(place().free ? 'Free pontoon' : 'Boats', ...scr(place().dock[0], place().dock[1] - 38)); if (!here) { sign('Basketball', ...scr(...COURT.sign)); sign('Bike park', ...scr(...PARK.sign)); sign('Golf', ...scr(...GOLF.sign)) }
   // arrow toward where to go next
   const back = P.bucket.length >= cap() || (P.bucket.length && near() === 'lake'), goal = run ? Race.COURSES[R.c].gates[R.gate] : me.boat ? back ? place().dock : depth() > Boat.DEEP ? null : place().best : back ? place().market : P.bucket.length ? null : place().fish;
   if (goal) { const [x, y] = scr(...goal); if (x < 0 || y < 0 || x > VW || y > VH) { const [ax, ay] = scr(me.x, me.y - 11), a = Math.atan2(y - ay, x - ax), p = 52 + Math.sin(T * 6) * 4; g.save(); g.translate(ax + Math.cos(a) * p, ay + Math.sin(a) * p); g.rotate(a); g.scale(.75, .75); g.fillStyle = '#141224'; g.beginPath(); g.moveTo(20, 0); g.lineTo(-13, -17); g.lineTo(-13, 17); g.fill(); g.fillStyle = '#ffd23e'; g.beginPath(); g.moveTo(13, 0); g.lineTo(-9, -11); g.lineTo(-9, 11); g.fill(); g.restore() } }
@@ -1035,7 +1084,7 @@ const F = { st: 'idle', t: 0, pow: 0, cast: 0, ten: 0, dist: 0, full: 0, fx: 0, 
 function stepUp(helping) {
   Bank.COVER = me.boat ? Bank.OPEN : Bank.LAKES[here]; const o = playing().filter(o => o.scene === 'lake' && together(o)).map(o => o.wx), far = x => Math.min(999, ...o.map(q => Math.abs(q - x)));
   const n = playing().filter(o => o.joined < joined).length % Bank.SPOTS.length, S = [...Bank.SPOTS.slice(n), ...Bank.SPOTS.slice(0, n)];      // each player tries a different spot first, in case two step up at once
-  me.wx = me.boat ? Bank.BOATAT : S.find(x => far(x) > 60) || S[0]; me.sx = null; F.school = []; F.bait = ''; F.hit = []; F.heat = 0; F.walk = 0; F.walked = 0; F.clue = null; F.next = rnd(20, 40);
+  me.wx = me.boat === RAFT ? seatX(me.seat) : me.boat ? Bank.BOATAT : S.find(x => far(x) > 60) || S[0]; me.sx = null; F.school = []; F.bait = ''; F.hit = []; F.heat = 0; F.walk = 0; F.walked = 0; F.clue = null; F.next = rnd(20, 40);
   if (!helping) noShadows();
 }
 // said once to each player, the first time they come to a water where the fish don't show
@@ -1217,13 +1266,15 @@ function mateStep() {                                    // whoever comes to hel
 // is there a giant I could help with? Runs a few times a second
 function teamStep() {
   if (TF.until && T > TF.until) TF.st = TF.until = 0; if (TF.st === 1 && F.st !== 'fight') TF.st = 0; TF.offer = null; if (F.help || !(scene === 'ride' && !racing() && !waiting() || scene === 'lake' && F.st === 'idle')) return;
-  const o = playing().find(o => o.scene === 'lake' && o.team.st === 1 && !o.team.mate); if (!o) return; TF.offer = o;
+  const o = playing().find(o => o.scene === 'lake' && o.team.st === 1 && !o.team.mate && (o.boat !== RAFT || aboard(o) || roomFor(o))); if (!o) return; TF.offer = o;
   if (!TF.told.has(o.team.id)) { TF.told.add(o.team.id); tune([659, 880, 659, 880], .09); App.buzz([60, 40, 60]); toast(`${o.name} hooked a giant! Tap "Help ${o.name}" to ride over.`, 7000) }
 }
+const roomFor = o => { const c = playing().find(q => q.joined === raftOf(o) && atWheel(q) && q.place === o.place); return !!c && playing().filter(q => q.place === o.place && raftOf(q) === c.joined).length < 4 };
 function helpOut(o) {
   o = playing().find(q => q.id === o.id); if (!o || o.team.st !== 1 || o.team.mate) return toast('That one is over already.');
-  const back = { here, x: me.x, y: me.y, boat: me.boat, scene }; hide(); stopInput(); $('toasts').replaceChildren(); goTo(o.place); me.boat = o.boat; me.x = o.x + (o.boat ? 26 : 12); me.y = o.y; me.dir = 'side'; me.mv = false; scene = 'lake'; stepUp(true);
-  me.wx = o.boat ? Bank.BOATAT + 92 : clamp(o.wx + (o.wx > Bank.WIDE - 260 ? -105 : 105), 90, Bank.WIDE - 90); me.sx = null; fade = 1; tune([523, 784], .09);
+  if (o.boat === RAFT && !aboard(o) && !roomFor(o)) return toast('That pontoon is full.');
+  const back = { here, x: me.x, y: me.y, boat: me.boat, cap: me.cap, seat: me.seat, crew: me.crew, scene }, same = aboard(o); hide(); stopInput(); $('toasts').replaceChildren(); if (same) { F.help = F.mate = null; F.st = 'idle' } else { goTo(o.place); me.boat = o.boat; me.x = o.x + (o.boat ? 26 : 12); me.y = o.y; if (o.boat === RAFT) getOn(playing().find(q => q.joined === raftOf(o)), true); me.dir = 'side'; me.mv = false } scene = 'lake'; stepUp(true);
+  if (o.boat !== RAFT) me.wx = o.boat ? Bank.BOATAT + 92 : clamp(o.wx + (o.wx > Bank.WIDE - 260 ? -105 : 105), 90, Bank.WIDE - 90); me.sx = null; fade = 1; tune([523, 784], .09);
   F.help = { id: o.id, name: o.name, j: o.joined, n: o.team.id, back, lost: 0 }; TF.pulls = 0; F.st = 'fight'; F.t = 0; F.cool = 0; F.pull = 0; F.fish = { k: o.team.k, lb: o.team.lb }; F.gear = setup(o.team.k); F.splash = []; F.mv = ''; F.mvA = F.mvT = F.spent = 0; F.big = bigOne(o.team.k, o.team.lb); F.shown = false; F.say = null; F.myth = !!MYTHS[o.team.k]; F.late = 0; helpStep(0);
 }
 function helpStep(dt) {                                  // I'm the one helping: follow the fight as they share it
@@ -1237,7 +1288,7 @@ function helpStep(dt) {                                  // I'm the one helping:
 }
 function helpYank() { if (F.cool > 0) return; F.cool = .26; F.pull = .16; F.again = .5; TF.pulls++; tone(300 + F.ten * 5, .09, .06, 'sawtooth', 0, 180) }
 // back to where I was before I went to help
-function goHome() { const b = F.help.back; caught = null; goTo(b.here); Object.assign(me, { x: b.x, y: b.y, boat: b.boat, mv: false, sx: null }); scene = b.scene; held = false; fade = .8; F.fish = null; if (scene === 'lake') stepUp(true); cv.focus({ preventScroll: true }) }
+function goHome() { const b = F.help.back; caught = null; goTo(b.here); Object.assign(me, { x: b.x, y: b.y, boat: b.boat, cap: b.cap, seat: b.seat, crew: b.crew, lost: 0, mv: false, sx: null }); if (b.boat === RAFT && !b.cap) { const c = rafts().find(o => b.crew.includes(o.joined)); if (c) getOn(c, true) } scene = b.scene; held = false; fade = .8; F.fish = null; if (scene === 'lake') stepUp(true); cv.focus({ preventScroll: true }) }
 const teamOut = () => ({ ga: TF.id, gw: TF.st, gs: F.giant ? F.side : 0, gt: F.giant ? Math.round(F.ten) : 0, gd: F.giant ? Math.round(F.dist * 2) / 2 : 0, gr: F.giant ? Math.round(F.ratio * 100) / 100 : 0, gk: Object.keys(FISH).indexOf(TF.k), gl: TF.lb, gj: F.mate ? playing().find(o => o.id === F.mate.id)?.joined || 0 : 0, gz: F.giant && F.rest > 0 ? 1 : 0, gm: F.st === 'fight' && !F.help ? Fight.MOVES.indexOf(F.mv) : 0, hj: F.help?.j || 0, hl: F.help ? lean() : 0, hy: TF.pulls, hh: F.help ? F.gear.hold : 0, hk: F.help ? eq('reel').yank : 0 });
 let caught = null;
 function land() {
@@ -1364,8 +1415,8 @@ function leaffall() { drift.forEach(([x, y, v, p], i) => flake(((x * VW + T * 14
 const toFish = (x, from, fx) => { const d = out(); return (mid(from, d) - mid(x, d)) / reach(d) + fx };
 Golf.img = () => IMG.golfball; Golf.art = () => IMG.golfart;
 // golf's backgrounds are only loaded when they're needed
-Golf.back = id => { const n = 'sky-' + id, i = IMG[n] ||= Object.assign(new Image(), { src: `img/${n}.webp` + VER }); return i.complete && i.width ? id === 'home' ? Season.paint(n, i) : i : null }; Boat.img = b => b.art === 2 ? IMG.bassboat : IMG.boats;
-const hull = (n, x, y, front) => Boat.deck(g, BOATS[n - 1], x - 20, y + Math.sin(T * 1.6 + n) * 2, Math.min(330, VW - 50), front);
+Golf.back = id => { const n = 'sky-' + id, i = IMG[n] ||= Object.assign(new Image(), { src: `img/${n}.webp` + VER }); return i.complete && i.width ? id === 'home' ? Season.paint(n, i) : i : null }; Boat.img = b => b.art === 3 ? IMG.pontoon : b.art === 2 ? IMG.bassboat : IMG.boats;
+const hull = (n, x, y, front) => Boat.deck(g, craft(n), n === RAFT ? x : x - 20, y + Math.sin(T * 1.6 + n) * 2, craft(n).deck || Math.min(330, VW - 50), front);
 // a lantern standing at x, y, lit after dark, with moths around it
 function lamp(x, y) {
   const m = tackle('lantern'), h = 64, w = h * m.width / m.height; g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(x, y, 24, 6, 0, 0, 7); g.fill(); g.drawImage(m, Math.round(x - w / 2), Math.round(y - h), w, h);
@@ -1390,15 +1441,16 @@ function drawLake(dt) {
   shadeSky(); drawClue(); if (has('lantern')) { glow(me.sx + 62, VH - 90 - up, 330, 1); glow(me.sx + 62, VH - 90 - up, 130, .9) } else glow(me.sx, VH - 150 - up, 230, .5);
   if (sky.rain > 0 && Season.id !== 'winter') for (const [x, y, v] of drops) { const a = (T * v * 1.6 + x * 7) % 1, d = y ** 1.4; g.strokeStyle = `rgba(220,238,255,${(1 - a) * .5 * sky.rain})`; g.lineWidth = 1.5; g.beginPath(); g.ellipse((x * 7.3 % 1) * VW, hz + 8 + d * (W - 24), (3 + 12 * a) * (.4 + d), (1 + 4 * a) * (.4 + d), 0, 0, 7); g.stroke() }
   // everyone fishing here
-  const mine = { me: 1, j: joined, id: pid }, all = [mine, ...playing().filter(o => o.scene === 'lake' && together(o)).map(o => ({ o, j: o.joined, id: o.id }))].sort((a, b) => a.j - b.j || (a.id < b.id ? -1 : 1)).slice(0, CROWD), y = VH - 46 - up;
-  for (const q of all) if (!q.me) { const s = smooth(q.o, dt); const mate = F.help?.id === q.o.id || F.mate?.id === q.o.id; q.mate = mate; if (me.boat && mate) s.wx = Bank.BOATAT + (F.help ? 0 : 92); else if (me.boat) { const by = q.o.x - me.x; s.wx = Bank.BOATAT + (by < 0 ? -1 : 1) * Math.max(VW > 700 ? 400 : 330, Math.abs(by) * 4) } else s.wx = s.wx == null || Math.abs(s.wx - q.o.wx) > 500 ? q.o.wx : lerp(s.wx, q.o.wx, Math.min(1, dt * 10)); s.sx = s.wx - cam }
+  const mine = { me: 1, j: joined, id: pid }, all = [mine, ...playing().filter(o => (o.scene === 'lake' || o.boat === RAFT) && together(o)).map(o => ({ o, j: o.joined, id: o.id }))].sort((a, b) => a.j - b.j || (a.id < b.id ? -1 : 1)).slice(0, CROWD), y = VH - 46 - up;
+  for (const q of all) if (!q.me) { const s = smooth(q.o, dt); const mate = F.help?.id === q.o.id || F.mate?.id === q.o.id; q.mate = mate; if (aboard(q.o)) s.wx = seatX(q.o.cap ? q.o.seat : 0); else if (me.boat && mate) s.wx = Bank.BOATAT + (F.help ? 0 : 92); else if (me.boat) { const by = q.o.x - me.x; s.base = Bank.BOATAT + (by < 0 ? -1 : 1) * Math.max((VW > 700 ? 400 : 330) + 75 * ((me.boat === RAFT) + (q.o.boat === RAFT)), Math.abs(by) * 4); s.wx = s.base + (q.o.boat === RAFT ? PONTOON.spots[q.o.cap ? q.o.seat : 0] : 0) } else s.wx = s.wx == null || Math.abs(s.wx - q.o.wx) > 500 ? q.o.wx : lerp(s.wx, q.o.wx, Math.min(1, dt * 10)); s.sx = s.wx - cam }
+  const near2 = new Map(); for (const q of all) if (!q.me && q.o.boat === RAFT && me.boat && !aboard(q.o)) near2.set(raftOf(q.o), seen.get(q.o.peer).base - cam); for (const x of near2.values()) if (x > -260 && x < VW + 260) hull(RAFT, x, y);      // other pontoons close by
   if (me.boat) hull(me.boat, Bank.BOATAT - cam, y);
-  const q0 = VW / innerWidth; for (const q of all) if (!q.me) { const o = q.o, s = seen.get(o.peer); if (s.st !== o.st) { s.st = o.st; s.t0 = T } let st = o.st === 'fight' ? (o.bend > .72 ? 'run' : 'hold') : o.st; if (o.boat && !q.mate && s.sx > -160 && s.sx < VW + 160) hull(o.boat, s.sx, y); if (st === 'lure' && !o.hold) st = 'slack'; if (s.yay > T) st = 'yay'; else if (st === 'yay') st = 'idle'; if (s.mv !== o.team.mv) { s.mv = o.team.mv; s.mt = T } const party = st === 'idle' && saying(o.id) === 3; if (party) st = 'yay'; if (s.sx < -40 || s.sx > VW + 40) { const L = s.sx < 0; text(L ? '◀ ' + o.name : o.name + ' ▶', L ? 12 + App.safe.left * q0 : VW - 12 - App.safe.right * q0, y - 90, 18, AVATARS[o.av].c, L ? 'left' : 'right') } else angler(o.av, s.sx, y, st, T - s.t0, { dir: o.fx < 0 ? -1 : 1, cast: F.mate?.id === o.id ? out() : o.cast, leap: o.team.mv === 'jump' && o.team.st === 1 ? { k: o.team.k, lb: o.team.lb, side: o.fx, a: (T - s.mt) / Fight.LAST.jump } : null, bend: o.bend, fx: F.mate?.id === o.id ? toFish(s.sx, me.sx, F.fx) : o.fx, pole: o.pole, reel: o.reel, lure: GEAR.bait.items[o.bait]?.lure ? GEAR.bait.items[o.bait] : null, name: o.name, hat: o.hat, col: AVATARS[o.av].c, fish: party ? null : o.fish, lb: o.lb, id: o.id, afloat: o.boat }); if (o.boat && s.sx > -160 && s.sx < VW + 160) { if (!q.mate) hull(o.boat, s.sx, y, true); tag(o.av, o.name, s.sx, y + 36, 18, AVATARS[o.av].c, 1) } }
-  if (!F.walk && !F.help) { const b = eq('box'), m = boxArt(b), h = b.w * m.height / m.width, x = Math.max(b.w / 2 + 3, me.sx - 84); const big = has('cooler2'); if (cap() > 5 && x > b.w / 2 + 50) { if (big) g.drawImage(coolArt(GEAR.extra.items.find(i => i.id === 'cooler2')), Math.round(x - b.w / 2 - 66), Math.round(y - 52), 78, 62); else thing(g, 'graybox', x - b.w / 2 - 22, y - 20, 58) } g.drawImage(m, Math.round(x - b.w / 2), Math.round(y + 10 - h), b.w, Math.round(h)) }
+  const q0 = VW / innerWidth; for (const q of all) if (!q.me) { const o = q.o, s = seen.get(o.peer); if (s.st !== o.st) { s.st = o.st; s.t0 = T } let st = o.scene !== 'lake' ? 'idle' : o.st === 'fight' ? (o.bend > .72 ? 'run' : 'hold') : o.st; if (o.boat && o.boat !== RAFT && !q.mate && s.sx > -160 && s.sx < VW + 160) hull(o.boat, s.sx, y); if (st === 'lure' && !o.hold) st = 'slack'; if (s.yay > T) st = 'yay'; else if (st === 'yay') st = 'idle'; if (s.mv !== o.team.mv) { s.mv = o.team.mv; s.mt = T } const party = st === 'idle' && saying(o.id) === 3; if (party) st = 'yay'; if (s.sx < -40 || s.sx > VW + 40) { const L = s.sx < 0; text(L ? '◀ ' + o.name : o.name + ' ▶', L ? 12 + App.safe.left * q0 : VW - 12 - App.safe.right * q0, y - 90, 18, AVATARS[o.av].c, L ? 'left' : 'right') } else angler(o.av, s.sx, y, st, T - s.t0, { dir: o.fx < 0 ? -1 : 1, cast: F.mate?.id === o.id ? out() : o.cast, leap: o.team.mv === 'jump' && o.team.st === 1 ? { k: o.team.k, lb: o.team.lb, side: o.fx, a: (T - s.mt) / Fight.LAST.jump } : null, bend: o.bend, fx: F.mate?.id === o.id ? toFish(s.sx, me.sx, F.fx) : o.fx, pole: o.pole, reel: o.reel, lure: GEAR.bait.items[o.bait]?.lure ? GEAR.bait.items[o.bait] : null, name: o.name, hat: o.hat, col: AVATARS[o.av].c, fish: party ? null : o.fish, lb: o.lb, id: o.id, afloat: o.boat }); if (o.boat && o.boat !== RAFT && s.sx > -160 && s.sx < VW + 160) { if (!q.mate) hull(o.boat, s.sx, y, true); tag(o.av, o.name, s.sx, y + 36, 18, AVATARS[o.av].c, 1) } }
+  if (!F.walk && !F.help && !(me.boat === RAFT && all.some(q => !q.me && aboard(q.o)))) { const b = eq('box'), m = boxArt(b), h = b.w * m.height / m.width, x = Math.max(b.w / 2 + 3, me.sx - 84); const big = has('cooler2'); if (cap() > 5 && x > b.w / 2 + 50) { if (big) g.drawImage(coolArt(GEAR.extra.items.find(i => i.id === 'cooler2')), Math.round(x - b.w / 2 - 66), Math.round(y - 52), 78, 62); else thing(g, 'graybox', x - b.w / 2 - 22, y - 20, 58) } g.drawImage(m, Math.round(x - b.w / 2), Math.round(y + 10 - h), b.w, Math.round(h)) }
   if (has('lantern')) lamp(me.sx + 62, y + 10);
   const st = F.st === 'fight' ? (F.run ? 'run' : 'hold') : F.st === 'lure' && !held ? 'slack' : F.walk ? 'walk' : F.st === 'idle' && saying(pid) === 3 ? 'yay' : F.st, wet = F.st === 'lure' || (F.st === 'bite' && luring());
   drawGrand(me.sx, y); angler(P.av, me.sx, y, st, F.walk ? T : F.t, { dir: F.walk, high: F.snag?.tree, cast: out(), leap: F.st === 'fight' && F.mv === 'jump' ? { me: 1, k: F.fish.k, lb: F.fish.lb, side: F.fx, a: 1 - F.mvT / Fight.LAST.jump } : null, bend: F.st === 'fight' ? .3 + F.ten / 140 + (F.big ? .22 + Math.sin(T * 11) * .05 : 0) + (F.mv === 'dash' || F.mv === 'dive' ? .3 : 0) : F.snag ? .75 + Math.sin(T * 14) * .15 : 0, fx: F.snag ? F.snag.fx : wet ? F.lx : F.st === 'fight' ? F.help ? toFish(me.sx, seen.get(playing().find(o => o.id === F.help.id)?.peer)?.sx ?? me.sx, F.fx) : F.fx : 0, lure: F.snag ? F.snag.it.lure && F.snag.it : luring() ? eq('bait') : null, roll: F.roll, side: F.side, lean: F.st === 'fight' || F.st === 'lure' ? lean() : 0, pull: F.pull > 0, shadow: F.st === 'fight' && !pl.blind ? F.fish.lb : 0, pole: GEAR.pole.items.indexOf(eq('pole')), reel: GEAR.reel.items.indexOf(eq('reel')), name: P.name, hat: hatNo(), col: '#fff3d6', fish: F.st === 'yay' ? lastFish?.k : null, id: pid, lb: lastFish?.lb, dip: F.dip > 0, splash: F.splash, afloat: me.boat });
-  if (me.boat) { hull(me.boat, Bank.BOATAT - cam, y, true); for (const q of all) if (q.mate) tag(q.o.av, q.o.name, seen.get(q.o.peer).sx, y + 36, 18, AVATARS[q.o.av].c, 1); tag(P.av, P.name, me.sx, y + 36, 18, '#fff3d6', 1) }
+  if (me.boat) { hull(me.boat, Bank.BOATAT - cam, y, true); for (const x of near2.values()) if (x > -260 && x < VW + 260) hull(RAFT, x, y, true); for (const q of all) if (q.mate && q.o.boat !== RAFT || !q.me && q.o.boat === RAFT && seen.get(q.o.peer).sx > -40 && seen.get(q.o.peer).sx < VW + 40) tag(q.o.av, q.o.name, seen.get(q.o.peer).sx, y + 36, 18, AVATARS[q.o.av].c, 1); tag(P.av, P.name, me.sx, y + 36, 18, '#fff3d6', 1) }
   calm = bobAt ? [[...bobAt, 60]] : []; if (here && !me.boat && Season.id === 'fall') leaffall();
   drawWeather(lake.cam * .5); calm = []; drawGrand(me.sx, y, 1);
   // power and tension bars, over the water
@@ -2182,21 +2234,21 @@ function frame(ms) {
   const pw = Math.round(w * d), ph = Math.round(h * d); if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph }
   g.setTransform(pw / VW, 0, 0, ph / VH, 0, 0); g.imageSmoothingEnabled = false;
   if (!P) { if ((slowT += dt) > .12) { slowT = 0; Sound.at({}) } const p = T * .05; if (panelKind === 'help') helpPic(); return drawWorld(dt, 640 + Math.cos(p) * 330, 640 + Math.sin(p * 1.3) * 300) }
-  if (scene === 'ride') { const x = me.x, y = me.y; ride(dt); me.vx = (me.x - x) / (dt || 1); me.vy = (me.y - y) / (dt || 1); if (!me.mv || Math.hypot(me.vx, me.vy) > 600) me.vx = me.vy = 0; raceStep(dt); drawRide(dt) } else if (scene === 'court') { courtStep(dt); drawCourt(dt) } else if (scene === 'garage') drawGarage(dt); else if (scene === 'park') drawPark(dt); else if (scene === 'golf') drawGolf(dt); else { fishStep(dt); const j = still ? 0 : (F.st === 'bite' && F.t < .3 ? (.3 - F.t) * 26 : 0) + 9 * (F.shake || 0) + (F.st === 'fight' && F.big && F.mv === 'dash' ? 2 : 0); g.save(); g.translate(Math.sin(F.t * 70) * j, Math.cos(F.t * 55) * j * .5); drawLake(dt); g.restore() }
+  follow(dt); if (scene === 'ride') { const x = me.x, y = me.y; ride(dt); me.vx = (me.x - x) / (dt || 1); me.vy = (me.y - y) / (dt || 1); if (!me.mv || Math.hypot(me.vx, me.vy) > 600) me.vx = me.vy = 0; raceStep(dt); drawRide(dt) } else if (scene === 'court') { courtStep(dt); drawCourt(dt) } else if (scene === 'garage') drawGarage(dt); else if (scene === 'park') drawPark(dt); else if (scene === 'golf') drawGolf(dt); else { fishStep(dt); const j = still ? 0 : (F.st === 'bite' && F.t < .3 ? (.3 - F.t) * 26 : 0) + 9 * (F.shake || 0) + (F.st === 'fight' && F.big && F.mv === 'dash' ? 2 : 0); g.save(); g.translate(Math.sin(F.t * 70) * j, Math.cos(F.t * 55) * j * .5); drawLake(dt); g.restore() }
   if (panelKind === 'help') helpPic();
   if (fade > 0) { g.globalAlpha = Math.min(1, fade * 1.4); g.fillStyle = '#141224'; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; fade -= dt * 1.7 }
   if (scene !== 'lake') me.sx = null;
-  if ((slowT += dt) > .12) { slowT = 0; { const os = playing().filter(nearMe); lonely = !os.length; oldPage = os.some(o => !o.sv) } App.fit(); mini(); prompt(); invites(); golfStep(); dartInvites(); garageStep(); findStep(); errandStep(); skyStep(); emoteStep(); if (later.length && F.st !== 'yay' && !panelKind) for (const q of later.splice(0)) toast(...q); newsStep(); teamStep(); cupStep(); crowd(); listen() }
-  Net.share({ far: lonely, old: oldPage, calm: scene === 'garage' && !DG.m || scene === 'lake' && !F.giant && !F.help && !TF.st, sv: 1, sx: scene === 'ride' ? Math.round(me.vx) : 0, sy: scene === 'ride' ? Math.round(me.vy) : 0, id: pid, n: P.name, a: P.av, l: P.lvl, j: joined, x: Math.round(me.x * 10) / 10, y: Math.round(me.y * 10) / 10, d: me.dir, f: me.flip, m: me.mv, s: scene, wx: Math.round((GV ? GV.x : me.wx) || 0), gh: GV ? Garage.door(GV.id) : 0, st: GV ? GV.go ? 'walk' : 'idle' : F.walk ? 'walk' : F.st, c: Math.round(out() * 50) / 50, h: held, fx: GV ? GV.dir : F.walk ? F.walk : F.snag ? F.snag.fx : F.st === 'fight' ? Math.round(F.fx * 10) / 10 : F.st === 'lure' || F.st === 'bite' && luring() ? Math.round(F.lx * 20) / 20 : 0, bt: GEAR.bait.items.indexOf(eq('bait')),
-    b: F.st === 'fight' ? Math.round((F.run ? .75 : .3 + F.ten / 300) * 100) / 100 : 0, p: GEAR.pole.items.indexOf(eq('pole')), re: GEAR.reel.items.indexOf(eq('reel')), nc: catches, fi: lastFish?.k ?? null, lb: lastFish?.lb ?? 0, fp: lastFish?.at || 0, mp: here, bo: me.boat, ...teamOut(), ct: C?.at || 0, ck: C?.k || 0, cs: C?.s || 0, em: said.get(pid)?.n || 0, et: emoted, pa: paintNo(), ha: hatNo(), la: +has('lantern'), rt: R?.at || 0, rc: R?.c || 0, rp: R?.gate || 0, rf: R?.done || 0, ...courtOut(), ...dartsOut(), ...(PK ? { tx: Math.round(PK.s.x), ty: Math.round(PK.s.h), tr: Math.round(PK.s.a * 20) / 20, ts: Math.round((PK.s.left > 0 ? 1 - PK.s.left % 1 : 0) * 20) / 20, tp: PK.s.score } : {}), ...golfOut() }, ms);
+  if ((slowT += dt) > .12) { slowT = 0; { const os = playing().filter(nearMe); lonely = !os.length; oldPage = os.some(o => !o.sv) } App.fit(); mini(); prompt(); invites(); golfStep(); dartInvites(); garageStep(); findStep(); errandStep(); skyStep(); emoteStep(); if (later.length && F.st !== 'yay' && !panelKind) for (const q of later.splice(0)) toast(...q); newsStep(); raftStep(); teamStep(); cupStep(); crowd(); listen() }
+  Net.share({ far: lonely, old: oldPage, calm: scene === 'garage' && !DG.m || scene === 'lake' && !F.giant && !F.help && !TF.st, sv: 1, sx: scene === 'ride' && !me.cap ? Math.round(me.vx) : 0, sy: scene === 'ride' && !me.cap ? Math.round(me.vy) : 0, id: pid, n: P.name, a: P.av, l: P.lvl, j: joined, ...(me.cap ? { x: place().off[0], y: place().off[1], d: 'side', f: false, m: false } : { x: Math.round(me.x * 10) / 10, y: Math.round(me.y * 10) / 10, d: me.dir, f: me.flip, m: me.mv }), s: scene, wx: Math.round((GV ? GV.x : me.wx) || 0), gh: GV ? Garage.door(GV.id) : 0, st: GV ? GV.go ? 'walk' : 'idle' : F.walk ? 'walk' : F.st, c: Math.round(out() * 50) / 50, h: held, fx: GV ? GV.dir : F.walk ? F.walk : F.snag ? F.snag.fx : F.st === 'fight' ? Math.round(F.fx * 10) / 10 : F.st === 'lure' || F.st === 'bite' && luring() ? Math.round(F.lx * 20) / 20 : 0, bt: GEAR.bait.items.indexOf(eq('bait')),
+    b: F.st === 'fight' ? Math.round((F.run ? .75 : .3 + F.ten / 300) * 100) / 100 : 0, p: GEAR.pole.items.indexOf(eq('pole')), re: GEAR.reel.items.indexOf(eq('reel')), nc: catches, fi: lastFish?.k ?? null, lb: lastFish?.lb ?? 0, fp: lastFish?.at || 0, mp: here, bo: me.boat, bc: me.cap, bk: me.seat, ...teamOut(), ct: C?.at || 0, ck: C?.k || 0, cs: C?.s || 0, em: said.get(pid)?.n || 0, et: emoted, pa: paintNo(), ha: hatNo(), la: +has('lantern'), rt: R?.at || 0, rc: R?.c || 0, rp: R?.gate || 0, rf: R?.done || 0, ...courtOut(), ...dartsOut(), ...(PK ? { tx: Math.round(PK.s.x), ty: Math.round(PK.s.h), tr: Math.round(PK.s.a * 20) / 20, ts: Math.round((PK.s.left > 0 ? 1 - PK.s.left % 1 : 0) * 20) / 20, tp: PK.s.score } : {}), ...golfOut() }, ms);
 }
 // can this player see me move? If nobody can, I share less often, which saves everyone data
 // On the golf course that's only those in my match on the same hole, and in a garage only those in the same one
-const nearMe = o => o.scene === scene && alongside(o) && (scene === 'ride' ? Math.hypot(o.x - me.x, o.y - me.y) < 480 : scene === 'golf' ? Object.hasOwn(GF?.vs?.who || {}, o.joined) && o.golf.i === GF.s?.i : scene === 'garage' ? o.door === Garage.door(GV.id) : true);
+const nearMe = o => aboard(o) || o.scene === scene && alongside(o) && (scene === 'ride' ? Math.hypot(o.x - me.x, o.y - me.y) < 480 : scene === 'golf' ? Object.hasOwn(GF?.vs?.who || {}, o.joined) && o.golf.i === GF.s?.i : scene === 'garage' ? o.door === Garage.door(GV.id) : true);
 // tells sound.js where I am, so it plays that place's tune and what can be heard there
 function listen() {
   const out = scene === 'ride' || scene === 'lake' || scene === 'park' || scene === 'golf', warm = Season.id !== 'winter', race = racing() || waiting();
-  Sound.at({ place: scene !== 'ride' && scene !== 'lake' ? scene : race ? 'park' : scene === 'lake' && !here ? 'lake' : ['town', 'pond', 'cove', 'autumn'][here], hot: race || F.st === 'fight' && scene === 'lake', night: sky.dark > .6 && out && !race && scene !== 'park' && scene !== 'golf', water: scene === 'lake' ? 1 : me.boat ? .7 : 0,
+  Sound.at({ place: scene !== 'ride' && scene !== 'lake' ? scene : race ? 'park' : scene === 'lake' && !here ? 'lake' : ['town', 'pond', 'cove', 'autumn', 'heritage'][here], hot: race || F.st === 'fight' && scene === 'lake', night: sky.dark > .6 && out && !race && scene !== 'park' && scene !== 'golf', water: scene === 'lake' ? 1 : me.boat ? .7 : 0,
     rain: warm && out ? sky.rain : 0, birds: warm && out && sky.dark < .2 && sky.rain < .3, bugs: warm && out && sky.dark > .6 && sky.rain < .3, crowd: scene === 'court' ? HC.m?.vs ? 1 : .25 : 0 });
 }
 const muteLook = () => { const b = $('bMute'), id = Sound.quiet() ? 'm-off' : 'm-on'; onIcon(b.firstElementChild, id); b.setAttribute('aria-label', Sound.quiet() ? 'Turn the sound on' : 'Mute'); b.className = Sound.quiet() ? 'alt' : '' };
@@ -2211,7 +2263,7 @@ function prompt() {
   const run = scene === 'ride' && (racing() || waiting()), n = scene === 'ride' && !run ? near() : '', st = F.st;
   let act = '', hint = '', pic = 'hook';
   if (run) { act = racing() ? R.left ? `Boost ${R.left}` : '' : !R.seen.size && R.at - Net.now() > 5000 ? 'Start now' : ''; pic = racing() ? 'fast' : 'flag'; hint = act && !touch ? 'Space is the red button' : '' }
-  else if (scene === 'ride') { pic = { home: 'home', lake: 'fish', court: 'ball', garage: 'door', park: 'spin', golf: 'flag', folk: 'talk', boat: 'boat', dock: 'boat' }[n]; act = n === 'home' ? 'Go in' : n === 'lake' ? 'Fish' : n === 'court' ? 'Play' : n === 'garage' ? 'Go in' : n === 'park' ? 'Tricks' : n === 'golf' ? 'Golf' : n === 'folk' ? 'Talk' : n === 'boat' ? boatNo() ? 'Boat' : 'Boats' : n === 'dock' ? 'Dock' : ''; hint = touch ? '' : n === 'boat' ? boatNo() ? 'Press Space to get in your boat' : 'Press Space to look at boats' : n === 'dock' ? 'Press Space to tie up at the dock' : n === 'court' ? touch ? '' : 'Press Space to play basketball' : n === 'folk' ? touch ? '' : `Press Space to talk to ${Folk.LIST[folkNear()]?.name}` : n === 'garage' ? touch ? '' : 'Press Space to go into your garage' : n === 'park' ? touch ? '' : 'Press Space to do bike tricks' : n === 'golf' ? touch ? '' : 'Press Space to play golf' : n === 'home' ? touch ? '' : 'Press Space to turn in fish and shop' : n === 'lake' ? touch ? '' : 'Press Space to fish here' : '' }
+  else if (scene === 'ride') { pic = { home: 'home', lake: 'fish', court: 'ball', garage: 'door', park: 'spin', golf: 'flag', folk: 'talk', boat: 'boat', dock: 'boat' }[n]; act = n === 'home' ? 'Go in' : n === 'lake' ? 'Fish' : n === 'court' ? 'Play' : n === 'garage' ? 'Go in' : n === 'park' ? 'Tricks' : n === 'golf' ? 'Golf' : n === 'folk' ? 'Talk' : n === 'boat' ? boatNo() || place().free ? 'Boat' : 'Boats' : n === 'dock' ? 'Dock' : ''; hint = touch ? '' : n === 'boat' ? place().free ? 'Press Space to get on a boat' : boatNo() ? 'Press Space to get in your boat' : 'Press Space to look at boats' : n === 'dock' ? 'Press Space to tie up at the dock' : n === 'court' ? touch ? '' : 'Press Space to play basketball' : n === 'folk' ? touch ? '' : `Press Space to talk to ${Folk.LIST[folkNear()]?.name}` : n === 'garage' ? touch ? '' : 'Press Space to go into your garage' : n === 'park' ? touch ? '' : 'Press Space to do bike tricks' : n === 'golf' ? touch ? '' : 'Press Space to play golf' : n === 'home' ? touch ? '' : 'Press Space to turn in fish and shop' : n === 'lake' ? touch ? '' : 'Press Space to fish here' : '' }
   else {
     const lure = luring();
     act = st === 'idle' || st === 'cast' || st === 'snag' ? 'Cast' : st === 'charge' ? 'Let go' : lure && st !== 'bite' ? 'Reel' : 'Yank'; pic = act === 'Reel' ? 'reel' : act === 'Yank' ? 'yank' : 'hook';
@@ -2221,7 +2273,7 @@ function prompt() {
   const lk = scene === 'lake', fight = lk && st === 'fight', sail = scene === 'ride' && me.boat;
   if (fight && F.mv === 'jump') act = 'Let go'; padShow(!panelKind); $('b2').hidden = $('b3').hidden = true; $('b1').hidden = !act; if (act) padSet('b1', act, pic === 'ball' ? 6 : pic === 'fast' ? 5 : 0, pic, lk && st === 'bite' || fight && (F.mv === 'dive' || F.spent > 0) ? 'go' : fight && (F.mv === 'jump' || F.mv === 'dash') ? 'dim' : '');
   if (lk) $('joy').className = 'sides ' + (fight ? F.side ? (F.side < 0 ? 'l' : 'r') + (lean() === F.side ? ' good' : ' go') : '' : st === 'lure' || st === 'idle' && !me.boat ? '' : 'dim');      // in a fight the side to push lights up
-  setText($('bBack'), run ? 'Leave the race' : F.help ? 'Stop helping' : me.boat ? lk ? 'Stop fishing' : 'Back to the dock' : place().leave); $('bBack').hidden = !lk && !run && !sail || !!panelKind; const ask = fight && !!F.giant && !F.mate && !F.rested && playing().length > 0; $('bBox').hidden = !lk || !!panelKind || st !== 'idle' && !ask; if (lk) setText($('bBox'), ask ? 'Wait for help' : packed().length ? 'Bait: ' + eq('bait').name : 'No bait left'); lakeHint = scene === 'lake' && !panelKind ? hint : ''; setText($('hint'), panelKind || scene === 'lake' ? '' : hint);
+  setText($('bBack'), run ? 'Leave the race' : F.help ? 'Stop helping' : me.boat ? lk ? 'Stop fishing' : me.boat === RAFT && me.crew.length ? 'Get off' : 'Back to the dock' : place().leave); $('bBack').hidden = !lk && !run && !sail || !!panelKind; const ask = fight && !!F.giant && !F.mate && !F.rested && playing().length > 0; $('bBox').hidden = !lk || !!panelKind || st !== 'idle' && !ask; if (lk) setText($('bBox'), ask ? 'Wait for help' : packed().length ? 'Bait: ' + eq('bait').name : 'No bait left'); lakeHint = scene === 'lake' && !panelKind ? hint : ''; setText($('hint'), panelKind || scene === 'lake' ? '' : hint);
 }
 
 // ---------- start, and carry on after a reload ----------
@@ -2244,6 +2296,6 @@ async function start() {
   } catch {}
   Net.quit(); Store.signOut();
 }
-window.GG = { DG, golfKit, openDarts, playDarts, throwDart, leaveDarts, dartsMenu, eq, lucky, mid, lake, get VW() { return VW }, get GF() { return GF }, enterGolf, runGolf, golfScreen, tankScreen, shareGarage, lives, talk, errands, errand, folkNear, lostAt, errandStep, pickFish, myth, PL: PLACES, IMG, goTo,  hide, me, spr, courtPose, F, HC, courtOut, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, get GV() { return GV }, enterGarage, get PK() { return PK }, finds, reachable, findStep, enterPark, runTricks, save, goTo, gainXp, fishPress, land, near, depth, lives, helpOut, TF, shove, tieUp, Boat,  dailyHit, get C() { return C }, get R() { return R }, FISH, open, playing };   // for testing in the console
+window.GG = { DG, golfKit, openDarts, playDarts, throwDart, leaveDarts, dartsMenu, eq, lucky, mid, lake, get VW() { return VW }, get GF() { return GF }, enterGolf, runGolf, golfScreen, tankScreen, shareGarage, lives, talk, errands, errand, folkNear, lostAt, errandStep, pickFish, myth, PL: PLACES, IMG, goTo,  hide, me, spr, courtPose, F, HC, courtOut, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, get GV() { return GV }, enterGarage, get PK() { return PK }, finds, reachable, findStep, enterPark, runTricks, save, goTo, gainXp, fishPress, land, near, depth, lives, helpOut, TF, shove, tieUp, getOn, riders, rafts, myRaft, Boat,  dailyHit, get C() { return C }, get R() { return R }, FISH, open, playing };   // for testing in the console
 start();
 }
