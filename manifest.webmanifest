@@ -1,7 +1,7 @@
 {
   "name": "Grandview Games",
   "short_name": "Grandview",
-  "description": "Ride your bike around the neighborhood, fish the lake and trade your catch at the Market.",
+  "description": "Ride your bike around the neighborhood, fish the ponds and lakes and trade your catch at the Market.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

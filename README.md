@@ -15,10 +15,12 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | `pond.js` | Nana's Pond: the water's edge and where a bike can go. The places to ride are listed in PLACES at the top of `game.js`. |
 | `cove.js` | Keegan's Cove, the same for the third place to ride. It opens at level 6. |
 | `autumn.js` | Autumn Lake, the big fourth place, open at level 15: its size, the water's edge, where a bike and a boat can go, and where there's water. |
+| `heritage.js` | Heritage Lake, the fifth place, open at level 13: the same kinds of tables as `autumn.js`. Anyone may take the pontoon out there, and up to four ride and fish in one (`PONTOON` in `boat.js`, and "the pontoon" in `game.js`). |
 | `boat.js` | Boats: what's for sale, how deep the water is, and how a boat is drawn. Fish marked `at: 3` in `catalog.js` live only in Autumn Lake, and those with `boat: 1` only in its deep water. Those with `night: 1` bite only after dark, and `lamp: 1` only by a lantern. |
 | `walk.js`, `cover-art.js` | Where the walking and cover pictures sit in `img/walk.webp` and `img/cover.webp`. |
 | `board.js` | Leader Board: points, time periods, fun awards and achievements. |
 | `daily.js` | Daily challenges: which three a player gets, how catches count toward them, what they pay. |
+| `earn.js` | What races, the bike park, basketball, darts and golf pay in coins and XP, and how many a day pay in full. Neighbors' pay is in `neighbors.js`. |
 | `cup.js` | Fishing tournaments: scoring, standings, and what is accepted from other players. Any player starts one, the rest join, and the winner's trophies are on the Leader Board. |
 | `race.js` | Bike races: the courses, who is ahead, and the shortest time that can be honest. |
 | `sky.js` | Time of day and weather, from the shared clock, and which fish bite more in each. A day takes 30 minutes. |
@@ -27,6 +29,7 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | `garage.js` | Garages: what can go in them, how they're shared and the picture of the room. Walking and windows are in `game.js`. |
 | `roomart.js` | Where each garage wall and floor is in `img/room.webp`, both made by `room.py`. |
 | `boatart.js` | Where the Jon Boat's views are in `img/boats.webp`, both made by `boats.py`. `bassart.js` and `img/bassboat.webp` are the same for the Bass Boat, made by `bassboat.py`. |
+| `pontoonart.js` | Where the pontoon's views are in `img/pontoon.webp`. That picture, `img/heritageback.webp` and the last eight fish in `img/fish.webp` are stand-ins until they are drawn. |
 | `tanksart.js`, `findsart.js` | Where the aquarium tanks, the hidden finds, the errand items, the reactions and the medals are in `img/tanks.webp` and `img/finds.webp`, made by `tanks.py`. |
 | `furnishart.js` | Where the garage furniture, trophies and parked bikes are in `img/furnish.webp`, both made by `furnish.py`. |
 | `gearart.js` | Where each pole, reel and other piece of gear is in `img/gear.webp`, and each rod's colors, both made by `gear.py`. Gear that isn't in it is drawn by the game from `catalog.js`. |
@@ -39,17 +42,19 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | `tricks.js` | The bike park: the course, the rules of a run and its picture. |
 | `darts.js` | Darts in the garage: the board, the rules of 301, 501 and Cricket 200 (all the numbers to change are at the top), the computer players, and what is shared online. The screens and online games are under "darts" in `game.js`. `img/dartboard.webp` is made by `dartboard.py`, which fits the rings to the scoring, and `img/darts.webp` by `darts.py`. |
 | `pool.js` | Pool at Coco's, and Coco's itself: how the balls roll, the rules of 8-ball, the computer player, what is shared online, and the pictures of the table and the room. Both players' phones roll each shot themselves, so nothing random may happen while balls roll. The screens are under "Coco's and pool" in `game.js`. `img/cocos.webp` has the room, the building and the signs, one pixel to a dot. |
-| `golf.js` | The golf course: the nine holes, the rules of a round, the computer player, the view from behind the golfer, the little map, how each rider swings, and all of its pictures, which are drawn by the code in the season's colors, except the ball (`img/golfball.webp`, made by `golfball.py`) and the trees (`golfart.js` and `img/golftrees.webp`, made by `golftrees.py`). The screens are under "golf" in `game.js`. |
+| `slots.js` | The slot machines at Coco's: the odds, what they pay and the picture of the machine. The odds shown in the game are counted from the same numbers. The screen is under "the slot machines at Coco's" in `game.js`, and `img/slots.webp` has the machine and what's on its reels. |
+| `golf.js` | The golf course: the nine holes, the rules of a round, the computer player, the view from behind the golfer, the little map, how each rider swings, and the holes' ground, which is drawn by the code in each place's colors. The pictures are Erick's: `img/golfball.webp` (`golfball.py`), `golfart.js` and `img/golfart.webp` (trees, clubs, flag, coin and boost pad, `golfart.py`), `img/sky-*.webp` (`golfsky.py`) and `img/golfmap.webp`, the course on the neighborhood map (`golfmap.py`). The screens are under "golf" in `game.js`. |
 | `finds.js` | Hidden finds: the 15 kinds, and where the day's are. The same for everyone, from the date. |
 | `neighbors.js` | The neighbors: who they are, their stories and errands, the daily ones, and how it is saved. Their pictures are `img/folk.webp`, cut by `folk.py`, with the places in `folkart.js`. Talking to them is under "the neighbors" in `game.js`. |
 | `spotart.js` | Where the Market, garage, bike park and court are in `img/spots.webp`. |
-| `season.js` | The seasons, by date: how the maps are painted, what falls from the sky, holiday lights, and the season's own fish. Add `?season=spring` to the address to look ahead. |
+| `season.js` | The seasons, by date: how the maps are painted, what falls from the sky, holiday lights (the Christmas tree is `img/xmas.webp`, made by `xmas.py`, and drawn by `xmas()` in `game.js`), and the season's own fish. Add `?season=spring` to the address to look ahead. |
 | `emotes.js` | The six quick emotes. There is still nothing to type. |
 | `app.js`, `manifest.webmanifest` | The home screen icon (opens full screen and stays signed in), buzzing on phones that allow it, and the text of How to play. |
 | `names.js` | Which names are refused, and how other players' names are shown. |
 | `store.js` | Everything that talks to Firebase: signing in, saves, who is online. |
 | `firebase-config.js` | Which Firebase project to use. Public by design. |
-| `database.rules.json` | Who can read and write what. Paste into Firebase > Realtime Database > Rules after changing it. |
+| `database.rules.json` | Who can read and write what. GitHub puts it into Firebase when a change reaches `main`. `tools/test-rules.js` tests it. |
+| `tools/check-rules.js` | Checks that the database will take every fish, bait, award, saved setting and shared name in the game, and that each fish and bait has a picture. GitHub runs it on every pull request (`.github/workflows/check.yml`). Run `node tools/check-rules.js` after adding one. |
 | `data.js`, `riders.js`, `img/` | Generated sprites, ride mask and pictures. `riders.js` holds each rider's frames. They include slanted rides and five views on the court: `MOVES` and `courtPose` in `game.js` pick those. |
 | `art/` | `rider_from.py` makes a new rider out of Jagger's frames and a picture of five heads. Keegan was made with it, on Jagger's blue bike. |
 
@@ -69,6 +74,9 @@ A forgotten PIN can't be looked up. To rescue a save, have the player make a new
 To keep a player off everyone else's Leader Board, such as one used for testing, set `board/<uid>/test` to `true` in Firebase > Realtime Database > Data. Players can't change it themselves. Remove it to rank them again.
 
 ## Safety
+- **Adding a fish, bait, award, achievement or saved setting (`equip.something`)?** Give it an id of `x` and one or two more letters or numbers, such as `x1` or `xab`. The rules in Firebase already take those, so nothing else is needed. The rules refuse a save with any other name they don't know, and that player's progress stops saving. `CLAUDE.md` has the steps.
+- **Changing `database.rules.json`?** Merge it to `main` on its own first. GitHub tests it and puts it into Firebase (`.github/workflows/rules.yml`), and the Actions page shows when that's done. Then merge the game change that needs it. Don't edit the rules in the Firebase console, because the next publish replaces them.
+- What riders share online can use any new name of one or two small letters and numbers that starts with a letter.
 - Names are the only words players can show each other. There is no chat, no links and no uploads. Names are always drawn as text, never as HTML. `names.js` refuses swearing and rude names when a player is made, and shows one that slips past as "Player" on everyone else's screen. Its words are scrambled: run `Names.code('word')` in the browser console to get the form to add.
 - Everything read from other players is checked before use (`Net.others()` in `store.js`, `Board.clean()` in `board.js`). Check anything new there too, because the database rules only limit sizes and types. Look names up with `Object.hasOwn`, since a word like `constructor` exists on every plain object.
 - The policy at the top of `index.html` lists the only places the page may load code from or talk to. A new outside service has to be added there.

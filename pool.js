@@ -68,10 +68,10 @@ const angle = a => { const n = Math.round(a / Math.PI * 18000) % 36000; return n
 // ---- online: whole numbers with two letter names that start with 0, which the database rules already allow ----
 const num = (v, a, b) => Number.isFinite(v) ? Math.min(b, Math.max(a, Math.floor(v))) : a, BIG = 2 ** 21;
 // the table, as eight numbers of two balls each, and the state of the rules
-function pack(g) { const one = q => q.in ? 2047 * 1024 : Math.round(q.x * 10) * 1024 + Math.round(q.y * 10), o = { '0j': g.turn + g.own * 10 + (g.hand ? 100 : 0) + (g.brk ? 1000 : 0) }; for (let i = 0; i < 8; i++) o['0' + 'klmnopqr'[i]] = one(g.b[i * 2]) * BIG + one(g.b[i * 2 + 1]); return o }
+function pack(g) { const one = q => q.in ? 2047 * 1024 : Math.round(q.x * 10) * 1024 + Math.round(q.y * 10), o = { 'yj': g.turn + g.own * 10 + (g.hand ? 100 : 0) + (g.brk ? 1000 : 0) }; for (let i = 0; i < 8; i++) o['y' + 'klmnopqr'[i]] = one(g.b[i * 2]) * BIG + one(g.b[i * 2 + 1]); return o }
 function read(g) {
-  const s = num(g['0j'], 0, 9999), b = []; for (const k of 'klmnopqr') { const v = num(g['0' + k], 0, 2 ** 42 - 1); for (const q of [Math.floor(v / BIG), v % BIG]) { const x = Math.floor(q / 1024); b.push(x > 2000 ? { in: true, x: 0, y: 0 } : { in: false, x: x / 10, y: Math.min(1000, q % 1024) / 10 }) } }
-  return { ph: num(g['0a'], 0, 3), room: num(g['0b'], 0, 1e15), pal: num(g['0c'], 0, 1e15), no: num(g['0d'], 0, 1e7), beat: num(g['0e'], 0, 100), aim: num(g['0f'], 0, 35999), seq: num(g['0g'], 0, 1e5), ang: num(g['0h'], 0, 35999), pow: num(g['0i'], 0, 1000), cue: [num(g['0s'], 0, 2000) / 10, num(g['0t'], 0, 1000) / 10], turn: Math.min(1, s % 10), own: Math.min(2, Math.floor(s / 10) % 10), hand: Math.floor(s / 100) % 10 === 1, brk: Math.floor(s / 1000) === 1, b };
+  const s = num(g['yj'], 0, 9999), b = []; for (const k of 'klmnopqr') { const v = num(g['y' + k], 0, 2 ** 42 - 1); for (const q of [Math.floor(v / BIG), v % BIG]) { const x = Math.floor(q / 1024); b.push(x > 2000 ? { in: true, x: 0, y: 0 } : { in: false, x: x / 10, y: Math.min(1000, q % 1024) / 10 }) } }
+  return { ph: num(g['ya'], 0, 3), room: num(g['yb'], 0, 1e15), pal: num(g['yc'], 0, 1e15), no: num(g['yd'], 0, 1e7), beat: num(g['ye'], 0, 100), aim: num(g['yf'], 0, 35999), seq: num(g['yg'], 0, 1e5), ang: num(g['yh'], 0, 35999), pow: num(g['yi'], 0, 1000), cue: [num(g['ys'], 0, 2000) / 10, num(g['yt'], 0, 1000) / 10], turn: Math.min(1, s % 10), own: Math.min(2, Math.floor(s / 10) % 10), hand: Math.floor(s / 100) % 10 === 1, brk: Math.floor(s / 1000) === 1, b };
 }
 // take a friend's table as it was before their shot
 function load(g, q) { q.b.forEach((o, i) => Object.assign(g.b[i], { x: o.x, y: o.y, in: o.in, vx: 0, vy: 0 })); g.turn = q.turn; g.own = q.own; g.hand = q.hand; g.brk = q.brk; g.seq = q.seq - 1; g.over = false }
@@ -112,7 +112,7 @@ return { L, W, R, STEP, SPOT, CLOCK, LEVELS, POCKETS, start, shoot, step, place,
 // img/cocos.webp: the wall of the room with what stands in front of it, the building, the surfboard sign and the name, one pixel to a room dot.
 // The sign is from photos of the real one, brought down to 16 bit colors
 const Coco = (() => {
-const ID = 'cocos', W = 640, WALL = 130, FEET = 164, DOOR = 44, ROOM = [0, 0, 640, 166], HOUSE = [0, 168, 204, 112], LOGO = [318, 168, 152, 72], AT = { x: 865, y: 338, sign: [868, 275] };
+const ID = 'cocos', W = 760, WALL = 130, FEET = 164, DOOR = 44, ROOM = [0, 0, 760, 166], HOUSE = [0, 168, 204, 112], LOGO = [318, 168, 152, 72], AT = { x: 865, y: 338, sign: [868, 275] };
 if (typeof SPOTART !== 'undefined') SPOTART.cocos = HOUSE;
 const SPOT = ['cocos', 813.2, 275.4, 3.2 / 1.7], near = (x, y) => x > 846 && x < 884 && y > 322 && y < 357;
 // X, Y: where the wall's foot starts on the screen. z: how big a room dot is, best a whole number. h: how far down the floor goes
@@ -121,7 +121,7 @@ function draw({ q, X, Y, z, T, h, im }) {
   const say = (s, x, y, size, c) => { q.font = `400 ${Math.round(size * z)}px 'Jersey 20','Trebuchet MS',sans-serif`; q.textAlign = 'center'; q.lineJoin = 'round'; q.lineWidth = size * z / 5; q.strokeStyle = '#141224'; q.strokeText(s, X + x * z, Y + (y - WALL) * z); q.fillStyle = c; q.fillText(s, X + x * z, Y + (y - WALL) * z) }, top = Math.min(0, WALL - Y / z), deep = h / z;
   q.save(); q.imageSmoothingEnabled = false;
   for (let y = 0, i = 0; y < deep; y += 9, i++) { R(0, WALL + y, W, 9, ['#c98f56', '#bd834c', '#d29a62'][i % 3]); R(0, WALL + y, W, 1, '#e4b47c'); R(0, WALL + y + 8, W, 1, '#7d4f2a'); for (let x = i * 47 % 90; x < W; x += 90) { R(x, WALL + y, 1, 9, '#7d4f2a'); for (let k = 0; k < 3; k++) R(x + 14 + k * 23, WALL + y + 3 + k % 2 * 2, 9, 1, '#a86f3c') } } for (let x = 0; x < W; x += 2) R(x, WALL + x / 2 % 2, 1, 3, '#7d4f2a'); R(174, 157, 34, 2, '#fff3d6');
-  if (top < 0) { for (let x = 0; x < W; x += 8) { R(x, top, 8, -top, '#1c7fd8'); R(x, top, 1, -top, '#3aa8f2'); R(x + 7, top, 1, -top, '#1452a8') } for (let y = -12; y > top; y -= 54) { R(0, y - 1, W, 9, '#141224'); R(0, y, W, 7, '#6d3d1e'); R(0, y, W, 1, '#bb7c42'); R(0, y + 6, W, 1, '#4a2716') } for (const x of [376, 424]) R(x, top, 1, -top, '#141224'); if (top < -96) for (const x of [120, 460]) { for (const k of [30, 120]) R(x + k, top, 1, -top - 74, '#141224'); pic(LOGO, x, -88) } }
+  if (top < 0) { for (let x = 0; x < W; x += 8) { R(x, top, 8, -top, '#1c7fd8'); R(x, top, 1, -top, '#3aa8f2'); R(x + 7, top, 1, -top, '#1452a8') } for (let y = -12; y > top; y -= 54) { R(0, y - 1, W, 9, '#141224'); R(0, y, W, 7, '#6d3d1e'); R(0, y, W, 1, '#bb7c42'); R(0, y + 6, W, 1, '#4a2716') } for (const x of [370, 441]) R(x, top, 1, -top, '#141224'); if (top < -96) for (const x of [120, 510]) { for (const k of [30, 120]) R(x + k, top, 1, -top - 74, '#141224'); pic(LOGO, x, -88) } }
   pic(ROOM, 0, 0);
   for (let i = 0; i * 9 < W; i++) { const y = Math.round(1 + Math.sin(i * 9 % 72 / 72 * Math.PI) * 5), on = Math.sin(T * 2 + i * 1.7) > -.6; if (i) for (let k = 0; k < 9; k += 3) R(i * 9 - 8 + k, y, 3, 1, '#141224'); R(i * 9 - 1, y, 4, 5, '#141224'); R(i * 9, y + 1, 2, 3, on ? ['#ffc81e', '#ff7a6b', '#9be86a', '#8fdcff'][i % 4] : '#5a5470'); if (on) R(i * 9, y + 1, 1, 1, '#ffffff') }
   say('WELCOME', 44, 23, 9, '#fff3d6'); say('DARTS', 192, 88, 11, '#ffd23e'); say('POOL', 400, 87, 8, '#fff3d6'); q.restore();
