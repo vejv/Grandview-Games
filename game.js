@@ -87,7 +87,7 @@ let catches = 0, lastFish = null;
 // ---------- pictures ----------
 const IMG = {}; let loaded = 0;
 const VER = (document.currentScript?.src.match(/\?v=\d+/) || [''])[0];      // new pictures arrive together with the code that knows where things are in them
-const pics = ['map', ...Object.keys(AVATARS), 'things', 'fish', 'gear', 'room', 'furnish', 'tanks', 'finds', 'boats', 'lakedock', 'walk', 'hoop', 'spots', 'folk', 'decor', 'dartboard', 'darts', 'court', 'courthoop', 'park', 'parksky', 'ramps', 'cover', 'pondmap', 'pondback', 'pondbank', 'covemap', 'coveback', 'covebank', 'autumnmap', 'autumnback', 'autumnbank'].map(n => [n, 'img/' + n + '.webp' + VER]).concat([['back', 'img/lakeback.webp' + VER]]);
+const pics = ['map', ...Object.keys(AVATARS), 'things', 'fish', 'gear', 'room', 'furnish', 'tanks', 'finds', 'boats', 'bassboat', 'lakedock', 'walk', 'hoop', 'spots', 'folk', 'decor', 'dartboard', 'darts', 'court', 'courthoop', 'park', 'parksky', 'ramps', 'cover', 'pondmap', 'pondback', 'pondbank', 'covemap', 'coveback', 'covebank', 'autumnmap', 'autumnback', 'autumnbank'].map(n => [n, 'img/' + n + '.webp' + VER]).concat([['back', 'img/lakeback.webp' + VER]]);
 const loading = Promise.all(pics.map(([n, src]) => new Promise((ok, no) => { const i = IMG[n] = new Image(); i.onload = () => { loaded++; ok() }; i.onerror = () => no(new Error(src)); i.src = src })));
 Season.set(Board.when(Date.now()).id.d);
 for (const n of ['map', 'spots', 'pondmap', 'covemap', 'back', 'pondback', 'coveback', 'pondbank', 'covebank', 'autumnmap', 'autumnback', 'autumnbank', 'cover', 'court', 'park']) { const i = IMG[n]; Object.defineProperty(IMG, n, { get: () => i.complete && i.width ? Season.paint(n, i) : i }) }      // the season's own look
@@ -374,7 +374,7 @@ function icon(kind, it) {
   }
   if (kind === 'bait') { if (it.id === 'bait1') drawLure(x, it, 32, 24, 54, 0); else { const m = tackle(it.id), z = Math.min(60 / m.width, 46 / m.height), k = PIX[it.id] && !GEARART[it.id] ? Math.floor(z) : z; x.drawImage(m, Math.round(32 - m.width * k / 2), Math.round(24 - m.height * k / 2), m.width * k, m.height * k) } return c }
   if (kind === 'box') { const h = 26 + BOXES.indexOf(it) * 7, m = boxArt(it), w = h * m.width / m.height; x.drawImage(m, 32 - w / 2, 47 - h, w, h); return c }
-  if (kind === 'boat' && it.art) { c.width = 192; c.height = 144; c.className = 'swims'; x.scale(3, 3); Boat.draw(x, it, 34, 28, 0, .78); return c }
+  if (kind === 'boat' && it.art) { c.width = 192; c.height = 144; c.className = 'swims'; x.scale(3, 3); Boat.draw(x, it, it.art === 2 ? 35 : 34, 28, 0, it.art === 2 ? .62 : .78); return c }
   if (kind === 'boat') { Boat.draw(x, it, 32, 30, .35, .66); Boat.draw(x, it, 32, 30, .35, .66, true); return c }
   if (it.hue != null) { const m = coolArt(it), k = 47 / m.height; x.drawImage(m, 32 - m.width * k / 2, 0, m.width * k, 47); return c }
   if (kind === 'extra' && PIX[it.id]) return icon('bait', it);
@@ -890,10 +890,10 @@ function rider(av, x, y, dir, flip, ph, name, col, look, id) {
 function sailor(n, av, x, y, a, go, dir, flip, name, col, hat, id) {
   const b = BOATS[n - 1], c = Math.cos(a), s = Math.sin(a) * .66; y += Math.round(Math.sin(T * 2 + x * .01) * 1.5);
   if (go) for (let i = 0; i < 7; i++) { const t = (T * 1.6 + i / 7) % 1, d = b.L + t * 46; g.fillStyle = `rgba(230,246,255,${.7 * (1 - t)})`; for (const q of [-1, 1]) g.fillRect(Math.round(x - c * d - s * q * (6 + t * 16)), Math.round(y - s * d + c * q * (6 + t * 16) * .66), 5 - t * 2, 3) }
-  Boat.draw(g, b, x, y, a); const k = SMALL * .5, Y = y - b.H + 2, side = across(dir), w = side && WALK[av]?.[0], h = 160 * k;
-  if (w) { const [sx, sy, sw, sh] = w.r; g.save(); g.imageSmoothingEnabled = true; g.translate(Math.round(x), Math.round(Y)); g.scale(flip ? -k : k, k); g.drawImage(IMG.walk, sx, sy, sw, sh, -w.a[0], -w.a[1], sw, sh); if (hat) wear(g, av, 'walk0', hat, w.a); g.restore() }
-  else spr(g, av, dir === 'up' && ART[av].wait1 ? 'wait1' : 'stand', x, Y, { k, hat });
-  Boat.draw(g, b, x, y, a, 1, true); tag(av, name, x, Y - h - 2, 15, col, -1); bubble(id, x, Y - h - (titleOf(name, av) ? 37 : 15));
+  Boat.draw(g, b, x, y, a); const [ox, oy] = Boat.stand(b, a), k = SMALL * .5, X = x + ox, Y = y - b.H + 2 + oy, side = across(dir), w = side && WALK[av]?.[0], h = 160 * k;
+  if (w) { const [sx, sy, sw, sh] = w.r; g.save(); g.imageSmoothingEnabled = true; g.translate(Math.round(X), Math.round(Y)); g.scale(flip ? -k : k, k); g.drawImage(IMG.walk, sx, sy, sw, sh, -w.a[0], -w.a[1], sw, sh); if (hat) wear(g, av, 'walk0', hat, w.a); g.restore() }
+  else spr(g, av, dir === 'up' && ART[av].wait1 ? 'wait1' : 'stand', X, Y, { k, hat });
+  Boat.draw(g, b, x, y, a, 1, true); tag(av, name, X, Y - h - 2, 15, col, -1); bubble(id, X, Y - h - (titleOf(name, av) ? 37 : 15));
 }
 // a rider's name, with their title above it (up -1) or, when they're standing (up 1), after it for a short one and under it for a long one. real: false for the computer's players
 function tag(av, name, x, y, size, col, up, real = true) {
@@ -1336,7 +1336,7 @@ function bankside(sh, row, cam) {
 function leaffall() { for (const [x, y, v, p] of drift) { const X = ((x * VW + T * 14 * v + Math.sin(T * v + p * 9) * 26 - lake.cam * .5) % VW + VW) % VW, Y = (y * VH + T * 26 * v) % (lake.shore + 40), w = Math.abs(Math.sin(T * 3 * v + p * 7)); g.fillStyle = p > .6 ? '#ff9630' : p > .3 ? '#e2d034' : '#c8501c'; g.fillRect(Math.round(X), Math.round(Y), 3 + Math.round(w * 4), 4) } }
 // two lines on the same fish: how far to the side it is for someone at x, when it's fx to the side of someone at from
 const toFish = (x, from, fx) => { const d = out(); return (mid(from, d) - mid(x, d)) / reach(d) + fx };
-Boat.img = () => IMG.boats;
+Boat.img = b => b.art === 2 ? IMG.bassboat : IMG.boats;
 const hull = (n, x, y, front) => Boat.deck(g, BOATS[n - 1], x - 20, y + Math.sin(T * 1.6 + n) * 2, Math.min(330, VW - 50), front);
 // a lantern standing at x, y, lit after dark, with moths around it
 function lamp(x, y) {
