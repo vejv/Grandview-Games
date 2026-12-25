@@ -1,6 +1,7 @@
 // The golf course: nine short holes, the rules of a round and the pictures. Everything here is drawn by the code, so there are no image files.
-// Distances are in dots, two to a yard. A hole runs up the screen: tee at the bottom, flag at the top.
-// A shot is one button: hold it and the power climbs, let go in the green part of the dial. In the green the ball goes where the line points; early comes up short and to the left, late goes long and to the right.
+// Distances are in dots, two to a yard. On the map a hole runs up: tee at the bottom, flag at the top. The big picture looks down the hole from behind the golfer.
+// A shot is one button: hold it and the power climbs, let go in the green part of the dial. In the green the ball goes where the line points; early comes up short and to the left, late goes long and to the right. The middle of the green is a perfect one.
+// Putts work the same way. Greens slope, so a long putt bends and has to be aimed to the high side.
 const Golf = (() => {
 const YD = 2, W = 960, BOT = 170, TOP = 170, OVER = 4;    // OVER: how far over par before the ball is picked up, so a bad hole ends too
 // path: the middle of the fairway, in yards [right of the tee, up from it], the last one is the flag. wide: half the fairway, in yards. green: its half width and half height. sand, water: [x, y, half width, half height]. trees: extra ones in play
@@ -18,9 +19,9 @@ const HOLES = [
 const PAR = HOLES.reduce((a, h) => a + h.par, 0), LEAST = HOLES.length;
 // max: yards on a full swing. carry: how much of that is in the air. up: how high it goes
 const CLUBS = [{ n: 'Driver', max: 225, carry: .88, up: 62 }, { n: 'Iron', max: 165, carry: .92, up: 78 }, { n: 'Wedge', max: 100, carry: .95, up: 84 }, { n: 'Chip', max: 45, carry: .62, up: 26 }, { n: 'Putter', max: 0, carry: 0, up: 0 }], PUTT = 4;
-const LIE = { tee: ['Tee', 1, .042], fair: ['Fairway', 1, .042], green: ['Green', 1, .06], fringe: ['Fringe', 1, .06], rough: ['Rough', .86, .044], sand: ['Sand', .7, .038], water: ['Water', 1, .06] };      // name, how much of the power is left, how wide the green part of the dial is
-const CLIMB = 1.15, CUP = 2.2, WIND = 8;                   // seconds from no power to full, the size of the hole, and how hard the wind pushes
-const climb = s => s.club === PUTT ? clamp(.95 + s.D / YD * .03, 1, 1.6) : CLIMB;      // longer putts take longer to wind up
+const LIE = { tee: ['Tee', 1, .031], fair: ['Fairway', 1, .031], green: ['Green', 1, .06], fringe: ['Fringe', 1, .06], rough: ['Rough', .82, .027], sand: ['Sand', .66, .024], water: ['Water', 1, .06] };      // name, how much of the power is left, how wide the green part of the dial is
+const CLIMB = 1.15, CUP = 2.2, WIND = 11;                   // seconds from no power to full, the size of the hole, and how hard the wind pushes
+const climb = () => CLIMB;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t, hash = (x, y) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296 };
 
 // how far a point is from the middle of the fairway
@@ -46,16 +47,18 @@ for (const [i, h] of HOLES.entries()) {                   // everything in dots
   h.i = i; h.H = TOP + BOT + h.path.at(-1)[1] * YD; const X = x => W / 2 + x * YD, Y = y => h.H - BOT - y * YD;
   h.pts = h.path.map(([x, y]) => [X(x), Y(y)]); h.tee = h.pts[0]; h.pin = h.pts.at(-1); h.w = h.wide * YD; h.g = h.green.map(v => v * YD);
   for (const k of ['sand', 'water']) h[k + 's'] = (h[k] || []).map(([x, y, a, b]) => [X(x), Y(y), a * YD, b * YD]);
+  { const a = hash(h.i * 17 + 3, 71) * Math.PI * 2, w = .07 + .1 * hash(9, h.i * 5 + 1); h.tilt = [Math.cos(a) * w, Math.sin(a) * w] }      // which way the green slopes, and how much
   h.wood = grow(h, (h.trees || []).map(([x, y]) => [X(x), Y(y)]));
 }
 const inWood = (h, x, y) => h.wood.find(t => Math.abs(t[1] - y) < 13 && Math.hypot(t[0] - x, t[1] - y) < 13);
 
 // ---------- a round ----------
 // st: intro (a look at the hole), aim, power (holding the button), swing, fly, roll, rest, sunk, done
-function start(rnd = Math.random) { const s = { i: 0, card: [], ev: [], rnd, best: null }; tee(s); return s }
+// seed: everyone in a match gets the same wind. hold: the others are still on this hole, so wait. team: a scramble, where after each shot everyone waits (st wait, with s.got: how mine came out) and then plays from the best ball, see together
+function start(rnd = Math.random, seed = Math.floor(rnd() * 1e6)) { const s = { i: 0, card: [], ev: [], rnd, seed, hold: false, team: false, best: null }; tee(s); return s }
 function tee(s) {
-  const h = HOLES[s.i]; s.st = 'intro'; s.t = 0; s.shots = 0; s.h = 0; [s.x, s.y] = h.tee; s.p = 0; s.look = false; s.trail = [];
-  const a = s.rnd() * Math.PI * 2, w = Math.round((s.i ? 1 + s.rnd() * 7 : 1) * 10) / 10; s.wind = { a, w, x: Math.cos(a) * w, y: Math.sin(a) * w }; plan(s);
+  const h = HOLES[s.i]; s.st = 'intro'; s.t = 0; s.shots = 0; s.base = 0; s.got = 0; s.h = 0; [s.x, s.y] = h.tee; s.p = 0; s.look = false; s.trail = [];
+  const a = hash(s.seed, s.i * 13 + 5) * Math.PI * 2, w = Math.round((s.i ? 1 + hash(s.i * 29 + 7, s.seed) * 7 : 1) * 10) / 10; s.wind = { a, w, x: Math.cos(a) * w, y: Math.sin(a) * w }; plan(s);
 }
 const far = (s, c) => CLUBS[c].max * YD * LIE[s.lie][1], toPin = s => Math.hypot(HOLES[s.i].pin[0] - s.x, HOLES[s.i].pin[1] - s.y);
 // where a good shot from here would come down: is the way clear?
@@ -75,23 +78,27 @@ function plan(s) {
 function line(s, [x, y], c) { s.club = c; s.a = Math.atan2(y - s.y, x - s.x); s.D = Math.hypot(x - s.x, y - s.y); dial(s) }
 // sets the green part of the dial for this club and distance
 function dial(s) {
-  if (s.club === PUTT) { s.need = .7; s.tap = s.D <= 8; s.band = s.tap ? 1 : Math.max(clamp(.115 - s.D / YD * .0046, .045, .1), s.need * 2.8 / s.D) } else { s.D = Math.min(s.D, far(s, s.club) * .96); s.need = Math.max(.1, s.D / far(s, s.club)); s.band = LIE[s.lie][2] }
+  if (s.club === PUTT) { s.need = clamp(.3 + s.D * .0055, .3, .84); s.tap = s.D <= 8; s.band = s.tap ? 1 : clamp(.062 - s.D * .0004, .031, .058) } else { s.D = Math.min(s.D, far(s, s.club) * .96); s.need = Math.max(.1, s.D / far(s, s.club)); s.band = LIE[s.lie][2] }
 }
 const target = s => [s.x + Math.cos(s.a) * s.D, s.y + Math.sin(s.a) * s.D];
 // the next club, for a shot as near the flag as it can get
 function club(s, by = 1) { if (s.st !== 'aim') return false; const l = s.lie === 'green' ? [PUTT] : s.lie === 'fringe' ? [0, 1, 2, 3, 4] : [0, 1, 2, 3]; if (l.length < 2) return false; s.club = l[(l.indexOf(s.club) + by + l.length) % l.length]; s.D = s.club === PUTT ? toPin(s) : Math.min(toPin(s), far(s, s.club) * .96); dial(s); return true }
+// a putt bends downhill, a little at first and more as it slows. Where it is after rolling n of its d
+function rolled(s, [x, y], a, d, n) { const c = Math.cos(a), e = Math.sin(a), [tx, ty] = HOLES[s.i].tilt, side = -tx * e + ty * c, b = side * d * (n / d) ** 1.8; return [x + c * n - e * b, y + e * n + c * b] }
+const bends = s => { const [tx, ty] = HOLES[s.i].tilt; return (-tx * Math.sin(s.a) + ty * Math.cos(s.a)) * s.D };       // how far to the right a putt ends up, in dots
 const bell = s => (s.rnd() + s.rnd() + s.rnd()) * 2 / 3 - 1;       // from -1 to 1, mostly near 0
 function hit(s) {
   const o = s.pow - s.need, over = Math.max(0, Math.abs(o) - s.band), good = !over, putt = s.club === PUTT; let d = putt ? s.D * s.pow / s.need : far(s, s.club) * s.pow, a = s.a;
-  if (good) { d = putt ? s.D * (1 + .08 * clamp(o / s.band, 0, 1)) + 5 : lerp(d, s.D, 0) * (1 + bell(s) * .16); a += putt ? 0 : bell(s) * .15 + o / s.band * .18 } else if (!putt) a += Math.sign(o) * Math.min(.24, .1 + over * .9) + bell(s) * .13;      // a putt always goes where it's aimed, only too far or not far enough
-  s.shots++; s.from = [s.x, s.y, s.lie]; s.dir = [Math.cos(a), Math.sin(a)]; s.dist = d; s.good = good; s.u = 0; s.trail = []; s.ev.push({ k: putt ? 'putt' : 'hit', good, late: o > 0 });
-  if (putt) { s.st = 'roll'; s.left = d; s.v = d * 1.5 + 14 } else { s.st = 'fly'; s.carry = d * CLUBS[s.club].carry; s.air = .55 + s.carry / 420; s.top = high(s.club, d) } s.t = 0;
+  const pure = good && Math.abs(o) < s.band * .4;
+  if (good) { d = putt ? s.D + 3 : s.D * (1 + (pure ? 0 : bell(s) * .07)); if (!putt && !pure) a += o / s.band * .07 + bell(s) * .04 } else if (!putt) a += Math.sign(o) * Math.min(.26, .09 + over * 1.1) + bell(s) * .05;      // a putt always starts where it's aimed
+  s.shots++; s.from = [s.x, s.y, s.lie]; s.dir = [Math.cos(a), Math.sin(a)]; s.dist = d; s.good = good; s.pure = pure; s.face = a; s.n = 0; s.u = 0; s.trail = []; s.ev.push({ k: putt ? 'putt' : 'hit', good, pure, late: o > 0 });
+  if (putt) { s.st = 'roll'; s.left = d; s.v = d * 1.25 + 16 } else { s.st = 'fly'; s.carry = d * CLUBS[s.club].carry; s.air = .55 + s.carry / 420; s.top = high(s.club, d) } s.t = 0;
 }
 // inp: lean (-1 to 1, turns the line), held (the button), look (show the flag)
 function step(s, inp, dt) {
-  const h = HOLES[s.i]; s.t += dt; s.look = !!inp.look && s.st === 'aim';
-  if (s.st === 'intro') { if (s.t > 2 || inp.held && s.t > .3) { s.st = 'aim'; s.t = 0; s.wait = inp.held } }
-  else if (s.st === 'aim') { if (!inp.held) s.wait = false; if (inp.lean) { s.turn = Math.min(1, (s.turn || .25) + dt * 1.6); s.a += inp.lean * (Math.sin(s.a) > .3 ? -1 : 1) * dt * s.turn * (s.club === PUTT ? .5 : .55) } else s.turn = 0; if (inp.held && !s.wait) { s.st = 'power'; s.t = 0; s.p = 0 } }
+  const h = HOLES[s.i]; s.t += dt; 
+  if (s.st === 'intro') { if (s.t > 2.6 || inp.held && s.t > .3) { s.st = 'aim'; s.t = 0; s.wait = inp.held } }
+  else if (s.st === 'aim') { if (!inp.held) s.wait = false; if (inp.lean) { s.turn = Math.min(1, (s.turn || .25) + dt * 1.6); s.a += inp.lean * dt * s.turn * (s.club === PUTT ? .2 : .42) } else s.turn = 0; if (inp.held && !s.wait && s.t > .45) { s.st = 'power'; s.t = 0; s.p = 0 } }
   else if (s.st === 'power') { const u = s.t / climb(s) % 2; s.p = u < 1 ? u : 2 - u; if (!inp.held) { if (s.t < .1) { s.st = 'aim'; s.p = 0 } else { s.pow = Math.max(.04, s.p); s.st = 'swing'; s.t = 0 } } }
   else if (s.st === 'swing') { if (s.t > .22) hit(s) }
   else if (s.st === 'fly') {
@@ -100,12 +107,12 @@ function step(s, inp, dt) {
     else if (u >= 1) { s.h = 0; const g = ground(h, s.x, s.y); if (g === 'water') return splash(s); s.ev.push({ k: 'land', g }); const m = { sand: 0, rough: .35, green: .9 }[g] ?? 1; s.left = (s.dist - s.carry) * m; s.v = s.left * 2 + 12; s.st = 'roll'; s.t = 0; if (g === 'sand') { s.ev.push({ k: 'sand' }) } }
   } else if (s.st === 'roll') {
     const putt = s.club === PUTT, v = Math.max(16, Math.min(s.v, s.left * 1.9 + 12)); let n = Math.min(s.left, v * dt); s.left -= n;
-    for (; n > 0; n -= 1) { const q = Math.min(1, n); s.x += s.dir[0] * q; s.y += s.dir[1] * q; if (Math.hypot(s.x - h.pin[0], s.y - h.pin[1]) < (putt ? CUP : 1.3) && s.left < (putt ? s.good ? 99 : Math.max(2, s.D * s.band / s.need) : 9)) return sink(s) }
-    const g = ground(h, s.x, s.y); if (g === 'water') return splash(s); if (g === 'sand' && s.from[2] !== 'sand' && s.left > 3) { s.left = 3; s.ev.push({ k: 'sand' }) } if (g === 'rough' && s.left > 12) s.left -= s.left * dt * 2.5;
-    if (s.left <= .01) { s.st = 'rest'; s.t = 0 }
-  } else if (s.st === 'splash') { if (s.t > .9) { [s.x, s.y] = s.drop; s.shots++; settle(s) } }
-  else if (s.st === 'rest') { if (s.t > .45) settle(s) }
-  else if (s.st === 'sunk') { if (s.t > 2.1 || inp.held && s.t > .7 && !s.wait) { if (s.i + 1 < HOLES.length) { s.i++; tee(s) } else { s.st = 'done'; s.ev.push({ k: 'done' }) } } if (!inp.held) s.wait = false }
+    for (; n > 0; n -= 1) { const q = Math.min(1, n); if (putt) { s.n = Math.min(s.dist, s.n + q); [s.x, s.y] = rolled(s, s.from, s.face, s.dist, s.n) } else { s.x += s.dir[0] * q; s.y += s.dir[1] * q } if (Math.hypot(s.x - h.pin[0], s.y - h.pin[1]) < (putt ? CUP : 1.3) && (putt ? s.dist - s.n < 6 : s.left < 9)) return sink(s) }
+    const g = ground(h, s.x, s.y); if (g === 'water') return splash(s); if (g === 'sand' && s.from[2] !== 'sand' && s.left > 3) { s.left = 3; s.ev.push({ k: 'sand' }) } if (g === 'rough' && s.left > 12 && !putt) s.left -= s.left * dt * 2.5;
+    if (s.left <= .01) { s.st = 'rest'; s.t = 0; if (putt) { const [fx, fy] = s.from, d = Math.hypot(h.pin[0] - fx, h.pin[1] - fy) || 1, c = (h.pin[0] - fx) / d, e = (h.pin[1] - fy) / d, on = (s.x - fx) * c + (s.y - fy) * e - d, side = -(s.x - fx) * e + (s.y - fy) * c; s.ev.push({ k: 'miss', how: on < -2 ? 'Too soft' : on > 7 ? 'Too hard' : side > 0 ? 'Missed right' : 'Missed left' }) } }
+  } else if (s.st === 'splash') { if (s.t > .9) { [s.x, s.y] = s.drop; if (s.team) return teamWait(s, 3); s.shots++; settle(s) } }
+  else if (s.st === 'rest') { if (s.t > .45) s.team ? teamWait(s, 1) : settle(s) }
+  else if (s.st === 'sunk') { if (!s.hold && (s.t > 2.1 || inp.held && s.t > .7 && !s.wait)) { if (s.i + 1 < HOLES.length) { s.i++; tee(s) } else { s.st = 'done'; s.ev.push({ k: 'done' }) } } if (!inp.held) s.wait = false }
 }
 function splash(s) {                                       // one more stroke, and a drop on dry ground behind the water
   const h = HOLES[s.i], [fx, fy] = s.from, d = Math.hypot(s.x - fx, s.y - fy) || 1, dx = (fx - s.x) / d, dy = (fy - s.y) / d; let x = s.x, y = s.y, n = 0; while (n++ < 400 && (ground(h, x, y) === 'water' || ground(h, x + dx * 9, y + dy * 9) === 'water')) { x += dx * 3; y += dy * 3 } if (n > d / 3) [x, y] = s.from; else { x += dx * 9; y += dy * 9 }
@@ -115,11 +122,32 @@ function settle(s) {
   const h = HOLES[s.i]; if (s.shots >= h.par + OVER) return end(s, h.par + OVER, true);
   const d = off(h, s.x, s.y), max = h.w + 84; if (d > max && Math.hypot(s.x - h.pin[0], s.y - h.pin[1]) > h.g[0] + 40) {       // lost in the woods: back to the edge of them, free
     let best = null; for (let i = 1; i < h.pts.length; i++) for (let t = 0; t <= 1; t += .05) { const x = lerp(h.pts[i - 1][0], h.pts[i][0], t), y = lerp(h.pts[i - 1][1], h.pts[i][1], t), q = Math.hypot(x - s.x, y - s.y); if (!best || q < best[0]) best = [q, x, y] } const k = (h.w + 14) / best[0]; s.x = lerp(best[1], s.x, k); s.y = lerp(best[2], s.y, k); if (ground(h, s.x, s.y) === 'water') [s.x, s.y] = [best[1], best[2]]; s.ev.push({ k: 'woods' }) }
-  s.st = 'aim'; s.t = 0; s.p = 0; s.h = 0; plan(s);
+  s.st = 'aim'; s.t = 0; s.p = 0; s.h = 0; s.base = s.shots; s.got = 0; plan(s);
 }
-function sink(s) { const h = HOLES[s.i]; [s.x, s.y] = h.pin; s.h = 0; end(s, s.shots, false) }
+// ---- a scramble. base: how many strokes the team had before this shot. got: 1 at rest, 2 in the hole, 3 in the water
+function teamWait(s, got) { s.st = 'wait'; s.t = 0; s.h = 0; s.got = got }
+// everyone's ball is down: [{ x, y, got, id }], in the same order for everyone, so they all pick the same one. Returns whose it was
+function together(s, balls) {
+  const h = HOLES[s.i], bad = b => b.got === 2 ? -1 : Math.hypot(b.x - h.pin[0], b.y - h.pin[1]) + (b.got === 3 ? 1e5 : { sand: 70, rough: 24 }[ground(h, b.x, b.y)] || 0), best = balls.reduce((a, b) => bad(b) < bad(a) ? b : a); s.shots = s.base + 1; [s.x, s.y] = [best.x, best.y];
+  if (best.got === 2) { [s.x, s.y] = h.pin; end(s, s.shots, false) } else { if (best.got === 3) s.shots++; settle(s) } return best.id;
+}
+// the others have already moved on: go to where they are
+function catchUp(s, i, turn, x, y, card) { if (i !== s.i || card.length !== s.card.length) { s.card = card.slice(0, 9); s.i = i; tee(s) } s.shots = s.base = turn; s.got = 0; s.h = 0; if (turn) { s.x = x; s.y = y } s.st = 'aim'; s.t = 0; s.p = 0; s.wait = true; plan(s) }
+function holed(s, n) { const h = HOLES[s.i]; [s.x, s.y] = h.pin; s.shots = n; s.h = 0; end(s, n, n >= h.par + OVER) }          // the others say the team finished this hole in n
+function sink(s) { const h = HOLES[s.i]; [s.x, s.y] = h.pin; s.h = 0; if (s.team) return teamWait(s, 2); end(s, s.shots, false) }
 function end(s, n, up) { s.card.push(n); s.last = { n, par: HOLES[s.i].par, up, name: up ? 'Picked up' : name(n, HOLES[s.i].par) }; s.st = 'sunk'; s.t = 0; s.wait = true; s.ev.push({ k: up ? 'up' : 'in', n, par: HOLES[s.i].par, name: s.last.name }) }
 const name = (n, par) => n === 1 ? 'Hole in one!' : ({ '-3': 'Albatross!', '-2': 'Eagle!', '-1': 'Birdie!', 0: 'Par', 1: 'Bogey', 2: 'Double bogey' })[n - par] || `${n - par} over`;
+// ---------- the computer ----------
+// plays a round of its own, one input at a time. err: how far off its timing is, in seconds. wise: how much of the wind and the slope it allows for
+const LEVELS = [{ n: 'Easy', err: .13, wise: .2 }, { n: 'Medium', err: .08, wise: .65 }, { n: 'Hard', err: .05, wise: .9 }];
+function bot(s, l, m) {
+  if (s.st !== 'aim' && s.st !== 'power') { m.at = 0; return { lean: 0, held: false } }
+  if (s.st === 'aim') {
+    if (!m.at) { m.at = (m.quick ? .02 : 1.1 + s.rnd() * 1.6); const k = l.wise * (1 + bell(s) * .35), c = Math.cos(s.a), e = Math.sin(s.a), off = s.club === PUTT ? bends(s) : (-s.wind.x * e + s.wind.y * c) * s.D * CLUBS[s.club].carry / 400 * WIND; s.a -= Math.atan2(off * k, s.D); m.go = Math.max(.12, s.need * CLIMB + bell(s) * 3 * l.err) }
+    return { lean: 0, held: s.t > m.at };
+  }
+  return { lean: 0, held: s.t < m.go };
+}
 const total = s => s.card.reduce((a, n) => a + n, 0), over = s => total(s) - s.card.reduce((a, _, i) => a + HOLES[i].par, 0), vs = n => n ? (n > 0 ? '+' : '-') + Math.abs(n) : 'even';
 
 // ---------- the pictures ----------
@@ -190,72 +218,143 @@ function mapArt(season) {
   });
 }
 
-// how a rider stands in each part of the swing: the picture, which way the club points and whether it is behind them. They face right with the flag up the screen, so the swing goes round toward us and ends over the far shoulder
-// hands: where they hold it in each picture, from the foot of the picture
-const HANDS = { jagger: { shot26: [40, -71], ready2: [24, -101], block2: [43, -174], ready3: [42, -114], throw3: [52, -124] }, cj: { shot26: [46, -46], ready2: [38, -90], block2: [50, -178], ready3: [50, -96], throw3: [46, -132] }, cole: { shot26: [46, -64], ready2: [38, -93], block2: [54, -162], ready3: [48, -98], throw3: [42, -134] }, jeff: { shot26: [38, -76], ready2: [33, -110], block2: [50, -168], ready3: [44, -112], throw3: [54, -124] }, keegan: { shot26: [40, -71], ready2: [23, -100], block2: [42, -175], ready3: [42, -114], throw3: [52, -124] }, erick: { shot26: [30, -46], ready2: [38, -90], block2: [38, -154], ready3: [44, -90], throw3: [52, -126] } };
-// where the head is in those pictures, for the hats: middle and top from the foot, and how wide
+// where the head is in the cheering pictures, for the hats: middle and top from the foot, and how wide
 const TOPS = {jagger: {shot26: [27, -159, 69], ready2: [1, -166, 59], ready3: [2, -173, 60], block2: [2, -172, 62], cheer0: [2, -166, 62], cheer4: [0, -164, 62]}, cj: {shot26: [20, -154, 61], ready2: [3, -172, 63], ready3: [2, -173, 63], block2: [2, -182, 66], cheer0: [2, -169, 66], cheer4: [0, -168, 68]}, cole: {shot26: [4, -172, 73], ready2: [5, -175, 66], ready3: [-5, -175, 66], block2: [-3, -172, 62], cheer0: [2, -173, 68], cheer4: [0, -172, 68]}, jeff: {shot26: [20, -170, 67], ready2: [8, -176, 66], ready3: [2, -176, 65], block2: [5, -171, 58], cheer0: [2, -175, 60], cheer4: [0, -167, 58]}, keegan: {shot26: [31, -161, 54], ready2: [3, -173, 54], ready3: [2, -181, 54], block2: [0, -192, 52], cheer0: [2, -177, 52], cheer4: [0, -178, 50]}, erick: {shot26: [23, -166, 66], ready2: [14, -166, 72], ready3: [-8, -166, 66], block2: [-10, -168, 60], cheer0: [2, -166, 62], cheer4: [0, -165, 64]}};
-const REACH = 76, SHAFT = 80;                             // how far in front of their feet the ball is, and how long a club is
-// what: aim, power (p how far back), swing (t seconds), after, putt, yay
-function pose(what, p = 0, t = 0) {
-  if (what === 'power') return p < .3 ? ['shot26', lerp(1.05, 2.3, p / .3)] : p < .62 ? ['ready2', lerp(3.3, 4.1, (p - .3) / .32), 1] : ['block2', lerp(3.3, 2.6, (p - .62) / .38), 1];
-  if (what === 'swing') return t < .07 ? ['block2', 3, 1] : t < .14 ? ['ready2', 3.2, 1] : ['shot26', lerp(2.2, 1.05, clamp((t - .14) / .08, 0, 1))];
-  if (what === 'after') return t < .06 ? ['shot26', .55] : t < .15 ? ['ready3', lerp(-.2, -1.3, (t - .06) / .09)] : ['throw3', lerp(-2, -3.6, clamp((t - .15) / .14, 0, 1)), 1];
-  if (what === 'pputt') return ['shot26', 1.05 + p * .5]; if (what === 'sputt') return ['shot26', lerp(1.5, .7, clamp(t / .22, 0, 1))]; if (what === 'aputt') return ['shot26', .72];
-  return ['shot26', 1.05 + Math.sin(t * 2.4) * .03];
+// ---------- the golfers ----------
+// Address and swing are built from each rider's own standing picture: their head and legs are cut out of it, and the body, arms and club are drawn between them so they can move.
+// neck: the lowest rows of the head, at the back and at the chin, and where one becomes the other. hip: the row where the legs begin, and the middle of the waist. All in dots of that picture. long: long sleeves
+const BUILD = {
+  jagger: { neck: [44, 49, 29], hip: [90, 26], wide: 27, top: ['#c40d12', '#ee1d20', '#ff4a42'], skin: ['#d98a63', '#ffb890'], long: 1 }, cj: { neck: [56, 61, 30], hip: [105, 23], wide: 35, top: ['#1d1d1f', '#303032', '#444448'], skin: ['#de8d62', '#ffb88c'] },
+  cole: { neck: [56, 62, 28], hip: [105, 30], wide: 34, top: ['#1a2f86', '#2444bd', '#3d62df'], skin: ['#e08a6a', '#ffba98'] }, jeff: { neck: [53, 58, 18], hip: [98, 25], wide: 36, top: ['#1c1c1c', '#2d2d2c', '#434342'], skin: ['#cf7f47', '#f9b57c'] },
+  keegan: { neck: [51, 59, 17], hip: [99, 21], wide: 28, top: ['#1f2026', '#303138', '#484a54'], skin: ['#c5805c', '#eeb08a'], long: 1 }, erick: { neck: [55, 60, 20], hip: [97, 26], wide: 32, top: ['#8d855a', '#b8b082', '#d2cb9f'], skin: ['#dd9376', '#ffc0a4'] }
+};
+const REACH = 70, INK = '#141224', cuts = {};            // REACH: how far in front of their feet the ball is
+// the head and the legs, cut out once
+function cut(av, o) {
+  const B = BUILD[av], [sx, sy, w, h] = o.r, part = f => { const c = sheet(w, h), q = c.getContext('2d'); q.beginPath(); f(q); q.clip(); q.drawImage(o.img, sx, sy, w, h, 0, 0, w, h); return c }, [a, b, m] = B.neck;
+  return cuts[av] ||= { h, head: part(q => { q.moveTo(0, 0); q.lineTo(w, 0); q.lineTo(w, b); q.lineTo(m + 6, b); q.lineTo(m, a); q.lineTo(0, a) }), legs: part(q => { q.rect(0, B.hip[0], B.hip[1] + B.wide * .48, 12); q.rect(0, B.hip[0] + 12, w, h) }) };
 }
-// x, y: the ball at their feet, or where it was. spr draws a rider. o.left: they stand on the other side of the ball, for a putt that goes left
+const along = (K, t) => { let i = 1; while (i < K.length - 1 && t > K[i][0]) i++; const a = K[i - 1], b = K[i], u = clamp((t - a[0]) / (b[0] - a[0]), 0, 1), e = u * u * (3 - 2 * u); return a.map((v, j) => lerp(v, b[j], j ? e : u)) };
+// a full swing: [how far back, how far they lean, hands from the shoulder x and y, which way the club points, how much of its length shows, the hips' shift, the head's tilt]. Under 0 is after the ball
+const SWING = [[-1, -.06, 30, -30, -1.9, .8, 5, -.1], [-.5, .12, 40, 10, .1, .9, 3, .06], [0, .34, 0, 0, 0, 0, -5, .24], [.3, .33, 17, 34, 2.5, .75, -5, .22], [.62, .3, 2, 16, 3.7, .95, -4, .18], [1, .24, -7, -7, 4.75, .85, -3, .14]];
+// back: how far through it they are. putt: only the shoulders rock, and the club head stays low
+function rig(q, av, o, back, putt, iron, breathe = 0) {
+  const B = BUILD[av], C = cut(av, o), body = B.hip[0] - B.neck[0], K = along(SWING, putt ? 0 : back), lean = putt ? .46 : K[1], hx = K[6], hy = B.hip[0] - C.h, S = [hx + Math.sin(lean) * (body - 7), hy - Math.cos(lean) * (body - 7) + breathe], w = B.wide;
+  const ball = [REACH - 5, -1]; let G, E; if (putt) { const b = back; G = [S[0] + 13 - b * 5, S[1] + 40 + b * 1.5]; E = [ball[0] - b * 15, ball[1] + b * 7] } else {
+    const u = clamp(1 - Math.abs(back) / .3, 0, 1), e = u * u * (3 - 2 * u), g = [S[0] + 13, S[1] + 41]; G = [lerp(S[0] + (Math.abs(back) < .3 ? along(SWING, back < 0 ? -.5 : .3)[2] : K[2]), g[0], e), lerp(S[1] + (Math.abs(back) < .3 ? along(SWING, back < 0 ? -.5 : .3)[3] : K[3]), g[1], e)];
+    const L = Math.hypot(ball[0] - g[0], ball[1] - g[1]), a0 = Math.atan2(ball[1] - g[1], ball[0] - g[0]), T = Math.abs(back) < .3 ? along(SWING, back < 0 ? -.5 : .3) : K, a = lerp(T[4], a0, e), l = L * lerp(T[5], 1, e); E = [G[0] + Math.cos(a) * l, G[1] + Math.sin(a) * l] }
+  const line = (P, c, n) => { q.strokeStyle = c; q.lineWidth = n; q.beginPath(); P.forEach((p, i) => i ? q.lineTo(...p) : q.moveTo(...p)); q.stroke() }, ca = Math.atan2(E[1] - G[1], E[0] - G[0]);
+  const club = () => { const d = [Math.cos(ca), Math.sin(ca)]; q.lineCap = 'round'; const H = [G[0] - d[0] * 7, G[1] - d[1] * 7]; line([H, E], INK, 5.5); line([G, E], '#c9d0dc', 2.4); line([H, [G[0] + d[0] * 9, G[1] + d[1] * 9]], '#2a2c36', 4); q.save(); q.translate(...E); q.rotate(ca - Math.PI / 2 + (iron ? .1 : 0)); const W = putt ? 13 : iron ? 13 : 17, h = putt ? 6 : iron ? 9 : 12; q.fillStyle = INK; q.beginPath(); q.roundRect(-5, -h + 1, W + 5, h + 4, 4); q.fill(); q.fillStyle = putt ? '#c9d0dc' : iron ? '#dfe5f0' : '#dd1322'; q.beginPath(); q.roundRect(-3, -h + 3, W + 1, h, 2.5); q.fill(); q.fillStyle = '#ffffff88'; q.fillRect(-1, -h + 4, W - 4, 2); q.restore() };
+  const arm = (s, near) => {                             // from the shoulder to the grip, bent at the elbow when they're close together
+    const U = 23, d = Math.max(6, Math.hypot(G[0] - s[0], G[1] - s[1])), m = Math.sqrt(Math.max(0, U * U - d * d / 4)), n = [(G[0] - s[0]) / d, (G[1] - s[1]) / d], x = [(s[0] + G[0]) / 2 - n[1] * m, (s[1] + G[1]) / 2 + n[0] * m], t = B.top[near ? 1 : 0], k = B.skin[near ? 1 : 0], z = B.long ? 11 : 12; q.lineCap = q.lineJoin = 'round';
+    if (B.long) { const c = [lerp(x[0], G[0], .72), lerp(x[1], G[1], .72)]; line([s, x, G], INK, z + 5); line([x, G], k, z - 2); line([s, x, c], t, z); if (near) line([[s[0] - 1, s[1] - 2], [x[0] - 1, x[1] - 2]], B.top[2], 3) } else { const c = [lerp(s[0], x[0], .7), lerp(s[1], x[1], .7)]; line([s, x, G], INK, z + 5); line([s, x, G], k, z); line([s, c], INK, z + 8); line([s, c], t, z + 3); if (near) line([[s[0] - 1, s[1] - 3], [c[0] - 1, c[1] - 2]], B.top[2], 3) }
+  };
+  const fist = (d, c) => { const x = G[0] + Math.cos(ca) * d, y = G[1] + Math.sin(ca) * d; q.fillStyle = INK; q.beginPath(); q.arc(x, y, 8.6, 0, 7); q.fill(); q.fillStyle = c; q.beginPath(); q.arc(x, y, 6.2, 0, 7); q.fill() };
+  q.save(); q.transform(1, 0, -hx / Math.max(1, -hy), 1, 0, 0); q.drawImage(C.legs, -B.hip[1], -C.h); q.restore();
+  const over = !putt && back > .45, far = [S[0] + 7, S[1] + 5], near = [S[0] - 3, S[1] + 6]; if (over) club(); arm(far, false); if (!over) club();
+  q.save(); q.translate(hx, hy); q.rotate(lean); q.lineJoin = 'round'; const shape = () => { q.beginPath(); q.moveTo(-w * .46, 5); q.quadraticCurveTo(-w * .6, -body * .5, -w * .46, -body + 6); q.quadraticCurveTo(-w * .3, -body - 2, 0, -body - 1); q.quadraticCurveTo(w * .42, -body, w * .44, -body + 10); q.quadraticCurveTo(w * .54, -body * .4, w * .46, 5); q.closePath() };
+  shape(); q.strokeStyle = INK; q.lineWidth = 5; q.stroke(); q.fillStyle = B.top[1]; q.fill(); q.save(); shape(); q.clip(); q.fillStyle = B.top[0]; q.beginPath(); q.moveTo(w * .16, 8); q.quadraticCurveTo(w * .1, -body * .5, w * .3, -body); q.lineTo(w, -body); q.lineTo(w, 8); q.fill(); q.fillRect(-w, 0, w * 2, 2); q.fillStyle = B.top[2]; q.fillRect(-w * .42, -body + 8, 3, body * .5); q.restore();
+  if (B.long) { q.fillStyle = INK; q.beginPath(); q.ellipse(-w * .3, -body + 7, 11, 9, -.3, 0, 7); q.fill(); q.fillStyle = B.top[1]; q.beginPath(); q.ellipse(-w * .3, -body + 7, 8.6, 6.6, -.3, 0, 7); q.fill() }
+  q.restore();
+  q.save(); const t = putt ? .34 : K[7], N = [hx + Math.sin(lean) * (body + 1), hy - Math.cos(lean) * (body + 1) + breathe]; q.translate(...N); q.rotate(t); q.translate(-B.hip[1] - 2, -B.neck[0] - 1); q.drawImage(C.head, 0, 0); o.wear?.(q); q.restore();
+  arm(near, true); fist(6, B.skin[0]); fist(-2, B.skin[1]);
+}
+// what: aim, power (p how far back), swing (t seconds), after, putt, yay. x, y: the ball at their feet, or where it was. spr draws a whole rider, for the finish and the cheer. o: { hat, img, r, wear }, see golfKit in game.js
+const FINISH = { jagger: [52, -124], cj: [46, -132], cole: [42, -134], jeff: [54, -124], keegan: [52, -124], erick: [52, -126] };
 function golfer(q, spr, av, x, y, k, what, p, t, iron, o = {}) {
-  if (o.left) { q.save(); q.translate(x * 2, 0); q.scale(-1, 1); golfer(q, spr, av, x, y, k, what, p, t, iron, { ...o, left: false }); return q.restore() }
-  const X = x - REACH * k, Y = y + 5 * k, man = f => spr(q, av, f, X, Y - (what === 'yay' ? Math.abs(Math.sin(t * 7)) * 12 * k : 0), { ...o, k, head: TOPS[av]?.[f] }); q.fillStyle = '#14122455'; q.beginPath(); q.ellipse(X, Y - 1, 34 * k, 9 * k, 0, 0, 7); q.fill();
-  if (what === 'yay') return man(Math.floor(t * 5) % 2 ? 'cheer0' : 'cheer4');
-  let [f, a, back] = pose(what, p, t); const [hx, hy] = (HANDS[av] || HANDS.jagger)[f], ax = X + hx * k, ay = Y + hy * k; let L = SHAFT; if (what === 'aim' || f === 'shot26') { const d = Math.atan2(-hy - 3, REACH - hx - 6); a += d - 1.05; L = Math.hypot(REACH - hx - 6, hy + 3) }
-  const ex = ax + Math.cos(a) * L * k, ey = ay + Math.sin(a) * L * k, stick = () => { q.save(); q.lineCap = 'round'; for (const [c, w] of [['#141224', 7], ['#c9d0dc', 3]]) { q.strokeStyle = c; q.lineWidth = w * k; q.beginPath(); q.moveTo(ax - Math.cos(a) * 9 * k, ay - Math.sin(a) * 9 * k); q.lineTo(ex, ey); q.stroke() } q.strokeStyle = '#141224'; q.lineWidth = 6 * k; q.beginPath(); q.moveTo(ax - Math.cos(a) * 9 * k, ay - Math.sin(a) * 9 * k); q.lineTo(ax + Math.cos(a) * 12 * k, ay + Math.sin(a) * 12 * k); q.stroke();
-    q.translate(ex, ey); q.rotate(a - Math.PI / 2); q.fillStyle = '#141224'; const w = iron ? 15 : 20, h = iron ? 11 : 14; q.fillRect(-5 * k, -h / 2 * k, (w + 4) * k, (h + 3) * k); q.fillStyle = iron ? '#dfe5f0' : '#dd1322'; q.fillRect(-3 * k, (-h / 2 + 2) * k, w * k, (h - 1) * k); q.restore() };
-  if (back) stick(); man(f); if (!back) stick();
-  if (what === 'swing' && t > .1 || what === 'after' && t < .16) { q.save(); q.globalAlpha = .55; q.strokeStyle = '#ffffff'; q.lineWidth = 9 * k; q.beginPath(); const c = Y - 80 * k; what === 'swing' ? q.arc(X + 16 * k, c, 92 * k, .5, 2.4) : q.arc(X + 16 * k, c, 92 * k, -1, .9); q.stroke(); q.restore() }
+  const X = x - REACH * k, Y = y + 4 * k, putt = what.endsWith('putt'), hop = what === 'yay' ? Math.abs(Math.sin(t * 7)) * 12 * k : 0; q.fillStyle = '#14122455'; q.beginPath(); q.ellipse(X + 2 * k, Y - 1, (34 - hop * .3) * k, 8 * k, 0, 0, 7); q.fill();
+  if (what === 'yay') return spr(q, av, Math.floor(t * 5) % 2 ? 'cheer0' : 'cheer4', X, Y - hop, { hat: o.hat, k, head: TOPS[av]?.[Math.floor(t * 5) % 2 ? 'cheer0' : 'cheer4'] });
+  if (what === 'after' && t > .17) {                     // turned to watch it, with the club over the shoulder
+    const [a, b] = FINISH[av] || FINISH.jagger, e = clamp((t - .17) / .12, 0, 1), c = lerp(-1.5, -3.5, e), L = 62 * k, hx = X + a * k, hy = Y + b * k, ex = hx + Math.cos(c) * L, ey = hy + Math.sin(c) * L; q.save(); q.lineCap = 'round'; for (const [s, w] of [[INK, 5.5], ['#c9d0dc', 2.4]]) { q.strokeStyle = s; q.lineWidth = w * k; q.beginPath(); q.moveTo(hx, hy); q.lineTo(ex, ey); q.stroke() } q.translate(ex, ey); q.rotate(c - Math.PI / 2); q.scale(k, k); q.fillStyle = INK; q.beginPath(); q.roundRect(-5, -9, 21, 15, 4); q.fill(); q.fillStyle = iron ? '#dfe5f0' : '#dd1322'; q.beginPath(); q.roundRect(-3, -7, 17, 11, 2.5); q.fill(); q.restore(); return spr(q, av, 'throw3', X, Y, { hat: o.hat, k });
+  }
+  const back = what === 'power' ? Math.min(1, p * 1.25) : what === 'swing' ? 1 - clamp(t / .2, 0, 1) ** 1.6 : what === 'after' ? -clamp(t / .17, 0, 1) : what === 'pputt' ? p : what === 'sputt' ? 1 - clamp(t / .2, 0, 1) * 1.35 : what === 'aputt' ? -.35 : 0;
+  q.save(); q.translate(X, Y); q.scale(k, k); if (k < 1) { q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high' }
+  if (what === 'swing' && t > .09 || what === 'after' && t < .12) { q.strokeStyle = '#ffffff99'; q.lineWidth = 8; q.beginPath(); what === 'swing' ? q.ellipse(26, -74, 62, 84, .2, .7, 2.5) : q.ellipse(26, -74, 58, 84, .2, -1, .7); q.stroke() }
+  rig(q, av, o, back, putt, iron, what === 'aim' ? Math.sin(t * 2.4) * .8 : 0); q.restore();
 }
 // what the player on this round is doing, as golfer wants it
-const act = s => { const putt = s.club === PUTT; return s.st === 'power' ? [putt ? 'pputt' : 'power', s.p, 0] : s.st === 'swing' ? [putt ? 'sputt' : 'swing', 0, s.t] : s.st === 'fly' ? ['after', 0, s.t] : s.st === 'sunk' ? s.last.n <= s.last.par ? ['yay', 0, s.t] : ['aim', 0, 0] : s.st === 'roll' || s.st === 'rest' || s.st === 'splash' ? [putt ? 'aputt' : 'after', 0, 9] : ['aim', 0, s.t] };
+const act = s => { const putt = s.club === PUTT; return s.st === 'power' ? [putt ? 'pputt' : 'power', s.p, 0] : s.st === 'swing' ? [putt ? 'sputt' : 'swing', 0, s.t] : s.st === 'fly' ? ['after', 0, s.t] : s.st === 'sunk' ? s.last.n <= s.last.par ? ['yay', 0, s.t] : ['aim', 0, 0] : s.st === 'wait' && s.got === 2 ? ['yay', 0, s.t] : s.st === 'roll' || s.st === 'rest' || s.st === 'splash' || s.st === 'wait' ? [putt ? 'aputt' : 'after', 0, 9] : ['aim', 0, s.t] };
 
-// putting to the left, they stand on the right of the ball, so they aren't on top of the line
-const leftie = s => s.club === PUTT && s.st !== 'fly' && (aims(s) ? Math.cos(s.a) : s.dir?.[0] ?? 0) < -.2, aims = s => ['aim', 'power', 'swing'].includes(s.st);
-
-// the camera: what should be on the screen. top, foot: how much of it is behind buttons
+const AWAY = ['fly', 'roll', 'rest', 'splash', 'wait'];      // the ball has been hit, and they're still where they hit it from
+const aims = s => ['aim', 'power', 'swing'].includes(s.st);
+// ---------- the view from behind the golfer ----------
+// cam: x, y: where the camera stands. a: which way it looks. B: how far behind the ball. f: how wide it sees. hz: the horizon on the screen, foot: where a ball at their feet is
+const BACK = 90, turnTo = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 function view(s, cam, dt, VW, VH, top, foot) {
-  const h = HOLES[s.i], mid = (top + VH - foot) / 2, room = VH - foot - top; let x, y, z;
-  if (s.st === 'intro') { const t = clamp((s.t - .5) / 1.3, 0, 1), e = t * t * (3 - 2 * t); x = lerp(h.pin[0], h.tee[0], e); y = lerp(h.pin[1], h.tee[1] - 60, e); z = 1 }
-  else if (s.look) { [x, y] = h.pin; z = 1.2 }
-  else if (['aim', 'power', 'swing'].includes(s.st)) { const [ax, ay] = target(s), more = s.club === PUTT ? 1.25 : 1, tx = lerp(s.x, ax, more), ty = lerp(s.y, ay, more), low = Math.max(s.y, ty) + 16, high = Math.min(s.y - (s.club === PUTT ? 28 : 60), ty) - 14; z = clamp(Math.min(room / (low - high), (VW - (s.club === PUTT ? 190 : 70)) / (Math.abs(tx - s.x) + (s.club === PUTT ? 6 : 60))), .74, s.club === PUTT ? 5 : 1.35); x = (s.x + tx) / 2; y = Math.max((low + high) / 2, low - room / z / 2 - 0) }
-  else if (s.st === 'sunk') { [x, y] = h.pin; y -= 20; z = 1.7 }
-  else { x = s.x; y = s.y - s.h * .4; z = s.club === PUTT ? cam.z || 1.6 : Math.max(.9, Math.min(1.2, cam.z || 1)) }
-  z = Math.max(z, VW / 2600); if (cam.x == null || s.st === 'intro' && s.t < .06) { cam.x = x; cam.y = y; cam.z = z } const k = Math.min(1, dt * (s.st === 'fly' ? 6 : 4)); cam.x = lerp(cam.x, x, k); cam.y = lerp(cam.y, y, k); cam.z = lerp(cam.z, z, k); cam.my = mid; return cam;
+  const h = HOLES[s.i], putt = s.club === PUTT; cam.f = .93 * Math.min(VW, 620); cam.cx = VW / 2; cam.hz = Math.round(VH * (VH > VW ? .37 : .36)); cam.foot = VH - foot - (VH > VW ? 24 : 34);
+  let a = s.a, B = putt ? clamp(34 + s.D * .22, 34, 52) : BACK, x = s.x, y = s.y, k = 8;
+  if (s.st === 'intro') {                                // back from the flag to the tee, over the hole
+    const t = clamp((s.t - .5) / 1.7, 0, 1), e = t * t * (3 - 2 * t), n = h.pts.length - 1, u = (1 - e) * n, i = Math.min(n - 1, u | 0), p = h.pts[i], q = h.pts[i + 1]; x = lerp(p[0], q[0], u - i); y = lerp(p[1], q[1], u - i); B = lerp(150, BACK, e); a = e > .85 ? s.a : Math.atan2(h.pin[1] - h.tee[1], h.pin[0] - h.tee[0]); k = s.t < .06 ? 1e3 : 7;
+  } else if (s.st === 'fly') { a = s.face; B = 125; k = s.t < .18 ? 0 : 5 }
+  else if (s.st === 'roll' || s.st === 'rest' || s.st === 'splash' || s.st === 'wait') { a = s.face; if (putt) { x = lerp(s.from[0], s.x, .55); y = lerp(s.from[1], s.y, .55); k = 4 } else { B = 105; k = 4 } }
+  else if (s.st === 'sunk') { a = s.face ?? s.a; B = 58; k = 3 }
+  const m = cam.x == null ? 1 : Math.min(1, dt * k); if (cam.x == null) { cam.a = a; cam.B = B; cam.x = x; cam.y = y }
+  cam.a = turnTo(cam.a, a, aims(s) && s.t > .8 ? Math.min(1, dt * 14) : m); cam.B = lerp(cam.B, B, m); const X = x - Math.cos(cam.a) * cam.B, Y = y - Math.sin(cam.a) * cam.B; cam.x = lerp(cam.x, X, aims(s) && s.t > .8 ? Math.min(1, dt * 14) : m); cam.y = lerp(cam.y, Y, aims(s) && s.t > .8 ? Math.min(1, dt * 14) : m); cam.H = (cam.foot - cam.hz) * cam.B / cam.f; return cam;
 }
-const flagPole = (q, x, y, k, T, n) => { const w = Math.sin(T * 5) * 2 * k; q.fillStyle = '#141224'; q.beginPath(); q.ellipse(x, y, 5 * k, 3 * k, 0, 0, 7); q.fill(); q.fillRect(x - 2 * k, y - 52 * k, 4 * k, 52 * k); q.fillStyle = '#fff3d6'; q.fillRect(x - k, y - 51 * k, 2 * k, 51 * k); q.fillStyle = '#141224'; q.fillRect(x, y - 54 * k, 28 * k, 20 * k); q.fillStyle = '#dd1322'; q.fillRect(x + 2 * k, y - 52 * k, 24 * k, 16 * k); q.fillStyle = '#ff5a5a'; q.fillRect(x + 2 * k + (T * 20 % 20) * k, y - 52 * k, 4 * k, 16 * k); return [x + 14 * k, y - 38 * k + w * 0] };
-// q: the canvas. others: friends on this hole, [{ x, y, draw }]. me: draws the player. words: (text, x, y, size, color)
+// where a point on the hole, h high, is on the screen: [x, y, dots away]
+const seen = (c, x, y, h = 0) => { const dx = x - c.x, dy = y - c.y, C = Math.cos(c.a), S = Math.sin(c.a), z = dx * C + dy * S, k = c.f / Math.max(z, 1); return [c.cx + (dy * C - dx * S) * k, c.hz + (c.H - h) * k, z] };
+// the ground of a hole as numbers, in three shades, so it can be laid out flat in front of the camera
+function soil(h, season) {
+  return keep('soil' + h.i, season, () => { const c = turf(h, season), d = new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer), tint = n => { const o = new Uint32Array(d.length); for (let i = 0; i < d.length; i++) { const v = d[i], p = b => clamp((v >> b & 255) + n, 0, 255); o[i] = (255 << 24 | p(16) << 16 | p(8) << 8 | p(0)) >>> 0 } return o }; return { w: c.width, h: c.height, t: [tint(-9), d, d, tint(8)], out: look(season).rough.map(c => { const [r, g, b] = rgb(c); return (255 << 24 | b << 16 | g << 8 | r) >>> 0 }) } });
+}
+const NOISE = Uint8Array.from({ length: 4096 }, (_, i) => hash(i, 77) * 256); let floor = null;
+function lay(q, h, cam, VW, VH, season) {
+  const G = soil(h, season), R = 2, w = Math.ceil(VW / R), H = Math.ceil((VH - cam.hz) / R); if (!floor || floor.c.width !== w || floor.c.height !== H) { const c = sheet(w, H), x = c.getContext('2d'), d = x.createImageData(w, H); floor = { c, x, d, p: new Uint32Array(d.data.buffer) } }
+  const { p } = floor, C = Math.cos(cam.a), S = Math.sin(cam.a), [t0, t1, t2, t3] = G.t, T = [t0, t1, t2, t3];
+  for (let j = 0, i = 0; j < H; j++) {
+    const z = cam.f * cam.H / (j * R + 1), st = z * R / cam.f, x0 = cam.x + C * z + S * cam.cx * z / cam.f, y0 = cam.y + S * z - C * cam.cx * z / cam.f; let x = x0, y = y0; const near = z < 420, big = z > 700 ? 3 : z > 420 ? 1 : 0;
+    for (let k = 0; k < w; k++, i++, x -= S * st, y += C * st) {
+      let u = x * .5, v = y * .5, n = 128; if (near) { n = NOISE[(x * 1.6 & 63) + (y * 1.6 & 63) * 64]; u += (n & 3) * .4 - .6; v += (n >> 2 & 3) * .4 - .6 } u = Math.floor(u) & ~big; v = Math.floor(v) & ~big;
+      p[i] = u < 0 || v < 0 || u >= G.w || v >= G.h ? G.out[NOISE[(u >> 1 & 63) + (v >> 1 & 63) * 64] % 3] : T[n >> 6][v * G.w + u];
+    }
+  }
+  floor.x.putImageData(floor.d, 0, 0); q.imageSmoothingEnabled = false; q.drawImage(floor.c, 0, cam.hz, w * R, H * R);
+}
+const SKY = { fall: ['#6aa5d8', '#8fbfe2', '#b9d8ea', '#ecdcc0'], winter: ['#7fa6cc', '#a3c0dc', '#c4d8ea', '#e4eef6'], spring: ['#62b0ee', '#8ac8f4', '#b4dff8', '#e2f3fb'], summer: ['#3f97e6', '#6cb4f0', '#9dd0f6', '#d6eefb'] };
+function sky(q, cam, VW, season, T) {
+  const L = look(season), K = SKY[season] || SKY.fall, hz = cam.hz; K.forEach((c, i) => { q.fillStyle = c; q.fillRect(0, Math.floor(hz * [0, .38, .64, .84][i]), VW, hz) });
+  for (let i = 0; i < 7; i++) { const a = ((i * .9 + T * .004 - cam.a) % 6.283 + 9.425) % 6.283 - 3.142; if (Math.abs(a) > 1.1) continue; const x = Math.round(cam.cx + Math.tan(a) * cam.f), y = Math.round(hz * (.3 + .3 * hash(i, 4))), w = 50 + hash(i, 9) * 60; q.fillStyle = '#ffffffb0'; q.fillRect(x - w / 2, y, w, 10); q.fillRect(x - w / 3, y - 8, w * .55, 8); q.fillRect(x - w * .7, y + 6, w * 1.2, 6) }
+  for (const [c, b, s, n] of [[L.trees[3][1], 20, 2, 9], [L.dark, 9, 5, 23]]) { q.fillStyle = c; for (let x = 0; x < VW; x += 6) { const a = cam.a + Math.atan((x - cam.cx) / cam.f), e = Math.round((b + 7 * Math.sin(a * s) + 4 * Math.sin(a * n) + (s > 2 ? hash(Math.floor(a * 60), 5) * 7 : 0)) / 2) * 2; q.fillRect(x, hz - e, 6, e + 2) } }
+}
+const flagPole = (q, x, y, k, T) => { q.fillStyle = '#141224'; q.fillRect(x - 2 * k, y - 52 * k, 4 * k, 52 * k); q.fillStyle = '#fff3d6'; q.fillRect(x - k, y - 51 * k, 2 * k, 51 * k); q.fillStyle = '#141224'; q.fillRect(x, y - 54 * k, 28 * k, 20 * k); q.fillStyle = '#dd1322'; q.fillRect(x + 2 * k, y - 52 * k, 24 * k, 16 * k); q.fillStyle = '#ff5a5a'; q.fillRect(x + 2 * k + (T * 20 % 20) * k, y - 52 * k, 4 * k, 16 * k); return [x + 14 * k, y - 38 * k] };
+const orb = (q, x, y, r, c = '#ffffff') => { q.fillStyle = '#141224'; q.beginPath(); q.arc(x, y, r + 1.5, 0, 7); q.fill(); q.fillStyle = c; q.beginPath(); q.arc(x, y, r, 0, 7); q.fill() };
+// q: the canvas. others: friends on this hole, [{ x, y, bx, by, bh, c, draw }], their feet, their ball and their color. me: draws the player. words: (text, x, y, size, color). Returns where my ball is on the screen
 function draw({ q, s, cam, VW, VH, T, dt, season, words, me, others = [], top, foot }) {
-  const h = HOLES[s.i], L = look(season); view(s, cam, dt, VW, VH, top, foot); const z = cam.z, X = x => (x - cam.x) * z + VW / 2, Y = y => (y - cam.y) * z + cam.my, G = turf(h, season);
-  q.fillStyle = L.rough[0]; q.fillRect(0, 0, VW, VH); q.imageSmoothingEnabled = false; q.drawImage(G, X(0), Y(0), W * z, h.H * z);
-  for (const [a, b, w, v] of h.waters) for (let i = 0; i < 9; i++) { const t = (T * .35 + hash(i, a)) % 1, x = a + (hash(i, 3) - .5) * w * 1.3, y = b + (hash(4, i) - .4) * v * 1.2; if (ground(h, x, y) !== 'water') continue; q.fillStyle = `rgba(230,246,255,${Math.sin(t * Math.PI) * .7})`; q.fillRect(X(x - 7), Y(y), 14 * z, 2 * z) }
-  const aiming = s.st === 'aim' || s.st === 'power' || s.st === 'swing', list = [];
-  if (aiming && s.club === PUTT) meter(q, s, X, Y, z); else if (aiming) { const [tx, ty] = target(s), n = Math.max(3, s.D / 15 | 0), run = T * 1.5 % 1; for (let i = 1; i < n; i++) { const t = (i - 1 + run) / n, x = X(lerp(s.x, tx, t)), y = Y(lerp(s.y, ty, t)); q.fillStyle = '#141224aa'; q.fillRect(x - 3, y - 3, 6, 6); q.fillStyle = '#ffffff'; q.fillRect(x - 2, y - 2, 4, 4) }
-    { const r = (13 + Math.sin(T * 5) * 1.5) * z; for (const [c, w] of [['#141224', 6], ['#ffd23e', 3]]) { q.strokeStyle = c; q.lineWidth = w; q.beginPath(); q.ellipse(X(tx), Y(ty), r, r * .7, 0, 0, 7); q.stroke() } } }
-  for (const t of h.wood) { const x = X(t[0]), y = Y(t[1]); if (x > -60 * z && x < VW + 60 * z && y > -20 && y < VH + 140 * z) list.push([t[1], () => { const m = wood(t[2], season), w = m.width * 2 * z, H = m.height * 2 * z, hide = Math.abs(t[0] - s.x) < 52 && t[1] > s.y && t[1] - s.y < 120 || aiming && Math.abs(t[0] - s.x + 30) < 80 && t[1] > s.y && t[1] - s.y < 120; if (hide) q.globalAlpha = .35; q.fillStyle = '#14122444'; q.beginPath(); q.ellipse(x + 6 * z, y, w * .4, 9 * z, 0, 0, 7); q.fill(); q.drawImage(m, Math.round(x - w / 2), Math.round(y - H + 4 * z), Math.round(w), Math.round(H)); q.globalAlpha = 1 }]) }
-  const pin = [h.pin[1], () => { const k = Math.max(.75, z * .8), [a, b] = flagPole(q, X(h.pin[0]), Y(h.pin[1]), k, T); words(s.i + 1 + '', a, b, 17 * k, '#fff3d6') }];
-  q.fillStyle = '#141224'; q.beginPath(); q.ellipse(X(h.pin[0]), Y(h.pin[1]), (s.club === PUTT ? 2 : 4.6) * z, (s.club === PUTT ? 1.6 : 3.4) * z, 0, 0, 7); q.fill(); if (s.club !== PUTT || s.st === 'intro') list.push(pin);      // out of the hole for putts
-  for (const o of others) list.push([o.y, () => o.draw(X(o.x), Y(o.y), z)]);
-  const stand = s.from && ['fly', 'roll', 'rest', 'splash'].includes(s.st) ? s.from : s.st === 'sunk' ? [h.pin[0] + 4, h.pin[1] + 16] : [s.x, s.y]; list.push([stand[1] + .5, () => me(X(stand[0]), Y(stand[1]), clamp(.42 * z, .36, .66), s.st !== 'sunk' && leftie(s))]);
-  const bx = X(s.x), by = Y(s.y), br = clamp(3.4 * z, 3, 7); if (s.st !== 'sunk' && s.st !== 'splash') list.push([s.y + (s.h > 40 ? 200 : 1), () => { q.fillStyle = '#14122477'; q.beginPath(); q.ellipse(bx, by + 1, br, br * .6, 0, 0, 7); q.fill(); const k = br * (1 + s.h / 90); s.trail.forEach(([a, b, c], i) => { if (i % 3) return; q.fillStyle = `rgba(255,255,255,${i / 40})`; q.fillRect(X(a) - 2, Y(b) - c * z - 2, 4, 4) }); q.fillStyle = '#141224'; q.beginPath(); q.arc(bx, by - s.h * z - br * .5, k + 1.5, 0, 7); q.fill(); q.fillStyle = '#ffffff'; q.beginPath(); q.arc(bx, by - s.h * z - br * .5, k, 0, 7); q.fill() }]);
-  for (const [, f] of list.sort((a, b) => a[0] - b[0])) f();
-  if (s.st === 'splash') { const t = s.t / .9, x = X(s.wet[0]), y = Y(s.wet[1]); q.globalAlpha = 1 - t; q.strokeStyle = '#dff2ff'; q.lineWidth = 3; for (const r of [10, 22]) { q.beginPath(); q.ellipse(x, y, r * z * (.5 + t), r * z * .55 * (.5 + t), 0, 0, 7); q.stroke() } for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI; q.fillStyle = '#ffffff'; q.fillRect(x + Math.cos(a) * 24 * t * z - 2, y - Math.sin(a) * 70 * t * (1 - t) * z * 1.6 - 2, 5, 5) } q.globalAlpha = 1 }
-  if (s.look || s.st === 'intro' || !aiming) return; const [px, py] = [X(h.pin[0]), Y(h.pin[1])]; if (py < top - 34 || px < 10 || px > VW - 10) { const a = Math.atan2(py - by, px - bx), x = clamp(px, 40, VW - 40), y = Math.max(py, top - 32); q.save(); q.translate(x, y); q.rotate(a); q.fillStyle = '#141224'; q.beginPath(); q.moveTo(15, 0); q.lineTo(-10, -13); q.lineTo(-10, 13); q.fill(); q.fillStyle = '#dd1322'; q.beginPath(); q.moveTo(10, 0); q.lineTo(-7, -8); q.lineTo(-7, 8); q.fill(); q.restore(); words('Flag', x, y + 26, 15, '#fff3d6') }
+  const h = HOLES[s.i]; view(s, cam, dt, VW, VH, top, foot); const P = (x, y, e) => seen(cam, x, y, e), f = cam.f, putt = s.club === PUTT, aiming = aims(s), m = cam.B / BACK, list = [], K = VH > VW ? .92 : .86; sky(q, cam, VW, season, T); lay(q, h, cam, VW, VH, season);
+  for (const [a, b, w, v] of h.waters) for (let i = 0; i < 16; i++) { const t = (T * .35 + hash(i, a)) % 1, x = a + (hash(i, 3) - .5) * w * 1.7, y = b + (hash(4, i) - .5) * v * 1.7; if (ground(h, x, y) !== 'water') continue; const [X, Y, z] = P(x, y); if (z < 12) continue; const k = f / z; q.fillStyle = `rgba(230,246,255,${Math.sin(t * Math.PI) * .75})`; q.fillRect(X - 6 * k, Y, 12 * k, Math.max(1, 1.2 * k)) }
+  if (putt) for (let i = 0; i < 46; i++) {               // specks sliding down the slope
+    const t = (T * .3 + hash(i, 21)) % 1, r = Math.sqrt(hash(i, 8)) * .92, n = hash(3, i) * 6.283, l = Math.hypot(...h.tilt), go = (t - .5) * 260 * l, x = h.pin[0] + Math.cos(n) * r * h.g[0] + h.tilt[0] / l * go, y = h.pin[1] + Math.sin(n) * r * h.g[1] + h.tilt[1] / l * go; if (ground(h, x, y) !== 'green') continue; const [X, Y, z] = P(x, y); if (z < 14) continue; const w = clamp(.9 * f / z, 2, 7); q.fillStyle = `rgba(255,255,255,${Math.sin(t * Math.PI) * .75})`; q.fillRect(X - w / 2, Y - w / 4, w, Math.max(1.5, w / 2));
+  }
+  { const [X, Y, z] = P(...h.pin); if (z > 10) { const r = Math.max(3, CUP * f / z), e = Math.max(1.6, r * cam.H / Math.hypot(z, cam.H) * .95); q.fillStyle = '#ffffff'; q.beginPath(); q.ellipse(X, Y, r + 1.5, e + 1, 0, 0, 7); q.fill(); q.fillStyle = '#141224'; q.beginPath(); q.ellipse(X, Y, r, e, 0, 0, 7); q.fill(); list.push([z + .2, () => { const k = clamp(30 * m * f / z / 52, .34, 1.7), [a, b] = flagPole(q, X, Y, k, T); if (k > .3) words(s.i + 1 + '', a, b, Math.max(11, 17 * k), '#fff3d6') }]) } }
+  if (aiming && !(putt && s.tap)) {                      // the line. A putt's shows how it starts to bend, and the rest has to be read
+    const d = putt ? s.D + 3 : s.D, n = putt ? 26 : Math.max(8, s.D / 13 | 0), run = T * 1.5 % 1, end = putt ? clamp(26 / s.D, .5, 1) : 1; for (let i = 1; i <= n; i++) { const t = (i - 1 + run) / n; if (t > end) break; const [x, y] = putt ? rolled(s, [s.x, s.y], s.a, d, d * t) : [lerp(s.x, target(s)[0], t), lerp(s.y, target(s)[1], t)], [X, Y, z] = P(x, y); if (z < 14) continue; const w = clamp((putt ? .7 : 1.6) * f / z, 2, 6); q.globalAlpha = putt ? 1 - .75 * t / end : 1; q.fillStyle = '#141224aa'; q.fillRect(X - w / 2 - 1, Y - w / 2 - 1, w + 2, w + 2); q.fillStyle = '#ffffff'; q.fillRect(X - w / 2, Y - w / 2, w, w) } q.globalAlpha = 1;
+    if (!putt) { const [X, Y, z] = P(...target(s)), r = Math.max(9, (13 + Math.sin(T * 5) * 1.5) * f / z); for (const [c, w] of [['#141224', 6], ['#ffd23e', 3]]) { q.strokeStyle = c; q.lineWidth = w; q.beginPath(); q.ellipse(X, Y, r, Math.max(3.5, r * cam.H / z), 0, 0, 7); q.stroke() } }
+  }
+  for (const t of h.wood) {
+    const [X, Y, z] = P(t[0], t[1]); if (z < 34 || z > 1200 || Math.abs(X - cam.cx) > cam.cx + 40 * f / z) continue; const side = Math.abs(X - cam.cx) * z / f, close = z < cam.B + 80 && side < 46; if (close && z < cam.B + 6) continue;
+    list.push([z, () => { const M = wood(t[2], season), k = 1.12 * f / z, w = M.width * k, H = M.height * k; if (close && aiming) q.globalAlpha = .4; q.fillStyle = '#14122444'; q.beginPath(); q.ellipse(X, Y, w * .42, w * .42 * Math.min(.5, cam.H / z), 0, 0, 7); q.fill(); q.drawImage(M, Math.round(X - w / 2), Math.round(Y - H + 3 * k), Math.ceil(w), Math.ceil(H)); q.globalAlpha = 1 }]);
+  }
+  others.forEach((o, i) => {                             // someone standing where I am steps aside, so we can both be seen
+    let [x, y] = [o.x, o.y]; const [sx, sy] = AWAY.includes(s.st) ? s.from : [s.x, s.y]; if (Math.hypot(x - sx, y - sy) < 26 * m && s.st !== 'intro') { const u = [62, 50, 110][i % 3] * m, d = [-34, 62, -70][i % 3] * m, c = Math.cos(cam.a), e = Math.sin(cam.a); x = sx + c * u - e * d; y = sy + e * u + c * d } const [X, Y, z] = P(x, y); if (z > 26 * m && Math.abs(X - cam.cx) < cam.cx + 120) list.push([z, () => o.draw(X, Y, clamp(K * cam.B / z, .16, 1.1))]);
+    if (o.bx != null) { const [a, b, w] = P(o.bx, o.by), [, e] = P(o.bx, o.by, o.bh || 0), r = clamp(1.7 * m * f / w, 2.5, 6); if (w > 14) list.push([w - .1, () => { q.fillStyle = '#14122466'; q.beginPath(); q.ellipse(a, b, r, r * .5, 0, 0, 7); q.fill(); orb(q, a, e - r * .6, r, o.c) }]) }
+  });
+  const stand = s.from && AWAY.includes(s.st) ? s.from : s.st === 'sunk' ? h.pin : [s.x, s.y], [mx, my, mz] = P(stand[0], stand[1]); if (s.st !== 'intro' && mz > cam.B * .45) list.push([mz + (aiming ? .1 : 0), () => me(mx, my, clamp(K * cam.B / mz, .16, 1.3))]);
+  const [bx, by, bz] = P(s.x, s.y), [, bt] = P(s.x, s.y, s.h), br = clamp(1.7 * m * f / bz, 3, 7);
+  if (s.st !== 'sunk' && s.st !== 'splash' && s.st !== 'intro' && bz > 8) list.push([s.st === 'fly' ? 0 : bz - .2, () => { q.fillStyle = '#14122477'; q.beginPath(); q.ellipse(bx, by + 1, br, br * .5, 0, 0, 7); q.fill(); s.trail.forEach(([a, b, c], i) => { if (i % 2) return; const [X, Y, z] = P(a, b, c); if (z < 20) return; q.fillStyle = `rgba(255,255,255,${i / 34})`; q.fillRect(X - 2, Y - 2, 4, 4) }); orb(q, bx, bt - br * .6, br) }]);
+  for (const [, g] of list.sort((a, b) => b[0] - a[0])) g();
+  if (s.st === 'splash') { const t = s.t / .9, [x, y, z] = P(...s.wet), k = clamp(f / z, .8, 5); q.globalAlpha = 1 - t; q.strokeStyle = '#dff2ff'; q.lineWidth = 3; for (const r of [8, 18]) { q.beginPath(); q.ellipse(x, y, r * k * (.5 + t), r * k * .4 * (.5 + t), 0, 0, 7); q.stroke() } for (let i = 0; i < 9; i++) { const a = i / 8 * Math.PI; q.fillStyle = '#ffffff'; q.fillRect(x + Math.cos(a) * 18 * t * k - 2, y - Math.sin(a) * 110 * t * (1 - t) * Math.min(k, 2.4) - 2, 5, 5) } q.globalAlpha = 1 }
+  if (aiming) { const [x, , z] = P(...h.pin); if (z < 20 || x < 14 || x > VW - 14) { const r = Math.sin(Math.atan2(h.pin[1] - s.y, h.pin[0] - s.x) - cam.a) > 0, X = r ? VW - 26 : 26, Y = cam.hz + 40, d = r ? 1 : -1; for (const [c, k] of [['#141224', 15], ['#dd1322', 10]]) { q.fillStyle = c; q.beginPath(); q.moveTo(X + d * k, Y); q.lineTo(X - d * k * .7, Y - k); q.lineTo(X - d * k * .7, Y + k); q.fill() } words('Flag', X, Y + 28, 15, '#fff3d6') } }
+  return [bx, by];
 }
-// putting has no dial. The power runs along the green, from the ball to past the hole, and where it is when they let go is how far the ball rolls
-function meter(q, s, X, Y, z) {
-  const at = p => { const d = s.D * p / s.need; return [X(s.x + Math.cos(s.a) * d), Y(s.y + Math.sin(s.a) * d)] }, line = (a, b, c, w) => { q.strokeStyle = c; q.lineWidth = w; q.beginPath(); q.moveTo(...at(a)); q.lineTo(...at(b)); q.stroke() }, w = clamp(4 * z, 6, 9); q.save(); q.lineCap = 'butt';
-  if (s.tap) { q.setLineDash([4, 4]); line(0, s.need, '#ffffff', 3); return q.restore() }
-  const lo = s.need - s.band, hi = Math.min(1, s.need + s.band); q.globalAlpha = .9; line(-.01, 1.01, '#141224', w + 5); line(0, 1, '#3a4a70', w); line(lo - .008, hi + .008, '#141224', w + 17); line(lo, hi, '#4fe04a', w + 12); q.globalAlpha = 1;
-  const p = s.st === 'power' ? s.p : s.st === 'swing' ? s.pow : 0; if (p) { line(0, p, '#ffffff', w * .5); const [x, y] = at(p), c = -Math.sin(s.a), d = Math.cos(s.a), r = w + 9; for (const [k, l, m] of [['#141224', 10, r + 2], ['#ffffff', 5, r]]) { q.strokeStyle = k; q.lineWidth = l; q.beginPath(); q.moveTo(x - c * m, y - d * m); q.lineTo(x + c * m, y + d * m); q.stroke() } } q.restore();
+// the map: the whole hole from above, with the flag, the line, my ball and everyone else's. x, y, w, h: the box it goes in
+function chart(q, s, x, y, w, hh, season, others = []) {
+  const h = HOLES[s.i], xs = h.pts.map(p => p[0]), putt = s.club === PUTT && aims(s); let l = Math.min(...xs) - h.w - 60, r = Math.max(...xs) + h.w + 60, t = h.pin[1] - h.g[1] - 34, b = h.tee[1] + 30; if (putt) { l = h.pin[0] - h.g[0] - 14; r = h.pin[0] + h.g[0] + 14; t = h.pin[1] - h.g[1] - 14; b = h.pin[1] + h.g[1] + 14 }
+  const k = Math.min(w / (r - l), hh / (b - t)), W2 = w / k, H2 = hh / k, L = clamp((l + r - W2) / 2, 0, Math.max(0, W - W2)), O = clamp((t + b - H2) / 2, 0, Math.max(0, h.H - H2)), X = v => x + (v - L) * k, Y = v => y + (v - O) * k;
+  q.save(); q.fillStyle = '#141224'; q.fillRect(x - 5, y - 5, w + 10, hh + 10); q.fillStyle = '#fff3d6'; q.fillRect(x - 3, y - 3, w + 6, hh + 6); q.beginPath(); q.rect(x, y, w, hh); q.clip(); q.fillStyle = look(season).rough[0]; q.fillRect(x, y, w, hh); q.imageSmoothingEnabled = true; q.drawImage(turf(h, season), X(0), Y(0), W * k, h.H * k);
+  if (!putt) for (const p of h.wood) { q.fillStyle = look(season).trees[SHAPE[p[2]][2]][1]; const n = Math.max(3, 34 * k); q.beginPath(); q.arc(X(p[0]), Y(p[1]) - n * .4, n / 2, 0, 7); q.fill() }
+  const px = X(h.pin[0]), py = Y(h.pin[1]); q.fillStyle = '#141224'; q.fillRect(px - 1.5, py - 13, 3, 14); q.fillStyle = '#dd1322'; q.fillRect(px, py - 14, 9, 7);
+  if (aims(s)) { const [a, c] = target(s); q.lineCap = 'round'; for (const [e, n] of [['#141224', 5], ['#ffffff', 2.5]]) { q.strokeStyle = e; q.lineWidth = n; q.beginPath(); q.moveTo(X(s.x), Y(s.y)); q.lineTo(X(a), Y(c)); q.stroke() } if (!putt) { q.strokeStyle = '#ffd23e'; q.lineWidth = 2.5; q.beginPath(); q.arc(X(a), Y(c), 5, 0, 7); q.stroke() } }
+  for (const o of others) orb(q, X(o.bx ?? o.x), Y(o.by ?? o.y), 3, o.c); orb(q, X(s.x), Y(s.y), 3.5); q.restore();
 }
 // the dial: power goes round it, and the green part is where to let go
 // the dial itself, which basketball uses too. lo, hi: the green part, from 0 to 1. near: how much amber on each side of it. p: where the needle is, 0 for none
@@ -267,8 +366,8 @@ function dialAt(q, x, y, r, lo, hi, near, p) {
 }
 function gauge(q, s, x, y, r, words) {
   dialAt(q, x, y, r, s.need - s.band, s.need + s.band, .07, s.st === 'power' ? s.p : s.st === 'swing' ? s.pow : 0);
-  const d = Math.round(s.D / YD); words(CLUBS[s.club].n, x, y - 4, 17, '#ffd23e'); words(d + ' yd', x, y + 15, 17, '#fff3d6');
+  const putt = s.club === PUTT; words(putt && s.tap ? 'Tap in' : CLUBS[s.club].n, x, y - 4, 17, '#ffd23e'); words(putt ? Math.round(s.D / YD * 3) + ' ft' : Math.round(s.D / YD) + ' yd', x, y + 15, 17, '#fff3d6');
 }
-return { mapArt, turf, wood, clubhouse, golfer, act, draw, gauge, dialAt, HOLES, PAR, LEAST, YD, W, CLUBS, PUTT, LIE, CLIMB, CUP, climb, leftie, start, step, club, plan, target, toPin, total, over, vs, name, ground, off, oval, hash, OVER };
+return { mapArt, turf, wood, clubhouse, golfer, act, draw, chart, gauge, bot, LEVELS, bends, rolled, together, catchUp, holed, AWAY, WIND, dialAt, HOLES, PAR, LEAST, YD, W, CLUBS, PUTT, LIE, CLIMB, CUP, climb, start, step, club, plan, target, toPin, total, over, vs, name, ground, off, oval, hash, OVER };
 })();
 if (typeof module !== 'undefined') module.exports = Golf;

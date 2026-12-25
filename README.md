@@ -38,7 +38,7 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | `aquarium.js` | The aquarium at the far end of the garage: sizes, how the fish are saved and shared, and the picture. Its window is `tankScreen` in `game.js`. |
 | `tricks.js` | The bike park: the course, the rules of a run and its picture. |
 | `darts.js` | Darts in the garage: the board, the rules of 301, 501 and Cricket 200 (all the numbers to change are at the top), the computer players, and what is shared online. The screens and online games are under "darts" in `game.js`. |
-| `golf.js` | The golf course: the nine holes, the rules of a round, how each rider swings, and all of its pictures, which are drawn by the code in the season's colors. The screens are under "golf" in `game.js`. |
+| `golf.js` | The golf course: the nine holes, the rules of a round, the computer player, the view from behind the golfer, the little map, how each rider swings, and all of its pictures, which are drawn by the code in the season's colors. The screens are under "golf" in `game.js`. |
 | `finds.js` | Hidden finds: the 15 kinds, and where the day's are. The same for everyone, from the date. |
 | `neighbors.js` | The neighbors: who they are, their stories and errands, the daily ones, and how it is saved. Their pictures are `img/folk.webp`, cut by `folk.py`, with the places in `folkart.js`. Talking to them is under "the neighbors" in `game.js`. |
 | `spotart.js` | Where the Market, garage, bike park and court are in `img/spots.webp`. |
