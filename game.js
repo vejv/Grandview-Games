@@ -87,7 +87,7 @@ let catches = 0, lastFish = null;
 // ---------- pictures ----------
 const IMG = {}; let loaded = 0;
 const VER = (document.currentScript?.src.match(/\?v=\d+/) || [''])[0];      // new pictures arrive together with the code that knows where things are in them
-const pics = ['map', ...Object.keys(AVATARS), 'things', 'fish', 'gear', 'room', 'furnish', 'tanks', 'finds', 'boats', 'lakedock', 'walk', 'hoop', 'spots', 'folk', 'decor', 'court', 'courthoop', 'park', 'parksky', 'ramps', 'cover', 'pondmap', 'pondback', 'pondbank', 'covemap', 'coveback', 'covebank', 'autumnmap', 'autumnback', 'autumnbank'].map(n => [n, 'img/' + n + '.webp' + VER]).concat([['back', 'img/lakeback.webp' + VER]]);
+const pics = ['map', ...Object.keys(AVATARS), 'things', 'fish', 'gear', 'room', 'furnish', 'tanks', 'finds', 'boats', 'lakedock', 'walk', 'hoop', 'spots', 'folk', 'decor', 'dartboard', 'darts', 'court', 'courthoop', 'park', 'parksky', 'ramps', 'cover', 'pondmap', 'pondback', 'pondbank', 'covemap', 'coveback', 'covebank', 'autumnmap', 'autumnback', 'autumnbank'].map(n => [n, 'img/' + n + '.webp' + VER]).concat([['back', 'img/lakeback.webp' + VER]]);
 const loading = Promise.all(pics.map(([n, src]) => new Promise((ok, no) => { const i = IMG[n] = new Image(); i.onload = () => { loaded++; ok() }; i.onerror = () => no(new Error(src)); i.src = src })));
 Season.set(Board.when(Date.now()).id.d);
 for (const n of ['map', 'spots', 'pondmap', 'covemap', 'back', 'pondback', 'coveback', 'pondbank', 'covebank', 'autumnmap', 'autumnback', 'autumnbank', 'cover', 'court', 'park']) { const i = IMG[n]; Object.defineProperty(IMG, n, { get: () => i.complete && i.width ? Season.paint(n, i) : i }) }      // the season's own look
@@ -1473,7 +1473,7 @@ function visitScreen() {
 // The board, the rules and the computer players are in darts.js. The game is played in the garage where it was started. Whoever starts it
 // runs it: they keep the score, throw for the computer players, and share it all. A friend shares only where they aim and their own dart
 const DG = { m: null, lob: null, i: 0, who: [], line: [], host: true, room: 0, boss: null, no: 0, kind: 0, size: 2, level: 0, aim: { x: 0, y: 0 }, eye: { x: 0, y: 0 }, t: 0, clock: 0, cpu: null, fly: [], out: { n: 0, x: 0, y: 0 }, say: null, told: new Set(), stale: new Map(), end: 0, stop: null };
-const DARTC = ['#ffd23e', '#6fd3ff', '#ff8ad4', '#9be86a'], dartsOn = () => scene === 'garage' && !!DG.m, myThrow = () => dartsOn() && !DG.m.over && !DG.m.wait && DG.m.turn === DG.i, dartsLive = () => DG.who.some(w => w && !w.cpu), dName = i => i === DG.i ? 'You' : DG.who[i]?.name || 'Player';
+const DARTC = ['#ff7a75', '#6fb8ff', '#7be065', '#ffd23e'], dartsOn = () => scene === 'garage' && !!DG.m, myThrow = () => dartsOn() && !DG.m.over && !DG.m.wait && DG.m.turn === DG.i, dartsLive = () => DG.who.some(w => w && !w.cpu), dName = i => i === DG.i ? 'You' : DG.who[i]?.name || 'Player';
 const dartSay = (s, c = '#fff3d6', d = 1.5, sub = '') => { DG.say = { s, c, sub, t: T + d, up: DG.eye.y > 0 } }, openGame = o => o.scene === 'garage' && (o.dt.ph === 1 || o.dt.ph === 3) && o.dt.room === o.joined;
 // whose garage a friend is in, from its door number
 const garageAt = o => [pid, o.id, ...Object.keys(LB.all)].find(id => Garage.door(id) === o.door) ?? o.id;
@@ -1607,17 +1607,23 @@ function dartScore() {
 function dartsPrompt() {
   dartScore(); const on = !panelKind, my = myThrow(); padShow(on); $('b2').hidden = $('b3').hidden = true; $('joy').className = my ? '' : 'dim'; padSet('b1', 'Throw', 0, 'dart', my ? '' : 'dim'); setText($('bBack'), 'Leave'); $('bBack').hidden = !on; setText($('hint'), '');
 }
+// a dart from img/darts.webp, its point at x,y: red, blue, green and yellow, in the players' order. The end of the point is inside the board
+const DARTW = 112, DARTAT = [4.6, 4.8];
+function dartPic(i, x, y, s, up) {
+  const k = 46 / 132 * s, w = DARTW * k, h = 132 * k, dim = made.dartdim ??= sheet(DARTW, 132, q => { q.drawImage(IMG.darts, 0, 0, DARTW, 132, 0, 0, DARTW, 132); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#0d0b1a66'; q.fillRect(0, 0, DARTW, 132) }), sm = g.imageSmoothingEnabled;
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; if (!up) g.drawImage(dim, x - DARTAT[0] * k + 5 * s, y - DARTAT[1] * k + 1.5 * s, w, h); g.drawImage(IMG.darts, i * DARTW, 0, DARTW, 132, x - DARTAT[0] * k, y - DARTAT[1] * k, w, h); g.imageSmoothingEnabled = sm;
+}
 let dartWall = null;                                     // the garage behind the board, blurred and dimmed, made once for each size of screen
 function drawDarts(dt) {
   dartsStep(dt); if (!DG.m) return; const m = DG.m, k = VH / innerHeight, tall = innerHeight > innerWidth, box = $('oche').getBoundingClientRect(), top = tall ? (box.bottom || 150) * k + 12 : 10 + App.safe.top * k, foot = tall ? (196 + App.safe.bottom) * k + 8 : 8 + App.safe.bottom * k;
   const R = Math.min((VH - top - foot) / 2, VW / 2 - 8), side = tall ? 0 : (box.right || 0) * k + 14, X = tall ? VW / 2 : Math.max(VW / 2, side + R), Y = top + (VH - top - foot) / 2, s = R / Darts.EDGE, at = p => [X + p.x * s, Y + p.y * s];
   const wk = [Math.round(VW), Math.round(VH), GV.d.wall, GV.d.floor].join(); if (dartWall?.k !== wk) { const c = el('canvas', { width: Math.ceil(VW / 4), height: Math.ceil(VH / 4) }), q = c.getContext('2d'), z = Math.max(VW, VH) / 4 / 150; g2 = q; Garage.draw({ q, X: VW / 8 - 337 * z, Y: VH / 8 + 66 * z, z, d: { ...GV.d, things: GV.d.things.map((v, i) => v && i !== 3) }, T, h: VH, art: garageArt, own: false }); g2 = g; q.fillStyle = '#0d0b1a99'; q.fillRect(0, 0, c.width, c.height); dartWall = { k: wk, c } }
   g.imageSmoothingEnabled = true; g.drawImage(dartWall.c, 0, 0, VW, VH); g.imageSmoothingEnabled = false;
-  g.fillStyle = '#14122488'; g.beginPath(); g.arc(X + 7, Y + 10, R + 3, 0, 7); g.fill(); g.drawImage(made.dartboard ??= Darts.art((w, h) => el('canvas', { width: w, height: h })), X - R, Y - R, R * 2, R * 2);
+  g.fillStyle = '#14122488'; g.beginPath(); g.arc(X + 7, Y + 10, R + 3, 0, 7); g.fill(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(IMG.dartboard, X - R, Y - R, R * 2, R * 2); g.imageSmoothingEnabled = false;
   const cr = Darts.cricket(m), mine = m.marks[DG.i]; Darts.RING.forEach((n, i) => { const a = i * Math.PI / 10, r = 190 * s, j = Darts.NUMS.indexOf(n), open = cr && j >= 0 && m.marks.some(q => q[j] < Darts.CLOSED); text(n + '', X + Math.sin(a) * r, Y - Math.cos(a) * r + 8 * s + 1, Math.max(13, 21 * s), !cr ? '#fff3d6' : open ? mine[j] < Darts.CLOSED ? '#ffd23e' : '#9be86a' : '#77728c') });
-  for (const d of m.darts) if (!DG.fly.some(f => f.d === d)) Darts.dart(g, ...at(d), s, DARTC[m.turn]);
+  for (const d of m.darts) if (!DG.fly.some(f => f.d === d)) dartPic(m.turn, ...at(d), s);
   const my = myThrow(), w = DG.who[m.turn], e = at(DG.eye); if (!m.over && !m.wait) { const r = 15 * s + 2; for (const [c, l] of [['#141224', 6], [DARTC[m.turn], 3]]) { g.strokeStyle = c; g.lineWidth = l; g.beginPath(); g.arc(...e, r, 0, 7); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(e[0] + a * r * .55, e[1] + b * r * .55); g.lineTo(e[0] + a * r * 1.6, e[1] + b * r * 1.6) } g.stroke() } if (!my && w) tag(w.av, w.name, e[0], Math.min(e[1] + r * 1.6 + 20, VH - 20), 17, DARTC[m.turn], 1) }
-  for (const f of DG.fly) { const [x, y] = at(f.d), u = 1 - (1 - f.t) ** 2, sx = X + 60 * s, sy = VH + 40; Darts.dart(g, lerp(sx, x, u), lerp(sy, y, u) - Math.sin(u * Math.PI) * 40, s * (3.2 - 2.2 * u), DARTC[m.turn]) }
+  for (const f of DG.fly) { const [x, y] = at(f.d), u = 1 - (1 - f.t) ** 2, sx = X + 60 * s, sy = VH + 40; dartPic(m.turn, lerp(sx, x, u), lerp(sy, y, u) - Math.sin(u * Math.PI) * 40, s * (3.2 - 2.2 * u), true) }
   if (my || DG.stop) { const r = 40, dx = Math.min(X + R + 14, VW - r - 18), dy = Y + R - (tall ? 12 : 60) - (tall ? 0 : Math.max(0, 230 - (VW - X - R)) * .6), p = DG.stop ? DG.stop.p : Darts.swing(DG.t); Golf.dialAt(g, dx, dy, r, .5 - Darts.GREEN, .5 + Darts.GREEN, .05, Math.max(.001, p)); text('Throw', dx, dy - 2, 17, '#ffd23e'); text(`${Math.min(Darts.HAND, m.darts.length + (DG.stop ? 0 : 1))} of ${Darts.HAND}`, dx, dy + 16, 16) }
   if (DG.say && T < DG.say.t) { const y = DG.say.up ? Y - R * .42 : Y + R * .5; text(DG.say.s, X, y, 36, DG.say.c); if (DG.say.sub) text(DG.say.sub, X, y + 28, 20) }
 }
