@@ -4,8 +4,8 @@ const BOATS = [
   { id: 'boat1', name: 'Jon Boat', cost: 4000, lvl: 15, speed: 66, L: 33, W: 14, H: 9, c: '#6f8f4a', dark: '#4a6431', trim: '#cfd8b4', floor: '#a58a5c', art: 1, line: [[-1, -.9], [.7, -.9], [1, -.6], [1, .6], [.7, .9], [-1, .9]], about: 'Flat, steady and simple. It gets you out to the deep water.' },
   { id: 'boat2', name: 'Bass Boat', cost: 25000, lvl: 28, speed: 140, L: 41, W: 15, H: 10, c: '#dd1322', dark: '#8e0c18', trim: '#fff3d6', floor: '#5b6170', art: 2, line: [[-1, -.82], [.2, -.95], [.7, -.62], [1, 0], [.7, .62], [.2, .95], [-1, .82]], about: 'Twice as fast, with a big motor and room to cast.' }
 ];
-// the pontoon at Heritage Lake isn't for sale: anyone may take one out, and up to four ride in it. seats: where each stands, the one at the wheel first, along the boat (the bow is +) and across it. deck: how wide it is up close, and spots: where they fish from there
-const PONTOON = { id: 'pontoon', name: 'Pontoon', speed: 95, L: 56, W: 25, H: 10, c: '#1f4f9e', art: 3, seats: [[-7, 4], [10, -12], [25, 11], [40, -6]], deck: 472, spots: [-146, -50, 46, 142] }, RAFT = 9;      // RAFT: its number when it's shared, far from the ones for sale
+// the pontoon at Heritage Lake isn't for sale: anyone may take one out, and up to four ride in it. Where each stands on the map is in pontoonart.js. deck: how wide it is up close, and spots: where they fish from there
+const PONTOON = { id: 'pontoon', name: 'Pontoon', speed: 95, L: 56, W: 25, H: 10, c: '#1f4f9e', art: 3, deck: 586, spots: [-142, -46, 50, 146] }, RAFT = 9;      // RAFT: its number when it's shared, far from the ones for sale
 const craft = n => n === RAFT ? PONTOON : BOATS[n - 1];
 const Boat = (() => {
 const FAR = 130, DEEP = .6;                              // map dots from shore where it's as deep as it gets, and how deep counts as deep water
@@ -29,8 +29,7 @@ const WAYS = ['right', 'downright', 'down', '-downright', '-right', '-upright', 
 const artOf = b => b.art === 3 ? PONTOONART : b.art === 2 ? BASSART : BOATART;
 // where a rider stands in the boat, from its middle, in dots on the map
 function stand(b, a, seat = 0) {
-  if (b.seats) { const q = Math.round(a / Math.PI * 4) * Math.PI / 4, c = Math.cos(q), s = Math.sin(q), [u, v] = b.seats[seat]; return [u * c - v * s, (u * s + v * c) * .66] }
-  const v = view(a), flip = v[0] === '-', q = b.art && artOf(b)[flip ? v.slice(1) : v]; return q?.length > 6 ? [flip ? -q[6] : q[6], q[7]] : [0, 0];
+  const v = view(a), flip = v[0] === '-', q = b.art && artOf(b)[flip ? v.slice(1) : v], [X, Y] = Array.isArray(q?.[6]) ? q[6][seat] : q?.length > 6 ? [q[6], q[7]] : [0, 0]; return [flip ? -X : X, Y];      // more than one seat: a list of them
 }
 function put(g, b, k, x, y, s, flip) { const [X, Y, w, h, ax, ay] = artOf(b)[k]; g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.translate(x, y); g.scale(flip ? -s : s, s); g.drawImage(Boat.img(b), X, Y, w, h, -ax, -ay, w, h); g.restore() }
 // the boat at x,y pointing along a. front: only the side nearest us, to draw over whoever stands in it
