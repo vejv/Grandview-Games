@@ -1886,7 +1886,7 @@ function courtPrompt() {
   courtScore();
   const m = HC.m, has = isMine(), d = defending(), loose = m.vs && !has && !d, p = mine(), on = !panelKind, mt = mateHas(), calm = horse() || !!m.ft && m.ball.st === 'held', off = calm || !d && !loose || mt; $('b4').hidden = !(HC.duo && !solo() && has); 
   $('bb').hidden = $('bBack').hidden = $('bBox').hidden = !on; $('joy').className = ''; $('b1').hidden = false; $('bbs').className = (off ? '' : 'def') + (HC.duo && !solo() ? ' duo' : '');
-  const set = padSet; $('b2').hidden = false;
+  const set = padSet; $('b2').hidden = $('b3').hidden = false;
   if (mt) { set('b1', 'Call', 0, 'ball', ''); set('b2', 'Crossover', 1, 'low', 'dim'); set('b3', 'Sprint', 5, 'fast', p.turbo ? 'on' : p.gas < .2 ? 'dim' : '') }
   else if (off) { set('b4', 'Pass', 1, 'hand', ''); set('b1', p.pow != null ? 'Let go' : 'Shoot', 6, 'ball', p.pow != null ? 'go' : !has || m.clear || !m.live ? 'dim' : ''); set('b2', 'Crossover', 1, 'low', !has || p.dcool > 0 || Hoops.still(m, HC.i) ? 'dim' : ''); set('b3', 'Sprint', 5, 'fast', Hoops.still(m, HC.i) ? 'dim' : p.turbo ? 'on' : p.gas < .2 ? 'dim' : '') }
   else { set('b1', d ? 'Block' : 'Jump', 6, 'up', d && m.p.some((q, i) => !ours(i) && q.pow != null && Hoops.gap(p, q) < (HC.duo ? 130 : 1e4)) ? 'go' : ''); set('b2', 'Steal', 1, 'hand', !d || p.cool > 0 ? 'dim' : ''); set('b3', d ? 'Guard' : 'Sprint', d ? 1 : 5, d ? 'wall' : 'fast', p.turbo ? 'on' : p.gas < .2 ? 'dim' : '') }
