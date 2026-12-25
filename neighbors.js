@@ -50,7 +50,7 @@ const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.c
 // the daily errand: a fish that this player can catch, at least a middling one
 // kept: the kind asked for when they said yes, in case the player has moved up a level since
 function small(i, day, lvl, can = () => true, kept) {
-  const p = LIST[i], l = Object.keys(FISH).filter(k => { const f = FISH[k]; return !(k in MYTHS) && !f.season && f.lvl <= lvl && f.lvl >= Math.min(3, lvl / 3) && (!f.at || p.at === 3) && !f.night && can(k) }), k = kept || l[hash(day + p.id) % l.length] || 'bluegill', f = FISH[k], lb = Math.round((f.lb[0] + (f.lb[1] - f.lb[0]) * .3) * 10) / 10;
+  const p = LIST[i], l = Object.keys(FISH).filter(k => { const f = FISH[k]; return !(k in MYTHS) && !f.season && f.lvl <= lvl && f.lvl >= Math.min(3, lvl / 3) && (!f.at || p.at === f.at) && !f.night && can(k) }), k = kept || l[hash(day + p.id) % l.length] || 'bluegill', f = FISH[k], lb = Math.round((f.lb[0] + (f.lb[1] - f.lb[0]) * .3) * 10) / 10;
   return { t: 'fish', daily: 1, lvl: 1, k: [k], n: 1, lb, name: `a ${f.name.toLowerCase()}`, pay: 30 + 6 * lvl + f.coin * 3, xp: 40 + 15 * lvl, say: `${p.want} Could you bring me a ${f.name.toLowerCase()}, ${lb} lb or more?`, wait: `I'm hoping for a ${f.name.toLowerCase()} of ${lb} lb or more.`, ty: 'Just what I needed. Thank you!' };
 }
 const xp = q => q.xp || 40 + 35 * q.lvl;                    // a story errand goes by the level it's offered at
