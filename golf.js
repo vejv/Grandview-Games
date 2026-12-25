@@ -375,7 +375,7 @@ const SWING = [[-1, -.06, 30, -30, -1.9, .8, 5, -.1], [-.5, .12, 40, 10, .1, .9,
 // back: how far through it they are. putt: only the shoulders rock, and the club head stays low
 function rig(q, av, o, back, putt, iron, breathe = 0) {
   const B = BUILD[av], C = cut(av, o), body = B.hip[0] - B.neck[0], K = along(SWING, putt ? 0 : back), lean = putt ? .46 : K[1], hx = K[6], hy = B.hip[0] - C.h, S = [hx + Math.sin(lean) * (body - 7), hy - Math.cos(lean) * (body - 7) + breathe], w = B.wide;
-  const ball = [REACH - 5, -1]; let G, E; if (putt) { const b = back; G = [S[0] + 13 - b * 5, S[1] + 40 + b * 1.5]; E = [ball[0] - b * 15, ball[1] + b * 7] } else {
+  const ball = [REACH - 9, -1 - (o.up || 0)]; let G, E; if (putt) { const b = back; G = [S[0] + 13 - b * 5, S[1] + 40 + b * 1.5]; E = [ball[0] - b * 15, ball[1] + b * 7] } else {
     const u = clamp(1 - Math.abs(back) / .3, 0, 1), e = u * u * (3 - 2 * u), g = [S[0] + 13, S[1] + 41]; G = [lerp(S[0] + (Math.abs(back) < .3 ? along(SWING, back < 0 ? -.5 : .3)[2] : K[2]), g[0], e), lerp(S[1] + (Math.abs(back) < .3 ? along(SWING, back < 0 ? -.5 : .3)[3] : K[3]), g[1], e)];
     const L = Math.hypot(ball[0] - g[0], ball[1] - g[1]), a0 = Math.atan2(ball[1] - g[1], ball[0] - g[0]), T = Math.abs(back) < .3 ? along(SWING, back < 0 ? -.5 : .3) : K, a = lerp(T[4], a0, e), l = L * lerp(T[5], 1, e); E = [G[0] + Math.cos(a) * l, G[1] + Math.sin(a) * l] }
   const line = (P, c, n) => { q.strokeStyle = c; q.lineWidth = n; q.beginPath(); P.forEach((p, i) => i ? q.lineTo(...p) : q.moveTo(...p)); q.stroke() }, ca = Math.atan2(E[1] - G[1], E[0] - G[0]);
@@ -394,7 +394,7 @@ function rig(q, av, o, back, putt, iron, breathe = 0) {
   q.save(); const t = putt ? .34 : K[7], N = [hx + Math.sin(lean) * (body + 1), hy - Math.cos(lean) * (body + 1) + breathe]; q.translate(...N); q.rotate(t); q.translate(-B.hip[1] - 2, -B.neck[0] - 1); q.drawImage(C.head, 0, 0); o.wear?.(q); q.restore();
   arm(near, true); fist(6, B.skin[0]); fist(-2, B.skin[1]);
 }
-// what: aim, power (p how far back), swing (t seconds), after, putt, yay. x, y: the ball at their feet, or where it was. spr draws a whole rider, for the finish and the cheer. o: { hat, img, r, wear }, see golfKit in game.js
+// what: aim, power (p how far back), swing (t seconds), after, putt, yay. x, y: the ball at their feet, or where it was. spr draws a whole rider, for the finish and the cheer. o: { hat, img, r, wear }, see golfKit in game.js, and up: how high the ball sits on its tee
 const FINISH = { jagger: [52, -124], cj: [46, -132], cole: [42, -134], jeff: [54, -124], keegan: [52, -124], erick: [52, -126] };
 function golfer(q, spr, av, x, y, k, what, p, t, iron, o = {}) {
   const X = x - REACH * k, Y = y + 4 * k, putt = what.endsWith('putt'), hop = what === 'yay' ? Math.abs(Math.sin(t * 7)) * 12 * k : 0; q.fillStyle = '#14122455'; q.beginPath(); q.ellipse(X + 2 * k, Y - 1, (34 - hop * .3) * k, 8 * k, 0, 0, 7); q.fill();
@@ -461,6 +461,20 @@ function sky(q, cam, VW, season, T) {
 }
 const flagPole = (q, x, y, k, T) => { q.fillStyle = '#141224'; q.fillRect(x - 2 * k, y - 52 * k, 4 * k, 52 * k); q.fillStyle = '#fff3d6'; q.fillRect(x - k, y - 51 * k, 2 * k, 51 * k); q.fillStyle = '#141224'; q.fillRect(x, y - 54 * k, 28 * k, 20 * k); q.fillStyle = '#dd1322'; q.fillRect(x + 2 * k, y - 52 * k, 24 * k, 16 * k); q.fillStyle = '#ff5a5a'; q.fillRect(x + 2 * k + (T * 20 % 20) * k, y - 52 * k, 4 * k, 16 * k); return [x + 14 * k, y - 38 * k] };
 const orb = (q, x, y, r, c = '#ffffff') => { q.fillStyle = '#141224'; q.beginPath(); q.arc(x, y, r + 1.5, 0, 7); q.fill(); q.fillStyle = c; q.beginPath(); q.arc(x, y, r, 0, 7); q.fill() };
+// Erick's golf ball, made by golfball.py: seven boxes side by side, roll 1 to 4, on a tee, in sand, and the sand by itself. s: a box, mid: the ball's middle in it, r: half as wide as the ball
+const BALLART = { s: 92, mid: [46, 30], r: 28 }, tints = {};
+// the same pictures for a friend, in their color, or the sand in the bunker's
+function tinted(c, how) { return tints[c + how] ||= (() => { const m = Golf.img(), o = sheet(m.width, m.height), q = o.getContext('2d'); q.drawImage(m, 0, 0); q.globalCompositeOperation = how; q.fillStyle = c; q.fillRect(0, 0, o.width, o.height); q.globalCompositeOperation = 'destination-in'; q.drawImage(m, 0, 0); return o })() }
+// x, y: where it touches the ground. n: which roll picture. lie: 'tee', 'sand' or ''. c: a friend's color. sand: the bunker's color, when it isn't the usual. Far away it's a plain ball, which is easier to see
+function ball(q, x, y, r, n, lie, c, sand) {
+  const m = Golf.img(); if (r < 4 || !m?.width) return orb(q, x, y - r * .6, r, c); const { s, mid, r: R } = BALLART, k = (r + .5) / R, put = (img, i, b, h = s) => q.drawImage(img, i * s, 0, s, h, x - mid[0] * k, b - mid[1] * k, s * k, h * k), b = y - r * (lie === 'tee' ? 1.7 : .6), art = c ? tinted(c, 'multiply') : m;
+  q.save(); q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high'; if (lie === 'tee') put(m, 4, b, 76); q.fillStyle = '#141224'; q.beginPath(); q.arc(x, b, r + 1.5, 0, 7); q.fill(); put(art, lie === 'tee' ? 0 : lie === 'sand' ? 5 : n, b, 59); if (lie === 'sand') put(sand ? tinted(sand, 'color') : m, 6, b); q.restore();
+}
+// which roll picture a ball shows: it turns as far as it moves, the way it's going on the screen, and stops when it stops. e: what's remembered of it between frames
+function rolling(e, x, y, cam, dt) {
+  const dx = x - (e.x ?? x), dy = y - (e.y ?? y), d = Math.hypot(dx, dy), right = dy * Math.cos(cam.a) - dx * Math.sin(cam.a); e.x = x; e.y = y; if (Math.abs(right) > d * .1 && d > .01) e.way = right > 0 ? -1 : 1;
+  e.n = ((e.n || 0) + (e.way || -1) * Math.min(d / 4, dt * 16) + 4) % 4; return e.n | 0;
+}
 // q: the canvas. others: friends on this hole, [{ x, y, bx, by, bh, c, draw }], their feet, their ball and their color. me: draws the player. words: (text, x, y, size, color). Returns where my ball is on the screen
 function draw({ q, s, cam, VW, VH, T, dt, season, words, me, others = [], top, foot }) {
   season = place(s, season);
@@ -480,13 +494,15 @@ function draw({ q, s, cam, VW, VH, T, dt, season, words, me, others = [], top, f
     const [X, Y, z] = P(t[0], t[1]); if (z < 34 || z > 1200 || Math.abs(X - cam.cx) > cam.cx + 40 * f / z) continue; const side = Math.abs(X - cam.cx) * z / f, close = z < cam.B + 80 && side < 46; if (close && z < cam.B + 6) continue;
     list.push([z, () => { const M = wood(t[2], season), k = 1.12 * f / z, w = M.width * k, H = M.height * k; if (close && aiming) q.globalAlpha = .4; q.fillStyle = '#14122444'; q.beginPath(); q.ellipse(X, Y, w * .42, w * .42 * Math.min(.5, cam.H / z), 0, 0, 7); q.fill(); q.drawImage(M, Math.round(X - w / 2), Math.round(Y - H + 3 * k), Math.ceil(w), Math.ceil(H)); q.globalAlpha = 1 }]);
   }
+  const lies = (x, y, e) => e > 0 ? '' : Math.hypot(x - h.tee[0], y - h.tee[1]) < 1.5 ? 'tee' : ground(h, x, y) === 'sand' ? 'sand' : '', dune = ['volcano', 'night', 'candy'].includes(season) ? look(season).sand[0] : '', up = (x, y) => lies(x, y, 0) === 'tee' ? 9 : 0;      // how a ball is lying, and how much higher the club meets it on a tee
   others.forEach((o, i) => {                             // someone standing where I am steps aside, so we can both be seen
-    let [x, y] = [o.x, o.y]; const [sx, sy] = AWAY.includes(s.st) ? s.from : [s.x, s.y]; if (Math.hypot(x - sx, y - sy) < 26 * m && s.st !== 'intro') { const u = [62, 50, 110][i % 3] * m, d = [-34, 62, -70][i % 3] * m, c = Math.cos(cam.a), e = Math.sin(cam.a); x = sx + c * u - e * d; y = sy + e * u + c * d } const [X, Y, z] = P(x, y); if (z > 26 * m && Math.abs(X - cam.cx) < cam.cx + 120) list.push([z, () => o.draw(X, Y, clamp(K * cam.B / z, .16, 1.1))]);
-    if (o.bx != null) { const [a, b, w] = P(o.bx, o.by), [, e] = P(o.bx, o.by, o.bh || 0), r = clamp(1.7 * m * f / w, 2.5, 6); if (w > 14) list.push([w - .1, () => { q.fillStyle = '#14122466'; q.beginPath(); q.ellipse(a, b, r, r * .5, 0, 0, 7); q.fill(); orb(q, a, e - r * .6, r, o.c) }]) }
+    let [x, y] = [o.x, o.y]; const [sx, sy] = AWAY.includes(s.st) ? s.from : [s.x, s.y]; if (Math.hypot(x - sx, y - sy) < 26 * m && s.st !== 'intro') { const u = [62, 50, 110][i % 3] * m, d = [-34, 62, -70][i % 3] * m, c = Math.cos(cam.a), e = Math.sin(cam.a); x = sx + c * u - e * d; y = sy + e * u + c * d } const [X, Y, z] = P(x, y); if (z > 26 * m && Math.abs(X - cam.cx) < cam.cx + 120) list.push([z, () => o.draw(X, Y, clamp(K * cam.B / z, .16, 1.1), up(o.x, o.y))]);
+    if (o.bx != null) { const [a, b, w] = P(o.bx, o.by), [, e] = P(o.bx, o.by, o.bh || 0), r = clamp(2.1 * m * f / w, 2.5, 7.5); const n = rolling((cam.balls ||= {})[o.c] ||= {}, o.bx, o.by, cam, dt); if (w > 14) list.push([w - .1, () => { q.fillStyle = '#14122466'; q.beginPath(); q.ellipse(a, b, r, r * .5, 0, 0, 7); q.fill(); ball(q, a, e, r, n, lies(o.bx, o.by, o.bh), o.c, dune) }]) }
   });
-  const stand = s.from && AWAY.includes(s.st) ? s.from : s.st === 'sunk' ? h.pin : [s.x, s.y], [mx, my, mz] = P(stand[0], stand[1]); if (s.st !== 'intro' && mz > cam.B * .45) list.push([mz + (aiming ? .1 : 0), () => me(mx, my, clamp(K * cam.B / mz, .16, 1.3))]);
-  const [bx, by, bz] = P(s.x, s.y), [, bt] = P(s.x, s.y, s.h), br = clamp(1.7 * m * f / bz, 3, 7);
-  if (s.st !== 'sunk' && s.st !== 'splash' && s.st !== 'intro' && bz > 8) list.push([s.st === 'fly' ? 0 : bz - .2, () => { q.fillStyle = '#14122477'; q.beginPath(); q.ellipse(bx, by + 1, br, br * .5, 0, 0, 7); q.fill(); s.trail.forEach(([a, b, c], i) => { if (i % 2) return; const [X, Y, z] = P(a, b, c); if (z < 20) return; q.fillStyle = `rgba(255,255,255,${i / 34})`; q.fillRect(X - 2, Y - 2, 4, 4) }); orb(q, bx, bt - br * .6, br) }]);
+  const stand = s.from && AWAY.includes(s.st) ? s.from : s.st === 'sunk' ? h.pin : [s.x, s.y], [mx, my, mz] = P(stand[0], stand[1]); if (s.st !== 'intro' && mz > cam.B * .45) list.push([mz + (aiming ? .1 : 0), () => me(mx, my, clamp(K * cam.B / mz, .16, 1.3), up(...stand))]);
+  const [bx, by, bz] = P(s.x, s.y), [, bt] = P(s.x, s.y, s.h), br = clamp(2.1 * m * f / bz, 3, 8.5);
+  const turn = rolling(cam.ball ||= {}, s.x, s.y, cam, dt);
+  if (s.st !== 'sunk' && s.st !== 'splash' && s.st !== 'intro' && bz > 8) list.push([s.st === 'fly' ? 0 : bz - .2, () => { q.fillStyle = '#14122477'; q.beginPath(); q.ellipse(bx, by + 1, br, br * .5, 0, 0, 7); q.fill(); s.trail.forEach(([a, b, c], i) => { if (i % 2) return; const [X, Y, z] = P(a, b, c); if (z < 20) return; q.fillStyle = `rgba(255,255,255,${i / 34})`; q.fillRect(X - 2, Y - 2, 4, 4) }); ball(q, bx, bt, br, turn, lies(s.x, s.y, s.h), undefined, dune) }]);
   for (const [, g] of list.sort((a, b) => b[0] - a[0])) g();
   if (s.st === 'splash') { const t = s.t / .9, [x, y, z] = P(...s.wet), k = clamp(f / z, .8, 5); q.globalAlpha = 1 - t; q.strokeStyle = '#dff2ff'; q.lineWidth = 3; for (const r of [8, 18]) { q.beginPath(); q.ellipse(x, y, r * k * (.5 + t), r * k * .4 * (.5 + t), 0, 0, 7); q.stroke() } for (let i = 0; i < 9; i++) { const a = i / 8 * Math.PI; q.fillStyle = '#ffffff'; q.fillRect(x + Math.cos(a) * 18 * t * k - 2, y - Math.sin(a) * 110 * t * (1 - t) * Math.min(k, 2.4) - 2, 5, 5) } q.globalAlpha = 1 }
   if (aiming) { const [x, , z] = P(...h.pin); if (z < 20 || x < 14 || x > VW - 14) { const r = Math.sin(Math.atan2(h.pin[1] - s.y, h.pin[0] - s.x) - cam.a) > 0, X = r ? VW - 26 : 26, Y = cam.hz + 40, d = r ? 1 : -1; for (const [c, k] of [['#141224', 15], ['#dd1322', 10]]) { q.fillStyle = c; q.beginPath(); q.moveTo(X + d * k, Y); q.lineTo(X - d * k * .7, Y - k); q.lineTo(X - d * k * .7, Y + k); q.fill() } words('Flag', X, Y + 28, 15, '#fff3d6') } }
