@@ -1,0 +1,48 @@
+# Puts database.rules.json into Firebase when a change to it reaches main. "Run workflow" on the Actions page publishes it again.
+# There is no stored password: Google trusts only this file, on main, in this repository, for a few minutes at a time.
+name: Publish the database rules
+on:
+  push:
+    branches: [main]
+    paths: [database.rules.json]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: rules
+jobs:
+  test:
+    uses: ./.github/workflows/check.yml
+  publish:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: firebase
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: google
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: projects/1104818709/locations/global/workloadIdentityPools/github/providers/grandview-games
+          service_account: rules-publisher@grandview-games.iam.gserviceaccount.com
+          create_credentials_file: false
+          token_format: access_token
+          access_token_lifetime: 300s
+          access_token_scopes: https://www.googleapis.com/auth/firebase.database, https://www.googleapis.com/auth/userinfo.email
+      - name: Publish, then read back
+        env:
+          TOKEN: ${{ steps.google.outputs.access_token }}
+          RULES: https://grandview-games-default-rtdb.firebaseio.com/.settings/rules.json
+        run: |
+          call() { curl -sS --fail-with-body --max-time 30 -H "Authorization: Bearer $TOKEN" "$@"; }
+          call "$RULES" > before.json
+          echo "What changes:"; diff before.json database.rules.json || true
+          call -X PUT --data-binary @database.rules.json "$RULES?dryRun=true" > /dev/null
+          call -X PUT --data-binary @database.rules.json "$RULES" > /dev/null
+          call "$RULES" > after.json
+          node -e 'const f = n => JSON.stringify(JSON.parse(require("fs").readFileSync(n, "utf8"))); if (f("after.json") !== f("database.rules.json")) { console.log("::error::Firebase has different rules from this file."); process.exit(1) } console.log("Firebase has the same rules as this file.")'

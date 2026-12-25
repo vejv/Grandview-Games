@@ -40,7 +40,16 @@ window.FISH = {
   madtom:     { name: 'Tadpole Madtom',    lvl: 1,  rare: 2,  len: [2, 5],   lb: [.05, .25], coin: 12, str: .45, deep: .15, bait: 'bait0 crawler waxworm liver', night: 1 },
   eel:        { name: 'American Eel',      lvl: 5,  rare: 2,  len: [18, 36], lb: [.5, 4],  coin: 36,  str: 1.35, deep: .4, bait: 'crawler liver minnow bait3', night: 1 },
   burbot:     { name: 'Burbot',            lvl: 9,  rare: 2,  len: [15, 30], lb: [1, 7],   coin: 58,  str: 1.3, deep: .7,  bait: 'minnow crawler liver shiner jig spoon', night: 1 },
-  moon:       { name: 'Moonlight Bass',    lvl: 12, rare: .9, len: [13, 24], lb: [1.5, 7], coin: 115, str: 1.55, deep: .55, bait: 'crawler minnow leech shiner pworm frog swim bait2', night: 1, lamp: 1 }
+  moon:       { name: 'Moonlight Bass',    lvl: 12, rare: .9, len: [13, 24], lb: [1.5, 7], coin: 115, str: 1.55, deep: .55, bait: 'crawler minnow leech shiner pworm frog swim bait2', night: 1, lamp: 1 },
+  // only in Heritage Lake. New fish go after these
+  x1:         { name: 'Bowfin',            lvl: 13, rare: 2, len: [18, 30], lb: [2, 9],     coin: 52,  str: 1.5,  deep: .35, bait: 'minnow crawler craw frog sbait', at: 4 },
+  x2:         { name: 'Sauger',            lvl: 13, rare: 2, len: [12, 20], lb: [.75, 4],   coin: 46,  str: 1.15, deep: .6,  bait: 'minnow leech crawler jig bait2 jerk', at: 4 },
+  x3:         { name: 'Lake Whitefish',    lvl: 13, rare: 1.6, len: [15, 26], lb: [1.5, 6], coin: 58,  str: 1.1,  deep: .55, bait: 'waxworm minnow jig spoon', at: 4, boat: 1 },
+  x4:         { name: 'Lake Trout',        lvl: 15, rare: 1.4, len: [18, 38], lb: [3, 18],  coin: 78,  str: 1.55, deep: .75, bait: 'minnow shiner spoon tube swim', at: 4, boat: 1 },
+  x6:         { name: 'Chinook Salmon',    lvl: 19, rare: 1.2, len: [24, 40], lb: [6, 25],  coin: 100, str: 1.85, deep: .65, bait: 'shiner spoon jerk bait2', at: 4, boat: 1 },
+  x5:         { name: 'Paddlefish',        lvl: 23, rare: 1.2, len: [30, 55], lb: [12, 45], coin: 125, str: 1.5,  deep: .7,  bait: 'crawler jig spoon', at: 4, boat: 1 },
+  x7:         { name: 'Lake Sturgeon',     lvl: 28, rare: 1, len: [38, 66], lb: [18, 55],   coin: 170, str: 1.75, deep: .8,  bait: 'crawler craw liver bait3', at: 4, boat: 1 },
+  x8:         { name: 'The Heritage Queen', lvl: 34, rare: .1, len: [56, 70], lb: [38, 60], coin: 1200, str: 2.1, deep: .85, bait: '', at: 4, boat: 1 }
 };
 // how many times as often the night fish come, without a lantern and with one
 const AFTERDARK = [1.6, 5];
@@ -53,7 +62,7 @@ const rarer = (f, times) => f.rare <= 2 ? times : 1;
 // and some hold bigger fish. q: the smallest size common fish get there. The less common ones run a little bigger too
 const bigger = (f, size, q = 0) => { const lo = f.rare > 2 ? q : q * .3; return lo + (1 - lo) * size };
 // how each kind fights, see fight.js. jump, dash, dive. leap: jumps and dashes. bore: long steady pulls that wear you down. The rest only swim side to side
-const WAYS = Object.fromEntries(Object.entries({ jump: 'bass smallmouth whitebass moon firefly', dash: 'pike frost gar walleye harvest', leap: 'muskie striper', dive: 'catfish yellowbull brownbull flathead bluecat burbot eel madtom', bore: 'carp drum' }).flatMap(([w, l]) => l.split(' ').map(k => [k, w])));
+const WAYS = Object.fromEntries(Object.entries({ jump: 'bass smallmouth whitebass moon firefly', dash: 'pike frost gar walleye harvest x1 x2 x4', leap: 'muskie striper x6', dive: 'catfish yellowbull brownbull flathead bluecat burbot eel madtom x7', bore: 'carp drum x3 x5' }).flatMap(([w, l]) => l.split(' ').map(k => [k, w])));
 // a big fish takes longer to land, so it pays that much more, in coins and in XP. The legends' own prices already say so
 const effort = (k, lb) => FISH[k].rare < 1 && !FISH[k].night ? 1 : Math.max(1, (12 + 4 + 3.7 * lb ** .5) / 20);
 // what a fish brings at the Market: its kind sets the price, its size within that kind moves it from .6 to 1.5 times, and a trophy gets a quarter more on top
@@ -62,10 +71,11 @@ const worth = ({ k, lb }) => { const f = FISH[k], q = Math.min(1, Math.max(0, (l
 const TOP = 40, NEED = [40, 100, 280, 640, 1400, 2300, 3300, 4500, 6000], need = l => NEED[l - 1] || 6500 + 275 * (l - 10);
 // has a player's level opened it? was: the level it opened at when there were only 10. since: the level they had reached by then, 0 for newer players. What was open to them stays open
 const opened = (it, lvl, since = 0) => lvl >= it.lvl || (it.was || it.lvl) <= since;
-// the two fish of legend never swim with the others. One in this many casts, one comes by, and it leaves again if it isn't hooked on that cast
-const MYTHS = { legend: { bait4: 150, bait2: 600 }, king: { bait4: 75, swim: 300 } };
+// the three fish of legend never swim with the others. One in this many casts, one comes by, and it leaves again if it isn't hooked on that cast
+const MYTHS = { legend: { bait4: 150, bait2: 600 }, king: { bait4: 75, swim: 300 }, x8: { bait4: 75, spoon: 300 } };
 const SEASONAL = .04;                                   // how many of the fish that turn up are the season's own
-const COMMON = f => f.season ? f.season[0].toUpperCase() + f.season.slice(1) + ' only' : f.night ? 'Only at night' + (f.lamp ? ', by the light of a lantern' : '') : f.at ? (f.rare < 1 ? 'Legendary. ' : '') + 'Only in Autumn Lake' + (f.boat ? ', out in deep water' : '') : f.rare >= 10 ? 'Very common' : f.rare >= 5 ? 'Common' : f.rare >= 2 ? 'Less common' : 'Legendary';
+const ONLY = { 3: 'Autumn Lake', 4: 'Heritage Lake' };          // the lakes that have fish of their own
+const COMMON = f => f.season ? f.season[0].toUpperCase() + f.season.slice(1) + ' only' : f.night ? 'Only at night' + (f.lamp ? ', by the light of a lantern' : '') : f.at ? (f.rare < 1 ? 'Legendary. ' : '') + 'Only in ' + ONLY[f.at] + (f.boat ? ', out in deep water' : '') : f.rare >= 10 ? 'Very common' : f.rare >= 5 ? 'Common' : f.rare >= 2 ? 'Less common' : 'Legendary';
 // how long a fish of that weight is
 const inches = (k, lb) => { const f = FISH[k], q = Math.max(0, (lb - f.lb[0]) / (f.lb[1] - f.lb[0])); return Math.round((f.len[0] + (f.len[1] - f.len[0]) * q ** .6) * 2) / 2 };
 
@@ -92,12 +102,12 @@ const BAITS = [
   { id: 'pworm',    name: 'Plastic Worm',     cost: 90,   lvl: 9, was: 3, spd: 1.15, hook: .2,  lure: 'plastic worm', slip: 1, about: 'The classic largemouth lure. It rarely snags.' },
   { id: 'sbait',    name: 'Spinnerbait',      cost: 90,   lvl: 7, was: 4, spd: 1.2,  hook: .25, lure: 'spinnerbait', about: 'Flash and a skirt, for largemouth and pike.' },
   { id: 'bait2',    name: 'Crankbait',        cost: 130,  lvl: 11, was: 4, spd: 1.2,  hook: .3,  lure: 'crankbait', takes: { legend: .08 }, about: 'Dives and wobbles like a hurt minnow.' },
-  { id: 'spoon',    name: 'Spoon',            cost: 150,  lvl: 15, was: 5, spd: 1.2,  hook: .25, lure: 'spoon', about: 'Flutters and flashes for pike and white bass.' },
+  { id: 'spoon',    name: 'Spoon',            cost: 150,  lvl: 15, was: 5, spd: 1.2,  hook: .25, lure: 'spoon', takes: { x8: .1 }, about: 'Flutters and flashes for pike and white bass.' },
   { id: 'frog',     name: 'Topwater Frog',    cost: 180,  lvl: 17, was: 5, spd: 1.35, hook: .3,  lure: 'frog', top: 1, slip: 1, about: 'Hops over weeds, so it rarely snags. Largemouth blow up on it.' },
   { id: 'clawbait', name: 'Crawfish Lure',    cost: 190,  lvl: 19, was: 5, spd: 1.3,  hook: .3,  lure: 'crawfish lure', about: 'A fake crayfish for smallmouth.' },
   { id: 'jerk',     name: 'Jerkbait',         cost: 230,  lvl: 24, was: 6, spd: 1.4,  hook: .35, lure: 'jerkbait', about: 'Darts side to side. Smallmouth chase it down.' },
   { id: 'swim',     name: 'Swimbait',         cost: 280,  lvl: 28, was: 7, spd: 1.35, hook: .4,  lure: 'swimbait', takes: { king: .1 }, about: 'Swims like a real fish, for walleye and pike.' },
-  { id: 'bait4',    name: 'Golden Lure',      cost: 1500,  lvl: 38, was: 9, spd: 1.45, hook: .5,  lure: 'golden lure', big: 1.2, takes: { bass: 8, smallmouth: 3, walleye: 3, pike: 3, muskie: 3, striper: 3, legend: 1.2, king: 1.2 }, about: 'They say Old Grandview and the Autumn King only look at gold.' }
+  { id: 'bait4',    name: 'Golden Lure',      cost: 1500,  lvl: 38, was: 9, spd: 1.45, hook: .5,  lure: 'golden lure', big: 1.2, takes: { bass: 8, smallmouth: 3, walleye: 3, pike: 3, muskie: 3, striper: 3, x4: 3, x6: 3, legend: 1.2, king: 1.2, x8: 1.2 }, about: 'They say Old Grandview, the Autumn King and the Heritage Queen only look at gold.' }
 ];
 for (const b of BAITS) b.takes = { ...Object.fromEntries(Object.entries(FISH).filter(([, f]) => f.bait.split(' ').includes(b.id)).map(([k, f]) => [k, f.rare])), ...b.takes };
 
@@ -106,7 +116,7 @@ const BOXES = [
   { id: 'box0', name: 'Basic Tackle Box', cost: 0,    lvl: 1, holds: 3,  w: 62, about: 'One small tray. Everyone starts with it.' },
   { id: 'box1', name: 'Two-Tray Box',     cost: 180,  lvl: 3, was: 2, holds: 6,  w: 70, hue: 190, about: 'Room for live bait and a few lures.' },
   { id: 'box2', name: 'Angler\'s Box',    cost: 3000,  lvl: 18, was: 5, holds: 10, w: 78, hue: 95, about: 'Fold-out trays for a bigger collection.' },
-  { id: 'box3', name: 'Pro Tackle Station', cost: 15000, lvl: 30, was: 8, holds: 16, w: 88, hue: 265, about: 'The most anyone carries on this lake.' }
+  { id: 'box3', name: 'Pro Tackle Station', cost: 15000, lvl: 30, was: 8, holds: 16, w: 88, hue: 265, about: 'The most anyone carries.' }
 ];
 
 // small pictures, one letter a pixel; game.js adds the dark outline
@@ -140,7 +150,7 @@ const PIX = {
 // Rods and reels. hold: lb of fish it's made for, and the two add up. react: seconds to follow a fish that turns. cast: how far out. yank: ft of line a turn
 // best: which fish it suits, for a quarter more strength against them. "general" is a tenth more against everything. soft: it also suits any fish on a soft plastic or small jig
 // Ids pole1 to pole3 and reel1 to reel3 were the first game's gear, so whoever bought those now owns these, all at least as strong
-const KINDS = { panfish: 'bluegill greensun redear pumpkin hybrid warmouth', bluegill: 'bluegill', crappie: 'crappie whitecrap', perch: 'perch', bass: 'bass smallmouth whitebass', catfish: 'catfish yellowbull brownbull flathead bluecat', muskie: 'muskie', pike: 'pike', stripers: 'striper whitebass', gar: 'gar', king: 'king', carp: 'carp', walleye: 'walleye' };
+const KINDS = { panfish: 'bluegill greensun redear pumpkin hybrid warmouth', bluegill: 'bluegill', crappie: 'crappie whitecrap', perch: 'perch', bass: 'bass smallmouth whitebass', catfish: 'catfish yellowbull brownbull flathead bluecat x7', muskie: 'muskie', pike: 'pike x1', stripers: 'striper whitebass x4 x6', gar: 'gar x5', king: 'king x8', carp: 'carp', walleye: 'walleye x2' };
 const SOFT = ['jig', 'tube', 'pworm', 'scent', 'clawbait', 'swim'];
 const RODS = [
   { id: 'pole0', name: 'Basic Pole',                 cost: 0,    lvl: 1, hold: 1.2, react: .55, cast: .55, c: '#8a5a2c', about: 'What everyone starts with. Big fish will snap it.' },

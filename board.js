@@ -109,7 +109,7 @@ function land(b, c, rest, log, now) {
   if (was === null) pts.push(['New kind of fish', POINTS.kind]); if (best) pts.push(['Personal best', POINTS.best]);
   if (!b.d.t && c.lb > Math.max(top(b.d), most('d'))) { b.d.t = 1; pts.push(['Biggest fish of the day', POINTS.day]) }
   if (!b.m.t && c.lb > Math.max(top(b.m), most('m'))) { b.m.t = 1; pts.push(['Biggest fish of the month', POINTS.month]) }
-  const held = most('a', [c.k]); if (held && c.lb > held && !(was >= held)) pts.push([FISH[c.k].name + ' lake record', POINTS.record]);
+  const held = most('a', [c.k]); if (held && c.lb > held && !(was >= held)) pts.push([FISH[c.k].name + ' record', POINTS.record]);
   for (const k of ['a', 'y', 'e', 'm', 'w', 'd', 'o']) { const q = b[k]; q.n++; q.w = Math.round((q.w + c.lb) * 100) / 100; q.f[c.k] = Math.max(q.f[c.k] || 0, c.lb) }
   if (done < COMPLETE && kinds(b) >= COMPLETE) pts.push(['Every Indiana fish', POINTS.all]);
   const sum = pts.reduce((a, p) => a + p[1], 0); for (const k of ['a', 'y', 'e', 'm', 'w', 'd', 'o']) b[k].p += sum;

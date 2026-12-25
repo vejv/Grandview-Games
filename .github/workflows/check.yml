@@ -1,0 +1,23 @@
+# Runs on every pull request, when something reaches main, and before the database rules are published. It only reads the code.
+name: Check the game
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Every script can be read
+        run: for f in *.js tools/*.js; do node --check "$f"; done
+      - name: The database will take what the game saves
+        run: node tools/check-rules.js
+      - name: The rules let players save and keep everyone else out
+        run: npx --yes firebase-tools@14.27.0 emulators:exec --project grandview-games "node tools/test-rules.js"

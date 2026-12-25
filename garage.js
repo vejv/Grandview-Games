@@ -16,7 +16,7 @@ function mine(p) { const own = id => id.endsWith('0') && id[1] !== 'd' || p.owne
 const all = () => [['gd', THINGS], ['gw', WALLS], ['gf', FLOORS]].flatMap(([k, l]) => l.map((it, i) => it.cost ? k + i : '')).filter(Boolean);
 const keep = (w, f, off) => `${w}.${f}.${off}`;
 // what goes in the public record, and back again
-function share(p, paint, hat) { const m = mine(p), has = l => pack(l.map(i => p.owned.includes(i.id))); return { gar1: pack(m.things) + m.wall * 2 ** 12 + m.floor * 2 ** 16, gar2: has(PAINTS) + has(HATS) * 2 ** 14 + paint * 2 ** 28 + hat * 2 ** 33, gar3: Math.floor(+p.equip.found || 0) % 2 ** 15, gar4: kit(p) } }
+function share(p, paint, hat) { const m = mine(p), has = l => pack(l.map(i => i.free || p.owned.includes(i.id))); return { gar1: pack(m.things) + m.wall * 2 ** 12 + m.floor * 2 ** 16, gar2: has(PAINTS) + has(HATS) * 2 ** 14 + paint * 2 ** 28 + hat * 2 ** 33, gar3: Math.floor(+p.equip.found || 0) % 2 ** 15, gar4: kit(p) } }
 function read(x) { const a = x.gar1?.v || 0, b = x.gar2?.v || 0, w = bits(a, 12, 4), f = bits(a, 16, 4), p = bits(b, 28, 5), h = bits(b, 33, 5); return { things: unpack(a, THINGS.length), wall: WALLS[w] ? w : 0, floor: FLOORS[f] ? f : 0, paints: unpack(b, PAINTS.length), hats: unpack(bits(b, 14, 14), HATS.length), found: unpack(x.gar3?.v || 0, Finds.KINDS.length), rack: rack(x.gar4?.v || 0), paint: PAINTS[p - 1] ? p : 0, hat: HATS[h - 1] ? h : 0 } }
 // the gear rack: gar4 is the poles owned, the reels owned, and one more than the number of the pole and the reel in use
 const kit = p => { const no = (l, id) => l.findIndex(i => i.id === id) + 1, has = l => pack(l.map(i => p.owned.includes(i.id))); return has(RODS) + has(REELS) * 2 ** 14 + no(RODS, p.equip.pole) * 2 ** 28 + no(REELS, p.equip.reel) * 2 ** 32 };
@@ -70,7 +70,7 @@ function draw({ q, X, Y, z, d, T, h, art, own }) {
   // fish on the wall
   for (let i = 0; i < 6; i++) { const x = 180 + i % 3 * 33, y = 28 + (i / 3 | 0) * 33, f = d.fish[i]; if (i < d.slots) { wood('plaque', x - 1.5, y - 1, 32, 21); if (f) { art.fish(f.k, X + (x + 14.5) * z, Y + (y + 8.6 - WALL) * z, 25 * z, 14 * z); say(f.lb.toFixed(1) + ' lb', x + 14.5, y + 29, 7.5, '#fff3d6') } } else if (own) { R(x, y, 29, 1, '#14122444'); R(x, y + 19, 29, 1, '#14122444'); R(x, y, 1, 20, '#14122444'); R(x + 28, y, 1, 20, '#14122444') } }
   // hats on their pegs
-  { const l = d.hats.map((on, i) => on ? i : -1).filter(i => i >= 0).slice(0, 8); if (l.length) { wood('pegs', 178, 105.5, 98); l.forEach((i, k) => { const m = art.hat(i), w = Math.min(12, m.width * 11 / m.height), H = w * m.height / m.width; pic(m, 184 + k * 12 - w / 2, 107 - H, w, H) }) } }
+  { const l = d.hats.map((on, i) => on ? i : -1).filter(i => i >= 0), step = 96 / Math.max(8, l.length); if (l.length) { wood('pegs', 178, 105.5, 98); l.forEach((i, k) => { const m = art.hat(i), w = Math.min(step, m.width * 11 / m.height), H = w * m.height / m.width; pic(m, 184 + k * step - w / 2, 107 - H, w, H) }) } }
   const on = d.things;
   if (on[0]) put('poster', 284, 38, 33);
   // the workbench, always there

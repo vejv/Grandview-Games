@@ -3,7 +3,7 @@
 [hidden]{display:none!important}
 /* no zooming, by pinching or tapping twice: the page can't zoom itself back out, so players got stuck. Pages that are too long still scroll */
 html,body,#panel{touch-action:pan-x pan-y}
-html{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--night);--st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px)}
+html{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--night);--st:calc(env(safe-area-inset-top,0px)*var(--z,1));--sr:calc(env(safe-area-inset-right,0px)*var(--z,1));--sb:calc(env(safe-area-inset-bottom,0px)*var(--z,1));--sl:calc(env(safe-area-inset-left,0px)*var(--z,1))}
 /* the body stays clear of a notch and the home bar, and the transform makes everything fixed count from its edges. The picture itself fills the screen */
 body{position:fixed;inset:var(--st) var(--sr) var(--sb) var(--sl);transform:translate(0);margin:0;background:var(--night);color:var(--cream);font:400 21px/1.25 var(--f);letter-spacing:.02em;font-variant-ligatures:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #game{position:fixed;left:calc(-1*var(--sl));top:calc(-1*var(--st));width:calc(100% + var(--sl) + var(--sr));height:calc(100% + var(--st) + var(--sb));image-rendering:pixelated;touch-action:none;outline:none}
@@ -30,9 +30,9 @@ button.alt{background:#3b6fc4;color:#fff;box-shadow:inset -4px -4px 0 #254a8e,in
 #mini{width:150px;height:142px;image-rendering:pixelated}
 #right div{display:flex;gap:14px;pointer-events:auto}
 #right button{white-space:nowrap;font-size:19px;padding:4px 12px}
-#hint{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--ink);padding:6px 16px;font-size:21px;text-align:center;max-width:min(520px,calc(100vw - 32px))}
+#hint{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--ink);padding:6px 16px;font-size:21px;text-align:center;max-width:min(520px,calc(100% - 32px))}
 #hint:empty{display:none}
-#toasts{position:fixed;left:50%;top:24px;transform:translateX(-50%);display:grid;gap:12px;justify-items:center;pointer-events:none;width:min(440px,calc(100vw - 32px));z-index:6}
+#toasts{position:fixed;left:50%;top:24px;transform:translateX(-50%);display:grid;gap:12px;justify-items:center;pointer-events:none;width:min(440px,calc(100% - 32px));z-index:6}
 #toasts p{margin:0;padding:8px 16px;background:var(--cream);color:var(--ink);font-weight:400;box-shadow:0 0 0 4px var(--ink);text-align:center;animation:in .2s steps(4)}
 @keyframes in{from{transform:translateY(16px);opacity:0}}
 #save{position:fixed;left:16px;bottom:12px;font-size:18px;background:var(--red);color:#fff;padding:4px 10px;max-width:60vw;z-index:7}
@@ -151,7 +151,7 @@ dl{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr
 #cup{margin-bottom:14px}#cup p{margin:0}
 .kinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.kinds button{font-size:19px;padding:6px 4px;line-height:1.05}.kinds small{display:block;font-size:15px;margin-top:3px}
 .cup{display:grid;gap:4px}.cup>div{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;background:#12346e;padding:5px 12px}.cup .me{box-shadow:inset 0 0 0 2px var(--sun)}
-@media(max-width:480px){#bBox{max-width:calc(100vw - 196px)}}
+@media(max-width:480px){#bBox{max-width:calc(100% - 196px)}}
 .it.goal .on{justify-self:end}
 @media(max-width:480px){body:has(#panel:is(.today,.home,.log,.menu):not(:empty)) #toasts{top:auto;bottom:18px}}
 #race .it button{min-width:84px}
@@ -218,7 +218,7 @@ input::placeholder{color:#8fa6cf;opacity:1}
 #bbs #b1[hidden],#bbs #b3[hidden]{display:none}.indoors #bBack[hidden]+#bBox{top:16px}
 /* a phone held sideways: the sound and emote buttons sit beside Today, clear of the red button */
 @media(max-height:480px){body:not(.indoors):not(.oncourt) #right{grid-template-columns:auto auto}body:not(.indoors):not(.oncourt) #right>*{grid-column:1/-1}body:not(.indoors):not(.oncourt) #right>#bToday{grid-column:2;grid-row:3}body:not(.indoors):not(.oncourt) #right>div:nth-child(4){grid-column:1;grid-row:3}}
-#bbs #b1.go canvas{filter:invert(1)}
+#bbs canvas.art{image-rendering:auto}#bbs #b1.go canvas:not(.art){filter:invert(1)}
 .ongolf #bBox{top:16px;left:104px}
 /* 21 and HORSE: up to four names, each with a score or letters */
 #many{width:206px;box-sizing:border-box;padding:5px 8px 5px;background:var(--night);box-shadow:0 0 0 4px var(--cream),0 0 0 8px var(--ink)}#many[hidden]{display:none}
@@ -234,5 +234,24 @@ input::placeholder{color:#8fa6cf;opacity:1}
 #oche p{margin:3px 0 0;text-align:center;font-size:17px;line-height:21px;white-space:nowrap;color:#cfe0fb}#oche.late p{color:#ffa24d}
 .darts #bBack{left:auto;right:16px;top:124px}
 .darts #toasts{top:auto;bottom:16px}@media(max-width:480px){.darts #toasts{bottom:206px}#oche.cricket{width:212px;padding:5px 3px}#oche.cricket div{font-size:16px;padding:0 3px}#oche.cricket canvas,#oche.cricket i{width:16px;height:16px;line-height:16px}#oche.cricket .top i{height:20px;line-height:20px;font-size:13px;letter-spacing:-.5px}#oche.cricket b{width:32px;font-size:18px}}
-/* pool: the players' names are drawn along the top, so the buttons stay on the right, and there's only room for one more under Menu */
-.pool #right{margin-left:auto}.pool #right:has(#bEmote:not([hidden])) #bMute{display:none!important}
+/* the fish log on a phone, upright or sideways: bigger letters, the smallest ones most */
+@media(max-width:480px),(max-height:480px){.log .it b{font-size:25px}.log .it p,.log .win>.soft{font-size:22px}.log .it p.soft{font-size:21px;color:#b9cdf0}.log .it .money{font-size:27px}.log .it p{text-wrap:pretty}}
+/* upright, the picture, name and coins share the top line and the rest gets the full width */
+@media(max-width:480px){.log .it{grid-template-columns:auto minmax(0,1fr) auto;row-gap:5px}.log .it>div{display:contents}.log .it p{grid-column:1/-1;order:9}.log .it .money{grid-column:3;text-align:end}}
+@media(max-width:350px){.log .it .money{grid-column:2;text-align:start}}
+/* the Market and Today on a phone: the same bigger letters as the fish log */
+@media(max-width:480px),(max-height:480px){
+:is(.home,.today,.profile) :is(.soft,.it p){font-size:22px}:is(.home,.today) .it b,:is(.home,.profile) .medal b{font-size:25px}
+:is(.home,.today) .it p.soft{font-size:21px;color:#b9cdf0}:is(.home,.today) .it p,.home :is(.medal,.award) p{text-wrap:pretty}
+:is(.home,.today) .it .money{font-size:27px}:is(.home,.today,.profile) .items h3{font-size:20px}
+.home .bars{font-size:21px;gap:5px}.home .bars>div{grid-template-columns:100px minmax(24px,1fr) 104px}
+.home .rank{font-size:22px}:is(.home,.profile) :is(.rank small,.award p,.medal p,dt){font-size:20px;color:#b9cdf0}.home .rank .money{font-size:22px}.home .award b,:is(.home,.profile) dd{font-size:23px}:is(.home,.profile) .ptitle{font-size:17px}
+.today .kinds button{font-size:22px}.today .kinds small,.today .finds small{font-size:20px}}
+/* upright, a piece of gear has its picture and name on the top line, and the rest gets the full width */
+@media(max-width:480px){.home .it:not(.slim):has(.bars)>div{display:contents}.home .it:not(.slim):has(.bars) :is(p,.bars){grid-column:1/-1;margin:0}.home .it:not(.slim):has(.bars){row-gap:7px}.home .it:not(.slim):has(.bars)>:last-child{order:9;margin-top:4px}
+.home .award>div:first-child{flex:1;min-width:0}.home .award .won{flex:0 0 auto;max-width:48%}
+:is(.home,.today) .tabs button,.today .trow button{font-size:clamp(15px,5.2vw,20px)}.home select{font-size:21px}}
+@media(max-width:350px){.home .trow{gap:8px}.home .award{gap:10px;padding:8px 10px}.home .award b{font-size:20px}.home .tabs button{font-size:15.5px;padding:4px 0}.home .bars{font-size:19px}.home .bars>div{grid-template-columns:84px minmax(16px,1fr) 92px}}
+@media(max-width:370px){.home .it.slim :is(button:not(.pic),.on){grid-column:2/-1;justify-self:start}.home .rank{grid-template-columns:32px 44px minmax(0,1fr)}.home .rank .money{grid-column:3;text-align:start}}
+/* the slot machine's list of what it pays */
+.pays{display:flex;align-items:center;gap:12px;padding:6px 0}.pays .reels{width:108px;height:21px;flex:none;image-rendering:pixelated}.pays span{flex:1;min-width:0}.pays small{display:block;opacity:.75}.pays b{color:var(--sun);font-weight:400}#joy.gone{display:none}.slots #right{margin-left:auto}.slots #bBack{left:16px;right:auto;top:16px}
