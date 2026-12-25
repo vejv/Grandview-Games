@@ -21,7 +21,7 @@ const placeKeeper = () => App.alone ? localStorage : sessionStorage;
 // How to play: one card at a time. pic is drawn by helpPic in game.js. The first text is for a finger, the second for a keyboard
 const HELP = [
   { t: 'Ride around', pic: 'ride', say: ['Push the round stick the way you want to ride. You can also drag anywhere on the map. The small map in the corner shows where everything is.', 'Ride with the arrow keys or WASD. The small map in the corner shows where everything is.'] },
-  { t: 'Cast your line', pic: 'cast', say: ['Stop at the water and tap Fish. Hold Cast, then let go. The longer you hold, the farther it goes, and the bigger the fish.', 'Stop at the water and press Space. Hold Space, then let go. The longer you hold, the farther it goes, and the bigger the fish.'] },
+  { t: 'Cast your line', pic: 'cast', say: ['Ride to Grandview Pond and tap Fish. Hold Cast, then let go. The longer you hold, the farther it goes, and the bigger the fish.', 'Ride to Grandview Pond and press Space. Hold Space, then let go. The longer you hold, the farther it goes, and the bigger the fish.'] },
   { t: 'Yank!', pic: 'yank', say: ['When the bobber goes under, tap Yank right away.', 'When the bobber goes under, press Space right away.'] },
   { t: 'Bring it in', pic: 'fight', say: ['Push the stick the same way the fish swims. That side of it lights up. Hold it there and keep yanking. If the bar turns red, ease off or the line snaps.', 'Hold the left or right arrow, the same way the fish swims, and keep yanking. If the bar turns red, ease off or the line snaps.'] },
   { t: 'Sell and shop', pic: 'market', say: ['Ride to the Market to trade your fish for coins. Buy better poles, reels and bait to land bigger fish. Each new level unlocks more.'] },
