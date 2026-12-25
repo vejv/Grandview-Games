@@ -20,7 +20,7 @@ function set(day) { today = day; const was = id + lights; id = shown || of(day);
 const fish = () => LIST[of(today)].fish;
 const lim = v => v < 0 ? 0 : v > 1 ? 1 : v;
 // each picture, painted: leaves and grass first, then the trees that were already orange and yellow. The buildings are brown and yellow too, so on those only the green changes
-const done = {}, BULBS = {}, HUES = ['#ff4a4a', '#ffd23e', '#4fd04a', '#5fa8ff', '#ff7ad1'];
+const done = {}, BULBS = {}, HUES = ['#fc121b', '#fdde14', '#67d922', '#0b8ffe', '#fd7b01'], OFF = ['#940614', '#a27405', '#305718', '#20327c', '#9b3801'];
 function paint(name, img) {
   if (id === 'fall') return img; const key = name + id; if (done[key]) return done[key]; for (const k in done) if (!k.endsWith(id)) delete done[k];
   const c = document.createElement('canvas'), W = c.width = img.width, H = c.height = img.height, x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0); const D = x.getImageData(0, 0, W, H), a = D.data, map = name.endsWith('map'), tree = ['spots', 'court', 'cover'].includes(name) ? 0 : 1, leaf = map && id === 'winter' ? new Uint8Array(W * H) : null;
@@ -48,6 +48,6 @@ function string(leaf, W, H) {
   }
   return out;
 }
-return { LIST, HUES, set, show: k => { shown = k; set(today) }, paint, of, lit, fish, bulbs: name => lights ? BULBS[name] || [] : [], get id() { return id }, get now() { return LIST[id] }, get lights() { return lights }, get shown() { return shown } };
+return { LIST, HUES, OFF, set, show: k => { shown = k; set(today) }, paint, of, lit, fish, bulbs: name => lights ? BULBS[name] || [] : [], get id() { return id }, get now() { return LIST[id] }, get lights() { return lights }, get shown() { return shown } };
 })();
 if (typeof module !== 'undefined') module.exports = Season;
