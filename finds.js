@@ -19,7 +19,7 @@ const KINDS = [
   { id: 'f-robot', n: 'Tin Robot', w: .8 },
   { id: 'f-star', n: 'Fallen Star', w: .5 }
 ];
-const EACH = 5;                                          // on the first map. The others have two more between them
+const EACH = 5;                                          // on the first map. The others have one each
 const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); return (h ^ h >>> 13) >>> 0 }, roll = s => hash(s) / 4294967296;
 // where today's are: [{ at: place, x, y, k: kind }]. reach: for each place, every spot a bike can get to, as [x, y]. far: spots to keep away from, for each place
 function today(day, reach, far) {
@@ -31,7 +31,7 @@ function today(day, reach, far) {
   }
   return out;
 }
-const read = (s, day) => { const [d, m] = String(s || '').split(':'); return d === day ? (+m || 0) % 256 : 0 }, bit = (m, i) => Math.floor(m / 2 ** i) % 2 === 1, count = m => { let n = 0; for (let i = 0; i < KINDS.length; i++) n += bit(m, i); return n };
+const read = (s, day) => { const [d, m] = String(s || '').split(':'); return d === day ? (+m || 0) % 512 : 0 }, bit = (m, i) => Math.floor(m / 2 ** i) % 2 === 1, count = m => { let n = 0; for (let i = 0; i < KINDS.length; i++) n += bit(m, i); return n };
 const worth = lvl => 10 + lvl, bonus = lvl => 25 + 3 * lvl;          // coins for one, and for all five
 // which part of the map, in words
 const part = (x, y, w, h) => { const v = y < h / 3 ? 'north' : y > h * 2 / 3 ? 'south' : '', u = x < w / 3 ? 'west' : x > w * 2 / 3 ? 'east' : ''; return v + u ? v + u : 'middle' };
