@@ -15,6 +15,7 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | `pond.js` | Nana's Pond: the water's edge and where a bike can go. The places to ride are listed in PLACES at the top of `game.js`. |
 | `cove.js` | Keegan's Cove, the same for the third place to ride. It opens at level 6. |
 | `autumn.js` | Autumn Lake, the big fourth place, open at level 15: its size, the water's edge, where a bike and a boat can go, and where there's water. |
+| `heritage.js` | Heritage Lake, the fifth place, open at level 13: the same kinds of tables as `autumn.js`. Anyone may take the pontoon out there, and up to four ride and fish in one (`PONTOON` in `boat.js`, and "the pontoon" in `game.js`). |
 | `boat.js` | Boats: what's for sale, how deep the water is, and how a boat is drawn. Fish marked `at: 3` in `catalog.js` live only in Autumn Lake, and those with `boat: 1` only in its deep water. Those with `night: 1` bite only after dark, and `lamp: 1` only by a lantern. |
 | `walk.js`, `cover-art.js` | Where the walking and cover pictures sit in `img/walk.webp` and `img/cover.webp`. |
 | `board.js` | Leader Board: points, time periods, fun awards and achievements. |
@@ -28,6 +29,7 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | `garage.js` | Garages: what can go in them, how they're shared and the picture of the room. Walking and windows are in `game.js`. |
 | `roomart.js` | Where each garage wall and floor is in `img/room.webp`, both made by `room.py`. |
 | `boatart.js` | Where the Jon Boat's views are in `img/boats.webp`, both made by `boats.py`. `bassart.js` and `img/bassboat.webp` are the same for the Bass Boat, made by `bassboat.py`. |
+| `pontoonart.js` | Where the pontoon's views are in `img/pontoon.webp`. That picture, `img/heritageback.webp` and the last eight fish in `img/fish.webp` are stand-ins until they are drawn. |
 | `tanksart.js`, `findsart.js` | Where the aquarium tanks, the hidden finds, the errand items, the reactions and the medals are in `img/tanks.webp` and `img/finds.webp`, made by `tanks.py`. |
 | `furnishart.js` | Where the garage furniture, trophies and parked bikes are in `img/furnish.webp`, both made by `furnish.py`. |
 | `gearart.js` | Where each pole, reel and other piece of gear is in `img/gear.webp`, and each rod's colors, both made by `gear.py`. Gear that isn't in it is drawn by the game from `catalog.js`. |
