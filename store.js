@@ -79,31 +79,57 @@ const Store = {
     if (kept && (!mine || kept.s === mine.s && kept.up > mine.up)) all[this.uid] = { ...kept, ...(mine?.test ? { test: true } : {}) };
     return all;
   },
+  // just one player's record, for their garage: a small part of what everyone's would take
+  async record(id) { return (await Promise.race([fb.get(fb.ref(D, 'board/' + id)), new Promise((_, no) => setTimeout(() => no(new Error('offline')), 10000))])).val() },
   async saveBoard(id, data) {
     data = JSON.parse(JSON.stringify(data)); box('gg-board-' + id, data);
     try { await fb.set(fb.ref(D, 'board/' + id), data); if (box('gg-board-' + id)?.up === data.up) box('gg-board-' + id, null); return true } catch { return false }
   }
 };
 
+// what only says how something moves. When nobody is watching closely it can wait; anything else is news and goes out right away
+const MOVES = new Set(('x y d f m sx sy wx c h fx b tx ty tr ts tp ox oy ob oe og op gt gd gr df di ov q3 qa q2 q5 qd q7 qh qj ql qz qo qc q6 q8 qq qp q0 q1 qb qs qk qt qr qe qf qx qy q4 qv qu qg ' + ['z', 'k', 'u', 'v'].flatMap(p => ['x', 'z', 'f', 'h', 's'].map(k => p + k)).join(' ')).split(' '));
 const Net = {
-  on: false, _all: {}, _key: null, _sent: null, _at: 0, _off: null, _skew: 0,
+  on: false, _all: {}, _key: null, _sent: null, _at: 0, _off: null, _skew: 0, _came: {}, _rest: null, _paused: false,
   now() { return Date.now() + this._skew },              // the server's clock, so a countdown ends at the same moment for everyone
   start() {
     fb.onValue(fb.ref(D, '.info/connected'), s => { this.on = s.val() === true; this._sent = null; this._hooked = false });
     fb.onValue(fb.ref(D, '.info/serverTimeOffset'), s => { this._skew = s.val() || 0 });
     document.addEventListener('visibilitychange', () => { if (document.hidden) this._clear() });
+    // a page nobody is looking at stops downloading the others after a little while, and catches up when it's back
+    document.addEventListener('visibilitychange', () => {
+      clearTimeout(this._rest); if (document.hidden) this._rest = setTimeout(() => { if (this._off) { this._off(); this._off = null; this._paused = true } }, 15000); else if (this._paused) this._hear();
+    });
   },
   // who else is out; resolves once the first answer is in
   listen() {
-    this._off?.(); this._all = {};
-    return Promise.race([new Promise(ok => { this._off = fb.onValue(fb.ref(D, 'online'), s => { this._all = s.val() || {}; ok() }, ok) }), new Promise(r => setTimeout(r, 5000))]);
+    this._all = {}; this._came = {}; return this._hear();
   },
-  // share where I am and what I'm doing, about 8 times a second, sending only what changed. far: nobody can see me, so twice a second will do
+  // everyone before me and everyone after me, by id, so my own moves don't come back to me
+  _hear() {
+    this._off?.(); this._paused = false; const half = [null, null], all = fb.query(fb.ref(D, 'online'), fb.orderByKey());
+    return Promise.race([new Promise(ok => {
+      const got = i => s => {
+        half[i] = s.val() || {}; const t = Date.now(); if (!half[0] || !half[1]) return; this._all = { ...half[0], ...half[1] };
+        for (const [id, tabs] of Object.entries(this._all)) for (const [tab, g] of Object.entries(tabs || {})) { const k = [g?.x, g?.y, g?.sx, g?.sy].join(), at = id + tab; if (this._came[at]?.k !== k) this._came[at] = { k, t } } ok();
+      };
+      const offs = [fb.onValue(fb.query(all, fb.endBefore(Store.uid)), got(0), ok), fb.onValue(fb.query(all, fb.startAfter(Store.uid)), got(1), ok)]; this._off = () => offs.forEach(f => f());
+    }), new Promise(r => setTimeout(r, 5000))]);
+  },
+  // Share where I am and what I'm doing, at most 8 times a second, sending only what changed.
+  // far: nobody can see me move, so moves go out every 2 seconds. calm: no live game here, so 4 times a second will do. old: someone near has a page from before speeds were shared
+  // On the map my speed goes along (sx, sy, dots a second). The others move me on by it, so nothing is sent until that would be wrong
   share(state, now) {
     if (!this.on || !Store.uid || document.hidden || now - this._at < (state.far ? 500 : 120)) return;
-    const { id, far, ...s } = state, at = 'online/' + id + '/' + this._key, diff = {};
+    const { id, far, calm, old, ...s } = state, at = 'online/' + id + '/' + this._key, diff = {};
     for (const k in s) if (!this._sent || this._sent[k] !== s[k]) diff[k] = s[k];
-    if (!Object.keys(diff).length) return;
+    const news = Object.keys(diff), o = this._sent, wait = now - this._at; if (!news.length) return;
+    if (o && news.every(k => MOVES.has(k))) {
+      if (s.s === 'ride' && s.m && o.m) {
+        const t = wait / 1000, off = Math.hypot(o.x + o.sx * t - s.x, o.y + o.sy * t - s.y);
+        if (far ? wait < (off > 60 ? 1000 : 2000) : !old && off < 7 && wait < 1400 && news.every(k => 'x y sx sy'.includes(k))) return;
+      } else if (wait < (far ? 2000 : calm ? 250 : 120)) return;
+    }
     const ref = fb.ref(D, at);
     if (!this._hooked) { this._hooked = true; fb.onDisconnect(ref).remove().catch(() => {}) }
     (this._sent ? fb.update(ref, diff) : fb.set(ref, s)).catch(() => { this._sent = null });
@@ -111,17 +137,17 @@ const Net = {
   },
   _clear() { if (this._mine && this._sent) fb.remove(this._mine).catch(() => {}); this._sent = null },
   begin(key) { this._clear(); this._key = key; this._hooked = false },
-  quit() { this._clear(); this._off?.(); this._off = null; this._all = {} },
+  quit() { this._clear(); this._off?.(); this._off = null; this._paused = false; this._all = {} },
   // other players, checked before use because the rules only check sizes and types
   others() {
     const n = (v, a, b) => Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : a, out = [];
     const court = g => { const q = {}; for (const k of '9windaghjlzocp01bsktrefxyvu2345678mq') { const v = g['q' + k]; q['q' + k] = Number.isFinite(v) ? v : 0 } q.qa = n(q.qa, -420, 420); q.q2 = n(q.q2, -75, 610); q.qo = n(q.qo, -9, 9); q.qh = n(g.qh, -1, 1.2); q.qb = n(q.qb, 0, 4) | 0; q.line = [g.l0, g.l1, g.l2, g.l3].map(v => n(v, 0, 1e15)); q.lv = n(g.l4 % 10, 0, 2) | 0; q.side = n(g.l5, -9, 9); q.size = n(g.l4 / 10, 0, 4) | 0 || 4; q.cpu = ['z', 'k', 'u', 'v'].map(k => ({ x: n(g[k + 'x'], -420, 420), z: n(g[k + 'z'], -75, 610), f: n(g[k + 'f'], -7, 7), h: n(g[k + 'h'] ?? -1, -1, 1.2), s: n(g[k + 's'], 0, 63) | 0 })); return q };     // basketball, see courtOut in game.js
     for (const [id, tabs] of Object.entries(this._all)) {
       if (id === Store.uid) continue;
-      const g = Object.values(tabs || {}).filter(t => t && t.n != null).sort((a, b) => b.j - a.j)[0];
-      if (!g) continue;
+      const [tab, g] = Object.entries(tabs || {}).filter(([, t]) => t && t.n != null).sort((a, b) => b[1].j - a[1].j)[0] || [];
+      if (!g) continue; const on = g.s === 'ride' && g.m ? Math.min(2, (Date.now() - (this._came[id + tab]?.t ?? Date.now())) / 1000) : 0;      // seconds since I heard where they were
       out.push({ peer: id, id, name: Names.show(g.n), av: riderOf(String(g.a), id),
-        x: n(g.x, 0, 1428), y: n(g.y, 0, 1722), dir: ['up', 'down', 'uside', 'dside'].includes(g.d) ? g.d : 'side', flip: !!g.f, mv: !!g.m, lv: n(g.l, 1, 99) | 0,
+        x: n(g.x + n(g.sx ?? 0, -600, 600) * on, 0, 1428), y: n(g.y + n(g.sy ?? 0, -600, 600) * on, 0, 1722), sv: n(g.sv, 0, 99) | 0, dir: ['up', 'down', 'uside', 'dside'].includes(g.d) ? g.d : 'side', flip: !!g.f, mv: !!g.m, lv: n(g.l, 1, 99) | 0,
         place: [1, 2, 3].includes(g.mp) ? g.mp : 0, boat: g.mp === 3 ? n(g.bo, 0, BOATS.length) | 0 : 0, wx: Number.isFinite(g.wx) ? n(g.wx, 0, Bank.WIDE) : Bank.SPOTS[1], scene: ['lake', 'court', 'garage', 'park', 'golf'].includes(g.s) ? g.s : 'ride', q: court(g), dt: Darts.read(g), st: String(g.st ?? 'idle'), cast: n(g.c, 0, 1), hold: !!g.h, bend: n(g.b, 0, 1), fx: n(g.fx, -1, 1), bait: n(g.bt, 0, 99) | 0, pole: n(g.p, 0, 99) | 0, reel: n(g.re, 0, 99) | 0,
         joined: n(g.j, 0, 1e15), fish: Object.hasOwn(FISH, g.fi) ? g.fi : null, lb: n(g.lb, 0, 99), at: n(g.fp, 0, 99) | 0, nc: n(g.nc, 0, 1e9), emote: n(g.em, 0, EMOTES.length) | 0, emotes: n(g.et, 0, 1e9), paint: n(g.pa, 0, PAINTS.length) | 0, hat: n(g.ha, 0, HATS.length) | 0, lamp: !!g.la, tx: n(g.tx, 0, Tricks.LEN), ty: n(g.ty, 0, 2000), tr: n(g.tr, -99, 99), ts: n(g.ts, 0, 4), tp: n(g.tp, 0, Tricks.TOP) | 0, golf: { i: n(g.oh, 0, 8) | 0, x: n(g.ox, 0, Golf.W), y: n(g.oy, 0, 2000), st: n(g.os, 0, 4) | 0, n: n(g.ot, -40, 80) | 0, d: n(g.od, 0, 9) | 0, bx: n(g.ob, 0, Golf.W), by: n(g.oe, 0, 2000), bh: n(g.og, 0, 400), p: n(g.op, 0, 1), mode: n(g.om, 0, 3) | 0, room: n(g.ow, 0, 1e15), no: n(g.oi, 0, 1e6) | 0, team: g.oj === 1, turn: n(g.on, 0, 20) | 0, got: n(g.ok, 0, 3) | 0, beat: n(g.ov, 0, 99) | 0, card: (c => c ? String(c).split('').map(Number) : [])(n(g.oc, 0, 999999999) | 0) }, door: n(g.gh, 0, 2 ** 32), team: { id: n(g.ga, 0, 1e9) | 0, st: n(g.gw, 0, 4) | 0, side: n(g.gs, -1, 1) | 0, mv: Fight.MOVES[n(g.gm, 0, 3) | 0] || '', ten: n(g.gt, 0, 100), dist: n(g.gd, 0, 99), ratio: n(g.gr, 0, 2.4), k: Object.keys(FISH)[n(g.gk, 0, 99) | 0] || 'bass', lb: n(g.gl, 0, 99), mate: n(g.gj, 0, 1e15), rest: n(g.gz, 0, 1) | 0, with: n(g.hj, 0, 1e15), lean: n(g.hl, -1, 1) | 0, pulls: n(g.hy, 0, 1e9) | 0, hold: n(g.hh, 0, 60), yank: n(g.hk, 0, 6) },      // team fishing, see teamOut in game.js
         cup: Cup.check(g.ct, g.ck, g.cs, this.now()), race: Race.check(g.rt, g.rc, g.rp, g.rf, this.now()) });
