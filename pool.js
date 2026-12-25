@@ -109,12 +109,13 @@ return { L, W, R, STEP, SPOT, CLOCK, LEVELS, POCKETS, start, shoot, step, place,
 })();
 
 // ---------- Coco's, by the bike park ----------
-// img/cocos.webp: the wall of the room with what stands in front of it, the building, the surfboard sign and the name, one pixel to a room dot.
+// img/cocos.webp: the wall of the room with what stands in front of it, the surfboard sign and the name, one pixel to a room dot.
+// The building on the map is Erick's, img/cocohouse.webp, cut by cocohouse.py: 3.2 pixels to a map dot.
 // The sign is from photos of the real one, brought down to 16 bit colors
 const Coco = (() => {
-const ID = 'cocos', W = 760, WALL = 130, FEET = 164, DOOR = 44, ROOM = [0, 0, 760, 166], HOUSE = [0, 168, 204, 112], LOGO = [318, 168, 152, 72], AT = { x: 865, y: 338, sign: [868, 275] };
+const ID = 'cocos', W = 760, WALL = 130, FEET = 164, DOOR = 44, ROOM = [0, 0, 760, 166], HOUSE = [0, 0, 384, 172], LOGO = [318, 168, 152, 72], AT = { x: 865, y: 338, sign: [865, 283] };
 if (typeof SPOTART !== 'undefined') SPOTART.cocos = HOUSE;
-const SPOT = ['cocos', 813.2, 275.4, 3.2 / 1.7], near = (x, y) => x > 846 && x < 884 && y > 322 && y < 357;
+const SPOT = ['cocos', 805, 287.5], near = (x, y) => x > 846 && x < 884 && y > 322 && y < 357;
 // X, Y: where the wall's foot starts on the screen. z: how big a room dot is, best a whole number. h: how far down the floor goes
 function draw({ q, X, Y, z, T, h, im }) {
   const R = (x, y, w, H, c) => { const a = Math.round(X + x * z), b = Math.round(Y + (y - WALL) * z); q.fillStyle = c; q.fillRect(a, b, Math.round(X + (x + w) * z) - a, Math.round(Y + (y + H - WALL) * z) - b) }, pic = (box, x, y, k = 1) => q.drawImage(im, ...box, Math.round(X + x * z), Math.round(Y + (y - WALL) * z), Math.round(box[2] * k * z), Math.round(box[3] * k * z));
