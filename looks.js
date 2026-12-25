@@ -11,18 +11,19 @@ const PAINTS = [
   { id: 'p-green', name: 'Forest Green', cost: 150, c: '#2fae5a' }, { id: 'p-teal', name: 'Lake Teal', cost: 150, c: '#2fd3e0' }, { id: 'p-blue', name: 'Royal Blue', cost: 150, c: '#3f78ff' }, { id: 'p-purple', name: 'Grape Purple', cost: 200, c: '#a657ff' },
   { id: 'p-pink', name: 'Bubblegum Pink', cost: 200, c: '#ff7ac8' }, { id: 'p-white', name: 'Snow White', cost: 250, c: '#ffffff' }, { id: 'p-gold', name: 'Solid Gold', cost: 1500, c: '#ffc61a' }, { id: 'p-rainbow', name: 'Rainbow', cost: 2500, c: 'rainbow' }
 ];
-// w: how wide next to the head. down: how much of its height sits below the top of the head. px: letters are colors in INK, catalog.js
+// Erick's hats, made by party.py. r: where it is in img/hats.webp. w: how wide next to the head. down: how much of its height sits below the top of the head.
+// x: how far its middle is from the head's, next to its own width. free: everyone has it. New ones go last, because the others hear a hat's place in this list
 const HATS = [
-  { id: 'h-party', name: 'Party Hat', cost: 80, w: .72, down: .16, px: ['.....yy.....', '.....yy.....', '.....vv.....', '....vvvv....', '....pvvv....', '...vvvvyy...', '...vvvvyv...', '..ppvvvvvv..', '..pvvvvvpp..', '.vvvyvvvpvv.', '.vvyyvvvvvv.', 'yyyyyyyyyyyy'] },
-  { id: 'h-bucket', name: 'Bucket Hat', cost: 120, w: 1.24, down: .62, px: ['....gggggggg....', '...ggGggggGgg...', '...gggggggggg...', '..gGgggGggggGg..', '..GGGGGGGGGGGG..', '.ggggggggggggGg.', 'gggGggggggGggggg', 'GGGGGGGGGGGGGGGG'] },
-  { id: 'h-straw', name: 'Straw Hat', cost: 180, w: 1.5, down: .5, px: ['......yyyyyyyy......', '.....yyYyyyyYyy.....', '.....yyyyYyyyyy.....', '....yyYyyyyyyYyy....', '....dddddddddddd....', '....DDDDDDDDDDDD....', '.yyyyyYyyyyYyyyyyyy.', 'yyYyyyyyyYyyyyyYyyyy', '.YYYYYYYYYYYYYYYYYY.'] },
-  { id: 'h-cowboy', name: 'Cowboy Hat', cost: 350, w: 1.5, down: .5, px: ['.....nnn....nnn.....', '....nnnnn..nnnnn....', '....nnnnnnnnnnnn....', '....nnnnnnnnnnnn....', '....nnnnnnnnnnnn....', 'n...NNNNNyyNNNNN...n', 'nn.nnnnnnnnnnnnnn.nn', '.nnnnnnnnnnnnnnnnnn.', '..NNNNNNNNNNNNNNNN..', '....NNNNNNNNNNNN....'] },
-  { id: 'h-top', name: 'Top Hat', cost: 500, w: 1.2, down: .24, px: ['...BBBBBBBBBB...', '...BbBBBBBBBB...', '...BbBBBBBBBB...', '...BbBBBBBBBB...', '...BbBBBBBBBB...', '...BbBBBBBBBB...', '...dddddddddd...', '...DDDDDDDDDD...', 'BBBBBBBBBBBBBBBB', '.BBBBBBBBBBBBBB.'] },
-  { id: 'h-viking', name: 'Viking Helmet', cost: 700, w: 1.42, down: .56, px: ['cc................cc', 'ccc..............ccc', 'ccc....ssssss....ccc', '.ccc.ssssYYssss.ccc.', '.cccssssSYYsssssccc.', '..ccsssSSYYsssSscc..', '....sssSSYYsssSs....', '....YYYYYYYYYYYY....', '....YyYyYyyYyYyY....'] },
-  { id: 'h-wizard', name: 'Wizard Hat', cost: 900, w: 1.4, down: .3, px: ['...........VVV....', '.........vvvV.....', '........vvvV......', '.......vvvvV......', '.......vyvvV......', '......vyyyvvV.....', '......vvyvvvV.....', '.....vvvvvvvvV....', '.....vvvvvyvvV....', '....yyyyyyyyyyy...', '.vvvvvvvvvvvvvvvv.', 'vvvvvvvvvvvvvvvvvv', '..VVVVVVVVVVVVVV..'] },
-  { id: 'h-crown', name: 'Gold Crown', cost: 3000, w: 1.02, down: .34, px: ['y.....yy.....y', 'yy....yy....yy', 'yyy..yyyy..yyy', 'yyyyyyyyyyyyyy', 'yyyyyyyyyyyyyy', 'yydyyybbyyydyy', 'yyyyyybbyyyyyy', 'YYYYYYYYYYYYYY'] }
+  { id: 'h-party', name: 'Party Hat', cost: 80, w: .86, down: .2, r: [2, 2, 95, 126] },
+  { id: 'h-bucket', name: 'Bucket Hat', cost: 120, w: 1.46, down: .44, r: [152, 2, 126, 82] },
+  { id: 'h-straw', name: 'Straw Hat', cost: 180, w: 1.6, down: .42, r: [302, 2, 140, 86] },
+  { id: 'h-cowboy', name: 'Cowboy Hat', cost: 350, w: 1.66, down: .46, r: [452, 2, 135, 89] },
+  { id: 'h-top', name: 'Top Hat', cost: 500, w: 1.5, down: .3, r: [602, 2, 118, 98] },
+  { id: 'h-viking', name: 'Viking Helmet', cost: 700, w: 1.46, down: .52, r: [752, 2, 138, 88] },
+  { id: 'h-wizard', name: 'Wizard Hat', cost: 900, w: 1.56, down: .28, r: [902, 2, 133, 114] },
+  { id: 'h-crown', name: 'Gold Crown', cost: 3000, w: 1.06, down: .34, r: [1052, 2, 112, 92] },
+  { id: 'h-santa', name: 'Santa Hat', cost: 0, w: 1.34, down: .42, r: [1202, 2, 126, 102], x: .09, free: 1 }
 ];
-for (const h of HATS) PIX[h.id] = h.px;
 // each plaque hangs one more of your best fish on the wall in your profile, where everyone can see it
 const PLAQUES = [60, 150, 300, 500, 800, 1200];
 

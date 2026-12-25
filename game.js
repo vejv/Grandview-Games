@@ -49,7 +49,7 @@ for (const p of PLACES) { p.w ??= MAPW; p.h ??= MAPH; p.mw = Math.ceil(p.w / 2);
 // ==========================================================================================
 
 const riderOf = window.riderOf = (av, id = CREATOR) => { const was = { blue: 'cj', gold: 'cole', purple: 'jeff' }; return av === 'erick' && id !== CREATOR ? 'jagger' : Object.hasOwn(AVATARS, av) ? av : Object.hasOwn(was, av) ? was[av] : 'jagger' };   // saves made with the stand-ins they replaced. id: whose rider it is, needed wherever it comes from the database
-const has = id => P.owned.includes(id);
+const has = id => P.owned.includes(id) || HATS.some(h => h.free && h.id === id);
 const eq = k => GEAR[k].items.find(i => i.id === P.equip[k]) || GEAR[k].items[0];
 // everything the gear adds up to
 const setup = fish => { const add = g => g.hold * (fish ? suits(g, fish, P.equip.bait) : 1); return { hold: Math.round((add(eq('pole')) + add(eq('reel'))) * 10) / 10, react: eq('pole').react + (has('gloves') ? .2 : 0), yank: eq('reel').yank, hook: eq('bait').hook, calm: has('gloves') ? .35 : 0, suited: !!fish && [eq('pole'), eq('reel')].some(g => suits(g, fish, P.equip.bait) > 1.2) } };
@@ -87,7 +87,7 @@ let catches = 0, lastFish = null;
 // ---------- pictures ----------
 const IMG = {}; let loaded = 0;
 const VER = (document.currentScript?.src.match(/\?v=\d+/) || [''])[0];      // new pictures arrive together with the code that knows where things are in them
-const pics = ['map', ...Object.keys(AVATARS), 'things', 'fish', 'gear', 'room', 'furnish', 'tanks', 'finds', 'boats', 'bassboat', 'lakedock', 'walk', 'hoop', 'spots', 'folk', 'decor', 'dartboard', 'darts', 'golfball', 'golfart', 'golfmap', 'court', 'courthoop', 'park', 'parksky', 'ramps', 'cover', 'pondmap', 'pondback', 'pondbank', 'covemap', 'coveback', 'covebank', 'autumnmap', 'autumnback', 'autumnbank'].map(n => [n, 'img/' + n + '.webp' + VER]).concat([['back', 'img/lakeback.webp' + VER]]);
+const pics = ['map', ...Object.keys(AVATARS), 'things', 'fish', 'gear', 'room', 'furnish', 'tanks', 'finds', 'boats', 'bassboat', 'lakedock', 'walk', 'hoop', 'spots', 'folk', 'decor', 'dartboard', 'darts', 'buttons', 'hats', 'gates', 'falling', 'golfball', 'golfart', 'golfmap', 'court', 'courthoop', 'park', 'parksky', 'ramps', 'cover', 'pondmap', 'pondback', 'pondbank', 'covemap', 'coveback', 'covebank', 'autumnmap', 'autumnback', 'autumnbank'].map(n => [n, 'img/' + n + '.webp' + VER]).concat([['back', 'img/lakeback.webp' + VER]]);
 const loading = Promise.all(pics.map(([n, src]) => new Promise((ok, no) => { const i = IMG[n] = new Image(); i.onload = () => { loaded++; ok() }; i.onerror = () => no(new Error(src)); i.src = src })));
 Season.set(Board.when(Date.now()).id.d);
 for (const n of ['map', 'spots', 'golfmap', 'pondmap', 'covemap', 'back', 'pondback', 'coveback', 'pondbank', 'covebank', 'autumnmap', 'autumnback', 'autumnbank', 'cover', 'court', 'park']) { const i = IMG[n]; Object.defineProperty(IMG, n, { get: () => i.complete && i.width ? Season.paint(n, i) : i }) }      // the season's own look
@@ -114,18 +114,19 @@ function spr(ctx, av, name, x, y, o = {}) {              // draw a figure standi
 }
 // a hat on the head in this frame. a: the frame's standing point
 function wear(ctx, av, name, n, a, at) {                 // at: where the head is, for pictures that aren't in heads.js
-  const h = HATS[n - 1], q = at || HEADS[av]?.[name]; if (!h || !q) return; const m = tackle(h.id), w = q[2] * h.w, H = w * m.height / m.width; ctx.imageSmoothingEnabled = w < m.width;
-  ctx.drawImage(m, Math.round(q[0] - a[0] - w / 2), Math.round(q[1] - a[1] - H * (1 - h.down)), Math.round(w), Math.round(H));
+  const h = HATS[n - 1], q = at || HEADS[av]?.[name]; if (!h || !q) return; const m = tackle(h.id), w = q[2] * h.w, H = w * m.height / m.width; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(m, Math.round(q[0] - a[0] - w / 2 + w * (h.x || 0)), Math.round(q[1] - a[1] - H * (1 - h.down)), Math.round(w), Math.round(H));
 }
 const paintNo = () => PAINTS.findIndex(p => p.id === P.equip.paint && has(p.id)) + 1, hatNo = () => HATS.findIndex(h => h.id === P.equip.hat && has(h.id)) + 1;
 function thing(ctx, name, x, y, w) { const f = FISHART[name], [sx, sy, sw, sh] = f || THG[name], k = w / sw, was = ctx.imageSmoothingEnabled; if (f) { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high' } ctx.drawImage(f ? IMG.fish : IMG.things, sx, sy, sw, sh, Math.round(x - w / 2), Math.round(y - sh * k / 2), Math.round(w), Math.round(sh * k)); ctx.imageSmoothingEnabled = was }
 const made = {}, sheet = (w, h, draw) => { const c = el('canvas', { width: w, height: h }); draw(c.getContext('2d')); return c };
 // bait and lure pictures: from the gear sheets, or pixel art from catalog.js with a dark outline, or the crankbait drawing in its own colors
-const tackle = id => made[id] ??= FINDART[id] ? sheet(FINDART[id][2], FINDART[id][3], x => x.drawImage(IMG.finds, ...FINDART[id], 0, 0, FINDART[id][2], FINDART[id][3])) : GEARART[id] ? sheet(GEARART[id][2], GEARART[id][3], x => x.drawImage(IMG.gear, ...GEARART[id], 0, 0, GEARART[id][2], GEARART[id][3])) : PIX[id] ? sheet(PIX[id][0].length + 2, PIX[id].length + 2, x => {
+const hatArt = id => { const r = HATS.find(h => h.id === id)?.r; return r && sheet(r[2], r[3], x => x.drawImage(IMG.hats, ...r, 0, 0, r[2], r[3])) };
+const tackle = id => made[id] ??= hatArt(id) || (FINDART[id] ? sheet(FINDART[id][2], FINDART[id][3], x => x.drawImage(IMG.finds, ...FINDART[id], 0, 0, FINDART[id][2], FINDART[id][3])) : GEARART[id] ? sheet(GEARART[id][2], GEARART[id][3], x => x.drawImage(IMG.gear, ...GEARART[id], 0, 0, GEARART[id][2], GEARART[id][3])) : PIX[id] ? sheet(PIX[id][0].length + 2, PIX[id].length + 2, x => {
   const at = (X, Y) => PIX[id][Y]?.[X] && PIX[id][Y][X] !== '.';
   PIX[id].forEach((row, Y) => [...row].forEach((ch, X) => { if (at(X, Y)) { x.fillStyle = INK.k; x.fillRect(X, Y + 1, 3, 1); x.fillRect(X + 1, Y, 1, 3) } }));
   PIX[id].forEach((row, Y) => [...row].forEach((ch, X) => { if (at(X, Y)) { x.fillStyle = INK[ch]; x.fillRect(X + 1, Y + 1, 1, 1) } }));
-}) : sheet(THG.lure[2], THG.lure[3], x => { x.drawImage(IMG.things, ...THG.lure, 0, 0, THG.lure[2], THG.lure[3]); if (id === 'bait4') { x.globalCompositeOperation = 'source-atop'; x.globalAlpha = .68; x.fillStyle = '#ffc81e'; x.fillRect(0, 0, 999, 999) } });
+}) : sheet(THG.lure[2], THG.lure[3], x => { x.drawImage(IMG.things, ...THG.lure, 0, 0, THG.lure[2], THG.lure[3]); if (id === 'bait4') { x.globalCompositeOperation = 'source-atop'; x.globalAlpha = .68; x.fillStyle = '#ffc81e'; x.fillRect(0, 0, 999, 999) } }));
 // the red tackle box, recolored for each size
 const boxArt = b => GEARART[b.id] ? tackle(b.id) : made[b.id] ??= sheet(THG.box[2], THG.box[3], x => {
   const put = () => x.drawImage(IMG.things, ...THG.box, 0, 0, THG.box[2], THG.box[3]); put();
@@ -267,6 +268,7 @@ async function enter(id, d, err, resume) {
   joined = Date.now(); Net.begin(sess);
   const mine = sess; Promise.resolve(save()).then(() => { if (sess === mine) { Store.watch(id, mine); joinBoard(log) } }); remember();
   { const S = Season.of(Board.when(Date.now()).id.d), k = 'gg-season', v = S + new Date().getFullYear(); try { if (localStorage.getItem(k) !== v) { localStorage.setItem(k, v); setTimeout(() => P && toast(Season.LIST[S].hello, 8000), 2500) } } catch {} }
+  if (!P.equip.santa) { P.equip.santa = '1'; save(); setTimeout(() => P && toast('You got a Santa hat! Put it on in the Market, under Show off.', 9000), 4000) }      // Erick's present to every player, said once
   ['pondmap', 'pondback', 'pondbank', 'covemap', 'coveback', 'covebank', 'autumnmap', 'autumnback', 'autumnbank', 'back', 'cover'].forEach((n, i) => setTimeout(() => IMG[n], 3000 + i * 600));      // paint the season onto the rest while nothing much is happening
   goTo(0); Object.assign(me, { x: HOME[0], y: HOME[1], dir: 'down', mv: false }); catches = 0; lastFish = null; F.st = 'idle';
   C = R = lineup = null; said.clear(); emoted = 0; $('emotes').hidden = true; invited.clear(); called.clear(); const cup = Cup.load(P.equip.cup, Net.now()); if (cup) cupJoin(cup.at, cup.k, cup.s); else delete P.equip.cup;      // back in the one I was in
@@ -726,9 +728,8 @@ function raceRows() {
     return el('div', { cls: 'it goal' + (lock ? ' locked' : '') }, el('div', {}, el('b', {}, q.n), el('p', {}, q.about), el('p', { cls: 'soft' }, [mine[q.id] ? `Your best: ${Race.clock(mine[q.id].v)}.` : 'You haven\'t ridden it yet.', top ? `Record: ${Race.clock(top.v)}, ${top.id === pid ? 'you' : top.r.n}.` : ''].join(' '))), el('button', { disabled: lock, on: () => raceStart(i, Math.round(Net.now() + (playing().length ? Race.WAIT : Race.SOLO))) }, lock ? 'Level ' + q.lvl : 'Race')) }));
 }
 function racePush() { if (waiting()) { if (!R.seen.size && R.at - Net.now() > 5000) R.at = Math.round(Net.now() + Race.SOLO) } else if (racing() && R.left && R.push <= 0) { R.left--; R.push = Race.BURST; tone(330, .3, .07, 'sawtooth', 0, 880) } }
-function flag(x, y, r, end) {                            // a gate lies flat on the road; the last one is checkered
-  const k = 1 + Math.sin(T * 5) * .06; g.save(); g.translate(x, y); g.scale(k, .62 * k); g.lineWidth = 7; g.strokeStyle = '#141224'; g.beginPath(); g.arc(0, 0, r + 2, 0, 7); g.stroke();
-  for (let i = 0; i < 16; i++) { g.strokeStyle = end ? i % 2 ? '#141224' : '#ffffff' : i % 2 ? '#ffd23e' : '#ff8a3b'; g.beginPath(); g.arc(0, 0, r, i * Math.PI / 8, (i + 1) * Math.PI / 8 + .02); g.stroke() } g.restore();
+function flag(x, y, r, end) {                            // a gate lies flat on the road, under the riders; the last one is checkered. Erick's, from party.py. r: to the middle of the ring
+  const k = r * 390 / 330 * (1 + Math.sin(T * 5) * .06); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(IMG.gates, end ? 333 : 1, 1, 330, 208, x - k, y - k * .63, k * 2, k * 1.26); g.imageSmoothingEnabled = false;
 }
 function drawGates() { const q = Race.COURSES[R.c], n = q.gates.length; for (const [i, a] of [[R.gate + 1, .4], [R.gate, 1]]) if (i < n) { g.globalAlpha = a; flag(...scr(...q.gates[i]), Race.NEAR * ZOOM * .8, i === n - 1); g.globalAlpha = 1 } }
 function drawRace() {                                    // the clock, lap and place, over the map
@@ -929,16 +930,29 @@ function shadeSky(y = 0, h = VH) {
 function glow(x, y, rad, a = 1) {                        // a warm light in the dark
   if (sky.dark < .05) return; const l = g.createRadialGradient(x, y, 0, x, y, rad); l.addColorStop(0, `rgba(255,214,130,${.5 * a * sky.dark})`); l.addColorStop(1, 'rgba(255,190,90,0)'); g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = l; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); g.restore();
 }
+// one of Erick's snowflakes, petals or leaves (party.py), turning as it falls. big: 0 to 2. Each size is made once. calm: places it fades away from, like my bobber: [x, y, how far]
+let calm = [], bobAt = null;
+function flake(X, Y, i, big, v, row = Season.id === 'winter' ? 0 : Season.id === 'spring' ? 1 : 2) {
+  let a = 1; for (const [x, y, r] of calm) a = Math.min(a, clamp(Math.hypot(X - x, Y - y) / r * 2 - 1, 0, 1)); if (a <= 0 || !IMG.falling.width) return;
+  const s = (row ? [12, 16, 21] : [9, 13, 18])[big], c = i % 4, m = made['flake' + row + c + big] ??= sheet(s * 2, s * 2, q => { q.imageSmoothingQuality = 'high'; q.drawImage(IMG.falling, c * 64, row * 64, 64, 64, 0, 0, s * 2, s * 2) });
+  g.save(); g.globalAlpha = a * (row ? 1 : .9); g.translate(X, Y); g.rotate(row ? Math.sin(T * 1.3 * v + i) * 1.2 + i : T * .3 * v + i); if (row) g.scale(1, .55 + .45 * Math.abs(Math.cos(T * 1.7 * v + i))); g.imageSmoothingEnabled = true; g.drawImage(m, -s / 2, -s / 2, s, s); g.restore();
+}
 // what the season drops from the sky, and fireflies on summer nights. px: how far the view has moved
 function falling(px = 0, py = 0, low = VH) {
   const S = Season.now, winter = Season.id === 'winter', n = S.n + (winter ? Math.round(150 * sky.rain) : 0);
-  for (let i = 0; i < n; i++) { const [x, y, v] = drops[i % 90], j = i / 90 | 0, sp = (winter ? 40 : 26) * v, X = ((x * VW + j * 97 - px * .9 + T * 14 * v + Math.sin(T * v + i) * 24) % VW + VW) % VW, Y = ((y * low + j * 53 - py * .9 + T * sp) % low + low) % low, s = winter ? 2 + (i % 3) : 3 + Math.round(Math.abs(Math.sin(T * 3 * v + i)) * 4); g.fillStyle = S.falls[i % S.falls.length]; g.fillRect(Math.round(X), Math.round(Y), s, winter ? s : 4) }
+  for (let i = 0; i < n; i++) { const [x, y, v] = drops[i % 90], j = i / 90 | 0, near = i % 90 < S.near, big = near && !j ? i % 3 : 0, sp = (winter ? 40 : 26) * v * (1 + big * .3), X = ((x * VW + j * 97 - px * .9 + T * 14 * v + Math.sin(T * v + i) * 24) % VW + VW) % VW, Y = ((y * low + j * 53 - py * .9 + T * sp) % low + low) % low;
+    if (near && !j) flake(X, Y, i, big, v); else { g.fillStyle = S.falls[i % S.falls.length]; g.fillRect(Math.round(X), Math.round(Y), 2 + i % 2, 2 + i % 2) } }      // the far ones stay small dots
   if (S.flies && sky.dark > .3) for (let i = 0; i < 26; i++) { const [x, y, v] = drops[i], a = Math.max(0, Math.sin(T * v * 1.6 + i * 2.4)) * sky.dark, X = ((x * VW - px * .9 + Math.sin(T * .5 * v + i) * 40) % VW + VW) % VW, Y = ((y * low - py * .9 + Math.cos(T * .4 * v + i * 2) * 26) % low + low) % low; g.fillStyle = `rgba(214,255,110,${a * .25})`; g.fillRect(X - 5, Y - 5, 12, 12); g.fillStyle = `rgba(240,255,150,${a})`; g.fillRect(X, Y, 3, 3) }
 }
-// a bulb, brighter after dark
-function bulb(x, y, n, s = 3) { const on = Math.sin(T * 2.2 + n * 2.1) > -.5; if (on && sky.dark > .05) { g.globalAlpha = .3 * sky.dark; g.fillStyle = Season.HUES[n % 5]; g.fillRect(Math.round(x - s * 1.5), Math.round(y - s * 1.5), s * 4, s * 4); g.globalAlpha = 1 } g.fillStyle = on ? Season.HUES[n % 5] : '#3a3550'; g.fillRect(Math.round(x), Math.round(y), s, s) }
+// a bulb, brighter after dark. x, y: the middle of its top. s: how wide. From 5 up it's one of Erick's (bulbs.py: five lit and the same five off), and smaller than that a square in the same colors
+function bulb(x, y, n, s = 3) {
+  n %= 5; const on = Math.sin(T * 2.2 + n * 2.1 + x * .001) > -.5, c = Season.HUES[n], i = IMG.bulbs ||= Object.assign(new Image(), { src: 'img/bulbs.webp' + VER }), big = s >= 5 && i.complete && i.width, h = big ? s * 52 / 32 : s;
+  if (on && sky.dark > .05) { const r = big ? s * 1.7 : s * 2, m = made['halo' + n] ??= sheet(32, 32, q => { const l = q.createRadialGradient(16, 16, 0, 16, 16, 16); l.addColorStop(0, c); l.addColorStop(1, c + '00'); q.fillStyle = l; q.fillRect(0, 0, 32, 32) }); g.globalAlpha = .65 * sky.dark; g.drawImage(m, x - r, y + h * .6 - r, r * 2, r * 2); g.globalAlpha = 1 }
+  if (!big) { g.fillStyle = on ? c : Season.OFF[n]; g.fillRect(Math.round(x - s / 2), Math.round(y), s, s); return }
+  const k = s < 9 ? 2 : 1, m = k > 1 ? made.bulbs2 ??= sheet(80, 52, q => { q.imageSmoothingQuality = 'high'; q.drawImage(i, 0, 0, 80, 52) }) : i; soft(() => g.drawImage(m, n * 32 / k, on ? 0 : 52 / k, 32 / k, 52 / k, x - s / 2, y - 1, s, h));
+}
 // bulbs on a wire that hangs a little between two points
-function wire(x0, y0, x1, y1, sag = 6, gap = 14, s = 4) { const n = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) / gap)), at = i => [lerp(x0, x1, i / n), lerp(y0, y1, i / n) + Math.sin(i / n * Math.PI) * sag]; g.strokeStyle = '#141224'; g.lineWidth = 2; g.beginPath(); for (let i = 0; i <= n; i++) g.lineTo(...at(i)); g.stroke(); for (let i = 0; i <= n; i++) bulb(at(i)[0] - s / 2, at(i)[1], i, s) }
+function wire(x0, y0, x1, y1, sag = 6, gap = 14, s = 4) { const n = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) / gap)), at = i => [lerp(x0, x1, i / n), lerp(y0, y1, i / n) + Math.sin(i / n * Math.PI) * sag]; g.strokeStyle = '#141224'; g.lineWidth = 2; g.beginPath(); for (let i = 0; i <= n; i++) g.lineTo(...at(i)); g.stroke(); for (let i = 0; i <= n; i++) bulb(...at(i), i, s) }
 // Erick's Christmas tree, made by xmas.py: its size, its foot, its star, and each bulb with its color. Only loaded in its season
 const XMAS = { w: 352, h: 541, foot: [169, 526], star: [170, 29], bulbs: [[183, 98, '#ffe04a'], [218, 145, '#6cb6ff'], [134, 151, '#a8f25a'], [177, 183, '#a8f25a'], [107, 193, '#6cb6ff'], [146, 222, '#ffe04a'], [172, 239, '#a8f25a'], [126, 309, '#a8f25a'], [198, 348, '#6cb6ff'], [114, 360, '#ffe04a'], [169, 365, '#a8f25a'], [79, 395, '#ffe04a'], [260, 382, '#ffe04a']] };
 // x, y: the foot of it. k: 1 is 92 tall. The bulbs and the star brighten and dim in turn, and glow after dark
@@ -950,8 +964,8 @@ function xmas(x, y, k = 1) {
 }
 // the lights on the map: in the trees, and on the places to go
 function drawLights() {
-  if (!Season.lights) return; for (const [x, y, c] of Season.bulbs(place().map)) { if (!here && x > 1146 && y > 1106 && x < 1264 && y < 1188) continue; const X = x * place().w / IMG[place().map].width * ZOOM - cam.x, Y = y * place().w / IMG[place().map].width * ZOOM - cam.y; if (X > -4 && X < VW && Y > -4 && Y < VH) bulb(X, Y, c, 3) }
-  const w = (a, b, c, d, s) => { const [x, y] = scr(a, b), [X, Y] = scr(c, d); if (Math.max(x, X) > 0 && Math.min(x, X) < VW && Math.max(y, Y) > 0 && Math.min(y, Y) < VH) wire(x, y, X, Y, s, 12, 3) };
+  if (!Season.lights) return; for (const [x, y, c] of Season.bulbs(place().map)) { if (!here && x > 1146 && y > 1106 && x < 1264 && y < 1188) continue; const X = x * place().w / IMG[place().map].width * ZOOM - cam.x, Y = y * place().w / IMG[place().map].width * ZOOM - cam.y; if (X > -4 && X < VW && Y > -4 && Y < VH) bulb(X + 1, Y, c, 3) }
+  const w = (a, b, c, d, s) => { const [x, y] = scr(a, b), [X, Y] = scr(c, d); if (Math.max(x, X) > 0 && Math.min(x, X) < VW && Math.max(y, Y) > 0 && Math.min(y, Y) < VH) wire(x, y, X, Y, s, 14, 6) };
   const [mx, my] = place().shop, z = place().z; w(mx - 41 * z, my - 18 * z, mx, my - 35 * z, 1); w(mx, my - 35 * z, mx + 27 * z, my - 22 * z, 1); w(mx - 25 * z, my - 14 * z, mx + 21 * z, my - 14 * z, 1);
   if (!here) { w(508, 353, 536, 341, 1); w(536, 341, 566, 353, 1); w(712, 311, 738, 311, 3); w(673, 308, 703, 308, 2); w(159, 302, 212, 302, 5) }
 }
@@ -1300,6 +1314,7 @@ function angler(av, x, y, st, t, o) {                    // st: idle charge cast
     let bx = tx, by = ty + 26;                           // bobber hangs from the tip until cast
     const fly = st === 'cast' ? clamp((t - .38) / .55, 0, 1) : ['wait', 'bite', 'hold', 'run', 'lure', 'slack', 'snag'].includes(st) ? 1 : 0;
     if (fly) { bx = lerp(tx, wx, fly); by = lerp(ty, wy, fly) - Math.sin(fly * Math.PI) * 110 }
+    if (o.id === pid) bobAt = fly ? [bx, by] : null;
     const under = st === 'bite' || st === 'hold' || st === 'run';
     if (work && st === 'lure') { g.strokeStyle = '#e6f6ff99'; g.lineWidth = 2; g.beginPath(); for (const q of [-1, 1]) { g.moveTo(bx, by - 5); g.lineTo(bx + q * 13 * sz - 0, by - 24 * sz) } g.stroke() }      // the wake it leaves
     if (fly === 1 && !work && !high) { g.strokeStyle = '#cfe9ff99'; g.lineWidth = 2; for (const q of [0, .5]) { const r = ((T * .8 + q) % 1); g.globalAlpha = 1 - r; g.beginPath(); g.ellipse(bx, by, 8 + r * 26 * sz * (under ? 1.6 : 1), 3 + r * 8 * sz, 0, 0, 7); g.stroke() } g.globalAlpha = 1 }
@@ -1314,7 +1329,7 @@ function angler(av, x, y, st, t, o) {                    // st: idle charge cast
     spr(g, av, n, x + (o.lean || 0) * 6, y, { hat: o.hat });
     rodLine(o.pole, o.reel, hx, hy, mx, my, tx, ty);
     g.save(); g.beginPath(); g.arc(hx, hy, 7, 0, 7); g.clip(); spr(g, av, n, x + (o.lean || 0) * 6, y); g.restore();      // fingers around the handle
-    if (st === 'bite') { const p = Math.floor(T * 10) % 2; text('!!', x, y - 176, 54 + p * 6, '#ff3b30') }
+    if (st === 'bite') { const p = Math.floor(T * 10) % 2; text('!!', x, y - (o.hat ? 206 : 176), 54 + p * 6, '#ff3b30') }
   }
   if (!o.afloat) tag(av, o.name, x, y + 26, 18, o.col, 1); if (o.id) bubble(o.id, x, y - (o.hat ? 196 : 176));
 }
@@ -1341,7 +1356,7 @@ function bankside(sh, row, cam) {
     p(-58, 116, '#141224', sh + 16, 24); p(-54, 108, '#4b3420', sh + 14, 22); p(-54, 40, '#6d5030', sh + 14, 8);
   }
 }
-function leaffall() { for (const [x, y, v, p] of drift) { const X = ((x * VW + T * 14 * v + Math.sin(T * v + p * 9) * 26 - lake.cam * .5) % VW + VW) % VW, Y = (y * VH + T * 26 * v) % (lake.shore + 40), w = Math.abs(Math.sin(T * 3 * v + p * 7)); g.fillStyle = p > .6 ? '#ff9630' : p > .3 ? '#e2d034' : '#c8501c'; g.fillRect(Math.round(X), Math.round(Y), 3 + Math.round(w * 4), 4) } }
+function leaffall() { drift.forEach(([x, y, v, p], i) => flake(((x * VW + T * 14 * v + Math.sin(T * v + p * 9) * 26 - lake.cam * .5) % VW + VW) % VW, (y * VH + T * 26 * v) % (lake.shore + 40), i, i % 3, v, 2)) }
 // two lines on the same fish: how far to the side it is for someone at x, when it's fx to the side of someone at from
 const toFish = (x, from, fx) => { const d = out(); return (mid(from, d) - mid(x, d)) / reach(d) + fx };
 Golf.img = () => IMG.golfball; Golf.art = () => IMG.golfart;
@@ -1381,8 +1396,8 @@ function drawLake(dt) {
   const st = F.st === 'fight' ? (F.run ? 'run' : 'hold') : F.st === 'lure' && !held ? 'slack' : F.walk ? 'walk' : F.st === 'idle' && saying(pid) === 3 ? 'yay' : F.st, wet = F.st === 'lure' || (F.st === 'bite' && luring());
   drawGrand(me.sx, y); angler(P.av, me.sx, y, st, F.walk ? T : F.t, { dir: F.walk, high: F.snag?.tree, cast: out(), leap: F.st === 'fight' && F.mv === 'jump' ? { me: 1, k: F.fish.k, lb: F.fish.lb, side: F.fx, a: 1 - F.mvT / Fight.LAST.jump } : null, bend: F.st === 'fight' ? .3 + F.ten / 140 + (F.big ? .22 + Math.sin(T * 11) * .05 : 0) + (F.mv === 'dash' || F.mv === 'dive' ? .3 : 0) : F.snag ? .75 + Math.sin(T * 14) * .15 : 0, fx: F.snag ? F.snag.fx : wet ? F.lx : F.st === 'fight' ? F.help ? toFish(me.sx, seen.get(playing().find(o => o.id === F.help.id)?.peer)?.sx ?? me.sx, F.fx) : F.fx : 0, lure: F.snag ? F.snag.it.lure && F.snag.it : luring() ? eq('bait') : null, roll: F.roll, side: F.side, lean: F.st === 'fight' || F.st === 'lure' ? lean() : 0, pull: F.pull > 0, shadow: F.st === 'fight' && !pl.blind ? F.fish.lb : 0, pole: GEAR.pole.items.indexOf(eq('pole')), reel: GEAR.reel.items.indexOf(eq('reel')), name: P.name, hat: hatNo(), col: '#fff3d6', fish: F.st === 'yay' ? lastFish?.k : null, id: pid, lb: lastFish?.lb, dip: F.dip > 0, splash: F.splash, afloat: me.boat });
   if (me.boat) { hull(me.boat, Bank.BOATAT - cam, y, true); for (const q of all) if (q.mate) tag(q.o.av, q.o.name, seen.get(q.o.peer).sx, y + 36, 18, AVATARS[q.o.av].c, 1); tag(P.av, P.name, me.sx, y + 36, 18, '#fff3d6', 1) }
-  if (here && !me.boat && Season.id === 'fall') leaffall();
-  drawWeather(lake.cam * .5); drawGrand(me.sx, y, 1);
+  calm = bobAt ? [[...bobAt, 60]] : []; if (here && !me.boat && Season.id === 'fall') leaffall();
+  drawWeather(lake.cam * .5); calm = []; drawGrand(me.sx, y, 1);
   // power and tension bars, over the water
   const w = VW < 700 ? 270 : 360, bx = (VW - w) / 2, low = n => Math.max(hz + 22, (n + App.safe.top) * q);          // low: under the buttons on the right, which end n down the page
   const by = Math.round(!tall ? hz + (VH > 700 ? 22 : -74) : F.st === 'fight' || F.st === 'bite' ? low(262) : Math.min(low(296), y - 192));      // upright phones have room over the water, wide screens over the trees
@@ -1436,7 +1451,7 @@ function drawGarage(dt) {
   const full = Aquarium.END * z, want = full <= VW ? (full - VW) / 2 : clamp(GV.x * z - VW / 2, 0, full - VW); GV.cam = GV.cam == null || full <= VW ? want : lerp(GV.cam, want, Math.min(1, dt * 7)); const X = -Math.round(GV.cam);
   GV.at0 = [X, Y, z]; g.fillStyle = '#0d0b1a'; g.fillRect(0, 0, VW, VH); g2 = g; Garage.draw({ q: g, X, Y, z, d: GV.d, T, h: VH - Y, art: garageArt, own: GV.id === pid });
   if (X + Aquarium.LEFT * z < VW + 20) Aquarium.draw({ q: g, X, Y, z, d: GV.d, T, h: VH - Y, art: garageArt, near: byTank() ? GV.x : 0 });
-  if (Season.lights) { const y = Math.max(26, Y - 122 * z); for (let i = 0; i < 12; i++) wire(X + (-15 + i * 85) * z, y, X + (70 + i * 85) * z, y, 7 * z, 22, 5); const t = X + 682 * z; xmas(t, Y + 14 * z, z * .85) }
+  if (Season.lights) { const y = Math.max(26, Y - 122 * z); for (let i = 0; i < 12; i++) wire(X + (-15 + i * 85) * z, y, X + (70 + i * 85) * z, y, 7 * z, 30, 13); const t = X + 682 * z; xmas(t, Y + 14 * z, z * .85) }
   for (const o of guests()) { const s = smooth(o, dt); s.gx = s.gx == null || Math.abs(s.gx - o.wx) > 200 ? o.wx : lerp(s.gx, o.wx, Math.min(1, dt * 10)); stroller(o.av, X + s.gx * z, y, o.st === 'walk', o.fx < 0 ? -1 : 1, { name: o.name, hat: o.hat, col: AVATARS[o.av].c, id: o.id }) }
   stroller(P.av, X + GV.x * z, y, !!d, GV.dir, { name: P.name, hat: hatNo(), col: '#fff3d6', id: pid });
 }
@@ -1810,7 +1825,7 @@ function drawGolf(dt) {
     if (e.k === 'in') { tone(260, .08, .1, 'square'); const d = e.n - e.par, won = Golf.pay(e.n, e.par, P.lvl, s.team) * (Golf.wild(s) === 'gold' ? 3 : 1); GF.won = won; if (d < 0) GF.party = { t: T, big: d < -1 || e.n === 1 }; if (won) { GF.coins = (GF.coins || 0) + won; P.coins += won; hud(); save() } tune(d < 0 || e.n === 1 ? [523, 659, 784, 1047, 1319] : d === 0 ? [523, 659, 784] : [440, 392], .09); if (d <= 0) App.buzz([30, 30, 60]); if (e.n === 1 && !s.by) onBoard(b => { Board.add(b, 'ace'); const got = Board.check(b, Date.now()); saveBoard(); for (const m of got) toast('Achievement: ' + m.n + '!', 5000) }) }
     if (e.k === 'up') { GF.won = 0; tune([392, 330], .12) } if (e.k === 'done') golfDone();
   }
-  const pals = golfPals(s, dt), [bx, by] = Golf.draw({ q: g, s, cam: GF.cam, VW, VH, T, dt, season: Season.id, words: text, others: pals, me: (x, y, k, up) => { Golf.golfer(g, spr, P.av, x, y, k, ...Golf.act(s), s.club, { ...golfKit(P.av, hatNo()), up }); bubble(pid, x - 76 * k, y - 190 * k) }, top, foot }); if (Golf.world(s) === 'home') falling(GF.cam.a * 300, 0); party();
+  const pals = golfPals(s, dt), [bx, by] = Golf.draw({ q: g, s, cam: GF.cam, VW, VH, T, dt, season: Season.id, words: text, others: pals, me: (x, y, k, up) => { Golf.golfer(g, spr, P.av, x, y, k, ...Golf.act(s), s.club, { ...golfKit(P.av, hatNo()), up }); bubble(pid, x - 76 * k, y - 190 * k) }, top, foot }); if (Golf.world(s) === 'home') { calm = [[bx, by, 80], [bx + 96, by - 34, 120]]; falling(GF.cam.a * 300, 0); calm = [] } party();
   if (s.st === 'done' || panelKind) return; const h = s.hs[s.i], putt = s.club === Golf.PUTT, aiming = ['aim', 'power', 'swing'].includes(s.st), w = tall ? Math.min(268, VW - 14 - Math.round(122 * u)) : 268, x = tall ? 14 : Math.round(VW / 2 - w / 2), o = Golf.over(s), bend = Golf.bends(s);      // the card along the top. bend: how far a putt goes to the right, and the hole is about 4 wide
   boxy(x, y, w, 46, '#0b2350'); g.fillStyle = '#dd1322'; g.fillRect(x + 8, y + 7, 30, 22); g.fillStyle = '#fff3d6'; g.fillRect(x + 6, y + 6, 3, 34); text(s.i + 1 + '', x + 23, y + 24, 20); text(`Par ${h.par}   Shot ${s.st === 'sunk' || Golf.AWAY.includes(s.st) ? Math.max(1, s.shots) : s.shots + 1}`, x + 48, y + 18, 18, '#fff3d6', 'left'); text(s.st === 'sunk' ? 'Total ' + Golf.vs(o) : putt && aiming ? s.tap ? 'Tap in' : Math.abs(bend) < 1 ? 'Straight putt' : `Slopes ${bend > 0 ? 'right' : 'left'}${Math.abs(bend) > 6 ? ' a lot' : ''}` : [Math.round(Golf.toPin(s) / Golf.YD) + ' yd', s.card.length ? 'Total ' + Golf.vs(o) : Golf.LIE[s.lie][0]].join('   '), x + 48, y + 38, 17, '#ffd23e', 'left');
   if (!putt) { const X = x + w - 34, Y = y + 17, a = s.wind.a - GF.cam.a - Math.PI / 2; g.save(); g.translate(X, Y); g.rotate(a); for (const [c, q] of [['#141224', 2], ['#8fd0ff', 0]]) { g.fillStyle = c; g.beginPath(); g.moveTo(13 + q, 0); g.lineTo(1, -8 - q); g.lineTo(1, -3 - q); g.lineTo(-12 - q, -3 - q); g.lineTo(-12 - q, 3 + q); g.lineTo(1, 3 + q); g.lineTo(1, 8 + q); g.fill() } g.restore(); text('Wind ' + Math.round(s.wind.w), X, y + 41, 15) }      // which way it blows from where they stand
@@ -2122,10 +2137,11 @@ function mark(p, a, foot, need, at) {
   if (need) { const d = Hoops.far(p) || 1, o = 58 + Math.sin(T * 8) * 7, ux = p.x / d, uz = d < 30 ? 1 : p.z / d, e = at(p.x + ux * (o + 34), 0, p.z + uz * (o + 34)), l = at(p.x + ux * o - uz * 24, 0, p.z + uz * o + ux * 24), r = at(p.x + ux * o + uz * 24, 0, p.z + uz * o - ux * 24); g.beginPath(); g.moveTo(e.x, e.y); g.lineTo(l.x, l.y); g.lineTo(r.x, r.y); g.closePath(); g.lineWidth = 6; g.strokeStyle = '#141224'; g.stroke(); g.fillStyle = '#ffd23e'; g.fill() }
 }
 // a button's picture: the rider's own outline in white. f: which frame. extra: small lines or a ball beside it
-const ICON = { dart: ['.........ww.', '........www.', '.......wwwww', '.......wwww.', '......ww....', '.....ww.....', '...www......', '..www.......', '.ww.........', 'w...........'], hook: ['.......www..', '.......w.w..', '.......www..', '........w...', '........w...', '.w......w...', 'www.....w...', '.w......w...', '.ww....ww...', '..wwwwww....'], yank: ['.....ww.....', '....wwww....', '...wwwwww...', '..wwwwwwww..', '....wwww....', '....wwww....', '....wwww....', '....wwww....', '............', '..wwwwwwww..'], reel: ['...wwwww....', '..w.....w...', '.w..www..w..', '.w.wwwww.w..', '.w.wwwww.www', '.w..www..w.w', '..w.....w.ww', '...wwwww....'], talk: ['.wwwwwwwwww.', 'wwwwwwwwwwww', 'ww..ww..ww.w', 'ww..ww..ww.w', 'wwwwwwwwwwww', '.wwwwwwwwww.', '..www.......', '..ww........', '..w.........'], boat: ['.....ww.....', '.....www....', '.....wwww...', '.....wwwww..', '.....ww.....', 'wwwwwwwwwwww', '.wwwwwwwwww.', '..wwwwwwww..'], flag: ['..wwww......', '..wwwwwww...', '..wwwwwwwww.', '..wwwwwww...', '..wwww......', '..ww........', '..ww........', '..ww........', '..ww........', 'wwwwwww.....'], club: ['.........ww.', '........ww..', '.......ww...', '......ww....', '.....ww.....', '....ww......', 'wwwwww......', 'wwwwww......', '.wwww....ww.', '.........ww.'], fish: ['....www.....', '..wwwwwww..w', '.ww.wwwwwwww', 'wwwwwwwwwww.', '.wwwwwwwwwww', '..wwwwwww..w', '....www.....'], door: ['.....ww.....', '...wwwwww...', '.wwwwwwwwww.', 'wwwwwwwwwwww', '.ww......ww.', '.ww.wwww.ww.', '.ww......ww.', '.ww.wwww.ww.', '.ww......ww.'], brush: ['.........ww.', '........wwww', '.......wwww.', '......wwww..', '..www.www...', '.wwwww.w....', '.wwwww......', 'wwwwww......', 'wwwww.......', 'www.........'], spin: ['...wwwww..w.', '..ww...ww.ww', '.ww.....wwww', '.w.....wwwww', '............', 'wwwww.....w.', 'wwww.....ww.', 'ww.ww...ww..', '.w..wwwww...'] };
+// or one of Erick's, from buttons.py, in this order. The Market's stays a small house, because Erick's Garage is only for garages
+const BTNART = ['dart', 'hook', 'yank', 'reel', 'talk', 'boat', 'flag', 'club', 'fish', 'door', 'brush', 'spin'], ICON = { home: ['.....ww.....', '...wwwwww...', '.wwwwwwwwww.', 'wwwwwwwwwwww', '.ww......ww.', '.ww.wwww.ww.', '.ww......ww.', '.ww.wwww.ww.', '.ww......ww.'] };
 const padShow = on => { $('bb').hidden = !on; $('joy').className = $('bbs').className = ''; $('b1').hidden = $('b2').hidden = $('b3').hidden = false; $('b4').hidden = true }, padSet = (id, s, f, x, c) => { setText($(id).children[1], s); padIcon(id, f, x); $(id).className = c };
 const padRoom = () => innerWidth < 700 && innerHeight > innerWidth ? 196 : 92;      // how much of the screen's foot the round buttons need, where they'd cover the rider
-const padIcon = (id, f, extra) => { const key = P.av + f + extra; if ($(id).dataset.k === key) return; $(id).dataset.k = key; const x = $(id).firstElementChild.getContext('2d'), [sx, sy, w, h] = HOOPER[P.av][f].r, k = 34 / Math.max(w, h); x.clearRect(0, 0, 40, 40); x.globalCompositeOperation = 'source-over'; if (ICON[extra]) { x.fillStyle = '#fff'; return ICON[extra].forEach((r, j) => [...r].forEach((c, i) => { if (c === 'w') x.fillRect(2 + i * 3, 20 - ICON[extra].length * 1.5 + j * 3, 3, 3) })) } x.drawImage(IMG.hoop, sx, sy, w, h, 20 - w * k / 2, 38 - h * k, w * k, h * k); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, 40, 40); x.globalCompositeOperation = 'source-over'; for (const [a, b, c, d] of { ball: [[17, 0, 7, 5]], low: [[31, 27, 7, 7]], fast: [[0, 14, 8, 2], [0, 21, 6, 2], [0, 28, 8, 2]], hand: [[33, 12, 6, 3], [33, 18, 6, 3]], up: [[2, 4, 3, 10], [35, 4, 3, 10]], wall: [[36, 4, 3, 34]] }[extra]) x.fillRect(a, b, c, d) };
+const padIcon = (id, f, extra) => { const key = P.av + f + extra; if ($(id).dataset.k === key) return; $(id).dataset.k = key; const c = $(id).firstElementChild, x = c.getContext('2d'), art = BTNART.indexOf(extra), [sx, sy, w, h] = HOOPER[P.av][f].r, k = 34 / Math.max(w, h); c.className = art < 0 ? '' : 'art'; c.width = c.height = art < 0 ? 40 : 160; if (art >= 0) return x.drawImage(IMG.buttons, art * 160, 0, 160, 160, 0, 0, 160, 160); x.clearRect(0, 0, 40, 40); x.globalCompositeOperation = 'source-over'; if (ICON[extra]) { x.fillStyle = '#fff'; return ICON[extra].forEach((r, j) => [...r].forEach((c, i) => { if (c === 'w') x.fillRect(2 + i * 3, 20 - ICON[extra].length * 1.5 + j * 3, 3, 3) })) } x.drawImage(IMG.hoop, sx, sy, w, h, 20 - w * k / 2, 38 - h * k, w * k, h * k); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, 40, 40); x.globalCompositeOperation = 'source-over'; for (const [a, b, c, d] of { ball: [[17, 0, 7, 5]], low: [[31, 27, 7, 7]], fast: [[0, 14, 8, 2], [0, 21, 6, 2], [0, 28, 8, 2]], hand: [[33, 12, 6, 3], [33, 18, 6, 3]], up: [[2, 4, 3, 10], [35, 4, 3, 10]], wall: [[36, 4, 3, 34]] }[extra]) x.fillRect(a, b, c, d) };
 // 21 and HORSE: a line for each player, with whose turn it is, and what's going on underneath
 function manyScore() {
   const m = HC.m, b = m.ball, at = b.by >= 0 ? b.by : horse() || m.ft ? b.who : -1, my = at === HC.i, n = at >= 0 && !my ? nameOf(at) : '', late = m.live && !m.over && b.st === 'held' && m.clock < 8;
@@ -2192,7 +2208,7 @@ function prompt() {
   const run = scene === 'ride' && (racing() || waiting()), n = scene === 'ride' && !run ? near() : '', st = F.st;
   let act = '', hint = '', pic = 'hook';
   if (run) { act = racing() ? R.left ? `Boost ${R.left}` : '' : !R.seen.size && R.at - Net.now() > 5000 ? 'Start now' : ''; pic = racing() ? 'fast' : 'flag'; hint = act && !touch ? 'Space is the red button' : '' }
-  else if (scene === 'ride') { pic = { home: 'door', lake: 'fish', court: 'ball', garage: 'door', park: 'spin', golf: 'flag', folk: 'talk', boat: 'boat', dock: 'boat' }[n]; act = n === 'home' ? 'Go in' : n === 'lake' ? 'Fish' : n === 'court' ? 'Play' : n === 'garage' ? 'Go in' : n === 'park' ? 'Tricks' : n === 'golf' ? 'Golf' : n === 'folk' ? 'Talk' : n === 'boat' ? boatNo() ? 'Boat' : 'Boats' : n === 'dock' ? 'Dock' : ''; hint = touch ? '' : n === 'boat' ? boatNo() ? 'Press Space to get in your boat' : 'Press Space to look at boats' : n === 'dock' ? 'Press Space to tie up at the dock' : n === 'court' ? touch ? '' : 'Press Space to play basketball' : n === 'folk' ? touch ? '' : `Press Space to talk to ${Folk.LIST[folkNear()]?.name}` : n === 'garage' ? touch ? '' : 'Press Space to go into your garage' : n === 'park' ? touch ? '' : 'Press Space to do bike tricks' : n === 'golf' ? touch ? '' : 'Press Space to play golf' : n === 'home' ? touch ? '' : 'Press Space to turn in fish and shop' : n === 'lake' ? touch ? '' : 'Press Space to fish here' : '' }
+  else if (scene === 'ride') { pic = { home: 'home', lake: 'fish', court: 'ball', garage: 'door', park: 'spin', golf: 'flag', folk: 'talk', boat: 'boat', dock: 'boat' }[n]; act = n === 'home' ? 'Go in' : n === 'lake' ? 'Fish' : n === 'court' ? 'Play' : n === 'garage' ? 'Go in' : n === 'park' ? 'Tricks' : n === 'golf' ? 'Golf' : n === 'folk' ? 'Talk' : n === 'boat' ? boatNo() ? 'Boat' : 'Boats' : n === 'dock' ? 'Dock' : ''; hint = touch ? '' : n === 'boat' ? boatNo() ? 'Press Space to get in your boat' : 'Press Space to look at boats' : n === 'dock' ? 'Press Space to tie up at the dock' : n === 'court' ? touch ? '' : 'Press Space to play basketball' : n === 'folk' ? touch ? '' : `Press Space to talk to ${Folk.LIST[folkNear()]?.name}` : n === 'garage' ? touch ? '' : 'Press Space to go into your garage' : n === 'park' ? touch ? '' : 'Press Space to do bike tricks' : n === 'golf' ? touch ? '' : 'Press Space to play golf' : n === 'home' ? touch ? '' : 'Press Space to turn in fish and shop' : n === 'lake' ? touch ? '' : 'Press Space to fish here' : '' }
   else {
     const lure = luring();
     act = st === 'idle' || st === 'cast' || st === 'snag' ? 'Cast' : st === 'charge' ? 'Let go' : lure && st !== 'bite' ? 'Reel' : 'Yank'; pic = act === 'Reel' ? 'reel' : act === 'Yank' ? 'yank' : 'hook';
