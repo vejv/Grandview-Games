@@ -234,3 +234,8 @@ input::placeholder{color:#8fa6cf;opacity:1}
 #oche p{margin:3px 0 0;text-align:center;font-size:17px;line-height:21px;white-space:nowrap;color:#cfe0fb}#oche.late p{color:#ffa24d}
 .darts #bBack{left:auto;right:16px;top:124px}
 .darts #toasts{top:auto;bottom:16px}@media(max-width:480px){.darts #toasts{bottom:206px}#oche.cricket{width:212px;padding:5px 3px}#oche.cricket div{font-size:16px;padding:0 3px}#oche.cricket canvas,#oche.cricket i{width:16px;height:16px;line-height:16px}#oche.cricket .top i{height:20px;line-height:20px;font-size:13px;letter-spacing:-.5px}#oche.cricket b{width:32px;font-size:18px}}
+/* the fish log on a phone, upright or sideways: bigger letters, the smallest ones most */
+@media(max-width:480px),(max-height:480px){.log .it b{font-size:25px}.log .it p,.log .win>.soft{font-size:22px}.log .it p.soft{font-size:21px;color:#b9cdf0}.log .it .money{font-size:27px}.log .it p{text-wrap:pretty}}
+/* upright, the picture, name and coins share the top line and the rest gets the full width */
+@media(max-width:480px){.log .it{grid-template-columns:auto minmax(0,1fr) auto;row-gap:5px}.log .it>div{display:contents}.log .it p{grid-column:1/-1;order:9}.log .it .money{grid-column:3;text-align:end}}
+@media(max-width:350px){.log .it .money{grid-column:2;text-align:start}}
