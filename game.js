@@ -72,7 +72,7 @@ function useBait(id) {
 }
 const unlocked = it => opened(it, P.lvl, +P.equip.old || 0);      // equip.old is the level this player had when the levels went from 10 to 40
 const cap = () => has('cooler2') ? 20 : has('cooler') ? 10 : 5;
-const freshPlayer = name => ({ name, av: 'jagger', coins: 0, xp: 0, lvl: 1, owned: ['pole0', 'reel0', 'bait0', 'box0'], equip: { pole: 'pole0', reel: 'reel0', bait: 'bait0', box: 'box0', t0: 'bait0', old: '0' }, bucket: [], log: {}, sess: '', turn: 0, made: Date.now(), seen: Date.now() });
+const freshPlayer = name => ({ name, av: 'jagger', coins: 0, xp: 0, lvl: 1, owned: ['pole0', 'reel0', 'bait0', 'box0'], equip: { pole: 'pole0', reel: 'reel0', bait: 'bait0', box: 'box0', t0: 'bait0', old: '0' }, bucket: [], log: {}, sess: '', turn: 0, made: Net.now(), seen: Date.now() });
 
 const CROWD = 6, CROWDED = 'Six';                        // how many can be out at once. Each game in the game (basketball, darts, golf) is still for up to four
 let P = null, pid = null, sess = null, joined = 0;      // the signed-in player
@@ -265,7 +265,7 @@ async function enter(id, d, err, resume) {
   if (playing().length >= CROWD) { err.textContent = CROWDED + ' players are already out riding. Try again when someone leaves.'; pid = null; return false }
   P = Object.assign(freshPlayer(d.name), JSON.parse(JSON.stringify(d))); P.equip = Object.assign(freshPlayer('').equip, d.equip); if (!d.equip?.t0) delete P.equip.t0; if (!d.equip?.old) P.equip.old = String(P.lvl); P.av = riderOf(P.av, id); if (id === CREATOR) everything(); fixPack(!d.equip?.box);
   const log = JSON.parse(JSON.stringify(P.log)); sess = P.sess = resume || uid(); if (!resume) P.turn = (P.turn || 0) + 1;   // the rules let only the newest turn save
-  joined = Date.now(); Net.begin(sess);
+  joined = Net.now(); Net.begin(sess);      // the server's clock: the rules refuse a made-up time
   const mine = sess; Promise.resolve(save()).then(() => { if (sess === mine) { Store.watch(id, mine); joinBoard(log) } }); remember();
   { const S = Season.of(Board.when(Date.now()).id.d), k = 'gg-season', v = S + new Date().getFullYear(); try { if (localStorage.getItem(k) !== v) { localStorage.setItem(k, v); setTimeout(() => P && toast(Season.LIST[S].hello, 8000), 2500) } } catch {} }
   if (!P.equip.santa) { P.equip.santa = '1'; save(); setTimeout(() => P && toast('You got a Santa hat! Put it on in the Market, under Show off.', 9000), 4000) }      // Erick's present to every player, said once
@@ -1982,7 +1982,7 @@ function courtIn(dt) {                                    // what the other play
     HC.who.forEach((w, i) => { if (!w?.cpu) return; const c = q.cpu[i], f = m.p[i], on = b => c.s >> b & 1, was = w.s || 0, k = Math.min(1, dt * 12); if (Hoops.still(m, i)) f.mv = false; else if (m.wait < .7) { f.x += (c.x - f.x) * k; f.z += (c.z - f.z) * k; f.fx = Math.cos(c.f); f.fz = Math.sin(c.f); f.mv = !!on(0); f.turbo = !!on(1) } else f.mv = false; if (c.h < 0) f.pow = null; else if (f.pow == null && m.ball.by === i) f.pow = c.h; const fresh = b => on(b) && !(was >> b & 1); if (fresh(2)) f.dash = .24; if (fresh(3)) { f.jt = f.stun = f.land = 0; Hoops.jump(m, i) } if (fresh(4)) f.swipe = .25; if (fresh(5)) f.stun = .4; w.s = c.s });
   }
   // the follower takes the score, the clock and the ball from the one running the match
-  if (m.kind) { m.score = m.p.map((_, i) => Math.floor(q.q0 / 32 ** i) % 32); m.ft = q.qp >> 8 & 3; const lead = clamp(q.qp >> 10 & 3, 0, m.p.length - 1), spot = q.q1 ? { x: Math.floor(q.q1 / 1000) - 420, z: q.q1 % 1000 - 76 } : null; if (!spot && m.spot) m.old = lead === m.lead ? m.spot : null; if (lead !== m.lead) m.old = null; m.lead = lead; m.spot = spot } else m.score = [q.q0, q.q1]; m.live = !!(q.qp & 1); m.clear = !!(q.qp & 4); m.clock = q.qk; m.wait = m.live ? 0 : q.qt; if (q.qp & 2 && !m.over) { m.over = true; m.win = m.kind === 'horse' ? m.score.indexOf(Math.min(...m.score)) : m.kind ? m.score.indexOf(Hoops.TO21) : q.q0 > q.q1 ? 0 : 1; m.p.forEach((p, i) => { if (Hoops.side(m, i) === m.win) p.yay = 9 }) }
+  if (m.kind) { m.score = m.p.map((_, i) => Math.floor(q.q0 / 32 ** i) % 32); m.ft = q.qp >> 8 & 3; const lead = clamp(q.qp >> 10 & 3, 0, m.p.length - 1), spot = q.q1 ? { x: Math.floor(q.q1 / 1000) - 420, z: Math.min(Hoops.FRONT, q.q1 % 1000 - 76) } : null; if (!spot && m.spot) m.old = lead === m.lead ? m.spot : null; if (lead !== m.lead) m.old = null; m.lead = lead; m.spot = spot } else m.score = [q.q0, q.q1]; m.live = !!(q.qp & 1); m.clear = !!(q.qp & 4); m.clock = q.qk; m.wait = m.live ? 0 : q.qt; if (q.qp & 2 && !m.over) { m.over = true; m.win = m.kind === 'horse' ? m.score.indexOf(Math.min(...m.score)) : m.kind ? m.score.indexOf(Hoops.TO21) : q.q0 > q.q1 ? 0 : 1; m.p.forEach((p, i) => { if (Hoops.side(m, i) === m.win) p.yay = 9 }) }
   if (q.qr !== s.r) { s.r = q.qr; Hoops.place(m, clamp(q.qb - 1, 0, m.p.length - 1)); HC.hush = 0 }
   if (q.qe !== s.e) { s.e = q.qe; const E = m.p.length * 5, c = q.qf, k = EVS[Math.floor(c / E)], who = Math.floor(c % E / 5), n = c % 5; if (k) courtEvent({ k, who, n }); if (k === 'steal' && n === HC.i) mine().stun = .55; if (k === 'reach' && who === HC.i) mine().stun = .38; if (k === 'fooled' && n === HC.i) mine().stun = .5 }
   if ((HC.hush -= dt) > 0) return; const b = m.ball, st = STS[q.qs] || 'held';
@@ -2067,7 +2067,7 @@ function drawCourt(dt) {
   const part = (n, dx = 0) => { const [sx, sy, w, h, x, y] = C[n]; g.imageSmoothingEnabled = true; g.save(); g.transform(1, 0, dx / (h * z), 1, px + x * z, py + y * z); g.drawImage(IMG.courthoop, sx, sy, w, h, 0, 0, w * z, h * z); g.restore() };
   if (m.spot && !m.over) { const p = at(m.spot.x, 0, m.spot.z), k = p.k; for (const [c, w] of [['#141224', 9], ['#ffd23e', 5]]) { g.strokeStyle = c; g.lineWidth = w * k; g.beginPath(); g.ellipse(p.x, p.y, 40 * k, 18 * k, 0, 0, 7); g.moveTo(p.x - 14 * k, p.y - 7 * k); g.lineTo(p.x + 14 * k, p.y + 7 * k); g.moveTo(p.x + 14 * k, p.y - 7 * k); g.lineTo(p.x - 14 * k, p.y + 7 * k); g.stroke() } }          // HORSE: the spot to match
   falling();
-  const shade = (x, z, w, a = 1) => { const p = at(x, 0, z); g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(p.x, p.y, w * p.k * a, w * p.k * a * .42, 0, 0, 7); g.fill() };
+  const shade = (x, z, w, a = 1) => { const p = at(x, 0, z); g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(p.x, p.y, Math.max(0, w * p.k * a), Math.max(0, w * p.k * a * .42), 0, 0, 7); g.fill() };
   const things = [], put = (x, z, f, near = 0) => { const p = at(x, 0, z); if (p.x > -260 && p.x < VW + 260) things.push([p.w - near, f]) };
   // people waiting along the fence
   playing().filter(o => o.scene === 'court' && !HC.who.some(w => w?.id === o.id)).forEach((o, i) => { const x = -482, z = 120 + i * 150; put(x, z, () => { const p = at(x, 0, z); shade(x, z, 30 * MAN); hooper(o.av, p.x, p.y, o.q.qh >= 0 ? 1 : 0, 1, p.k * MAN); text(o.name + (o.q.q9 % 10 === 4 || o.q.q9 % 10 === 5 ? ' is setting up a game' : o.q.q9 > 1 ? ' is in a game' : ' is shooting'), Math.max(p.x, 70), p.y - 180 * MAN * p.k, 13, AVATARS[o.av].c) }) });
