@@ -3,7 +3,7 @@
 // Friends see it through four numbers in the player's public record (board.js, x.gar1 to gar4), so it can be visited when its owner is away.
 const Garage = (() => {
 const THINGS = [
-  { n: 'Lake Poster', pic: 'poster', cost: 80, about: 'Sunset over the lake.' }, { n: 'String Lights', pic: 'lights', cost: 120, about: 'Warm bulbs all along the ceiling.' }, { n: 'Rug', pic: 'rug', cost: 150, about: 'Red, with a yellow border.' }, { n: 'Dartboard', pic: 'darts', cost: 200, about: 'With two darts, ready to throw.' },
+  { n: 'Lake Poster', pic: 'poster', cost: 80, about: 'Sunset over the lake.' }, { n: 'String Lights', pic: 'lights', cost: 120, about: 'Warm bulbs all along the ceiling.' }, { n: 'Rug', pic: 'rug', cost: 150, about: 'Red, with a yellow border.' }, { n: 'Dartboard', pic: 'darts', cost: 200, about: 'Play 301, 501 and Cricket 200 right here, with friends or the computer.' },
   { n: 'Radio', pic: 'radio', cost: 250, about: 'It never stops playing.' }, { n: 'Mini Hoop', pic: 'hoop', cost: 300, about: 'For practice between games.' }, { n: 'Couch', pic: 'couch', cost: 500, about: 'Soft and blue, with two yellow pillows.' }, { n: 'Neon Sign', pic: 'neon', cost: 800, about: 'GRANDVIEW, in lights.' },
   { n: 'Fish Tank', pic: 'tank', cost: 1200, about: 'Two swimmers that never need feeding.' }, { n: 'Arcade Machine', pic: 'arcade', cost: 2000, about: 'It plays a tiny fishing game.' }
 ];
