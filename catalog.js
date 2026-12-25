@@ -112,8 +112,6 @@ const BOXES = [
 // small pictures, one letter a pixel; game.js adds the dark outline
 const INK = { r: '#d9826b', R: '#a8503f', p: '#ffb8a0', w: '#ffffff', c: '#fff3d6', y: '#ffd23e', Y: '#d79a1c', g: '#5fc24e', G: '#2f7d34', b: '#6fb4ff', B: '#2f63b8', s: '#dfe5f0', S: '#97a1b5', n: '#a5673a', N: '#6d4020', k: '#141224', d: '#e03a3a', D: '#8e1420', o: '#ff9a3c', v: '#b07cf0', V: '#6d3fb0', m: '#7a6a2c', t: '#58564a' };
 const PIX = {
-  'm-on': ['....c....s..', '...cc.....s.', 'cccccc..s..s', 'ccccccs..s.s', 'cccccc.s.s.s', 'cccccc.s.s.s', 'ccccccs..s.s', 'cccccc..s..s', '...cc.....s.', '....c....s..'],
-  'm-off': ['....c.......', '...cc.......', 'cccccc.d...d', 'cccccc..d.d.', 'cccccc...d..', 'cccccc...d..', 'cccccc..d.d.', 'cccccc.d...d', '...cc.......', '....c.......'],
   lantern: ['....SSSS....', '...S....S...', '..S......S..', '..S......S..', '...dddddd...', '..dDDDDDDd..', '...cyyyyc...', '...cywwyc...', '...cywwyc...', '...cyyyyc...', '...cyooyc...', '..dDDDDDDd..', '.ddddddddddd'],
   bait0: ['.rr...rr..', 'r..r.r..r.', 'R..R.R..Rp', '....r.....'],
   crawler: ['..nn....nnn.', '.n..n..n...n', 'n...nppn...N', 'N....nn.....'],
