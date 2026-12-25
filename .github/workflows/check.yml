@@ -1,0 +1,30 @@
+# Runs on every pull request, and again when something reaches main. It only reads the code.
+name: Check the game
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Every script can be read
+        run: for f in *.js tools/*.js; do node --check "$f"; done
+      - name: The database will take what the game saves
+        run: node tools/check-rules.js
+      - name: The database rules are the ones in Firebase
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if ! git diff --quiet "$BASE...HEAD" -- database.rules.json; then
+            echo "::error file=database.rules.json::The rules changed. Merging doesn't put them into Firebase. For a new item, use an id such as x1 and leave this file alone. Otherwise the owner pastes the rules into Firebase first, then merges."
+            exit 1
+          fi
