@@ -5,8 +5,7 @@
 if (typeof module !== 'undefined') module.exports = {};
 const Pool = (() => {
 const L = 200, W = 100, R = 2.9, STEP = 1 / 240, SPOT = [50, 50], FOOT = [146, 50], TOP = 330, LOW = 36;
-// each pocket: where a ball falls in, how near is near enough, and the middle of its hole in the picture
-const POCKETS = [[-.8, -.8, 6.5, -3.4, -4], [100, -2.2, 5, 100, -5], [200.8, -.8, 6.5, 203.4, -4], [-.8, 100.8, 6.5, -3.4, 104], [100, 102.2, 5, 100, 105], [200.8, 100.8, 6.5, 203.4, 104]], MOUTH = 4.7;
+const POCKETS = [[-.8, -.8, 6.5], [100, -2.2, 5], [200.8, -.8, 6.5], [-.8, 100.8, 6.5], [100, 102.2, 5], [200.8, 100.8, 6.5]], MOUTH = 4.7;
 const COLORS = ['#fffaf0', '#ffc81e', '#2458d8', '#e0202c', '#7a35c8', '#ff7a1e', '#1f8f4a', '#8f1f2c', '#17151f'], color = n => COLORS[n > 8 ? n - 8 : n];
 const CLOCK = 45, LEVELS = [{ n: 'Easy', sd: 2.3 }, { n: 'Medium', sd: 1 }, { n: 'Hard', sd: .32 }];
 const sin = a => { a %= 6.283185307179586; if (a > 3.141592653589793) a -= 6.283185307179586; if (a < -3.141592653589793) a += 6.283185307179586; if (a > 1.5707963267948966) a = 3.141592653589793 - a; if (a < -1.5707963267948966) a = -3.141592653589793 - a; const q = a * a; return a * (1 - q / 6 * (1 - q / 20 * (1 - q / 42 * (1 - q / 72 * (1 - q / 110 * (1 - q / 156)))))) }, cos = a => sin(a + 1.5707963267948966);
@@ -77,39 +76,50 @@ function read(g) {
 // take a friend's table as it was before their shot
 function load(g, q) { q.b.forEach((o, i) => Object.assign(g.b[i], { x: o.x, y: o.y, in: o.in, vx: 0, vy: 0 })); g.turn = q.turn; g.own = q.own; g.hand = q.hand; g.brk = q.brk; g.seq = q.seq - 1; g.over = false }
 
-// ---- the pictures, all Erick's: img/pooltable.webp (cocotable.py) and img/poolballs.webp (cocoballs.py) ----
-const EDGE = [18.44, 17.7], FULL = [236.8, 135.8];         // the cloth's corner in the table's picture, and the whole table with its rails, in table dots
+// ---- the pictures. The table is made dot by dot: few colors, hard edges, dithered shading. The balls and the cue are Erick's, img/poolballs.webp, cut by cocoballs.py ----
+const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k)), BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], DARK = [20, 18, 36], CREAM = [255, 250, 240];
+function paint(w, h, f) { const c = document.createElement('canvas'), q = c.getContext('2d'); c.width = w; c.height = h; const D = q.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = f(x, y, BAYER[(y & 3) * 4 + (x & 3)] / 16 + .03); if (k) { const i = (y * w + x) * 4; D.data[i] = k[0]; D.data[i + 1] = k[1]; D.data[i + 2] = k[2]; D.data[i + 3] = 255 } } q.putImageData(D, 0, 0); return c }
 function ball(q, n, x, y, r, im) { q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high'; r = Math.max(3, r) * 1.06; q.drawImage(im, n * 64, 0, 64, 64, x - r, y - r, r * 2, r * 2) }
-// X, Y: where the cloth's corner is on the screen. s: how big a table dot is. tall: the table stands on end, and you break from the bottom
-function table(q, X, Y, s, tall, im) {
-  q.save(); q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high'; q.translate(X, Y); if (tall) { q.translate(0, L * s); q.rotate(-Math.PI / 2) } q.scale(s, s); q.drawImage(im, -EDGE[0], -EDGE[1], ...FULL);
-  q.fillStyle = '#ffffff38'; q.fillRect(SPOT[0] - .25, 0, .5, W); q.beginPath(); q.arc(...FOOT, 1, 0, 7); q.fill(); q.restore();
+let kept = null;
+// X, Y: where the cloth's corner is on the screen. s: how big a table dot is. tall: the table stands on end, and you break from the bottom. Drawn two screen dots to a pixel
+function table(q, X, Y, s, tall, logo) {
+  const key = [s, tall, !!logo].join(), w = (tall ? W : L) * s, h = (tall ? L : W) * s, m = Math.round(8 * s / 2) * 2; if (kept?.key !== key) {
+    const U = s / 2, o = m / 2, cw = Math.round(w / 2), ch = Math.round(h / 2), wood = ['#4a2716', '#6d3d1e', '#945a2c', '#bb7c42', '#dca566'].map(rgb), cloth = ['#0c4a66', '#14789a', '#1c8fae', '#28a8c4', '#5fcfe0'].map(rgb), gold = ['#8a5a10', '#ffc81e', '#ffe98a'].map(rgb), diamonds = []; for (let i = 1; i < 8; i++) if (i !== 4) diamonds.push([i * 25, -4.6], [i * 25, 104.6]); for (let i = 1; i < 4; i++) diamonds.push([-4.6, i * 25], [204.6, i * 25]);
+    let mark = null; if (logo) { const W0 = Math.min(logo.box[2], Math.round(Math.min(cw, ch * 1.6) * .8)), H0 = Math.round(W0 * logo.box[3] / logo.box[2]), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = cw; c.height = ch; g.imageSmoothingEnabled = false; g.drawImage(logo.im, ...logo.box, Math.round((cw - W0) / 2), Math.round((ch - H0) / 2), W0, H0); mark = g.getImageData(0, 0, cw, ch).data }
+    const c = paint(cw + o * 2 + 2, ch + o * 2 + 2, (px, py, t) => {
+      const a = px - o - 1, b = py - o - 1, x = (tall ? ch - b : a) / U, y = (tall ? a : b) / U, out = Math.max(-a, a - cw + 1, -b, b - ch + 1), ex = Math.min(px, cw + o * 2 + 1 - px), ey = Math.min(py, ch + o * 2 + 1 - py), edge = Math.min(ex, ey); if (ex + ey < 3) return null; if (!edge || ex + ey === 3) return DARK;
+      for (const [hx, hy, r] of POCKETS) { const d = Math.hypot(x - hx, y - hy), big = r > 6 ? 5.2 : 4.3; if (d < big) return d < big - 1.6 ? [8, 6, 14] : DARK; if (d < big + 1.5 && out > 0) return gold[d < big + .7 ? 0 : a + b < cw / 2 ? 2 : 1] }
+      if (out > 0) { if (diamonds.some(([p, q]) => Math.abs(p - x) + Math.abs(q - y) < 1.1)) return gold[2]; if (out <= Math.max(1, Math.round(1.6 * U))) return out === 1 ? DARK : cloth[py < ch / 2 ? 0 : 1]; const lit = ex <= ey ? px < cw / 2 : py < ch / 2, g = Math.sin((ex < ey ? py : px) * .35 + Math.floor(edge) * 2.1); return wood[edge === 1 ? lit ? 4 : 1 : g > .75 ? 1 : g + t > .7 ? 2 : lit ? 3 : 2] }
+      if (mark && mark[(b * cw + a) * 4 + 3]) { const i = (b * cw + a) * 4, v = mark[i] + mark[i + 1] + mark[i + 2]; if (v > 90) return v > 380 ? [40, 160, 190] : [32, 148, 178]; return cloth[1] }
+      if (Math.abs(x - 50) < .35) return cloth[4]; if (Math.hypot(x - FOOT[0], y - FOOT[1]) < 1) return cloth[4]; const shade = Math.min(a, b, cw - a, ch - b) < 2 * U ? .4 : .62 + .3 * (1 - Math.hypot((a - cw / 2) / cw, (b - ch / 2) / ch) * 1.7); return cloth[shade > t ? 2 : 1] });
+    kept = { key, c, o: m + 2 };
+  }
+  q.imageSmoothingEnabled = false; q.drawImage(kept.c, Math.round(X - kept.o), Math.round(Y - kept.o), kept.c.width * 2, kept.c.height * 2);
 }
 // a cue, from the tip at x,y back along the way it points
 function stick(q, x, y, dx, dy, len, im) { q.save(); q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high'; q.translate(x, y); q.rotate(Math.atan2(dy, dx)); q.drawImage(im, 0, 66, 700, 32, 0, -len * .0225, len, len * .045); q.restore() }
-return { L, W, R, STEP, SPOT, CLOCK, LEVELS, POCKETS, start, shoot, step, place, free, legal, group, left, onEight, look, pick, angle, pack, read, load, ball, table, stick, EDGE, FULL, color, kind };
+return { L, W, R, STEP, SPOT, CLOCK, LEVELS, POCKETS, start, shoot, step, place, free, legal, group, left, onEight, look, pick, angle, pack, read, load, ball, table, stick, color, kind };
 })();
 
 // ---------- Coco's, by the bike park ----------
-// img/cocoroom.webp: the wall of the room with what stands in front of it, all Erick's, three pixels to a room dot. cocoroom.py makes it and leaves the signs blank.
-// The game writes on them.
-// The building on the map is Erick's, img/cocohouse.webp, cut by cocohouse.py: 3.2 pixels to a map dot.
+// img/cocos.webp: the wall of the room with what stands in front of it, the old building, the surfboard sign and the name, one pixel to a room dot.
+// The building on the map is Erick's with the sign on its roof, img/cocohouse.webp, cut by cocohouse.py: 3.2 pixels to a map dot.
+// The sign is from photos of the real one, brought down to 16 bit colors
 const Coco = (() => {
-const ID = 'cocos', W = 816, WALL = 130, FEET = 164, DOOR = 48, SLOT = 761, UP = [0, 512, 1299, 138], FLOOR = [0, 652, 1354, 192], HOUSE = [0, 0, 384, 172], AT = { x: 865, y: 338, sign: [865, 283] };
+const ID = 'cocos', W = 760, WALL = 130, FEET = 164, DOOR = 44, SLOT = 705, ROOM = [0, 0, 760, 166], HOUSE = [0, 0, 384, 196], LOGO = [318, 168, 152, 72], AT = { x: 865, y: 338, sign: [865, 276] };
 if (typeof SPOTART !== 'undefined') SPOTART.cocos = HOUSE;
-const SPOT = ['cocos', 805, 287.5], near = (x, y) => x > 846 && x < 884 && y > 322 && y < 357;
+const SPOT = ['cocos', 805, 280], near = (x, y) => x > 846 && x < 884 && y > 322 && y < 357;
 // X, Y: where the wall's foot starts on the screen. z: how big a room dot is, best a whole number. h: how far down the floor goes
 function draw({ q, X, Y, z, T, h, im }) {
-  const R = (x, y, w, H, c) => { const a = Math.round(X + x * z), b = Math.round(Y + (y - WALL) * z); q.fillStyle = c; q.fillRect(a, b, Math.round(X + (x + w) * z) - a, Math.round(Y + (y + H - WALL) * z) - b) };
+  const R = (x, y, w, H, c) => { const a = Math.round(X + x * z), b = Math.round(Y + (y - WALL) * z); q.fillStyle = c; q.fillRect(a, b, Math.round(X + (x + w) * z) - a, Math.round(Y + (y + H - WALL) * z) - b) }, pic = (box, x, y, k = 1) => q.drawImage(im, ...box, Math.round(X + x * z), Math.round(Y + (y - WALL) * z), Math.round(box[2] * k * z), Math.round(box[3] * k * z));
   const say = (s, x, y, size, c) => { q.font = `400 ${Math.round(size * z)}px 'Jersey 20','Trebuchet MS',sans-serif`; q.textAlign = 'center'; q.lineJoin = 'round'; q.lineWidth = size * z / 5; q.strokeStyle = '#141224'; q.strokeText(s, X + x * z, Y + (y - WALL) * z); q.fillStyle = c; q.fillText(s, X + x * z, Y + (y - WALL) * z) }, top = Math.min(0, WALL - Y / z), deep = h / z;
-  // the wall's boards going on up and the floor going on down, on a tall phone, each a strip that repeats
-  const strip = ([sx, sy, w, H], y) => { for (let x = 0; x < W; x += w / 3) { const n = Math.min(w, (W - x) * 3), a = Math.round(X + x * z), b = Math.round(Y + (y - WALL) * z); q.drawImage(im, sx, sy, n, H, a, b, Math.round(X + (x + n / 3) * z) - a, Math.round(Y + (y + H / 3 - WALL) * z) - b) } };
-  q.save(); q.imageSmoothingEnabled = z !== 3; q.imageSmoothingQuality = 'high'; for (let y = WALL; y < WALL + deep; y += FLOOR[3] / 3) strip(FLOOR, y); for (let y = 0; y > top; y -= UP[3] / 3) strip(UP, y - UP[3] / 3);
-  if (top < 0) { for (let y = -12; y > top; y -= 54) { R(0, y - 1, W, 9, '#141224'); R(0, y, W, 7, '#6d3d1e'); R(0, y, W, 1, '#bb7c42'); R(0, y + 6, W, 1, '#4a2716') } for (const x of [384, 424]) { R(x - 1, top, 3, 1 - top, '#141224'); for (let y = 0; y > top; y -= 4) R(x, y - 2, 1, 3, '#e0a526') } }
-  R(174, 157, 34, 2, '#fff3d6'); q.drawImage(im, 0, 0, W * 3, 510, Math.round(X), Math.round(Y - WALL * z), Math.round(W * z), Math.round(170 * z));
+  q.save(); q.imageSmoothingEnabled = false;
+  for (let y = 0, i = 0; y < deep; y += 9, i++) { R(0, WALL + y, W, 9, ['#c98f56', '#bd834c', '#d29a62'][i % 3]); R(0, WALL + y, W, 1, '#e4b47c'); R(0, WALL + y + 8, W, 1, '#7d4f2a'); for (let x = i * 47 % 90; x < W; x += 90) { R(x, WALL + y, 1, 9, '#7d4f2a'); for (let k = 0; k < 3; k++) R(x + 14 + k * 23, WALL + y + 3 + k % 2 * 2, 9, 1, '#a86f3c') } } for (let x = 0; x < W; x += 2) R(x, WALL + x / 2 % 2, 1, 3, '#7d4f2a'); R(174, 157, 34, 2, '#fff3d6');
+  if (top < 0) { for (let x = 0; x < W; x += 8) { R(x, top, 8, -top, '#1c7fd8'); R(x, top, 1, -top, '#3aa8f2'); R(x + 7, top, 1, -top, '#1452a8') } for (let y = -12; y > top; y -= 54) { R(0, y - 1, W, 9, '#141224'); R(0, y, W, 7, '#6d3d1e'); R(0, y, W, 1, '#bb7c42'); R(0, y + 6, W, 1, '#4a2716') } for (const x of [370, 441]) R(x, top, 1, -top, '#141224'); if (top < -96) for (const x of [120, 510]) { for (const k of [30, 120]) R(x + k, top, 1, -top - 74, '#141224'); pic(LOGO, x, -88) } }
+  pic(ROOM, 0, 0);
   for (let i = 0; i * 9 < W; i++) { const y = Math.round(1 + Math.sin(i * 9 % 72 / 72 * Math.PI) * 5), on = Math.sin(T * 2 + i * 1.7) > -.6; if (i) for (let k = 0; k < 9; k += 3) R(i * 9 - 8 + k, y, 3, 1, '#141224'); R(i * 9 - 1, y, 4, 5, '#141224'); R(i * 9, y + 1, 2, 3, on ? ['#ffc81e', '#ff7a6b', '#9be86a', '#8fdcff'][i % 4] : '#5a5470'); if (on) R(i * 9, y + 1, 1, 1, '#ffffff') }
-  say('WELCOME', 48, 24, 9, '#fff3d6'); say('DARTS', 192.5, 75.5, 8, '#ffd23e'); say('POOL', 404, 36, 9, '#fff3d6'); say('COCO\'S', 582, 47, 21, '#fff3d6'); say('SLOTS', 761, 31, 19, '#ffd23e'); q.restore();
+  say('WELCOME', 44, 23, 9, '#fff3d6'); say('DARTS', 192, 88, 11, '#ffd23e'); say('POOL', 400, 87, 8, '#fff3d6'); q.restore();
 }
-return { ID, W, WALL, FEET, DOOR, SLOT, FLOOR, AT, SPOT, near, draw };
+return { ID, W, WALL, FEET, DOOR, SLOT, LOGO, AT, SPOT, near, draw };
 })();
 if (typeof module !== 'undefined') module.exports = Pool;
