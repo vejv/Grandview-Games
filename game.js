@@ -1324,7 +1324,7 @@ function angler(av, x, y, st, t, o) {                    // st: idle charge cast
     spr(g, av, n, x + (o.lean || 0) * 6, y, { hat: o.hat });
     rodLine(o.pole, o.reel, hx, hy, mx, my, tx, ty);
     g.save(); g.beginPath(); g.arc(hx, hy, 7, 0, 7); g.clip(); spr(g, av, n, x + (o.lean || 0) * 6, y); g.restore();      // fingers around the handle
-    if (st === 'bite') { const p = Math.floor(T * 10) % 2; text('!!', x, y - 176, 54 + p * 6, '#ff3b30') }
+    if (st === 'bite') { const p = Math.floor(T * 10) % 2; text('!!', x, y - (o.hat ? 206 : 176), 54 + p * 6, '#ff3b30') }
   }
   if (!o.afloat) tag(av, o.name, x, y + 26, 18, o.col, 1); if (o.id) bubble(o.id, x, y - (o.hat ? 196 : 176));
 }
