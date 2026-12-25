@@ -1,15 +1,15 @@
-// The seasons, by the date in Indiana: how the maps and the lakes look, what falls from the sky, the lights, and the fish that only comes then.
+// The seasons, by the date in Indiana: how the maps and the lakes look, what falls from the sky (n of them, and how many of those are near enough to see their shape), the lights, and the fish that only comes then.
 // The pictures in img/ are fall. The other seasons are painted from them, the first time each one is needed.
 // To see a season early, add ?season=winter (or spring, summer, fall) to the address. That changes the look only, never which fish are out
 const Season = (() => {
 const LIST = {
-  winter: { name: 'Winter', months: '12 01 02', fish: 'frost', hello: 'Winter is here! Look for the Frost Pike until the end of February.', ground: '#dfe8f4', court: ['#dfe8f4', '#c9d6e8', '#f4f8ff', '#b9c4d6', '#cfdbea'], falls: ['#ffffff', '#e4eefb', '#cfe0f5'], n: 26,
+  winter: { name: 'Winter', months: '12 01 02', fish: 'frost', hello: 'Winter is here! Look for the Frost Pike until the end of February.', ground: '#dfe8f4', court: ['#dfe8f4', '#c9d6e8', '#f4f8ff', '#b9c4d6', '#cfdbea'], falls: ['#ffffff', '#e4eefb', '#cfe0f5'], n: 34, near: 14,
     trees: { far: ['#dfe9f5', '#c9d8ea', '#b7c8de', '#eef4fb', '#a5b8d1'], near: ['#eef4fb', '#d5e2f0', '#bfd0e4', '#f7fbff', '#a9bcd4'] }, tree: ['#8ea5c2', '#c9d8ea', '#f4f8ff'] },
-  spring: { name: 'Spring', months: '03 04 05', fish: 'blossom', hello: 'Spring is here! Look for the Blossom Crappie until the end of May.', ground: '#4a9a30', court: ['#55a552', '#4a9a4a', '#6bbf5a', '#ffb7d5', '#3f8f3f'], falls: ['#ffc4dd', '#ffe1ee', '#ff9cc6'], n: 14,
+  spring: { name: 'Spring', months: '03 04 05', fish: 'blossom', hello: 'Spring is here! Look for the Blossom Crappie until the end of May.', ground: '#4a9a30', court: ['#55a552', '#4a9a4a', '#6bbf5a', '#ffb7d5', '#3f8f3f'], falls: ['#ffc4dd', '#ffe1ee', '#ff9cc6'], n: 14, near: 9,
     trees: { far: ['#5fae5a', '#7cc46a', '#f2a5c8', '#ffc4dd', '#8ccf74'], near: ['#4a9a45', '#66b552', '#f08db8', '#ffb7d5', '#7cc45f'] }, tree: ['#c9608f', '#f29dc3', '#ffd0e4'] },
   summer: { name: 'Summer', months: '06 07 08', fish: 'firefly', hello: 'Summer is here! Look for the Firefly Bass until the end of August.', ground: '#2f7a26', court: ['#3f8f4a', '#357f42', '#55a552', '#ffe98a', '#2f6b3d'], falls: [], n: 0, flies: 1,
     trees: { far: ['#3f8a50', '#4c9a52', '#5cab54', '#357a48', '#6bb558'], near: ['#2c7538', '#357f42', '#46954a', '#2a6a3a', '#58a54e'] }, tree: ['#24683a', '#3a8a44', '#68b84f'] },
-  fall: { name: 'Fall', months: '09 10 11', fish: 'harvest', hello: 'Fall is here! Look for the Harvest Walleye until the end of November.', ground: '#256322', court: ['#3f8f4a', '#357f42', '#55a552', '#ffe98a', '#2f6b3d'], falls: ['#ff9630', '#e2d034', '#c8501c'], n: 12 }
+  fall: { name: 'Fall', months: '09 10 11', fish: 'harvest', hello: 'Fall is here! Look for the Harvest Walleye until the end of November.', ground: '#256322', court: ['#3f8f4a', '#357f42', '#55a552', '#ffe98a', '#2f6b3d'], falls: ['#ff9630', '#e2d034', '#c8501c'], n: 12, near: 9 }
 };
 const want = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('season');
 let shown = Object.hasOwn(LIST, want || '') ? want : null;
