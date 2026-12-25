@@ -26,7 +26,7 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | `looks.js`, `heads.js` | Hats, bike colors and the trophy wall. `heads.js` says where the head is in each frame; it is generated. `TITLES` gives a player a title by name. `CREATOR` is the one player who can ride as Erick, on the gold bike; `database.rules.json` holds the same id. |
 | `garage.js` | Garages: what can go in them, how they're shared and the picture of the room. Walking and windows are in `game.js`. |
 | `roomart.js` | Where each garage wall and floor is in `img/room.webp`, both made by `room.py`. |
-| `boatart.js` | Where the Jon Boat's views are in `img/boats.webp`, both made by `boats.py`. |
+| `boatart.js` | Where the Jon Boat's views are in `img/boats.webp`, both made by `boats.py`. `bassart.js` and `img/bassboat.webp` are the same for the Bass Boat, made by `bassboat.py`. |
 | `tanksart.js`, `findsart.js` | Where the aquarium tanks, the hidden finds, the errand items, the reactions and the medals are in `img/tanks.webp` and `img/finds.webp`, made by `tanks.py`. |
 | `furnishart.js` | Where the garage furniture, trophies and parked bikes are in `img/furnish.webp`, both made by `furnish.py`. |
 | `gearart.js` | Where each pole, reel and other piece of gear is in `img/gear.webp`, and each rod's colors, both made by `gear.py`. Gear that isn't in it is drawn by the game from `catalog.js`. |
