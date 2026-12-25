@@ -1,8 +1,10 @@
 // Half court basketball: the ball, shots, steals, blocks, scoring and the computer opponent. No drawing here, so it can be tested on its own.
 // One on one has two players, two on two has four. Players 0 and 2 are one side, 1 and 3 the other.
+// In 21 and in HORSE (m.kind) two to four play, and everyone is their own side.
 // The hoop is at x 0, z 0. x goes along the back of the court, z goes from the hoop out toward half court, y is height. A rider is about 165 tall.
 const Hoops = (() => {
 const G = 900, R = 11, RIM = 285, RR = 25, BOARD = -42, HAND = 165, WIDE = 420, BACK = -75, FRONT = 610, ARC = 385;      // BOARD: z of the backboard. ARC: shots from outside it count 2
+const LINE = 262, TO21 = 21, BACKTO = 15, FREE = 3, TIGHT = .7, WORD = 'HORSE';                                          // LINE: z of the free throw line. 21: over TO21 drops back to BACKTO, up to FREE free throws in a row, with a green part TIGHT times as big
 const WIN = 11, CLOCK = 20, FILL = .85, LATE = 1.12, SWEET = .86, JUMP = .6, LEAP = 85, HOP = 66;                        // FILL: seconds for the shot meter to fill. SWEET: the middle of its green part. LATE: held this long, the shot goes by itself
 const LEVELS = [{ n: 'Easy', off: .17, block: .08, steal: .1, spd: .74, see: .5 }, { n: 'Medium', off: .115, block: .2, steal: .22, spd: .86, see: .32 }, { n: 'Hard', off: .075, block: .38, steal: .38, spd: .97, see: .18 }];
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), far = p => Math.hypot(p.x, p.z), gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -36,62 +38,90 @@ function launch(x, y, z, tx = 0, tz = 0) {
   return { x, y, z, vx: (tx - x) / t, vy: up, vz: (tz - z) / t };
 }
 // which side a player is on, everyone on the other side, my teammate (or -1), and who has the ball or is about to catch it (or -1)
-const side = i => i & 1, foes = (m, i) => m.vs ? m.p.map((_, j) => j).filter(j => side(j) !== side(i)) : [], mate = (m, i) => m.p.length > 2 ? (i + 2) % 4 : -1, holder = m => m.ball.by >= 0 ? m.ball.by : m.ball.st === 'pass' ? m.ball.to : -1;
+const side = (m, i) => m.kind ? i : i & 1, teams = m => !m.kind && m.p.length > 2, foes = (m, i) => m.vs && m.kind !== 'horse' ? m.p.map((_, j) => j).filter(j => side(m, j) !== side(m, i)) : [], mate = (m, i) => teams(m) ? (i + 2) % 4 : -1, holder = m => m.ball.by >= 0 ? m.ball.by : m.ball.st === 'pass' ? m.ball.to : -1;
+// who gets the ball next: the other side, or the next player round
+const other = (m, s) => m.kind ? (s + 1) % m.p.length : 1 - s;
+// a free throw waits for the shooter, and in HORSE only the one leading may move
+const still = (m, i) => m.kind === 'horse' ? m.ball.by !== i || !!m.spot : !!m.ft && m.ball.st === 'held';
 const nearest = (m, i) => foes(m, i).reduce((a, j) => a < 0 || gap(m.p[i], m.p[j]) < gap(m.p[i], m.p[a]) ? j : a, -1);
-const mine = (m, i) => m.p.length > 2 ? m.man[i] : 1 - i;                                                              // the one this player guards
+const mine = (m, i) => teams(m) ? m.man[i] : m.kind ? holder(m) >= 0 && holder(m) !== i ? holder(m) : Math.max(0, nearest(m, i)) : 1 - i;                                                              // the one this player guards
 // two on two: who guards whom. Teammates trade when that saves enough running
 function pair(m) { for (const i of [0, 1]) { const a = m.p[i], b = m.p[i + 2], c = m.p[1 - i], d = m.p[3 - i], q = m.man[i] === 1 - i, now = gap(a, c) + gap(b, d), swap = gap(a, d) + gap(b, c); if (q ? swap < now - 70 : now >= swap - 70) { m.man[i] = 3 - i; m.man[i + 2] = 1 - i } else { m.man[i] = 1 - i; m.man[i + 2] = 3 - i } } }
 const guarded = (m, i) => foes(m, i).some(j => { const p = m.p[i], o = m.p[j], d = gap(p, o); return d < 100 && (d < 45 || far(o) < far(p) + 15) });
-// half the width of the green part of the meter: small from far out, and smaller with someone in your face or on the run
-const green = (m, i) => { const p = m.p[i]; return clamp(.125 - .062 * far(p) / ARC, .052, .125) * (guarded(m, i) ? .66 : 1) * (p.mv ? .85 : 1) };
+// half the width of the green part of the meter: a bit smaller in HORSE and on free throws in 21, small from far out, and smaller with someone in your face or on the run
+const green = (m, i) => { const p = m.p[i]; if (m.ft) return (.125 - .062 * LINE / ARC) * TIGHT; return clamp(.125 - .062 * far(p) / ARC, .052, .125) * (m.kind === 'horse' ? .75 : 1) * (guarded(m, i) ? .66 : 1) * (p.mv ? .85 : 1) };
 // how well a shot was timed: 0 is the middle of the green, -1 to 1 is green, below is early, above is late
 const timing = p => (p.pow - SWEET) / p.w;
 const noise = (x, z, e) => { const v = Math.sin(x * 12.9898 + z * 78.233 + e * 37.719) * 43758.5453; return (v - Math.floor(v)) * 2 - 1 };          // the same on both phones in an online game
 
 // vs: a game, not free shooting. first: which side has the ball first. n: how many players
-function start(vs, first = 0, n = 2) {
-  const m = { vs, p: Array.from({ length: n }, (_, i) => man(0, 300 - i * 100)), man: [1, 0, 3, 2], ball: { x: 0, y: 80, z: 300, vx: 0, vy: 0, vz: 0, by: 0, st: 'held' }, score: [0, 0], live: !vs, wait: 0, over: false, win: -1, last: 0, clear: false, clock: CLOCK, from: 1, made: 0, tried: 0, row: 0, best: 0, ev: [], resets: 0, ai: null };
-  if (vs) check(m, first); return m;
+// kind: '' for one on one and two on two, '21' or 'horse'
+function start(vs, first = 0, n = 2, kind = '') {
+  const m = { vs, kind, ft: 0, lead: first, spot: null, old: null, line: [], p: Array.from({ length: n }, (_, i) => man(0, 300 - i * 100)), man: [1, 0, 3, 2], ball: { x: 0, y: 80, z: 300, vx: 0, vy: 0, vz: 0, by: 0, st: 'held' }, score: Array(kind ? n : 2).fill(0), live: !vs, wait: 0, over: false, win: -1, last: 0, clear: false, clock: CLOCK, from: 1, made: 0, tried: 0, row: 0, best: 0, ev: [], resets: 0, ai: null };
+  if (kind === 'horse') turn(m, first); else if (vs) check(m, first); return m;
 }
 const say = (m, k, who, n) => m.ev.push({ k, who, n });
 function place(m, who) {
+  if (m.kind) return stand(m, who);
   const s = m.p.length > 2 && who > 1 ? -1 : 1, set = (i, x, z, fz = -1) => { m.p[i] = Object.assign(man(x, z), { fz }) }; set(who, 0, ARC + 65); const o = m.p.length > 2 ? who ^ 1 : 1 - who; set(o, 0, ARC - 45, 1);
   if (m.p.length > 2) { set((who + 2) % 4, s * 285, 235); set((o + 2) % 4, s * 215, 175, 1); m.man = [1, 0, 3, 2] }
 }
+// 21 and HORSE: where everyone stands when who gets the ball
+function stand(m, who) {
+  const n = m.p.length, set = (i, x, z, fx = 0, fz = -1) => { m.p[i] = Object.assign(man(x, z), { fx, fz }) }, rest = Array.from({ length: n - 1 }, (_, k) => (who + 1 + k) % n);
+  if (m.kind === 'horse') { const at = m.spot || { x: 0, z: 300 }, s = at.x < -170 ? 1 : -1; set(who, at.x, at.z); face(m.p[who], -at.x, -at.z); m.p.forEach((_, i) => { if (i !== who) set(i, s * 395, 150 + 105 * i, -s, 0) }) }
+  else if (m.ft) { set(who, 0, LINE); rest.forEach((i, k) => set(i, [125, -165, 125][k], [100, 20, 215][k], k === 1 ? 1 : -1, 0)) }
+  else { set(who, 0, ARC + 65); rest.forEach((i, k) => k ? set(i, k > 1 ? -200 : 200, 150, 0, 1) : set(i, 0, ARC - 45, 0, 1)) }
+}
+const give21 = (m, who, wait) => { m.live = false; m.wait = wait; m.last = who; m.clear = false; m.resets++; Object.assign(m.ball, { by: who, st: 'held', in: false, dead: false, touch: false, t: 0 }); for (const i of robots(m)) mind(m, i).spot = null; place(m, who); hold(m) };
+function shootFree(m, who, n) { m.ft = n; give21(m, who, .9); m.clock = 10; say(m, 'free', who, n) }          // 21: the nth free throw in a row
+// HORSE. m.lead picks the spots. m.spot: the one the others have to match, m.line: who still has to. m.score: letters. m.old: where the leader last made it, so they can't stay there
+const inIt = m => m.score.flatMap((n, i) => n < WORD.length ? [i] : []);
+const after = (m, i) => { do i = (i + 1) % m.p.length; while (m.score[i] >= WORD.length); return i };
+function turn(m, who) { give21(m, who, .8); m.clock = CLOCK; say(m, m.spot ? 'match' : 'lead', who) }
+function judge(m, i, made) {
+  if (m.spot) {
+    if (!made) { m.score[i]++; say(m, 'letter', i, m.score[i] - 1) } m.line.shift();
+    const left = inIt(m), bots = robots(m); if (left.length === 1 || left.every(j => bots.includes(j))) { const w = left.reduce((a, j) => m.score[j] < m.score[a] ? j : a); m.over = true; m.win = w; m.p[w].yay = 9; say(m, 'win', w); return }          // when only computers are left, the one with the fewest letters wins
+    if (m.line.length) return turn(m, m.line[0]); m.old = m.spot; m.spot = null; return turn(m, m.lead);
+  }
+  if (made) { m.spot = { x: m.p[i].x, z: m.p[i].z }; m.line = []; for (let j = after(m, i); j !== i; j = after(m, j)) m.line.push(j); return turn(m, m.line[0]) }
+  m.old = null; m.lead = after(m, i); turn(m, m.lead);
+}
 function check(m, s) {                                    // side s gets the ball at the top. Teammates take turns
-  const who = m.p.length > 2 ? s + ((m.turn = (m.turn || 0) + 1) >> 1 & 1) * 2 : s; place(m, who); m.live = false; m.wait = 1.3; m.last = s; m.clear = false; m.clock = CLOCK; m.resets++; Object.assign(m.ball, { by: who, st: 'held', in: false, dead: false, touch: false }); m.call = -1; for (const i of robots(m)) mind(m, i).spot = null; say(m, 'check', who);
+  m.ft = 0; const who = teams(m) ? s + ((m.turn = (m.turn || 0) + 1) >> 1 & 1) * 2 : s; place(m, who); m.live = false; m.wait = 1.3; m.last = s; m.clear = false; m.clock = CLOCK; m.resets++; Object.assign(m.ball, { by: who, st: 'held', in: false, dead: false, touch: false }); m.call = -1; for (const i of robots(m)) mind(m, i).spot = null; say(m, 'check', who);
 }
 function take(m, i) {                                     // player i gets a loose ball, or steals it
-  Object.assign(m.ball, { by: i, st: 'held', in: false, dead: false, touch: false }); const p = m.p[i]; p.safe = .7; p.pow = null; p.dash = 0;
-  m.call = -1; if (m.vs && side(i) !== m.last) { m.last = side(i); m.clear = far(p) < ARC; m.clock = CLOCK; if (m.clear) say(m, 'clear', i) }
+  Object.assign(m.ball, { by: i, st: 'held', in: false, dead: false, touch: false }); const p = m.p[i]; m.ft = 0; p.safe = .7; p.pow = null; p.dash = 0;
+  m.call = -1; if (m.vs && side(m, i) !== m.last) { m.last = side(m, i); m.clear = far(p) < ARC; m.clock = CLOCK; if (m.clear) say(m, 'clear', i) }
 }
 const free = m => m.live && !m.over;
 function wind(m, i) {                                     // start a jump shot: the meter begins to fill
-  const p = m.p[i]; if (!free(m) || m.ball.by !== i || p.pow != null || p.stun > 0 || p.land > 0) return false; if (m.clear) { say(m, 'back', i); return false }
+  const p = m.p[i]; if (!free(m) || m.ball.by !== i || p.pow != null || p.stun > 0 || p.land > 0) return false; if (m.clear) { say(m, 'back', i); return false } if (m.old && !m.spot && gap(p, m.old) < 90) { say(m, 'moved', i); return false }
   p.w = green(m, i); p.pow = 0; p.dash = 0; face(p, -p.x, -p.z); return true;
 }
 function shoot(m, i, e = timing(m.p[i])) {                // e: how it was timed
   const p = m.p[i]; if (!free(m) || m.ball.by !== i || m.clear) { p.pow = null; return false }
   p.x = Math.round(p.x); p.z = Math.round(p.z); e = Math.round(clamp(e, -9, 9) * 100) / 100; const up = lift(p), a = Math.abs(e), d = far(p) || 1, ux = -p.x / d, uz = -p.z / d;
   let miss = 0, side = 0; if (a > 1) { miss = Math.sign(e) * ((e > 0 ? 16 : 12) + Math.min(4, a - 1) * (e > 0 ? 27 : 21)); side = noise(p.x, p.z, e) * (5 + Math.min(4, a - 1) * 9) }          // early is short, late is long. Just outside the green can still roll in
-  m.from = d > ARC ? 2 : 1; m.tried++; p.from = up; p.land = .26; p.pow = null; p.jt = 0; face(p, ux, uz);
+  m.from = m.ft ? 1 : (d > ARC ? 2 : 1) + (m.kind === '21' ? 1 : 0); m.tried++; p.from = up; p.land = .26; p.pow = null; p.jt = 0; face(p, ux, uz);
   Object.assign(m.ball, launch(p.x + ux * 6, HAND + 31 + up, p.z + uz * 6, ux * miss - uz * side, uz * miss + ux * side), { by: -1, st: 'air', t: 0, who: i, in: false, dead: false, touch: false }); say(m, 'shot', i, e); return true;
 }
-function jump(m, i) { const p = m.p[i]; if (!free(m) || m.ball.by === i || p.jt > 0 || p.stun > 0 || p.land > 0) return false; p.jt = .001; say(m, 'jump', i); return true }
+function jump(m, i) { const p = m.p[i]; if (!free(m) || still(m, i) || m.kind === 'horse' || m.ball.by === i || p.jt > 0 || p.stun > 0 || p.land > 0) return false; p.jt = .001; say(m, 'jump', i); return true }
 function steal(m, i) {
-  const p = m.p[i], j = m.ball.by, o = m.p[j]; if (!m.vs || !free(m) || !o || side(j) === side(i) || p.cool > 0 || p.jt > 0) return false; p.cool = .9; p.swipe = .25; face(p, o.x - p.x, o.z - p.z);
+  const p = m.p[i], j = m.ball.by, o = m.p[j]; if (!m.vs || !free(m) || !o || still(m, i) || side(m, j) === side(m, i) || p.cool > 0 || p.jt > 0) return false; p.cool = .9; p.swipe = .25; face(p, o.x - p.x, o.z - p.z);
   const front = (p.x - o.x) * o.fx + (p.z - o.z) * o.fz > 0;                                                             // easier from in front, and from someone sprinting. A crossover keeps the ball safe
   if (gap(p, o) < 80 && o.safe <= 0 && o.dash <= 0 && o.pow == null && Math.random() < .3 + (front ? .14 : 0) + (o.turbo && o.mv ? .14 : 0)) { say(m, 'steal', i, j); o.stun = .55; take(m, i); return true }
   p.stun = .38; say(m, 'reach', i); return true;
 }
 function cross(m, i) {                                    // a quick burst to one side. It can leave the other player flat footed
-  const p = m.p[i], o = m.p[nearest(m, i)]; if (!free(m) || m.ball.by !== i || p.pow != null || p.dcool > 0 || p.stun > 0 || p.land > 0) return false;
-  let x = p.mx, z = p.mz; if (Math.hypot(x, z) < .2) { const s = m.vs ? Math.sign((o.x - p.x) * p.fz - (o.z - p.z) * p.fx) || 1 : Math.random() < .5 ? 1 : -1; x = -p.fz * s; z = p.fx * s }
+  const p = m.p[i], o = m.p[nearest(m, i)]; if (!free(m) || still(m, i) || m.ball.by !== i || p.pow != null || p.dcool > 0 || p.stun > 0 || p.land > 0) return false;
+  let x = p.mx, z = p.mz; if (Math.hypot(x, z) < .2) { const s = o ? Math.sign((o.x - p.x) * p.fz - (o.z - p.z) * p.fx) || 1 : Math.random() < .5 ? 1 : -1; x = -p.fz * s; z = p.fx * s }
   face(p, x, z); p.dash = .24; p.dcool = 1.5; say(m, 'cross', i); return true;
 }
-function fooled(m, i) { const j = nearest(m, i), o = m.p[j]; if (m.vs && gap(m.p[i], o) < 110 && o.jt <= 0 && Math.random() < .45) { o.stun = Math.max(o.stun, .5); say(m, 'fooled', i, j); return true } return false }
-function block(m, i) { const b = m.ball, p = m.p[i]; if (b.st !== 'air' || b.touch || b.in || side(b.who) === side(i)) return false; Object.assign(b, { vx: b.x * .3 - b.vx * .5 + p.fx * 60, vy: 120, vz: Math.abs(b.vz) * .5 + 90, touch: true, dead: true, st: 'loose', t: 0 }); say(m, 'block', i); return true }
-const canBlock = (m, i) => { const p = m.p[i], b = m.ball; return b.st === 'air' && side(b.who) !== side(i) && !b.touch && !b.in && b.t < .4 && p.jt > 0 && Math.hypot(b.x - p.x, b.z - p.z) < 56 && b.y < HAND + 51 + lift(p) && b.y > HAND - 30 };
+function fooled(m, i) { const j = nearest(m, i), o = m.p[j]; if (o && gap(m.p[i], o) < 110 && o.jt <= 0 && Math.random() < .45) { o.stun = Math.max(o.stun, .5); say(m, 'fooled', i, j); return true } return false }
+function block(m, i) { const b = m.ball, p = m.p[i]; if (b.st !== 'air' || b.touch || b.in || m.ft || m.kind === 'horse' || side(m, b.who) === side(m, i)) return false; Object.assign(b, { vx: b.x * .3 - b.vx * .5 + p.fx * 60, vy: 120, vz: Math.abs(b.vz) * .5 + 90, touch: true, dead: true, st: 'loose', t: 0 }); say(m, 'block', i); return true }
+const canBlock = (m, i) => { const p = m.p[i], b = m.ball; return b.st === 'air' && !m.ft && m.kind !== 'horse' && side(m, b.who) !== side(m, i) && !b.touch && !b.in && b.t < .4 && p.jt > 0 && Math.hypot(b.x - p.x, b.z - p.z) < 56 && b.y < HAND + 51 + lift(p) && b.y > HAND - 30 };
 
 // two on two: throw the ball to my teammate, a little ahead of where they're running. Someone on the other side can reach in and take it
 function pass(m, i) {
@@ -104,17 +134,17 @@ const lane = (m, i, j) => { const a = m.p[i], b = m.p[j], x = b.x - a.x, z = b.z
 function tick(p, dt) { for (const k of TIMERS) if (p[k] > 0) p[k] = Math.max(0, p[k] - dt); if (p.jt > 0 && (p.jt += dt) >= JUMP) p.jt = 0 }
 function move(m, i, dt) {
   const p = m.p[i], o = m.p[mine(m, i)], has = m.ball.by === i; tick(p, dt);
-  if (p.pow != null) { p.pow += dt / FILL; p.mv = false; p.x = clamp(p.x + p.mx * 30 * dt, -WIDE, WIDE); p.z = clamp(p.z + p.mz * 30 * dt, BACK, FRONT); return }
+  if (p.pow != null) { p.pow += dt / FILL; p.mv = false; if (still(m, i)) return; p.x = clamp(p.x + p.mx * 30 * dt, -WIDE, WIDE); p.z = clamp(p.z + p.mz * 30 * dt, BACK, FRONT); return }
   let x = p.mx, z = p.mz, l = Math.hypot(x, z); if (l > 1) { x /= l; z /= l; l = 1 }
-  const h = holder(m), foe = m.vs && h >= 0 && side(h) !== side(i), guard = foe && p.turbo;
+  const h = holder(m), foe = m.vs && m.kind !== 'horse' && h >= 0 && side(m, h) !== side(m, i), guard = foe && p.turbo;
   if (guard) {                                            // Guard held: slide to stay between the other player and the hoop. The stick still counts for a little
     const d = far(o) || 1, k = Math.min(52, d * .6), gx = o.x - o.x / d * k - p.x, gz = o.z - o.z / d * k - p.z, q = Math.hypot(gx, gz); x = x * .3; z = z * .3; if (q > 5) { const s = Math.min(1, q / 26); x += gx / q * s; z += gz / q * s } l = Math.hypot(x, z); if (l > 1) { x /= l; z /= l; l = 1 }
   }
   const run = p.turbo && p.gas > 0 && l > .1 && !guard; p.gas = clamp(p.gas + (run ? -dt / 2.4 : guard ? -dt / 9 : dt / 4), 0, 1); if (p.gas <= 0) p.turbo = false;
-  let v = (has && m.vs ? 205 : 225) * (p.spd || 1) * (run ? 1.38 : guard ? 1.06 : 1); if (!m.live || m.over) v = 0; if (p.stun > 0) v *= .22; if (p.jt > 0 || p.land > 0) v *= .55;
+  let v = (has && m.vs ? 205 : 225) * (p.spd || 1) * (run ? 1.38 : guard ? 1.06 : 1); if (!m.live || m.over || still(m, i)) v = 0; if (p.stun > 0) v *= .22; if (p.jt > 0 || p.land > 0) v *= .55;
   if (p.dash > 0) { x = p.fx; z = p.fz; l = 1; v = 470 }
   if (m.vs && has && p.dash <= 0 && foes(m, i).some(j => { const o = m.p[j]; return o.stun <= 0 && gap(p, o) < 62 && (o.x - p.x) * x + (o.z - p.z) * z > 0 })) v *= .5;                      // someone in the way
-  p.x = clamp(p.x + x * v * dt, -WIDE, WIDE); p.z = clamp(p.z + z * v * dt, BACK, FRONT); p.mv = l * v > 12; if (p.mv) { p.ph += l * v * dt * .045; if (p.dash <= 0) face(p, x, z) } if (foe && !p.mv || guard) face(p, o.x - p.x, o.z - p.z);
+  p.x = clamp(p.x + x * v * dt, -WIDE, WIDE); p.z = clamp(p.z + z * v * dt, BACK, FRONT); p.mv = l * v > 12; if (p.mv) { p.ph += l * v * dt * .045; if (p.dash <= 0) face(p, x, z) } if ((foe && !p.mv || guard) && !still(m, i)) face(p, o.x - p.x, o.z - p.z);
   if (Math.abs(p.x) < 26 && p.z < -42) p.z = p.z > -62 ? -42 : p.z;                                                       // the pole
 }
 const away = (m, i) => m.far >> i & 1;
@@ -124,15 +154,15 @@ function apart(m, i, j) {                                 // two players can't s
 }
 // rule: whether this device decides what happens (always, except for the guest in an online game). m.far: the players other devices move, one bit each
 function step(m, dt, rule = true) {
-  const b = m.ball, all = m.vs ? m.p.map((_, i) => i) : [0]; if (m.p.length > 2) pair(m); if (rule) for (const i of robots(m)) think(m, i, dt);
+  const b = m.ball, all = m.vs ? m.p.map((_, i) => i) : [0]; if (teams(m)) pair(m); if (rule) for (const i of robots(m)) think(m, i, dt);
   for (const i of all) if (!away(m, i)) move(m, i, dt); else { const p = m.p[i]; tick(p, dt); if (p.pow != null) p.pow = Math.min(LATE, p.pow + dt / FILL); if (p.mv) p.ph += dt * 9 }
-  if (m.vs && m.live) for (const i of all) for (const j of all) if (j > i) apart(m, i, j);
+  if (m.vs && m.live && m.kind !== 'horse' && !(m.ft && b.st === 'held')) for (const i of all) for (const j of all) if (j > i) apart(m, i, j);
   if (m.over) { if (b.st !== 'held') fly(b, dt); return }
   if (!m.live) { if (rule && (m.wait -= dt) <= 0) m.live = true; if (b.st === 'held') return hold(m) }
   if (b.st === 'held') {
     hold(m); if (!m.vs || !rule) return;
     const p = m.p[b.by]; if (m.clear && far(p) >= ARC) { m.clear = false; say(m, 'cleared', b.by) }
-    if ((m.clock -= dt) <= 0 && p.pow == null) { say(m, 'clock', b.by); check(m, 1 - side(b.by)) } return;
+    if ((m.clock -= dt) <= 0 && p.pow == null) { say(m, 'clock', b.by); if (m.kind === 'horse') judge(m, b.by, false); else check(m, other(m, side(m, b.by))) } return;
   }
   if (b.st === 'pass') {                                  // a pass flies to the teammate, who can keep running
     const p = m.p[b.to]; b.t += dt; b.left -= dt; const k = Math.min(1, dt / Math.max(dt, b.left + dt)); if (b.left > 0 || rule) { b.x += (p.x + p.fx * 14 - b.x) * k; b.z += (p.z + p.fz * 14 - b.z) * k; b.vx = b.vz = 0 } b.vy -= G * dt; b.y = clamp(b.y + b.vy * dt, 60, 260);
@@ -146,8 +176,10 @@ function step(m, dt, rule = true) {
   }
   b.t += dt; const h = fly(b, dt); if (h.rim || h.board) { if (!b.touch) m.clock = Math.max(m.clock, 10); b.touch = true; say(m, h.board ? 'board' : 'rim', b.who) } if (h.floor) say(m, 'bounce', b.who);
   if (h.in && rule) {
-    const i = b.who, s = side(i); m.made++; m.row++; m.best = Math.max(m.best, m.row); m.p[i].yay = 1.1; b.st = 'net';
-    if (m.vs) { m.score[s] += m.from; say(m, 'score', i, m.from); m.gap = 1.2; if (m.score[s] >= WIN) { m.over = true; m.win = s; for (const j of all) if (side(j) === s) m.p[j].yay = 9; say(m, 'win', i) } } else say(m, 'score', i, m.from);
+    const i = b.who, s = side(m, i); m.made++; m.row++; m.best = Math.max(m.best, m.row); m.p[i].yay = 1.1; b.st = 'net';
+    if (m.kind === 'horse') { say(m, 'made', i); m.gap = .9 } else if (m.kind) {
+      m.score[i] += m.from; say(m, 'score', i, m.from); m.gap = 1; if (m.score[i] > TO21) { m.score[i] = BACKTO; say(m, 'bust', i) } if (m.score[i] === TO21) { m.over = true; m.win = i; m.p[i].yay = 9; say(m, 'win', i) }
+    } else if (m.vs) { m.score[s] += m.from; say(m, 'score', i, m.from); m.gap = 1.2; if (m.score[s] >= WIN) { m.over = true; m.win = s; for (const j of all) if (side(m, j) === s) m.p[j].yay = 9; say(m, 'win', i) } } else say(m, 'score', i, m.from);
     return;
   }
   if (h.in) b.st = 'net';
@@ -156,8 +188,9 @@ function step(m, dt, rule = true) {
     return;
   }
   if (!rule) return;
-  if (b.t > 9) return check(m, 1 - m.last);
-  if (b.st === 'net') { if ((m.gap -= dt) <= 0) check(m, 1 - side(b.who)); return }
+  if (m.kind === 'horse') { if (b.st === 'net') { if ((m.gap -= dt) <= 0) judge(m, b.who, true) } else if (b.st === 'loose') { if ((m.gap -= dt) <= 0) judge(m, b.who, false) } else if (h.floor || b.t > 5) { b.st = 'loose'; m.gap = .45; m.row = 0; say(m, 'nope', b.who) } return }
+  if (b.t > 9) return check(m, other(m, m.last));
+  if (b.st === 'net') { if ((m.gap -= dt) <= 0) { if (m.kind) m.ft < FREE ? shootFree(m, b.who, m.ft + 1) : check(m, b.who); else check(m, 1 - side(m, b.who)) } return }          // 21: a basket earns free throws, and after the last one the same player checks it up top
   for (const i of all) if (canBlock(m, i)) { block(m, i); return }
   if (h.floor && b.st === 'air') { b.st = 'loose'; b.dead = true }
   if (b.st === 'loose' || b.touch && b.vy < 0 && b.y < RIM - 25) {
@@ -180,7 +213,8 @@ const T = () => (typeof performance === 'undefined' ? Date : performance).now() 
 const robots = m => !m.ai ? [] : m.ai.on || [1], mind = (m, i) => m.ai.on ? (m.ai.minds ??= {})[i] ??= {} : m.ai;
 const near0 = s => (Math.random() + Math.random() + Math.random() - 1.5) * 1.15 * s;
 function think(m, i, dt) {
-  const a = mind(m, i), level = m.ai.level, L = LEVELS[level], b = m.ball, h = holder(m), p = m.p[i], foe = h >= 0 && side(h) !== side(i), mt = mate(m, i), o = m.p[foe ? mine(m, i) : nearest(m, i)]; p.spd = L.spd; if (!free(m)) { p.mx = p.mz = 0; p.turbo = false; return }
+  const a = mind(m, i), level = m.ai.level, L = LEVELS[level], b = m.ball, h = holder(m), p = m.p[i], foe = h >= 0 && side(m, h) !== side(m, i), mt = mate(m, i), o = m.p[foe ? mine(m, i) : nearest(m, i)]; p.spd = L.spd; if (!free(m)) { p.mx = p.mz = 0; p.turbo = false; return }
+  if (m.kind === 'horse' || m.ft && b.st === 'held') return spotShot(m, i, a, dt);
   const stop = () => { p.mx = p.mz = 0; return true }, go = (x, z, slack = 12) => { const d = Math.hypot(x - p.x, z - p.z); if (d < slack) return stop(); p.mx = (x - p.x) / d; p.mz = (z - p.z) / d; return false };
   if (b.by === i) {
     if (p.pow != null) { stop(); if (p.pow >= a.pow) shoot(m, i); return }
@@ -195,6 +229,7 @@ function think(m, i, dt) {
     if (there && (!tight || a.t > 2.2) || m.clock < 3 || a.t > 4.5 && far(p) < ARC || o.stun > .15 && far(p) < 300) if ((mt < 0 || m.call !== mt || a.t > 1.6 || m.clock < 3) && wind(m, i)) { stop(); a.pow = clamp(SWEET + near0(L.off), .3, LATE - .02); a.spot = null } return;
   }
   a.spot = null; p.turbo = false; if (h >= 0 && !foe) return b.by < 0 ? go(b.x, b.z, 60) : roam(m, i, a, dt, go);          // my side has it: catch it, or get open
+  if (foe && m.kind && !closest(m, i, h)) return hang(m, i, h, go);
   if (foe) {                                       // guard: stay between the player and the hoop, a moment behind
     if ((a.look = (a.look || 0) - dt) <= 0) { a.look = L.see * (.7 + Math.random() * .6); const d = far(o) || 1, ball = m.p[h] === o, k = m.clear ? 110 : ball ? Math.min(58, d * .6) : Math.min(105, d * .45); a.x = o.x - o.x / d * k; a.z = o.z - o.z / d * k; if (!ball) { a.x += (m.p[h].x - a.x) * .12; a.z += (m.p[h].z - a.z) * .12 } a.lost = Math.hypot(a.x - p.x, a.z - p.z) > 90 } go(a.x ?? p.x, a.z ?? p.z, 14); p.turbo = false; if (a.lost && level > 0) p.spd = L.spd * 1.22;
     const d = gap(p, o);
@@ -213,6 +248,18 @@ function give(m, i, a, dt) {
   if (m.clear && far(p) < ARC && far(q) > far(p) + 40) return Math.random() < 3 * dt && pass(m, i);
   const rate = (m.ai.on.includes(j) ? 1 : 1.8) * (asked ? 5 : open > 125 && far(q) < ARC + 60 ? tight < 90 ? 2.2 : .55 : open > tight + 40 ? .5 : .04); return Math.random() < rate * dt && pass(m, i);
 }
+// 21: one computer guards whoever has the ball, and the others wait near the hoop for the rebound
+function closest(m, i, h) {
+  const p = m.p[h], bots = robots(m).filter(j => j !== h), d = j => gap(m.p[j], p) - (m.guard === j ? 60 : 0); m.guard = bots.reduce((a, j) => d(j) < d(a) ? j : a, bots[0]); return m.guard === i;
+}
+function hang(m, i, h, go) { const p = m.p[i], o = m.p[h], k = robots(m).filter(j => j !== h && j !== m.guard).indexOf(i), d = far(o) || 1, s = k ? -1 : 1; p.turbo = false; if (go(o.x / d * 95 + s * 95, Math.max(20, o.z / d * 120) + s * 20, 22)) face(p, o.x - p.x, o.z - p.z) }
+// free throws and HORSE: walk to a spot when it's mine to pick, then take the shot
+function spotShot(m, i, a, dt) {
+  const p = m.p[i], L = LEVELS[m.ai.level]; p.mx = p.mz = 0; p.turbo = false; if (m.ball.by !== i) return; if (p.pow != null) { if (p.pow >= a.pow) shoot(m, i); return }
+  if (a.resets !== m.resets) { a.resets = m.resets; a.t = 0; do { const r = Math.random() < .15 + .15 * m.ai.level ? ARC + 12 + Math.random() * 40 : 110 + 70 * m.ai.level + Math.random() * (240 - 60 * m.ai.level), t = (Math.random() - .5) * 2.4; a.spot = { x: clamp(Math.sin(t) * r, -WIDE, WIDE), z: Math.max(-10, Math.cos(t) * r) } } while (m.old && gap(a.spot, m.old) < 110) }
+  if (!still(m, i)) { const d = gap(a.spot, p); if (d > 12) { p.mx = (a.spot.x - p.x) / d; p.mz = (a.spot.z - p.z) / d; return } }
+  if ((a.t += dt) > .55 && wind(m, i)) a.pow = clamp(SWEET + near0(L.off), .3, LATE - .02);
+}
 const b0 = m => m.ball.by + '.' + m.resets;
 // without the ball in two on two: run to a spot with room around it, then to another
 function roam(m, i, a, dt, go) {
@@ -221,6 +268,6 @@ function roam(m, i, a, dt, go) {
   }
   p.turbo = L > 0 && gap(p, { x: a.rx, z: a.rz }) > 130 && p.gas > .4; if (go(a.rx, a.rz, 16)) face(p, h.x - p.x, h.z - p.z);
 }
-return { side, mate, foes, holder, nearest, pass, lane, R, RIM, RR, BOARD, HAND, WIDE, BACK, FRONT, ARC, WIN, CLOCK, FILL, SWEET, LATE, JUMP, LEVELS, start, place, check, take, wind, shoot, timing, green, jump, steal, cross, fooled, block, canBlock, step, fly, launch, lift, guarded, face, far, gap, bounce };
+return { still, LINE, TO21, BACKTO, FREE, WORD, inIt, side, mate, foes, holder, nearest, pass, lane, R, RIM, RR, BOARD, HAND, WIDE, BACK, FRONT, ARC, WIN, CLOCK, FILL, SWEET, LATE, JUMP, LEVELS, start, place, check, take, wind, shoot, timing, green, jump, steal, cross, fooled, block, canBlock, step, fly, launch, lift, guarded, face, far, gap, bounce };
 })();
 if (typeof module !== 'undefined') module.exports = Hoops;
