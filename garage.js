@@ -81,7 +81,7 @@ function draw({ q, X, Y, z, d, T, h, art, own }) {
   if (on[5]) put('hoop', 360, 48, 29);
   if (on[9]) put('arcade', 345, 82, 45);
   // the shelf for things found around the maps
-  wood('finds', 391, 27, 80); art.finds?.(d.found, (im, i) => { const k = 11.6 / Math.max(im.width, im.height), w = im.width * k, H = im.height * k; pic(im, 402.6 + i % 5 * 11.8 + (11.6 - w) / 2, [52.8, 73.3, 95][i / 5 | 0] - H, w, H) });
+  wood('finds', 391, 27, 80); art.finds?.(d.found, (im, i) => { const k = 11.6 / Math.max(im.width, im.height), w = im.width * k, H = im.height * k; smooth(im, [0, 0, im.width, im.height], 402.6 + i % 5 * 11.8 + (11.6 - w) / 2, [52.8, 73.3, 95][i / 5 | 0] - H, w, H) });
   if (on[8]) { put('tank', 396, 105, 48); for (let i = 0; i < 5; i++) { const t = (T * .3 + i * .21) % 1; R(406 + i * 15 % 28 + Math.sin(T * 2 + i), 130 - t * 14, 1, 1, '#d8f3ff') } }
   // the rack for poles and reels. What's in use is out with its owner, so only its shadow is left
   { const x = RACK; B(x, 18, 99, 108, '#a86420'); for (let i = 0; i < 6; i++) R(x, 18 + i * 18, 99, 1, '#8d5018'); for (const y of [36, 104]) { B(x, y, 99, 5, '#d6862f'); R(x, y, 99, 1, '#f2b257') } B(x, 120, 99, 6, '#d6862f'); R(x, 120, 99, 1, '#f2b257');

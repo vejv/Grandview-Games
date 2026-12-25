@@ -3,23 +3,22 @@
 const Finds = (() => {
 // w: how often it turns up
 const KINDS = [
-  { id: 'f-penny', n: 'Lucky Penny', w: 5, px: ['...oooo...', '..onnnno..', '.onoonnno.', 'onnoonnnno', 'onnnoonnno', 'onnnoonnno', 'onnoooonno', '.onnnnnNo.', '..onnnNo..', '...oooo...'] },
-  { id: 'f-marble', n: 'Glass Marble', w: 5, px: ['...bbbb...', '..bwwbbb..', '.bwwbbvbb.', 'bbwbbvvbBb', 'bbbbvvybBb', 'bbbvvybbBb', 'bbvvybbBBb', '.bvybbBBb.', '..bbBBBb..', '...bbbb...'] },
-  { id: 'f-ball', n: 'Lost Baseball', w: 5, px: ['...wwww...', '..wwwwwd..', '.dwwwwdww.', 'wwdwwwdwws', 'wwdwwwdwws', 'wwdwwwdwws', 'wwdwwwdwws', '.dwwwwdws.', '..wwwwwd..', '...ssss...'] },
-  { id: 'f-key', n: 'Old Key', w: 5, px: ['..YYY.......', '.Yy.yY......', 'Yy...yY.....', 'Y.....yyyyyy', 'Yy...yYYYYYY', '.Yy.yY..Y.Y.', '..YYY...Y.Y.', '..........Y.'] },
-  { id: 'f-feather', n: 'Blue Feather', w: 5, px: ['.........bb', '.......bbbb', '......bbwbB', '....bbbwbB.', '...bbbwbbB.', '..bbbwbbB..', '..bbwbbB...', '..bwbBB....', '..wBB......', '.w.........', 'w..........'] },
-  { id: 'f-acorn', n: 'Giant Acorn', w: 5, px: ['....N.....', '....N.....', '..NNNNNN..', '.NnNnNnNN.', 'NnNnNnNnNN', '.oooooooo.', '.ocoooonn.', '.ocoooonn.', '..ooooon..', '...oonn...', '....nn....'] },
-  { id: 'f-cap', n: 'Bottle Cap', w: 5, px: ['..d.dd.d..', '.dddddddd.', 'dddwwwwddd', '.dwwddwwd.', 'ddwdwwdwdd', 'ddwdwwdwdD', '.dwwddwwD.', 'dddwwwwdDD', '.dddddDDD.', '..d.DD.D..'] },
-  { id: 'f-duck', n: 'Rubber Duck', w: 5, px: ['....yyyy...', '...yyyyyy..', '...yykyyy..', 'oooyyyyyy..', '.ooyyyyyy.y', '....yyyyyyy', '..yyyyYYyyy', '.yyyyyYYYyy', '.yyyyyyyyyY', '..yyyyyyYY.', '...YYYYYY..'] },
-  { id: 'f-arrow', n: 'Arrowhead', w: 2, px: ['....s....', '...sSs...', '...sSs...', '..sSsSs..', '..ssSSs..', '.sSsSsSs.', '.ssSsSSs.', 'sSsSsSsSs', 'ssSsSsSSs', '.s.sSs.s.', '...sSs...', '..sSSSs..'] },
-  { id: 'f-shoe', n: 'Horseshoe', w: 2, px: ['..SSSSSS..', '.SssssssS.', 'SssSSSSssS', 'SkS....SkS', 'SsS....SsS', 'SkS....SkS', 'SsS....SsS', 'SkS....SkS', 'SssS..SssS', '.SsS..SsS.', '.SSS..SSS.'] },
-  { id: 'f-car', n: 'Toy Race Car', w: 2, px: ['....dddd.....', '...dbbddd....', '..dbbbdddd...', 'ddddddddddddd', 'dwwdddddddwwd', 'dwwdddddddwwD', 'DkkkDDDDDkkkD', '.kskDDDDDksk.', '.kkk.....kkk.'] },
-  { id: 'f-watch', n: 'Pocket Watch', w: 2, px: ['....YY....', '...Y..Y...', '....YY....', '..yyyyyy..', '.ywwkwwwy.', 'ywwwkwwwwy', 'ywwwkwwwwY', 'ywwwkkkwwY', 'ywwwwwwwwY', '.ywwwwwwY.', '..yyYYYY..'] },
-  { id: 'f-geode', n: 'Indiana Geode', w: .8, px: ['...SSSSS...', '..SmmmmmS..', '.SmwwwwwmS.', 'SmwvVvVvwmS', 'SmwVpvpVwmS', 'SmwvpwpvwmS', 'SmwVvpvVwmS', 'SmwvVvVvwmS', '.SmwwwwwmS.', '..SmmmmmS..', '...SSSSS...'] },
-  { id: 'f-robot', n: 'Tin Robot', w: .8, px: ['....d....', '....s....', '..sssss..', '..skskS..', '..sssss..', '....S....', 'sssbbbsss', 's.sbybS.s', 's.sbbbS.s', 'd.sssSS.d', '..sS.sS..', '..sS.sS..', '.sss.sss.'] },
-  { id: 'f-star', n: 'Fallen Star', w: .5, px: ['.....y.....', '.....y.....', '....yyy....', '....ywy....', 'yyyywwwyyyy', '.yywwwwwyy.', '..yywwwyy..', '..ywwwwwY..', '..ywwYwwY..', '.yyYY.YYyY.', '.yY.....Yy.'] }
+  { id: 'f-penny', n: 'Lucky Penny', w: 5 },
+  { id: 'f-marble', n: 'Glass Marble', w: 5 },
+  { id: 'f-ball', n: 'Lost Baseball', w: 5 },
+  { id: 'f-key', n: 'Old Key', w: 5 },
+  { id: 'f-feather', n: 'Blue Feather', w: 5 },
+  { id: 'f-acorn', n: 'Giant Acorn', w: 5 },
+  { id: 'f-cap', n: 'Bottle Cap', w: 5 },
+  { id: 'f-duck', n: 'Rubber Duck', w: 5 },
+  { id: 'f-arrow', n: 'Arrowhead', w: 2 },
+  { id: 'f-shoe', n: 'Horseshoe', w: 2 },
+  { id: 'f-car', n: 'Toy Race Car', w: 2 },
+  { id: 'f-watch', n: 'Pocket Watch', w: 2 },
+  { id: 'f-geode', n: 'Indiana Geode', w: .8 },
+  { id: 'f-robot', n: 'Tin Robot', w: .8 },
+  { id: 'f-star', n: 'Fallen Star', w: .5 }
 ];
-for (const k of KINDS) PIX[k.id] = k.px;
 const EACH = 5;                                          // on the first map. The others have two more between them
 const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); return (h ^ h >>> 13) >>> 0 }, roll = s => hash(s) / 4294967296;
 // where today's are: [{ at: place, x, y, k: kind }]. reach: for each place, every spot a bike can get to, as [x, y]. far: spots to keep away from, for each place

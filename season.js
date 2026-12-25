@@ -23,7 +23,7 @@ const lim = v => v < 0 ? 0 : v > 1 ? 1 : v;
 const done = {}, BULBS = {}, HUES = ['#ff4a4a', '#ffd23e', '#4fd04a', '#5fa8ff', '#ff7ad1'];
 function paint(name, img) {
   if (id === 'fall') return img; const key = name + id; if (done[key]) return done[key]; for (const k in done) if (!k.endsWith(id)) delete done[k];
-  const c = document.createElement('canvas'), W = c.width = img.width, H = c.height = img.height, x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0); const D = x.getImageData(0, 0, W, H), a = D.data, map = name.endsWith('map'), tree = name === 'spots' || name === 'court' ? 0 : 1, leaf = map && id === 'winter' ? new Uint8Array(W * H) : null;
+  const c = document.createElement('canvas'), W = c.width = img.width, H = c.height = img.height, x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0); const D = x.getImageData(0, 0, W, H), a = D.data, map = name.endsWith('map'), tree = ['spots', 'court', 'cover'].includes(name) ? 0 : 1, leaf = map && id === 'winter' ? new Uint8Array(W * H) : null;
   for (let i = 0, p = 0; i < a.length; i += 4, p++) {
     if (!a[i + 3]) continue; const r = a[i] / 255, g = a[i + 1] / 255, b = a[i + 2] / 255, mx = Math.max(r, g, b); if (mx < .05) continue; const s = (mx - Math.min(r, g, b)) / mx, v = .3 * r + .59 * g + .11 * b;
     const green = lim((g - Math.max(r * .96, b * 1.02)) * 9), warm = tree * lim((r - g * 1.12) * 4) * (name === 'park' || name === 'back' ? 1 : lim((g - b * 1.25) * 6)) * lim((s - .62) * 5), yellow = (name === 'court' ? lim((g - r * .8) * 9) : tree) * lim((Math.min(r, g) - b * 1.9) * 5) * lim((s - .55) * 5); let k, R, G, B;

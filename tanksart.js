@@ -1,0 +1,2 @@
+// Made by art/scripts/tanks.py: where each tank (t0 to t3) and what sits in them is in img/tanks.webp, [x, y, w, h]
+const TANKART = {"t0": [426, 2, 297, 250], "t1": [2, 2, 422, 251], "t2": [623, 255, 509, 240], "t3": [2, 255, 619, 241], "boat": [418, 498, 236, 198], "castle": [2, 498, 252, 205], "chest": [849, 498, 185, 129], "open": [656, 498, 191, 170], "tall": [256, 498, 160, 205], "short": [1036, 498, 178, 127]};
