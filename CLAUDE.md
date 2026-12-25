@@ -22,7 +22,7 @@ You don't need Firebase. The database refuses names it doesn't know, but it alre
 Poles, reels, tackle boxes, boats, hats, garage things and other gear a player owns can have any id of 20 characters or fewer. Add them at the end of their table.
 
 ## Sharing something new between players online
-- Each name sent through `Net.share` is one or two small letters and numbers, and **a letter comes first**: `yj` works, `0j` doesn't. One refused name stops everything that rider sends, so the others can't see them. No name may be used twice, and some are put together in code, so a search can miss them (`zx`, `kx`, `ux` and `vx` are basketball players). On 2026-12-25 nothing started with `y`.
+- Each name sent through `Net.share` is one or two small letters and numbers, and **a letter comes first**: `yz` works, `0z` doesn't. One refused name stops everything that rider sends, so the others can't see them. No name may be used twice, and some are put together in code, so a search can miss them (`zx`, `kx`, `ux` and `vx` are basketball players). Names starting with `y` followed by `a` to `t` are pool (`pool.js`). On 2026-12-25 nothing used `yu` to `yz`.
 - Values are numbers. Check whatever comes in from other players in `Net.others()` in `store.js`, because the database only checks sizes and types.
 
 ## Changing the database rules
