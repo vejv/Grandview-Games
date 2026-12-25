@@ -50,3 +50,8 @@ const TIPS = [
   ['Show off', 'Hats, bike colors and a trophy wall are at the Market, under Show off.'],
   ['Your garage', 'Ride to the Garage in the middle of the neighborhood. Your trophies, biggest fish, bikes and hats are on show there, and Decorate has more to buy. Walk with the stick. Tap Visit to look around a friend\'s, even when they\'re away.']
 ];
+
+// iPhones don't always follow the page's no zoom setting, so stop the gestures too. The stick and the round buttons listen to pointers, so two thumbs at once still work
+for (const e of ['gesturestart', 'gesturechange']) document.addEventListener(e, v => v.preventDefault(), { passive: false });
+document.addEventListener('touchmove', v => { if (v.touches.length > 1 && v.cancelable) v.preventDefault() }, { passive: false });
+{ let last = 0; document.addEventListener('touchend', v => { const again = v.timeStamp - last < 350; last = v.timeStamp; if (again && v.cancelable && !v.target.closest?.('button,input,a,select,label')) v.preventDefault() }, { passive: false }) }

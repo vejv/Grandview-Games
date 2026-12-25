@@ -819,10 +819,8 @@ for (const [id, down, up] of [['b1', () => { press(); if (scene === 'park' && PK
 }
 $('bBack').addEventListener('click', () => scene === 'court' ? leaveCourt() : scene === 'garage' ? dartsOn() ? leaveDarts() : leaveGarage() : scene === 'park' ? leavePark() : scene === 'golf' ? leaveGolf() : scene === 'ride' ? me.boat ? tieUp() : (R = null, toast('You left the race.')) : leaveLake()); $('bBox').addEventListener('click', () => scene === 'court' ? courtMenu() : scene === 'garage' ? decorScreen() : scene === 'park' ? runTricks() : scene === 'golf' ? golfScreen() : F.st === 'fight' ? waitHelp() : tackleScreen());
 $('bLog').addEventListener('click', () => logScreen()); $('bToday').addEventListener('click', () => { if (TF.offer) helpOut(TF.offer); else if (lineup) raceStart(lineup.c, lineup.at); else todayScreen(C && !C.done || offer ? 'cup' : undefined) }); $('bMenu').addEventListener('click', () => menuScreen());
-// a phone must never zoom the page: the controls fill the screen, so there'd be no way to pinch back out. An iPhone doesn't always listen to the page's settings, so stop the gestures too, and if it's zoomed anyway, setting the page's size again puts it back
+// app.js stops the gestures that zoom the page. These stop the ones that start on the controls, and if it's zoomed anyway, setting the page's size again puts it back
 for (const c of [cv, $('joy'), ...['b1', 'b2', 'b3', 'b4'].map($)]) c.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
-for (const t of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(t, e => e.preventDefault(), { passive: false });
-document.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault() }, { passive: false });
 { const meta = document.querySelector('meta[name=viewport]'), was = meta.content, vv = window.visualViewport; let wait = 0; const check = () => { clearTimeout(wait); wait = setTimeout(() => { if (vv.scale < 1.02) return; meta.content = was.replace('initial-scale=1,', 'initial-scale=1,minimum-scale=1,'); setTimeout(() => { meta.content = was }, 120) }, 200) }; vv?.addEventListener('resize', check); vv?.addEventListener('scroll', check) }
 document.addEventListener('contextmenu', e => { if (e.target.tagName !== 'INPUT') e.preventDefault() });
 
