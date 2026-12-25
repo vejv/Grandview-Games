@@ -218,3 +218,9 @@ input::placeholder{color:#8fa6cf;opacity:1}
 @media(max-height:480px){body:not(.indoors):not(.oncourt) #right{grid-template-columns:auto auto}body:not(.indoors):not(.oncourt) #right>*{grid-column:1/-1}body:not(.indoors):not(.oncourt) #right>#bToday{grid-column:2;grid-row:3}body:not(.indoors):not(.oncourt) #right>div:nth-child(4){grid-column:1;grid-row:3}}
 #bbs #b1.go canvas{filter:invert(1)}
 .ongolf #bBox{top:16px;left:104px}
+/* 21 and HORSE: up to four names, each with a score or letters */
+#many{width:206px;box-sizing:border-box;padding:5px 8px 5px;background:var(--night);box-shadow:0 0 0 4px var(--cream),0 0 0 8px var(--ink)}#many[hidden]{display:none}
+#many div{display:flex;align-items:center;gap:8px;height:21px;padding:0 5px;font-size:17px;line-height:21px}#many div.on{background:#2b4f8f}#many div.out{opacity:.5}
+#many span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#many b{font-weight:400;font-size:20px;color:var(--sun)}#many i{font-style:normal;font-size:17px;color:#5b78ab;margin-left:3px}#many i.got{color:var(--sun)}
+#many p{margin:3px 0 0;text-align:center;font-size:16px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#cfe0fb}#many.late p{color:#ffa24d}
+.many.oncourt #bBack,.many.oncourt #bBox{top:147px}@media(max-width:480px){.many.oncourt #toasts{top:198px}}#rooms button{white-space:nowrap;flex:1 1 auto;min-width:0}
