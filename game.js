@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 const cv = $('game'), g = cv.getContext('2d');
 const rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t;
-const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join('');
+const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), b => b.toString(16).padStart(2, '0')).join('');
 
 // ================= game tables: change these to rebalance or add things =================
 // avatars: add a row, an img/<id>.webp sheet and its frames in riders.js
@@ -287,6 +287,11 @@ function readBoard() {
     LB.all = Object.fromEntries(Object.entries(all).map(([id, r]) => [id, Board.clean(r, Date.now())]).filter(([, r]) => r)); for (const id in LB.all) LB.all[id].av = riderOf(LB.all[id].av, id); LB.at = Date.now(); LB.err = false; if (LB.me) LB.all[pid] = LB.me; return true;
   }).catch(() => { LB.err = true; return false }).finally(() => { LB.busy = null });
 }
+// only the record of the player whose garage I'm in
+function readOwner() {
+  const v = GV; if (!v || v.id === pid || v.busy) return; v.busy = true; v.read = Date.now();
+  Store.record(v.id).then(r => { const c = r && Board.clean(r, Date.now()); if (c) LB.all[v.id] = { ...c, av: riderOf(c.av, v.id) } }).catch(() => {}).finally(() => { v.busy = false });
+}
 async function joinBoard(log) {
   const who = sess; LB.log = log; if (!await readBoard() || sess !== who || LB.me) return;
   const was = LB.all[pid]?.g || {}; LB.me = LB.all[pid] = Board.join(LB.all[pid], P, sess, log, Date.now()); saveBoard();
@@ -300,7 +305,7 @@ function boardCatch(f) {
   const c = { k: f.k, lb: f.lb, bait: P.equip.bait, hold: setup(f.k).hold }, log = P.log, now = Date.now();
   onBoard(b => {
     f.won = Board.land(b, c, Object.entries(LB.all).filter(([id, r]) => id !== pid && !r.test).map(([, r]) => Board.clean(r, now)), log, now); saveBoard();
-    for (const m of f.won.got) toast('Achievement: ' + m.n + '!', 5000); if (f.won.got.length) tune([659, 784, 988, 1319], .08); if (Date.now() - LB.at > 60000) readBoard();
+    for (const m of f.won.got) toast('Achievement: ' + m.n + '!', 5000); if (f.won.got.length) tune([659, 784, 988, 1319], .08); if (Date.now() - LB.at > 300000) readBoard();
   });
 }
 const boardLose = (why, f) => onBoard(b => { Board.lose(b, why, f); saveBoard() });
@@ -1406,12 +1411,12 @@ function garageOf(id) {
 }
 const shared = () => ({ ...Garage.share(P, paintNo(), hatNo()), ...Aquarium.share(P) });
 function shareGarage() { if (!P || !LB.me) return; const q = shared(); if (Object.entries(q).every(([k, v]) => (LB.me.x[k]?.v || 0) === v)) return; for (const k in q) LB.me.x[k] = { v: q[k] }; saveBoard() }
-function enterGarage(id) { if (racing() || waiting()) return; leaveDarts(); if (scene === 'garage' && GV.id !== id) fade = 1; else if (scene !== 'garage') fade = .6; GV = { id, x: Garage.DOOR, dir: 1, go: 0, cam: null, d: garageOf(id), at: T, met: new Set() }; scene = 'garage'; hide(); stopInput(); tone(150, .5, .07, 'sawtooth', 0, 240); toast(id === pid ? 'Your garage' : `${GV.d.name}'s garage`, 2200); if (id === pid && !dartBoard() && !boardTold) { boardTold = true; noBoard() } if (id !== pid && Date.now() - LB.at > 4000 && !LB.busy) readBoard() }
+function enterGarage(id) { if (racing() || waiting()) return; leaveDarts(); if (scene === 'garage' && GV.id !== id) fade = 1; else if (scene !== 'garage') fade = .6; GV = { id, x: Garage.DOOR, dir: 1, go: 0, cam: null, d: garageOf(id), at: T, met: new Set() }; scene = 'garage'; hide(); stopInput(); tone(150, .5, .07, 'sawtooth', 0, 240); toast(id === pid ? 'Your garage' : `${GV.d.name}'s garage`, 2200); if (id === pid && !dartBoard() && !boardTold) { boardTold = true; noBoard() } readOwner() }
 function leaveGarage() { if (scene !== 'garage') return; leaveDarts(); GV = null; scene = 'ride'; held = false; fade = .6; tone(240, .4, .07, 'sawtooth', 0, 150); if (['decor', 'visit', 'tank', 'darts'].includes(panelKind)) hide(); cv.focus({ preventScroll: true }) }
 const guests = () => playing().filter(o => o.scene === 'garage' && o.door === Garage.door(GV.id));
 const called2 = new Map();                               // who I've been told about, visiting my garage while I'm somewhere else
 function garageStep() {
-  if (GV) { GV.d = garageOf(GV.id); if (GV.id !== pid && Date.now() - LB.at > 20000 && !LB.busy && !LB.err) readBoard(); for (const o of guests()) if (!GV.met.has(o.id)) { GV.met.add(o.id); if (T - GV.at > 1) { toast(`${o.name} came in.`); tone(620, .1) } } for (const id of GV.met) if (!guests().some(o => o.id === id)) GV.met.delete(id) }
+  if (GV) { GV.d = garageOf(GV.id); if (Date.now() - GV.read > 20000) readOwner(); for (const o of guests()) if (!GV.met.has(o.id)) { GV.met.add(o.id); if (T - GV.at > 1) { toast(`${o.name} came in.`); tone(620, .1) } } for (const id of GV.met) if (!guests().some(o => o.id === id)) GV.met.delete(id) }
   const mineNo = Garage.door(pid); for (const o of playing()) if (o.scene === 'garage' && o.door === mineNo && GV?.id !== pid && T > (called2.get(o.id) || 0)) { called2.set(o.id, T + 300); toast(`${o.name} is looking around your garage.`, 4000) }
 }
 const byTank = () => !!GV && GV.x > Aquarium.LEFT;
@@ -1551,7 +1556,7 @@ function dartInvites() {
 }
 function dartsOut() {
   if (scene !== 'garage') return {}; const m = DG.m, l = DG.lob; if (!m && !l) return { d0: 0 };
-  const line = DG.host && m ? DG.line : l?.host ? l.line : [0, 0, 0, 0], ph = m ? DG.host ? 3 : 4 : l.host ? 1 : 2, a = DG.eye;
+  const line = DG.host && m ? DG.line : l?.host ? l.line : [0, 0, 0, 0], ph = m ? DG.host ? 3 : 4 : l.host ? 1 : 2; if (m && (m.turn === DG.i || DG.host && DG.who[m.turn]?.cpu) || !DG.shown) DG.shown = { x: DG.eye.x, y: DG.eye.y }; const a = DG.shown;      // only whoever throws has an aim the others look at
   return { d0: ph + 10 * (m ? DG.kind : l.kind) + 100 * (m ? m.score.length : l.size) + 1000 * DG.level, d1: m ? DG.room : l.host ? joined : l.j, d2: line[0], d3: line[1], d4: line[2], d5: line[3], d6: DG.no, di: Math.floor(T) % 100, ...(m ? { df: Darts.put(Math.round(a.x), Math.round(a.y)), dg: DG.out.n, dh: Darts.put(DG.out.x, DG.out.y), ...(DG.host ? Darts.pack(m) : {}) } : { dj: l.spot || 0 }) };
 }
 // a dart is on its way: what everyone sees and hears
@@ -2150,7 +2155,7 @@ function courtPrompt() {
 }
 
 // ---------- the loop ----------
-let last = 0, slowT = 0, full = 0, lonely = false;
+let last = 0, slowT = 0, full = 0, lonely = false, oldPage = false;
 function frame(ms) {
   requestAnimationFrame(frame);
   const dt = Math.min(.05, (ms - last) / 1000 || 0); last = ms; T += dt;
@@ -2158,16 +2163,17 @@ function frame(ms) {
   const pw = Math.round(w * d), ph = Math.round(h * d); if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph }
   g.setTransform(pw / VW, 0, 0, ph / VH, 0, 0); g.imageSmoothingEnabled = false;
   if (!P) { if ((slowT += dt) > .12) { slowT = 0; Sound.at({}) } const p = T * .05; if (panelKind === 'help') helpPic(); return drawWorld(dt, 640 + Math.cos(p) * 330, 640 + Math.sin(p * 1.3) * 300) }
-  if (scene === 'ride') { ride(dt); raceStep(dt); drawRide(dt) } else if (scene === 'court') { courtStep(dt); drawCourt(dt) } else if (scene === 'garage') drawGarage(dt); else if (scene === 'park') drawPark(dt); else if (scene === 'golf') drawGolf(dt); else { fishStep(dt); const j = still ? 0 : (F.st === 'bite' && F.t < .3 ? (.3 - F.t) * 26 : 0) + 9 * (F.shake || 0) + (F.st === 'fight' && F.big && F.mv === 'dash' ? 2 : 0); g.save(); g.translate(Math.sin(F.t * 70) * j, Math.cos(F.t * 55) * j * .5); drawLake(dt); g.restore() }
+  if (scene === 'ride') { const x = me.x, y = me.y; ride(dt); me.vx = (me.x - x) / (dt || 1); me.vy = (me.y - y) / (dt || 1); if (!me.mv || Math.hypot(me.vx, me.vy) > 600) me.vx = me.vy = 0; raceStep(dt); drawRide(dt) } else if (scene === 'court') { courtStep(dt); drawCourt(dt) } else if (scene === 'garage') drawGarage(dt); else if (scene === 'park') drawPark(dt); else if (scene === 'golf') drawGolf(dt); else { fishStep(dt); const j = still ? 0 : (F.st === 'bite' && F.t < .3 ? (.3 - F.t) * 26 : 0) + 9 * (F.shake || 0) + (F.st === 'fight' && F.big && F.mv === 'dash' ? 2 : 0); g.save(); g.translate(Math.sin(F.t * 70) * j, Math.cos(F.t * 55) * j * .5); drawLake(dt); g.restore() }
   if (panelKind === 'help') helpPic();
   if (fade > 0) { g.globalAlpha = Math.min(1, fade * 1.4); g.fillStyle = '#141224'; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; fade -= dt * 1.7 }
   if (scene !== 'lake') me.sx = null;
-  if ((slowT += dt) > .12) { slowT = 0; lonely = !playing().some(nearMe); App.fit(); mini(); prompt(); invites(); golfStep(); dartInvites(); garageStep(); findStep(); errandStep(); skyStep(); emoteStep(); if (later.length && F.st !== 'yay' && !panelKind) for (const q of later.splice(0)) toast(...q); newsStep(); teamStep(); cupStep(); crowd(); listen() }
-  Net.share({ far: lonely, id: pid, n: P.name, a: P.av, l: P.lvl, j: joined, x: Math.round(me.x * 10) / 10, y: Math.round(me.y * 10) / 10, d: me.dir, f: me.flip, m: me.mv, s: scene, wx: Math.round((GV ? GV.x : me.wx) || 0), gh: GV ? Garage.door(GV.id) : 0, st: GV ? GV.go ? 'walk' : 'idle' : F.walk ? 'walk' : F.st, c: Math.round(out() * 50) / 50, h: held, fx: GV ? GV.dir : F.walk ? F.walk : F.snag ? F.snag.fx : F.st === 'fight' ? Math.round(F.fx * 10) / 10 : F.st === 'lure' || F.st === 'bite' && luring() ? Math.round(F.lx * 20) / 20 : 0, bt: GEAR.bait.items.indexOf(eq('bait')),
+  if ((slowT += dt) > .12) { slowT = 0; { const os = playing().filter(nearMe); lonely = !os.length; oldPage = os.some(o => !o.sv) } App.fit(); mini(); prompt(); invites(); golfStep(); dartInvites(); garageStep(); findStep(); errandStep(); skyStep(); emoteStep(); if (later.length && F.st !== 'yay' && !panelKind) for (const q of later.splice(0)) toast(...q); newsStep(); teamStep(); cupStep(); crowd(); listen() }
+  Net.share({ far: lonely, old: oldPage, calm: scene === 'garage' && !DG.m || scene === 'lake' && !F.giant && !F.help && !TF.st, sv: 1, sx: scene === 'ride' ? Math.round(me.vx) : 0, sy: scene === 'ride' ? Math.round(me.vy) : 0, id: pid, n: P.name, a: P.av, l: P.lvl, j: joined, x: Math.round(me.x * 10) / 10, y: Math.round(me.y * 10) / 10, d: me.dir, f: me.flip, m: me.mv, s: scene, wx: Math.round((GV ? GV.x : me.wx) || 0), gh: GV ? Garage.door(GV.id) : 0, st: GV ? GV.go ? 'walk' : 'idle' : F.walk ? 'walk' : F.st, c: Math.round(out() * 50) / 50, h: held, fx: GV ? GV.dir : F.walk ? F.walk : F.snag ? F.snag.fx : F.st === 'fight' ? Math.round(F.fx * 10) / 10 : F.st === 'lure' || F.st === 'bite' && luring() ? Math.round(F.lx * 20) / 20 : 0, bt: GEAR.bait.items.indexOf(eq('bait')),
     b: F.st === 'fight' ? Math.round((F.run ? .75 : .3 + F.ten / 300) * 100) / 100 : 0, p: GEAR.pole.items.indexOf(eq('pole')), re: GEAR.reel.items.indexOf(eq('reel')), nc: catches, fi: lastFish?.k ?? null, lb: lastFish?.lb ?? 0, fp: lastFish?.at || 0, mp: here, bo: me.boat, ...teamOut(), ct: C?.at || 0, ck: C?.k || 0, cs: C?.s || 0, em: said.get(pid)?.n || 0, et: emoted, pa: paintNo(), ha: hatNo(), la: +has('lantern'), rt: R?.at || 0, rc: R?.c || 0, rp: R?.gate || 0, rf: R?.done || 0, ...courtOut(), ...dartsOut(), ...(PK ? { tx: Math.round(PK.s.x), ty: Math.round(PK.s.h), tr: Math.round(PK.s.a * 20) / 20, ts: Math.round((PK.s.left > 0 ? 1 - PK.s.left % 1 : 0) * 20) / 20, tp: PK.s.score } : {}), ...golfOut() }, ms);
 }
 // can this player see me move? If nobody can, I share less often, which saves everyone data
-const nearMe = o => o.scene === scene && alongside(o) && (scene !== 'ride' || Math.hypot(o.x - me.x, o.y - me.y) < 480);
+// On the golf course that's only those in my match on the same hole, and in a garage only those in the same one
+const nearMe = o => o.scene === scene && alongside(o) && (scene === 'ride' ? Math.hypot(o.x - me.x, o.y - me.y) < 480 : scene === 'golf' ? Object.hasOwn(GF?.vs?.who || {}, o.joined) && o.golf.i === GF.s?.i : scene === 'garage' ? o.door === Garage.door(GV.id) : true);
 // tells sound.js where I am, so it plays that place's tune and what can be heard there
 function listen() {
   const out = scene === 'ride' || scene === 'lake' || scene === 'park' || scene === 'golf', warm = Season.id !== 'winter', race = racing() || waiting();
