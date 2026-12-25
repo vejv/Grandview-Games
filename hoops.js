@@ -5,7 +5,7 @@
 const Hoops = (() => {
 const G = 900, R = 11, RIM = 285, RR = 25, BOARD = -42, HAND = 165, WIDE = 420, BACK = -75, FRONT = 610, ARC = 385;      // BOARD: z of the backboard. ARC: shots from outside it count 2
 const WIN = 11, CLOCK = 20, FILL = .85, LATE = 1.12, SWEET = .86, JUMP = .6, LEAP = 85, HOP = 66;                        // FILL: seconds for the shot meter to fill. SWEET: the middle of its green part. LATE: held this long, the shot goes by itself
-const LINE = 262, TO21 = 21, BACKTO = 15, FREE = 3, WORD = 'HORSE', SWEEP = .45, POWER = [SWEET / LATE, .067], AIM = [.5, .067];                                          // LINE: z of the free throw line. 21: over TO21 drops back to BACKTO, up to FREE free throws in a row
+const LINE = 262, TO21 = 21, BACKTO = 15, FREE = 3, WORD = 'HORSE', SWEEP = .577, POWER = [SWEET / LATE, .067], AIM = [.5, .067];                                          // LINE: z of the free throw line. 21: over TO21 drops back to BACKTO, up to FREE free throws in a row
 const LEVELS = [{ n: 'Easy', off: .17, block: .08, steal: .1, spd: .74, see: .5 }, { n: 'Medium', off: .115, block: .2, steal: .22, spd: .86, see: .32 }, { n: 'Hard', off: .075, block: .38, steal: .38, spd: .97, see: .18 }];
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), far = p => Math.hypot(p.x, p.z), gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const TIMERS = ['stun', 'cool', 'safe', 'yay', 'swipe', 'dash', 'dcool', 'land', 'toss'];
@@ -275,7 +275,7 @@ function spotShot(m, i, a, dt) {
   if ((a.t += dt) > (m.ft ? 1.1 : .55) && wind(m, i)) a.pow = m.ft ? SWEET : clamp(SWEET + near0(L.off), .3, LATE - .02);
 }
 // how far off a computer stops one of the free throw meters. Half to three quarters of them are green, so about half its free throws go in
-const luck = m => Math.random() < [.62, .69, .75][m.ai.level] ? Math.random() * 1.8 - .9 : (Math.random() < .5 ? -1 : 1) * (1.2 + Math.random() * 2.5);
+const luck = m => Math.random() < [.72, .79, .85][m.ai.level] ? Math.random() * 1.8 - .9 : (Math.random() < .5 ? -1 : 1) * (1.2 + Math.random() * 2.5);
 const b0 = m => m.ball.by + '.' + m.resets;
 // without the ball in two on two: run to a spot with room around it, then to another
 function roam(m, i, a, dt, go) {
