@@ -156,7 +156,8 @@ const tone = Sound.tone;
 const tune = (n, gap = .09, type = 'square') => n.forEach((f, i) => tone(f, .16, .07, type, i * gap));
 
 // ---------- little messages ----------
-function toast(msg, ms = 2600) { const p = document.createElement('p'); p.textContent = msg; $('toasts').append(p); while ($('toasts').children.length > 3) $('toasts').firstChild.remove(); setTimeout(() => p.remove(), ms) }
+const later = [];                                      // notices wait while a catch is being held up, so nothing covers it
+function toast(msg, ms = 2600) { if (P && scene === 'lake' && F.st === 'yay' && later.length < 6) return later.push([msg, ms]); const p = document.createElement('p'); p.textContent = msg; $('toasts').append(p); while ($('toasts').children.length > 3) $('toasts').firstChild.remove(); setTimeout(() => p.remove(), ms) }
 const setText = (el, s) => { if (el.textContent !== s) el.textContent = s };
 Store.onStatus = s => setText($('save'), s);
 
@@ -964,8 +965,16 @@ const scr = (x, y) => [x * ZOOM - cam.x, y * ZOOM - cam.y];
 function smooth(o, dt) {
   let s = seen.get(o.peer); if (!s || Math.hypot(s.x - o.x, s.y - o.y) > 160) seen.set(o.peer, s = { x: o.x, y: o.y, ph: 0, sx: null, nc: o.nc, cast: 0 });
   const k = Math.min(1, dt * 10); s.x = lerp(s.x, o.x, k); s.y = lerp(s.y, o.y, k); if (o.mv) s.ph += RIDE * dt * .16;
-  if (o.nc > s.nc) { s.nc = o.nc; if (o.fish) { s.yay = T + 3; if (!(F.st === 'yay' && lastFish?.k === o.fish && lastFish.lb === o.lb)) toast(`${o.name} caught a ${o.lb.toFixed(1)} lb ${FISH[o.fish].name}!`, 3600); tone(880, .12, .04) } } else s.nc = o.nc;
+  if (o.nc > s.nc) { s.nc = o.nc; if (o.fish) { s.yay = T + 3; if (!bigOne(o.fish, o.lb) && !(F.st === 'yay' && lastFish?.k === o.fish && lastFish.lb === o.lb)) { toast(`${o.name} caught a ${o.lb.toFixed(1)} lb ${FISH[o.fish].name}!`, 3600); tone(880, .12, .04) } } } else s.nc = o.nc;
   return s;
+}
+// a big fish is news to everyone, wherever they are. Runs a few times a second
+const news = new Map();
+function newsStep() {
+  for (const o of playing()) {
+    const was = news.get(o.peer); news.set(o.peer, o.nc); if (was == null || o.nc <= was || !o.fish || !bigOne(o.fish, o.lb) || F.st === 'yay' && lastFish?.k === o.fish && lastFish.lb === o.lb) continue;
+    toast(`${o.name} just landed ${MYTHS[o.fish] ? `${FISH[o.fish].name}! ${o.lb.toFixed(1)} lb` : `a ${o.lb.toFixed(1)} lb ${FISH[o.fish].name}`}, and ${inches(o.fish, o.lb)} inches long.`, 6000); tune(MYTHS[o.fish] ? [523, 659, 784, 1047, 1319] : [659, 784, 1047], .1); App.buzz([50, 40, 50])
+  }
 }
 function drawRide(dt) {
   drawWorld(dt, me.x, me.y); const list = [{ y: me.y, me: 1 }];
@@ -1027,13 +1036,13 @@ function fishPress() {
   else if (F.st === 'wait') { if (F.dip > 0) { toast('Too soon! It was only a nibble.'); tone(200, .2) } F.st = 'idle' }
   else if (F.st === 'bite') {
     const lure = luring(), c = F.chase, f = F.fish = lure ? { k: c.k, size: c.size, lb: c.lb } : pickFish(undefined, F.hit.length ? .12 : 0); if (lure) { F.cast = Math.max(.1, F.ld); F.school = F.school.filter(q => q !== c); F.chase = null }
-    Fight.start(F, { lb: f.lb, str: FISH[f.k].str }, setup(f.k), F.cast); F.fx = lure ? F.lx : 0; hooked();
+    Fight.start(F, { lb: f.lb, str: FISH[f.k].str, way: WAYS[f.k], myth: !!MYTHS[f.k] }, setup(f.k), F.cast); F.shown = false; F.say = null; $('toasts').replaceChildren(); if (F.big) F.shake = .5; F.fx = lure ? F.lx : 0; hooked();
     Object.assign(F, { st: 'fight', t: 0, again: .5, run: false, pull: 0 }); tune([440, 660]); splash(1.2);
   } else if (F.st === 'fight' && (!luring() || F.rest > 0)) yank();
 }
 const luring = () => !F.help && !!eq('bait').lure;
-function yank() { if (F.help) return helpYank(); if (F.rest > 0) { F.rest = 0; return } if (Fight.yank(F, lean())) { for (let i = 0; i < 5; i++) setTimeout(() => Sound.fx('click', .5 + F.ten / 110), i * 34); F.pull = .16; F.again = .5; tone(300 + F.ten * 5, .09, .06, 'sawtooth', 0, 180) } }
-const LOST = { snap: 'Snap! The line broke. Lean the way the fish swims, and ease off when the bar turns red.', hook: 'It shook the hook and got away.', line: 'It took all your line and got away.' };
+function yank() { if (F.help) return helpYank(); if (F.rest > 0) { F.rest = 0; return } if (Fight.yank(F, lean())) { for (let i = 0; i < 5; i++) setTimeout(() => Sound.fx('click', .5 + F.ten / 110), i * 34); F.pull = .16; F.again = .5; tone(300 + F.ten * 5, .09, .06, 'sawtooth', 0, 180); if (!F.mv) App.buzz(F.ten > 80 ? 40 : 14) } }
+const LOST = { tore: 'It jumped and tore the hook out. When a fish leaps, let go until it lands.', snap: 'Snap! The line broke. Lean the way the fish swims, and ease off when the bar turns red.', hook: 'It shook the hook and got away.', line: 'It took all your line and got away.' };
 function fishRelease() { if (F.st === 'charge') { F.pow = charge(); F.cast = Math.max(.08, F.pow * eq('pole').cast); F.st = 'cast'; F.t = 0; if (!F.hit.length) F.heat = Math.max(0, F.heat - 1); F.hit = []; onBoard(b => { if (Board.cast(b, Date.now())) saveBoard() }); Sound.fx('whip') } }
 const charge = () => Math.min(1, F.t / 1.4);           // the longer it's held, the farther it goes
 // can this kind be hooked here, by me? Some are only in one lake, and some of those only out in deep water
@@ -1111,7 +1120,7 @@ function splash(k = 1) { F.splash.push({ t: 0, k }); Sound.fx('splash', k) }
 function fail(msg) { F.st = 'idle'; F.fish = null; toast(msg, 4600); tune([330, 262, 196], .12, 'triangle') }
 function fishStep(dt) {
   walk(dt); stock(dt); clues(dt);
-  F.t += dt; for (const s of F.splash) s.t += dt; F.splash = F.splash.filter(s => s.t < .5);
+  F.t += dt; F.shake = Math.max(0, (F.shake || 0) - dt * 1.3); for (const s of F.splash) s.t += dt; F.splash = F.splash.filter(s => s.t < .5);
   if (F.st === 'cast' && F.t > .95 && luring()) { F.st = 'lure'; F.t = 0; splash(.6); myth(); Lure.cast(F, F.cast); if (touch1(coverAt(F.cast, 0)) || !place().blind) return;
     F.felt = false; F.meet = 0; if (F.school.length) for (const f of F.school) f.x = rnd(-.15, .15); else if (lucky()) F.meet = nearClue() ? clamp(F.clue.d + rnd(-.05, .05), .1, F.cast * .95) : F.cast * rnd(.45, .95) }
   else if (F.st === 'cast' && F.t > .95) {
@@ -1140,10 +1149,23 @@ function fishStep(dt) {
     mateStep(); if (luring()) { if (held) { Fight.reel(F, lean(), dt); F.roll += dt * 2.4; if (F.t % .13 < dt) Sound.fx('click', .3 + F.ten / 90) } }
     else if (held && (F.again -= dt) <= 0) yank();        // holding the button yanks slowly by itself
     F.pull = Math.max(0, F.pull - dt);
-    if (Fight.step(F, lean(), dt) === 'turn') { splash(.6 + .5 * F.ratio); tone(160, .15, .06); App.buzz(35) }
+    const was = F.mv, ev = Fight.step(F, lean(), dt); if (F.mv && F.mv !== was) moved(ev); else if (was === 'jump' && !F.mv) { splash(1.6); thump(70); F.shake = Math.max(F.shake || 0, F.big ? .6 : .25); App.buzz(F.big ? 120 : 50) }
+    if (F.ten > 80 && F.t % .3 < dt) App.buzz(30);
+    if (ev === 'turn') { splash(.6 + .5 * F.ratio); tone(160, .15, .06); App.buzz(35) }
     F.run = !Fight.inStep(F, lean()); if (F.run && F.late > F.gear.react && F.t % .22 < dt) tone(880, .05, .04);
     if (F.end) teamEnd(F.end === 'land'); if (F.end === 'land') land(); else if (F.end) { App.buzz(250); boardLose(F.end, F.fish); fail(LOST[F.end] + (F.ratio > 1 ? ` It was ${F.fish.lb.toFixed(1)} lb and your gear holds ${F.gear.hold} lb.` : '')) }
   }
+}
+// a fish does something: what's heard, felt and said. Phones without a buzzer get the shake and a low thump
+const thump = (f = 95, v = .13) => tone(f, .28, v, 'sine', 0, 42);
+const bigOne = (k, lb) => !!MYTHS[k] || Fight.goal(lb) >= Fight.BIG;
+const ROUNDS = ['', 'Round 1: it runs!', 'Round 2: it jumps!', 'Round 3: it dives!'];
+function moved(ev) {
+  const k = F.big ? 1 : .45; if (ev === 'round') F.say = { s: ROUNDS[F.round], t: T + 2.4 }; else if (ev === 'burst') F.say = { s: 'One last run!', t: T + 2.2 };
+  if (F.mv === 'jump') { F.shown = true; splash(1 + .7 * k); tune([660, 990], .07); App.buzz(F.big ? [60, 40, 60, 40, 140] : [40, 30, 60]) }
+  else if (F.mv === 'dash') { splash(.8 + .5 * k); for (let i = 0; i < 12; i++) setTimeout(() => F.st === 'fight' && Sound.fx('click', 1.1), i * 55); App.buzz(F.big ? [45, 25, 45, 25, 45, 25, 45, 25, 45, 25, 120] : [35, 25, 35, 25, 60]) }
+  else if (F.mv === 'dive') { tone(260, .5, .09, 'triangle', 0, 70); App.buzz(F.big ? [260, 60, 260] : 160) }
+  thump(F.big ? 80 : 120, .08 + .08 * k); F.shake = Math.max(F.shake || 0, .3 + .5 * k);
 }
 // ---------- team fishing ----------
 // A giant on one player's line, and one friend who comes over to help. The one who hooked it runs the fight and shares how it's going; the friend shares which way they lean and how often they've yanked.
@@ -1154,7 +1176,7 @@ function hooked() {
   if (F.giant) { Object.assign(TF, { st: 1, id: F.giant, until: 0, k: F.fish.k, lb: F.fish.lb }); if (playing().length) $('toasts').replaceChildren(), toast('It\'s a giant! Your friends can come and help.', 3500) }
 }
 const teamEnd = won => { if (F.giant) { TF.st = won ? 3 : 4; TF.until = T + 8; F.pal = F.mate?.name || ''; F.giant = 0; F.mate = null } };
-function waitHelp() { if (F.st !== 'fight' || !F.giant || F.rested || F.mate) return; F.rest = 45; F.rested = true; F.side = 0; F.ten = Math.min(F.ten, 30); held = false; tone(330, .2, .06, 'triangle'); $('toasts').replaceChildren(); toast('Hold on tight! It\'s staying put on the bottom while you wait.', 4000) }
+function waitHelp() { if (F.st !== 'fight' || !F.giant || F.rested || F.mate) return; F.rest = 45; F.rested = true; F.side = 0; F.mv = ''; F.next = 2; F.ten = Math.min(F.ten, 30); held = false; tone(330, .2, .06, 'triangle'); $('toasts').replaceChildren(); toast('Hold on tight! It\'s staying put on the bottom while you wait.', 4000) }
 function mateStep() {                                    // whoever comes to help me
   if (!F.giant) return; const os = playing();
   if (!F.mate) { const o = os.find(o => o.team.with === joined && o.scene === 'lake'); if (!o) return; F.mate = { id: o.id, name: o.name, n: o.team.pulls, hold: o.team.hold }; F.rest = 0; Fight.join(F, F.fish.lb, o.team.hold); tune([523, 659, 784], .08); $('toasts').replaceChildren(); toast(`${o.name} is here to help! Pull together.`, 3500); return }
@@ -1171,7 +1193,7 @@ function helpOut(o) {
   o = playing().find(q => q.id === o.id); if (!o || o.team.st !== 1 || o.team.mate) return toast('That one is over already.');
   const back = { here, x: me.x, y: me.y, boat: me.boat, scene }; hide(); stopInput(); $('toasts').replaceChildren(); goTo(o.place); me.boat = o.boat; me.x = o.x + (o.boat ? 26 : 12); me.y = o.y; me.dir = 'side'; me.mv = false; scene = 'lake'; stepUp(true);
   me.wx = o.boat ? Bank.BOATAT + 92 : clamp(o.wx + (o.wx > Bank.WIDE - 260 ? -105 : 105), 90, Bank.WIDE - 90); me.sx = null; fade = 1; tune([523, 784], .09);
-  F.help = { id: o.id, name: o.name, j: o.joined, n: o.team.id, back, lost: 0 }; TF.pulls = 0; F.st = 'fight'; F.t = 0; F.cool = 0; F.pull = 0; F.fish = { k: o.team.k, lb: o.team.lb }; F.gear = setup(o.team.k); F.splash = []; F.late = 0; helpStep(0);
+  F.help = { id: o.id, name: o.name, j: o.joined, n: o.team.id, back, lost: 0 }; TF.pulls = 0; F.st = 'fight'; F.t = 0; F.cool = 0; F.pull = 0; F.fish = { k: o.team.k, lb: o.team.lb }; F.gear = setup(o.team.k); F.splash = []; F.mv = ''; F.mvA = F.mvT = F.spent = 0; F.big = bigOne(o.team.k, o.team.lb); F.shown = false; F.say = null; F.myth = !!MYTHS[o.team.k]; F.late = 0; helpStep(0);
 }
 function helpStep(dt) {                                  // I'm the one helping: follow the fight as they share it
   const h = F.help, o = playing().find(o => o.id === h.id), q = o?.team; F.cool -= dt; F.pull = Math.max(0, F.pull - dt);
@@ -1179,22 +1201,24 @@ function helpStep(dt) {                                  // I'm the one helping:
   h.lost = 0; if (q.st === 4) { toast(`It got away. Thanks for helping ${h.name}!`, 4500); tune([330, 262, 196], .12, 'triangle'); return goHome() }
   if (q.st === 3) { F.fish = { k: q.k, lb: clamp(q.lb, FISH[q.k].lb[0], FISH[q.k].lb[1]) }; return land() }
   const was = F.side; Object.assign(F, { side: q.side, ten: q.ten, dist: Math.max(1, q.dist), full: Math.max(1, q.dist), cast: o.cast, fx: o.fx, ratio: q.ratio, rest: q.rest }); if (was !== F.side) { F.late = 0; if (F.side) { splash(.6); App.buzz(35) } }
+  if (F.mv !== q.mv) { F.mv = q.mv; F.mvA = 0; F.mvT = Fight.LAST[q.mv] || 0; if (q.mv) moved('') } else { F.mvA += dt; F.mvT -= dt }
   F.run = !Fight.inStep(F, lean()); F.late = F.run ? F.late + dt : 0; if (held && (F.again -= dt) <= 0) helpYank();
 }
 function helpYank() { if (F.cool > 0) return; F.cool = .26; F.pull = .16; F.again = .5; TF.pulls++; tone(300 + F.ten * 5, .09, .06, 'sawtooth', 0, 180) }
 // back to where I was before I went to help
 function goHome() { const b = F.help.back; caught = null; goTo(b.here); Object.assign(me, { x: b.x, y: b.y, boat: b.boat, mv: false, sx: null }); scene = b.scene; held = false; fade = .8; F.fish = null; if (scene === 'lake') stepUp(true); cv.focus({ preventScroll: true }) }
-const teamOut = () => ({ ga: TF.id, gw: TF.st, gs: F.giant ? F.side : 0, gt: F.giant ? Math.round(F.ten) : 0, gd: F.giant ? Math.round(F.dist * 2) / 2 : 0, gr: F.giant ? Math.round(F.ratio * 100) / 100 : 0, gk: Object.keys(FISH).indexOf(TF.k), gl: TF.lb, gj: F.mate ? playing().find(o => o.id === F.mate.id)?.joined || 0 : 0, gz: F.giant && F.rest > 0 ? 1 : 0, hj: F.help?.j || 0, hl: F.help ? lean() : 0, hy: TF.pulls, hh: F.help ? F.gear.hold : 0, hk: F.help ? eq('reel').yank : 0 });
+const teamOut = () => ({ ga: TF.id, gw: TF.st, gs: F.giant ? F.side : 0, gt: F.giant ? Math.round(F.ten) : 0, gd: F.giant ? Math.round(F.dist * 2) / 2 : 0, gr: F.giant ? Math.round(F.ratio * 100) / 100 : 0, gk: Object.keys(FISH).indexOf(TF.k), gl: TF.lb, gj: F.mate ? playing().find(o => o.id === F.mate.id)?.joined || 0 : 0, gz: F.giant && F.rest > 0 ? 1 : 0, gm: F.st === 'fight' && !F.help ? Fight.MOVES.indexOf(F.mv) : 0, hj: F.help?.j || 0, hl: F.help ? lean() : 0, hy: TF.pulls, hh: F.help ? F.gear.hold : 0, hk: F.help ? eq('reel').yank : 0 });
 let caught = null;
 function land() {
-  const f = F.fish, k = FISH[f.k], old = P.log[f.k], best = !old || f.lb > old.best, xp = 10 * (k.at ? Math.min(10, k.lvl) : k.lvl) + Math.round((k.at ? Math.min(16, f.lb) : f.lb) * 5);      // the giants pay in coins, not in a rush of levels
-  F.st = 'yay'; F.t = 0; F.slump = 0; splash(1.4); App.buzz([40, 40, 40, 40, 120]); held = false; leanB = 0; tune([523, 659, 784, 1047]);
+  const f = F.fish, k = FISH[f.k], old = P.log[f.k], best = !old || f.lb > old.best, xp = Math.round((10 * (k.at ? Math.min(10, k.lvl) : k.lvl) + (k.at ? Math.min(16, f.lb) : f.lb) * 5) * effort(f.k, f.lb)), grand = MYTHS[f.k] ? 3 : bigOne(f.k, f.lb) ? 2 : best || f.lb >= k.lb[0] + (k.lb[1] - k.lb[0]) * .85 ? 1 : 0;      // the giants pay in coins, not in a rush of levels
+  $('toasts').replaceChildren(); F.st = 'yay'; F.t = 0; F.slump = 0; splash(1.4); held = false; leanB = 0; f.grand = grand; f.best = best; f.first = !old; F.mv = ''; F.shake = [0, .2, .8, 1][grand]; if (grand > 1) thump(70);
+  App.buzz([[40, 40, 40, 40, 120], [40, 40, 40, 40, 60, 40, 160], [80, 50, 80, 50, 80, 50, 350], [100, 50, 100, 50, 100, 50, 200, 80, 600]][grand]); tune([[523, 659, 784, 1047], [523, 659, 784, 1047, 1319], [392, 523, 659, 784, 659, 784, 1047, 1319], [392, 523, 659, 784, 1047, 784, 1047, 1319, 1568, 2093]][grand], grand > 1 ? .12 : .09);
   P.bucket.push({ k: f.k, lb: f.lb }); P.log[f.k] = { n: (old?.n || 0) + 1, best: best ? f.lb : old.best }; catches++; lastFish = f; gainXp(xp); boardCatch(f); cupCatch(f); const goals = dailyHit({ k: f.k, lb: f.lb, lure: !!eq('bait').lure, place: here }); save(); hud(); caught = f;
   const pal = F.help ? F.help.name : F.pal; F.pal = ''; if (pal) onBoard(b => { const got = Board.team(b, Date.now()); saveBoard(); for (const m of got) toast('Achievement: ' + m.n + '!', 5000) });
   setTimeout(() => {
     if (caught !== f || scene !== 'lake') return;
     show('catch', el('div', { cls: 'win' }, el('div', { cls: 'it' }, icon('fish', f.k), el('div', {}, el('b', {}, k.name), el('p', {}, `${inches(f.k, f.lb)} in, ${f.lb.toFixed(2)} lb, +${xp} XP${best ? (old ? '. New personal best!' : '. First one!') : ''}`)), el('span', { cls: 'money' }, worth(f) + ' coins')), pal && el('p', { cls: 'goals' }, `You and ${pal} landed it together! You each get the fish.`), f.won && el('p', { cls: 'soft' }, `+${f.won.sum} points. ${f.won.pts.map(p => p[0] + ' ' + p[1]).join(', ')}.`), wants(f).length > 0 && el('p', { cls: 'goals' }, `${wants(f).join(' and ')} ${wants(f).length > 1 ? 'are' : 'is'} hoping for one like this. Keep it for them!`), goals.length > 0 && el('p', { cls: 'goals' }, ...goals.flatMap((t, i) => i ? [el('br'), t] : [t])), el('button', { on: keep }, P.bucket.length >= cap() ? 'Bucket\'s full. Time to ride to the Market' : 'Put it in the bucket'), tankRoom() > 0 && el('button', { cls: 'alt', on: () => { const i = P.bucket.findLastIndex(q => q.k === f.k && q.lb === f.lb); if (caught === f && tankIn(i)) toast(`Your ${k.name} is swimming in your aquarium, in your garage.`, 5000); keep() } }, 'Keep it for my aquarium')));
-  }, 1000);
+  }, [1100, 1900, 3200, 4600][grand]);
 }
 function keep() { caught = null; F.st = 'idle'; F.fish = null; hide(); if (F.help) return goHome(); if (P.bucket.length >= cap()) leaveLake() }
 
@@ -1226,13 +1250,35 @@ function rodLine(n, r, x, y, u, v, X, Y) {
   const H = GEARART[id][3] * .36, m = small(id, 128, H), N = 26, sw = m.width / N; for (let i = 0; i < N; i++) put(i / N, (i + 1) / N, d => g.drawImage(m, i * sw, 0, Math.min(sw + 1, m.width - i * sw), m.height, 0, -H * .37, d * Math.min(sw + 1, m.width - i * sw) / sw, H));
   g.restore();
 }
+// how wide a fish is when it's held up: its real length next to the rider, with the smallest ones a little bigger so they can be seen
+const held2 = (k, lb) => 38 + 2.9 * inches(k, lb);
+let leapAt = null;                                       // mine is drawn after the bar, in front of it
+// out of the water and back. l: { k, lb, a: how far through the leap, 0 to 1 }
+// top: how high its middle may go, so it stays clear of the message and the buttons
+function drawLeap(l, x, y, sz, top = -999) {
+  const w = Math.max(44, held2(l.k, l.lb) * lerp(.55, 1, sz)), a = clamp(l.a, 0, 1), up = Math.max(26, Math.min(46 + w * .55, y - top)) * 4 * a * (1 - a), d = l.side < 0 ? -1 : 1;
+  g.save(); g.beginPath(); g.rect(x - 400, y - 400, 800, 402); g.clip(); g.translate(x + d * lerp(-w * .3, w * .3, a), y - up + w * .12); g.scale(d, 1); g.rotate(lerp(-1, 1, a) + Math.sin(T * 26) * .13); thing(g, l.k, 0, 0, w); g.restore();
+  g.fillStyle = '#e6f6ff'; for (let i = 0; i < 9; i++) { const q = i / 4 - 1, f = (a * 1.6 + i * .13) % 1; g.fillRect(Math.round(x + q * w * .5), Math.round(y - 60 * sz * f * (1 - f) * 4 * (1 - Math.abs(q) * .5)), 4, 4) }
+}
+// rays, confetti and the numbers, when a good one is held up. Under is behind the rider, over is in front
+function drawGrand(x, y, over) {
+  const f = lastFish, n = f?.grand || 0; if (F.st !== 'yay' || !n) return; const t = F.t, Y = y - 200;
+  if (!over) {
+    if (n < 2) return; g.save(); g.globalCompositeOperation = 'lighter'; const r = Math.min(1, t * 3) * Math.max(VW, VH) * .75, m = n > 2 ? 14 : 10; g.translate(x, Y); if (!still) g.rotate(t * .35);
+    const c = g.createRadialGradient(0, 0, 20, 0, 0, r + 21); c.addColorStop(0, n > 2 ? 'rgba(255,214,80,.55)' : 'rgba(255,226,130,.38)'); c.addColorStop(1, 'rgba(255,214,80,0)'); g.fillStyle = c;
+    for (let i = 0; i < m; i++) { const a = i / m * Math.PI * 2; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * r, Math.sin(a) * r); g.lineTo(Math.cos(a + Math.PI / m) * r, Math.sin(a + Math.PI / m) * r); g.fill() } g.restore(); return;
+  }
+  if (n > 1 && !still) for (let i = 0; i < 26 * n; i++) { const a = i * 2.4, v = 130 + i * 37 % 190, X = x + Math.cos(a) * v * Math.min(t, 1.1) * 1.1 + Math.sin(t * 3 + i) * 8, q = Y - (150 + i * 53 % 170) * t + 190 * t * t; if (q > VH) continue; g.fillStyle = ['#ffd23e', '#ff5a5f', '#4fd04a', '#6fb4ff', '#fff3d6'][i % 5]; g.fillRect(Math.round(X), Math.round(q), 7, 3 + Math.round(Math.abs(Math.sin(t * 9 + i)) * 6)) }
+  const pop = Math.min(1, t * 4), top = Math.max(lake.hz - (VH > 700 ? 20 : 96), 64); text(n > 2 ? 'A legend!' : f.first ? 'First one!' : f.best ? 'New personal best!' : n > 1 ? 'What a fish!' : 'A beauty!', VW / 2, top, 22 * pop + 2, '#ffd23e');
+  text(FISH[f.k].name, VW / 2, top + 32, (n > 1 ? 34 : 28) * pop + 2); if (t > .35) text(`${f.lb.toFixed(1)} lb, ${inches(f.k, f.lb)} inches`, VW / 2, top + 62, 24, '#bfe2ff');
+}
 function angler(av, x, y, st, t, o) {                    // st: idle charge cast wait lure slack bite hold run yay
   const all = MOVES[av] || POSE, [fr, fps, from = st === 'cast' ? fr.length - 1 : 0] = Object.hasOwn(all, st) ? all[st] : all.idle, i = Math.max(0, Math.floor(t * fps)), n = fr[i < from ? i : from + (i - from) % (fr.length - from)], f = pose(av, n), hz = lake.hz;
   if (st === 'walk') {
     const w = WALK[av][Math.floor(t * WALK[av].length * 1.75) % WALK[av].length], [sx, sy, sw, sh] = w.r, q = o.dir, hx = x + q * (WALK[av].length > 4 ? 3 : 16), hy = y - (WALK[av].length > 4 ? 84 : 66);
     rodLine(o.pole, o.reel, hx, hy, (hx + x - q * 46) / 2, (hy + y - 168) / 2, x - q * 46, y - 168);       // the rod rests on a shoulder
     g.save(); g.translate(Math.round(x), y); g.scale(q, 1); g.drawImage(IMG.walk, sx, sy, sw, sh, -w.a[0], -w.a[1], sw, sh); if (o.hat) wear(g, av, 'walk' + Math.floor(t * WALK[av].length * 1.75) % WALK[av].length, o.hat, w.a); g.restore();
-  } else if (st === 'yay') { spr(g, av, n, x, y, { hat: o.hat }); if (o.fish) { thing(g, o.fish, x, y - 200 - Math.abs(Math.sin(T * 5)) * 8, 56 + 84 * clamp(o.lb / 12, 0, 1) ** .5) } }
+  } else if (st === 'yay') { spr(g, av, n, x, y, { hat: o.hat }); if (o.fish) { const w = held2(o.fish, o.lb); thing(g, o.fish, clamp(x, w / 2 + 6, Math.max(w / 2 + 6, VW - w / 2 - 6)), y - 182 - w * .16 - Math.abs(Math.sin(T * 5)) * 8, w) } }
   else {
     const hx = x + (o.lean || 0) * 6 - f.a[0] + f.h[0], hy = y - f.a[1] + f.h[1], ux = f.t[0] - f.h[0], uy = f.t[1] - f.h[1], L = Math.hypot(ux, uy), k = 1.25 * 86 / L, b = o.bend || 0;
     const mx = hx + ux * k * .6, my = hy + uy * k * .6, tx = hx + ux * k + b * 26 + (o.lean || 0) * 34, ty = hy + uy * k + b * 34 - (o.pull ? 22 : 0);
@@ -1243,7 +1289,8 @@ function angler(av, x, y, st, t, o) {                    // st: idle charge cast
     const under = st === 'bite' || st === 'hold' || st === 'run';
     if (work && st === 'lure') { g.strokeStyle = '#e6f6ff99'; g.lineWidth = 2; g.beginPath(); for (const q of [-1, 1]) { g.moveTo(bx, by - 5); g.lineTo(bx + q * 13 * sz - 0, by - 24 * sz) } g.stroke() }      // the wake it leaves
     if (fly === 1 && !work && !high) { g.strokeStyle = '#cfe9ff99'; g.lineWidth = 2; for (const q of [0, .5]) { const r = ((T * .8 + q) % 1); g.globalAlpha = 1 - r; g.beginPath(); g.ellipse(bx, by, 8 + r * 26 * sz * (under ? 1.6 : 1), 3 + r * 8 * sz, 0, 0, 7); g.stroke() } g.globalAlpha = 1 }
-    if (o.shadow && (st === 'hold' || st === 'run')) {   // the fish under the water, as big as it really is
+    if (o.leap && under) { if (o.leap.me) leapAt = [o.leap, bx, by, sz]; else drawLeap(o.leap, bx, by, sz) }
+    else if (o.shadow && (st === 'hold' || st === 'run')) {   // the fish under the water, as big as it really is
       shade(bx, by + 10, long(o.shadow, o.cast), o.side < 0 ? -1 : 1, '#021831cc');
     }
     if (!under && o.lure) drawLure(g, o.lure, bx, by + (work ? 3 : 0), 40 * (fly ? lerp(1, lerp(1, .62, o.cast), fly) : .8), fly && !work ? T * 2 : work ? (o.roll ?? T * 2.4) : 0);
@@ -1312,27 +1359,29 @@ function drawLake(dt) {
   const mine = { me: 1, j: joined, id: pid }, all = [mine, ...playing().filter(o => o.scene === 'lake' && together(o)).map(o => ({ o, j: o.joined, id: o.id }))].sort((a, b) => a.j - b.j || (a.id < b.id ? -1 : 1)).slice(0, 4), y = VH - 46 - up;
   for (const q of all) if (!q.me) { const s = smooth(q.o, dt); const mate = F.help?.id === q.o.id || F.mate?.id === q.o.id; q.mate = mate; if (me.boat && mate) s.wx = Bank.BOATAT + (F.help ? 0 : 92); else if (me.boat) { const by = q.o.x - me.x; s.wx = Bank.BOATAT + (by < 0 ? -1 : 1) * Math.max(VW > 700 ? 400 : 330, Math.abs(by) * 4) } else s.wx = s.wx == null || Math.abs(s.wx - q.o.wx) > 500 ? q.o.wx : lerp(s.wx, q.o.wx, Math.min(1, dt * 10)); s.sx = s.wx - cam }
   if (me.boat) hull(me.boat, Bank.BOATAT - cam, y);
-  for (const q of all) if (!q.me) { const o = q.o, s = seen.get(o.peer); if (s.st !== o.st) { s.st = o.st; s.t0 = T } let st = o.st === 'fight' ? (o.bend > .72 ? 'run' : 'hold') : o.st; if (o.boat && !q.mate && s.sx > -160 && s.sx < VW + 160) hull(o.boat, s.sx, y); if (st === 'lure' && !o.hold) st = 'slack'; if (s.yay > T) st = 'yay'; else if (st === 'yay') st = 'idle'; const party = st === 'idle' && saying(o.id) === 3; if (party) st = 'yay'; if (s.sx < -40 || s.sx > VW + 40) { const L = s.sx < 0; text(L ? '◀ ' + o.name : o.name + ' ▶', L ? 12 : VW - 12, y - 90, 18, AVATARS[o.av].c, L ? 'left' : 'right') } else angler(o.av, s.sx, y, st, T - s.t0, { dir: o.fx < 0 ? -1 : 1, cast: F.mate?.id === o.id ? out() : o.cast, bend: o.bend, fx: F.mate?.id === o.id ? toFish(s.sx, me.sx, F.fx) : o.fx, pole: o.pole, reel: o.reel, lure: GEAR.bait.items[o.bait]?.lure ? GEAR.bait.items[o.bait] : null, name: o.name, hat: o.hat, col: AVATARS[o.av].c, fish: party ? null : o.fish, lb: o.lb, id: o.id, afloat: o.boat }); if (o.boat && s.sx > -160 && s.sx < VW + 160) { if (!q.mate) hull(o.boat, s.sx, y, true); tag(o.av, o.name, s.sx, y + 36, 18, AVATARS[o.av].c, 1) } }
+  for (const q of all) if (!q.me) { const o = q.o, s = seen.get(o.peer); if (s.st !== o.st) { s.st = o.st; s.t0 = T } let st = o.st === 'fight' ? (o.bend > .72 ? 'run' : 'hold') : o.st; if (o.boat && !q.mate && s.sx > -160 && s.sx < VW + 160) hull(o.boat, s.sx, y); if (st === 'lure' && !o.hold) st = 'slack'; if (s.yay > T) st = 'yay'; else if (st === 'yay') st = 'idle'; if (s.mv !== o.team.mv) { s.mv = o.team.mv; s.mt = T } const party = st === 'idle' && saying(o.id) === 3; if (party) st = 'yay'; if (s.sx < -40 || s.sx > VW + 40) { const L = s.sx < 0; text(L ? '◀ ' + o.name : o.name + ' ▶', L ? 12 : VW - 12, y - 90, 18, AVATARS[o.av].c, L ? 'left' : 'right') } else angler(o.av, s.sx, y, st, T - s.t0, { dir: o.fx < 0 ? -1 : 1, cast: F.mate?.id === o.id ? out() : o.cast, leap: o.team.mv === 'jump' && o.team.st === 1 ? { k: o.team.k, lb: o.team.lb, side: o.fx, a: (T - s.mt) / Fight.LAST.jump } : null, bend: o.bend, fx: F.mate?.id === o.id ? toFish(s.sx, me.sx, F.fx) : o.fx, pole: o.pole, reel: o.reel, lure: GEAR.bait.items[o.bait]?.lure ? GEAR.bait.items[o.bait] : null, name: o.name, hat: o.hat, col: AVATARS[o.av].c, fish: party ? null : o.fish, lb: o.lb, id: o.id, afloat: o.boat }); if (o.boat && s.sx > -160 && s.sx < VW + 160) { if (!q.mate) hull(o.boat, s.sx, y, true); tag(o.av, o.name, s.sx, y + 36, 18, AVATARS[o.av].c, 1) } }
   if (!F.walk && !F.help) { const b = eq('box'), m = boxArt(b), h = b.w * m.height / m.width, x = Math.max(b.w / 2 + 3, me.sx - 84); const big = has('cooler2'); if (cap() > 5 && x > b.w / 2 + 50) { if (big) g.drawImage(coolArt(GEAR.extra.items.find(i => i.id === 'cooler2')), Math.round(x - b.w / 2 - 66), Math.round(y - 52), 78, 62); else thing(g, 'graybox', x - b.w / 2 - 22, y - 20, 58) } g.drawImage(m, Math.round(x - b.w / 2), Math.round(y + 10 - h), b.w, Math.round(h)) }
   if (has('lantern')) lamp(me.sx + 62, y + 10);
   const st = F.st === 'fight' ? (F.run ? 'run' : 'hold') : F.st === 'lure' && !held ? 'slack' : F.walk ? 'walk' : F.st === 'idle' && saying(pid) === 3 ? 'yay' : F.st, wet = F.st === 'lure' || (F.st === 'bite' && luring());
-  angler(P.av, me.sx, y, st, F.walk ? T : F.t, { dir: F.walk, high: F.snag?.tree, cast: out(), bend: F.st === 'fight' ? .3 + F.ten / 140 : F.snag ? .75 + Math.sin(T * 14) * .15 : 0, fx: F.snag ? F.snag.fx : wet ? F.lx : F.st === 'fight' ? F.help ? toFish(me.sx, seen.get(playing().find(o => o.id === F.help.id)?.peer)?.sx ?? me.sx, F.fx) : F.fx : 0, lure: F.snag ? F.snag.it.lure && F.snag.it : luring() ? eq('bait') : null, roll: F.roll, side: F.side, lean: F.st === 'fight' || F.st === 'lure' ? lean() : 0, pull: F.pull > 0, shadow: F.st === 'fight' && !pl.blind ? F.fish.lb : 0, pole: GEAR.pole.items.indexOf(eq('pole')), reel: GEAR.reel.items.indexOf(eq('reel')), name: P.name, hat: hatNo(), col: '#fff3d6', fish: F.st === 'yay' ? lastFish?.k : null, id: pid, lb: lastFish?.lb, dip: F.dip > 0, splash: F.splash, afloat: me.boat });
+  drawGrand(me.sx, y); angler(P.av, me.sx, y, st, F.walk ? T : F.t, { dir: F.walk, high: F.snag?.tree, cast: out(), leap: F.st === 'fight' && F.mv === 'jump' ? { me: 1, k: F.fish.k, lb: F.fish.lb, side: F.fx, a: 1 - F.mvT / Fight.LAST.jump } : null, bend: F.st === 'fight' ? .3 + F.ten / 140 + (F.big ? .22 + Math.sin(T * 11) * .05 : 0) + (F.mv === 'dash' || F.mv === 'dive' ? .3 : 0) : F.snag ? .75 + Math.sin(T * 14) * .15 : 0, fx: F.snag ? F.snag.fx : wet ? F.lx : F.st === 'fight' ? F.help ? toFish(me.sx, seen.get(playing().find(o => o.id === F.help.id)?.peer)?.sx ?? me.sx, F.fx) : F.fx : 0, lure: F.snag ? F.snag.it.lure && F.snag.it : luring() ? eq('bait') : null, roll: F.roll, side: F.side, lean: F.st === 'fight' || F.st === 'lure' ? lean() : 0, pull: F.pull > 0, shadow: F.st === 'fight' && !pl.blind ? F.fish.lb : 0, pole: GEAR.pole.items.indexOf(eq('pole')), reel: GEAR.reel.items.indexOf(eq('reel')), name: P.name, hat: hatNo(), col: '#fff3d6', fish: F.st === 'yay' ? lastFish?.k : null, id: pid, lb: lastFish?.lb, dip: F.dip > 0, splash: F.splash, afloat: me.boat });
   if (me.boat) { hull(me.boat, Bank.BOATAT - cam, y, true); for (const q of all) if (q.mate) tag(q.o.av, q.o.name, seen.get(q.o.peer).sx, y + 36, 18, AVATARS[q.o.av].c, 1); tag(P.av, P.name, me.sx, y + 36, 18, '#fff3d6', 1) }
   if (here && !me.boat && Season.id === 'fall') leaffall();
-  drawWeather(lake.cam * .5);
+  drawWeather(lake.cam * .5); drawGrand(me.sx, y, 1);
   // power and tension bars, over the water
-  const w = Math.min(360, VW - 60), bx = (VW - w) / 2, by = hz + (VH > 700 ? 22 : -74);   // phones have room over the water, wide screens over the trees
+  const w = VW < 700 ? 270 : 360, bx = (VW - w) / 2, by = hz + (VH > 700 ? 22 : -74);   // phones have room over the water, wide screens over the trees
   if (lakeHint) text(lakeHint, VW / 2, by + 20, 20);
   if (F.st === 'charge') { boxy(bx, by, w, 24, '#061431'); g.fillStyle = '#ffd23e'; g.fillRect(bx, by, w * charge(), 24); text(`${coverAt(Math.max(.08, charge() * eq('pole').cast), 0) ? pl.blind ? 'It could snag there! ' : 'Fish hide there, but it could snag! ' : 'Let go to cast '}${Math.round(12 + Math.max(.08, charge() * eq('pole').cast) * 32)} ft`, VW / 2, by + 50, 20) }
   if (F.st === 'fight') {
     boxy(bx, by, w, 24, '#061431'); g.fillStyle = '#7a1020'; g.fillRect(bx + w * .8, by, w * .2, 24); g.fillStyle = F.ten > 80 ? '#ff3b30' : F.ten > 55 ? '#ffb02e' : '#4fd04a'; g.fillRect(bx, by, w * F.ten / 100, 24);
-    const bad = F.run, way = F.side < 0 ? 'left' : 'right';
+    const mv0 = F.mv, bad = F.run, way = F.side < 0 ? 'left' : 'right';
     if (F.rest > 0) { text(F.help ? 'Take a grip!' : `Waiting for a friend: ${Math.ceil(F.rest)}`, VW / 2, by + 50, 24, '#ffd23e'); text(F.help ? 'It moves when you both pull' : `${touch ? 'Tap' : 'Press'} Yank to go on alone`, VW / 2, by + 74, 18, '#bfe2ff') } else {
-    text(F.ten > 80 ? (luring() ? 'Let go! It\'s about to snap!' : 'It\'s about to snap!') : bad ? `Go ${way}!` : F.side ? luring() ? 'Good! Keep reeling' : 'Good! Keep yanking' : luring() ? 'It\'s tired. Reel!' : 'It\'s tired. Yank!', VW / 2, by + 50, 24, F.ten > 80 || (bad && F.late > F.gear.react) ? '#ff8a80' : bad ? '#ffd23e' : '#a6f0a0');
-    text(Math.ceil(F.dist) + ' ft. ' + (F.ratio > 1.25 ? 'Way too big for your gear!' : F.ratio > .95 ? 'A big one for your gear' : F.ratio > .6 ? 'A good fish' : 'A small one') + (F.gear.suited && F.ratio <= 1.25 ? '. Right gear for it' : ''), VW / 2, by + 74, 18, '#bfe2ff');
+    const mv = F.mv, off = mv === 'jump' ? (F.say && T < F.say.t ? `Round ${F.round}! ` : 'Jumping! ') + 'Let go!' : mv === 'dash' ? `Let it run! Go ${way}` : mv === 'dive' ? luring() ? 'It\'s diving! Reel!' : 'It\'s diving! Yank!' : '';
+    if (mv === 'jump') { if (leapAt) drawLeap(...leapAt, by + 28); text(off, VW / 2, by - 14, 26, '#ff8a80') } else if (off) text(off, VW / 2, by + 50, 26, mv === 'dive' ? '#ffd23e' : '#ff8a80'); else if (F.spent > 0 && F.ten <= 80 && !bad) text(luring() ? 'It\'s worn out! Reel fast!' : 'It\'s worn out! Yank fast!', VW / 2, by + 50, 26, '#a6f0a0');
+    else text(F.ten > 80 ? (luring() ? 'Let go! It\'s about to snap!' : 'It\'s about to snap!') : bad ? `Go ${way}!` : F.side ? luring() ? 'Good! Keep reeling' : 'Good! Keep yanking' : luring() ? 'It\'s tired. Reel!' : 'It\'s tired. Yank!', VW / 2, by + 50, 24, F.ten > 80 || (bad && F.late > F.gear.react) ? '#ff8a80' : bad ? '#ffd23e' : '#a6f0a0');
+    if (mv !== 'jump') text(Math.ceil(F.dist) + ' ft. ' + (F.shown ? FISH[F.fish.k].name : F.ratio > 1.25 ? 'Way too big for your gear!' : F.ratio > .95 ? 'A big one for your gear' : F.ratio > .6 ? 'A good fish' : 'A small one') + (!F.shown && F.gear.suited && F.ratio <= 1.25 ? '. Right gear for it' : ''), VW / 2, by + 74, 18, '#bfe2ff');
     if (bad && T % .3 < .2) { const ax = VW / 2 + F.side * (w / 2 - 14), ay = by + 43; g.beginPath(); g.moveTo(ax + F.side * 16, ay); g.lineTo(ax - F.side * 8, ay - 12); g.lineTo(ax - F.side * 8, ay + 12); g.closePath(); g.lineWidth = 8; g.strokeStyle = '#141224'; g.stroke(); g.fillStyle = '#ffd23e'; g.fill() }
     }
-    if (F.mate || F.help) text(F.help ? `Helping ${F.help.name}` : `${F.mate.name} is pulling with you`, VW / 2, by - 14, 18, '#a6f0a0');
+    if (mv0 === 'jump') ; else if (F.say && T < F.say.t) text(F.say.s, VW / 2, by - 14, 26, '#ffd23e'); else if (F.mate || F.help) text(F.help ? `Helping ${F.help.name}` : `${F.mate.name} is pulling with you`, VW / 2, by - 14, 18, '#a6f0a0');
   }
 }
 
@@ -1825,11 +1874,11 @@ function frame(ms) {
   const pw = Math.round(w * d), ph = Math.round(h * d); if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph }
   g.setTransform(pw / VW, 0, 0, ph / VH, 0, 0); g.imageSmoothingEnabled = false;
   if (!P) { if ((slowT += dt) > .12) { slowT = 0; Sound.at({}) } const p = T * .05; if (panelKind === 'help') helpPic(); return drawWorld(dt, 640 + Math.cos(p) * 330, 640 + Math.sin(p * 1.3) * 300) }
-  if (scene === 'ride') { ride(dt); raceStep(dt); drawRide(dt) } else if (scene === 'court') { courtStep(dt); drawCourt(dt) } else if (scene === 'garage') drawGarage(dt); else if (scene === 'park') drawPark(dt); else if (scene === 'golf') drawGolf(dt); else { fishStep(dt); const j = F.st === 'bite' && F.t < .3 && !still ? (.3 - F.t) * 26 : 0; g.save(); g.translate(Math.sin(F.t * 70) * j, Math.cos(F.t * 55) * j * .5); drawLake(dt); g.restore() }
+  if (scene === 'ride') { ride(dt); raceStep(dt); drawRide(dt) } else if (scene === 'court') { courtStep(dt); drawCourt(dt) } else if (scene === 'garage') drawGarage(dt); else if (scene === 'park') drawPark(dt); else if (scene === 'golf') drawGolf(dt); else { fishStep(dt); const j = still ? 0 : (F.st === 'bite' && F.t < .3 ? (.3 - F.t) * 26 : 0) + 9 * (F.shake || 0) + (F.st === 'fight' && F.big && F.mv === 'dash' ? 2 : 0); g.save(); g.translate(Math.sin(F.t * 70) * j, Math.cos(F.t * 55) * j * .5); drawLake(dt); g.restore() }
   if (panelKind === 'help') helpPic();
   if (fade > 0) { g.globalAlpha = Math.min(1, fade * 1.4); g.fillStyle = '#141224'; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; fade -= dt * 1.7 }
   if (scene !== 'lake') me.sx = null;
-  if ((slowT += dt) > .12) { slowT = 0; App.fit(); mini(); prompt(); invites(); garageStep(); findStep(); errandStep(); skyStep(); emoteStep(); teamStep(); cupStep(); crowd(); listen() }
+  if ((slowT += dt) > .12) { slowT = 0; App.fit(); mini(); prompt(); invites(); garageStep(); findStep(); errandStep(); skyStep(); emoteStep(); if (later.length && F.st !== 'yay' && !panelKind) for (const q of later.splice(0)) toast(...q); newsStep(); teamStep(); cupStep(); crowd(); listen() }
   Net.share({ id: pid, n: P.name, a: P.av, l: P.lvl, j: joined, x: Math.round(me.x * 10) / 10, y: Math.round(me.y * 10) / 10, d: me.dir, f: me.flip, m: me.mv, s: scene, wx: Math.round((GV ? GV.x : me.wx) || 0), gh: GV ? Garage.door(GV.id) : 0, st: GV ? GV.go ? 'walk' : 'idle' : F.walk ? 'walk' : F.st, c: Math.round(out() * 50) / 50, h: held, fx: GV ? GV.dir : F.walk ? F.walk : F.snag ? F.snag.fx : F.st === 'fight' ? Math.round(F.fx * 10) / 10 : F.st === 'lure' || F.st === 'bite' && luring() ? Math.round(F.lx * 20) / 20 : 0, bt: GEAR.bait.items.indexOf(eq('bait')),
     b: F.st === 'fight' ? Math.round((F.run ? .75 : .3 + F.ten / 300) * 100) / 100 : 0, p: GEAR.pole.items.indexOf(eq('pole')), re: GEAR.reel.items.indexOf(eq('reel')), nc: catches, fi: lastFish?.k ?? null, lb: lastFish?.lb ?? 0, mp: here, bo: me.boat, ...teamOut(), ct: C?.at || 0, ck: C?.k || 0, cs: C?.s || 0, em: said.get(pid)?.n || 0, et: emoted, pa: paintNo(), ha: hatNo(), la: +has('lantern'), rt: R?.at || 0, rc: R?.c || 0, rp: R?.gate || 0, rf: R?.done || 0, ...courtOut(), ...(PK ? { tx: Math.round(PK.s.x), ty: Math.round(PK.s.h), tr: Math.round(PK.s.a * 20) / 20, ts: Math.round((PK.s.left > 0 ? 1 - PK.s.left % 1 : 0) * 20) / 20, tp: PK.s.score } : {}), ...golfOut() }, ms);
 }
@@ -1860,7 +1909,7 @@ function prompt() {
   }
   const lk = scene === 'lake', fight = lk && st === 'fight'; $('pad').className = lk ? 'lake' : ''; $('bLeft').hidden = $('bRight').hidden = !lk; const sail = scene === 'ride' && me.boat;
   for (const [id, d] of [['bLeft', -1], ['bRight', 1]]) $(id).className = lk && (st === 'lure' || st === 'idle') ? lean() === d ? 'good' : '' : !fight ? 'dim' : F.side === d ? lean() === d ? 'good' : 'go' : '';
-  $('bAct').classList.toggle('go', lk && st === 'bite');
+  $('bAct').classList.toggle('go', lk && (st === 'bite' || fight && (F.mv === 'dive' || F.spent > 0))); $('bAct').classList.toggle('dim', fight && (F.mv === 'jump' || F.mv === 'dash')); if (fight && F.mv === 'jump') act = 'Let go';
   $('bAct').hidden = !act; setText($('bAct'), act || 'Go'); setText($('bBack'), run ? 'Leave the race' : F.help ? 'Stop helping' : me.boat ? lk ? 'Stop fishing' : 'Back to the dock' : place().leave || 'Leave the lake'); $('bBack').hidden = !lk && !run && !sail || !!panelKind; const ask = fight && !!F.giant && !F.mate && !F.rested && playing().length > 0; $('bBox').hidden = !lk || !!panelKind || st !== 'idle' && !ask; if (lk) setText($('bBox'), ask ? 'Wait for help' : packed().length ? 'Bait: ' + eq('bait').name : 'No bait left'); lakeHint = scene === 'lake' && !panelKind ? hint : ''; setText($('hint'), panelKind || scene === 'lake' ? '' : hint); $('pad').hidden = !!panelKind;
 }
 

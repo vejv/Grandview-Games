@@ -52,8 +52,12 @@ const around = (f, d) => Math.max(.04, 1 - Math.abs(d - f.deep) * 1.35);
 const rarer = (f, times) => f.rare <= 2 ? times : 1;
 // and some hold bigger fish. q: the smallest size common fish get there. The less common ones run a little bigger too
 const bigger = (f, size, q = 0) => { const lo = f.rare > 2 ? q : q * .3; return lo + (1 - lo) * size };
+// how each kind fights, see fight.js. jump, dash, dive. leap: jumps and dashes. bore: long steady pulls that wear you down. The rest only swim side to side
+const WAYS = Object.fromEntries(Object.entries({ jump: 'bass smallmouth whitebass moon firefly', dash: 'pike frost gar walleye harvest', leap: 'muskie striper', dive: 'catfish yellowbull brownbull flathead bluecat burbot eel madtom', bore: 'carp drum' }).flatMap(([w, l]) => l.split(' ').map(k => [k, w])));
+// a big fish takes longer to land, so it pays that much more, in coins and in XP. The legends' own prices already say so
+const effort = (k, lb) => FISH[k].rare < 1 && !FISH[k].night ? 1 : Math.max(1, (12 + 4 + 3.7 * lb ** .5) / 20);
 // what a fish brings at the Market: its kind sets the price, its size within that kind moves it from .6 to 1.5 times, and a trophy gets a quarter more on top
-const worth = ({ k, lb }) => { const f = FISH[k], q = Math.min(1, Math.max(0, (lb - f.lb[0]) / (f.lb[1] - f.lb[0]))); return Math.max(1, Math.round(f.coin * (.6 + .9 * q) * (q >= .9 ? 1.25 : 1))) };
+const worth = ({ k, lb }) => { const f = FISH[k], q = Math.min(1, Math.max(0, (lb - f.lb[0]) / (f.lb[1] - f.lb[0]))); return Math.max(1, Math.round(f.coin * (.6 + .9 * q) * (q >= .9 ? 1.25 : 1) * effort(k, lb))) };
 // XP to go from level l to the next: quick at first, then every level takes a good deal longer than the one before. TOP is the last level
 const TOP = 40, NEED = [40, 100, 280, 640, 1400, 2300, 3300, 4500, 6000], need = l => NEED[l - 1] || 6500 + 275 * (l - 10);
 // has a player's level opened it? was: the level it opened at when there were only 10. since: the level they had reached by then, 0 for newer players. What was open to them stays open

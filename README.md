@@ -8,7 +8,7 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | --- | --- |
 | `game.js` | The game. Accessories and riders are tables at the top. |
 | `catalog.js` | The fish, rods, reels, bait, lures and tackle boxes: sizes, how common, prices, levels, which bait each fish takes, and which fish each rod and reel suits. Levels go to `TOP` (40); `need` is the climb. `was` is the level an item opened at before 2026-12-23, and players from then keep what was open to them (`equip.old` in their save). |
-| `fight.js` | The rules of the fight with a hooked fish, kept apart from drawing so they can be simulated. `join` and `pull` are a friend helping with a giant; how the two devices share it is under "team fishing" in `game.js`. |
+| `fight.js` | The rules of the fight with a hooked fish, kept apart from drawing so they can be simulated. Each kind has its own moves (jump, dash, dive), set by `WAYS` in `catalog.js`; `goal` sets how long a fish of each weight takes. `join` and `pull` are a friend helping with a giant; how the two devices share it is under "team fishing" in `game.js`. |
 | `lure.js` | Lure fishing: fish that swim in the lake, notice a moving lure, follow and strike. |
 | `hoops.js` | Basketball, one on one and two on two: shots, passes, steals, blocks, scoring and the computer players. The court screen, picking teams and online matches are under "basketball" in `game.js`. `hoop-art.js` holds the frames. |
 | `bank.js` | The bank and what is in the water: where logs, weeds and trees are, and how often they snag a line. |
