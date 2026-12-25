@@ -64,21 +64,6 @@ const fits = (q, f) => q.t === 'kinds' || q.t === 'fish' && (!q.k || q.k.include
 const short = q => q.t === 'fish' ? `Bring ${q.n > 1 ? q.n + ' ' : ''}${q.name}${q.lb ? `, ${q.lb} lb or more` : ''}` : q.t === 'kinds' ? `Bring ${q.n} ${q.name}` : q.t === 'find' ? `Find the ${q.what}, ${q.hint}` : `Take the ${q.what} to ${LIST[q.to].name}`;
 
 // ---------- pictures ----------
-Object.assign(PIX, {
-  'n-lemon': ['.....SS.....', '....SssS....', '...SswwsS...', '..SswsswsS..', '.SsswsswssS.', 'SssssssssssS', '.yyyyyyyyyy.', '.yYyyyyyyYy.', '..yyyyyyyy..', '...YYYYYY...'],
-  'n-cup': ['......d..', '.....d...', 'wwwwdwwww', 'wsssdsssw', '.wyydyyw.', '.wyyyyyw.', '.wycyyyw.', '.wyyyyyw.', '..wyyyw..', '..wwwww..'],
-  'n-cat': ['o.....o....', 'oo...oo....', 'ooooooo...o', 'okoookoo..o', 'oooppoo..oo', '.occcoooooo', '..ooooooooo', '..ooocooooo', '..oo.oo.oo.', '..cc.cc.cc.'],
-  'n-whistle': ['......d.....', '.....d.d....', '....d..d....', '.....SS.....', 'sssssssss...', 'wssssssssss.', 'SSSSSskksss.', '....skkkkss.', '....sskksSs.', '.....sssSS..', '......SS....'],
-  'n-letter': ['cccccccccccc', 'cYccccccccYc', 'ccYccccccYcc', 'cccYccccYccc', 'ccccYddYcccc', 'cccccddccccc', 'cccccccccccc', 'cccccccccccc'],
-  'n-photo': ['nnnnnnnnnnnn', 'nccccccccccn', 'ncbbbbbbbbcn', 'ncbpbpbpbbcn', 'ncbdbdbdbbcn', 'ncdddddddbcn', 'ncggggggggcn', 'nccccccccccn', 'nnnnnnnnnnnn'],
-  'n-glove': ['..g.g.g...', '..g.g.g.g.', '..ggggg.g.', 'g.ggggg.g.', 'g.gggggggG', 'gggggggggG', '.ggggggggG', '..ggggggG.', '..oooooo..', '..oooooo..', '..OOOOOO..'].map(r => r.replace(/O/g, 'n')),
-  'n-basket': ['...NNNNNN...', '..N......N..', '.N..dd.g..N.', '.N.dddddd.N.', 'nnddDddddDnn', 'nNnNnNnNnNnN', 'NnNnNnNnNnNn', 'nNnNnNnNnNnN', '.NnNnNnNnNn.', '..NNNNNNNN..'],
-  'n-tin': ['..SSSSSSSS..', '.dddddddddd.', 'ddwdddddddDd', 'dddddddddDDd', 'DDDDDyyDDDDD', 'dddddyyddddd', 'ddddddddddDd', 'dddddddddDDd', '.DDDDDDDDDD.'],
-  'n-map': ['cc......cc..', 'cccccccccccc', 'cbbccccnnccc', 'ccbbbccnccdc', 'cccbbbbncccc', 'cccdccbbbccc', 'cggccccbbbcc', 'cgggccccbbcc', 'cccccccccccc', '..cc....cc..'],
-  'n-book': ['.GGGGGGGGG.', 'Ggggggggggc', 'Ggccccccggc', 'Ggggggggggc', 'Ggccccggggc', 'Ggggggggggc', 'Ggggggggggc', 'Ggggggggggc', 'GGGGGGGGGGc', '.cccccccccc'],
-  'n-jar': ['..NNNNNN..', '..nnnnnn..', '.wsssssss.', 'ws......ss', 'wbbbbbbbbs', 'wbbwbbbbBs', 'wbbbbgbbBs', 'wbbbbgbBBs', 'wbbbbbBBBs', '.ssssssss.'],
-  'n-plug': ['....ss....', '....SS....', '...wwww...', '...wwsw...', '...wwsw...', '..SSSSSS..', '..ssssss..', '...SSSS...', '...ssss...', '...SSSS...', '....s.....', '....sss...']
-});
 // their pictures are Erick's, cut out by folk.py. x, y: where their feet are. h: how tall. call: arm out, calling. size: big for a window, map for the maps
 function draw(q, img, id, x, y, h, call, size = 'map') { const [a, b, w, H, foot] = FOLKART[id][size][call ? 1 : 0], k = h / (size === 'big' ? 222 : 111), was = q.imageSmoothingEnabled; q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high'; q.drawImage(img, a, b, w, H, x - foot * k, y - H * k, w * k, H * k); q.imageSmoothingEnabled = was }
 return { LIST, N, DONE, JOBS, read, write, today, bit, small, picks, fits, short, draw };
