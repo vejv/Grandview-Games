@@ -966,15 +966,16 @@ const scr = (x, y) => [x * ZOOM - cam.x, y * ZOOM - cam.y];
 function smooth(o, dt) {
   let s = seen.get(o.peer); if (!s || Math.hypot(s.x - o.x, s.y - o.y) > 160) seen.set(o.peer, s = { x: o.x, y: o.y, ph: 0, sx: null, nc: o.nc, cast: 0 });
   const k = Math.min(1, dt * 10); s.x = lerp(s.x, o.x, k); s.y = lerp(s.y, o.y, k); if (o.mv) s.ph += RIDE * dt * .16;
-  if (o.nc > s.nc) { s.nc = o.nc; if (o.fish) { s.yay = T + 3; if (!bigOne(o.fish, o.lb) && !(F.st === 'yay' && lastFish?.k === o.fish && lastFish.lb === o.lb)) { toast(`${o.name} caught a ${o.lb.toFixed(1)} lb ${FISH[o.fish].name}!`, 3600); tone(880, .12, .04) } } } else s.nc = o.nc;
+  if (o.nc > s.nc) { s.nc = o.nc; if (o.fish) { s.yay = T + 3; if (!bigOne(o.fish, o.lb) && !(F.st === 'yay' && lastFish?.k === o.fish && lastFish.lb === o.lb)) { toast(`${o.name} caught a ${o.lb.toFixed(1)} lb ${FISH[o.fish].name}${caughtAt(o)}!`, 3600); tone(880, .12, .04) } } } else s.nc = o.nc;
   return s;
 }
 // a big fish is news to everyone, wherever they are. Runs a few times a second
+const caughtAt = o => o.at ? ' at ' + (o.at === 1 ? 'the lake' : PLACES[o.at - 1].water) : '';          // where a friend's fish was caught, even if they've moved on. An old page doesn't say
 const news = new Map();
 function newsStep() {
   for (const o of playing()) {
     const was = news.get(o.peer); news.set(o.peer, o.nc); if (was == null || o.nc <= was || !o.fish || !bigOne(o.fish, o.lb) || F.st === 'yay' && lastFish?.k === o.fish && lastFish.lb === o.lb) continue;
-    toast(`${o.name} just landed ${MYTHS[o.fish] ? `${FISH[o.fish].name}! ${o.lb.toFixed(1)} lb` : `a ${o.lb.toFixed(1)} lb ${FISH[o.fish].name}`}, and ${inches(o.fish, o.lb)} inches long.`, 6000); tune(MYTHS[o.fish] ? [523, 659, 784, 1047, 1319] : [659, 784, 1047], .1); App.buzz([50, 40, 50])
+    toast(`${o.name} just landed ${MYTHS[o.fish] ? `${FISH[o.fish].name}! ${o.lb.toFixed(1)} lb` : `a ${o.lb.toFixed(1)} lb ${FISH[o.fish].name}`}${caughtAt(o)}! It's ${inches(o.fish, o.lb)} inches long.`, 6000); tune(MYTHS[o.fish] ? [523, 659, 784, 1047, 1319] : [659, 784, 1047], .1); App.buzz([50, 40, 50])
   }
 }
 function drawRide(dt) {
@@ -1214,7 +1215,7 @@ function land() {
   const f = F.fish, k = FISH[f.k], old = P.log[f.k], best = !old || f.lb > old.best, xp = Math.round((10 * (k.at ? Math.min(10, k.lvl) : k.lvl) + (k.at ? Math.min(16, f.lb) : f.lb) * 5) * effort(f.k, f.lb)), grand = MYTHS[f.k] ? 3 : bigOne(f.k, f.lb) ? 2 : best || f.lb >= k.lb[0] + (k.lb[1] - k.lb[0]) * .85 ? 1 : 0;      // the giants pay in coins, not in a rush of levels
   $('toasts').replaceChildren(); F.st = 'yay'; F.t = 0; F.slump = 0; splash(1.4); held = false; f.grand = grand; f.best = best; f.first = !old; F.mv = ''; F.shake = [0, .2, .8, 1][grand]; if (grand > 1) thump(70);
   App.buzz([[40, 40, 40, 40, 120], [40, 40, 40, 40, 60, 40, 160], [80, 50, 80, 50, 80, 50, 350], [100, 50, 100, 50, 100, 50, 200, 80, 600]][grand]); tune([[523, 659, 784, 1047], [523, 659, 784, 1047, 1319], [392, 523, 659, 784, 659, 784, 1047, 1319], [392, 523, 659, 784, 1047, 784, 1047, 1319, 1568, 2093]][grand], grand > 1 ? .12 : .09);
-  P.bucket.push({ k: f.k, lb: f.lb }); P.log[f.k] = { n: (old?.n || 0) + 1, best: best ? f.lb : old.best }; catches++; lastFish = f; gainXp(xp); boardCatch(f); cupCatch(f); const goals = dailyHit({ k: f.k, lb: f.lb, lure: !!eq('bait').lure, place: here }); save(); hud(); caught = f;
+  P.bucket.push({ k: f.k, lb: f.lb }); P.log[f.k] = { n: (old?.n || 0) + 1, best: best ? f.lb : old.best }; catches++; lastFish = f; f.at = here + 1; gainXp(xp); boardCatch(f); cupCatch(f); const goals = dailyHit({ k: f.k, lb: f.lb, lure: !!eq('bait').lure, place: here }); save(); hud(); caught = f;
   const pal = F.help ? F.help.name : F.pal; F.pal = ''; if (pal) onBoard(b => { const got = Board.team(b, Date.now()); saveBoard(); for (const m of got) toast('Achievement: ' + m.n + '!', 5000) });
   setTimeout(() => {
     if (caught !== f || scene !== 'lake') return;
@@ -1850,7 +1851,7 @@ function ball(x, y, k) {
 function mark(p, a, foot, need, at) {
   const m = HC.m;
   if (m.ft && (Hoops.aiming(m, HC.i) && p.aim || HC.pop?.ft && T < HC.pop.t)) {          // a free throw: golf's dial for how hard, and then a bar for left and right. Both stay for a moment after the shot
-    const q = p.aim, pop = q ? null : HC.pop, r = 44, B = 62, G = Hoops.AIM, hy = 100 * a.k, o = r + 30 + 34 * a.k, side = a.x - o - B - 10 > 0 ? -1 : 1, x = clamp(a.x + side * o, B + 12, VW - B - 12), y = Math.max(a.y - hy, r + 14), Y = y + r + 24;
+    const q = p.aim, pop = q ? null : HC.pop, r = 44, B = 62, G = Hoops.AIM, hy = 100 * a.k, o = r + 30 + 34 * a.k, side = a.x > 2 * B + 16 ? -1 : 1, x = clamp(a.x + side * o, B + 12, VW - B - 12), y = Math.max(a.y - hy, r + 14), Y = y + r + 24;
     Golf.dialAt(g, x, y, r, Hoops.POWER[0] - Hoops.POWER[1], Hoops.POWER[0] + Hoops.POWER[1], 0, Math.max(.001, pop ? pop.u : q.st || q.hold ? q.at : Hoops.swing(q))); text('Power', x, y - 4, 17, '#ffd23e'); text(`${m.ft} of ${Hoops.FREE}`, x, y + 15, 17);
     if (pop || q.st) { const v = x - B + 2 * B * (pop ? pop.v : Hoops.swing(q)); g.fillStyle = '#141224'; g.fillRect(x - B - 4, Y - 12, 2 * B + 8, 24); g.fillStyle = '#3a4a70'; g.fillRect(x - B, Y - 8, 2 * B, 16); g.fillStyle = '#4fd04a'; g.fillRect(x - 2 * B * G[1], Y - 8, 4 * B * G[1], 16); g.fillStyle = '#e9ffe4'; g.fillRect(x - 1, Y - 8, 2, 16); for (const [c, w, h] of [['#141224', 9, 30], ['#ffffff', 5, 26]]) { g.fillStyle = c; g.fillRect(v - w / 2, Y - h / 2, w, h) } text('Left', x - B + 14, Y + 30, 16, '#ffd23e'); text('Right', x + B - 16, Y + 30, 16, '#ffd23e') }
     if (pop) text(pop.s, a.x, a.y - 222 * a.k - 14, 20, pop.c); return;
@@ -1914,7 +1915,7 @@ function frame(ms) {
   if (scene !== 'lake') me.sx = null;
   if ((slowT += dt) > .12) { slowT = 0; App.fit(); mini(); prompt(); invites(); garageStep(); findStep(); errandStep(); skyStep(); emoteStep(); if (later.length && F.st !== 'yay' && !panelKind) for (const q of later.splice(0)) toast(...q); newsStep(); teamStep(); cupStep(); crowd(); listen() }
   Net.share({ id: pid, n: P.name, a: P.av, l: P.lvl, j: joined, x: Math.round(me.x * 10) / 10, y: Math.round(me.y * 10) / 10, d: me.dir, f: me.flip, m: me.mv, s: scene, wx: Math.round((GV ? GV.x : me.wx) || 0), gh: GV ? Garage.door(GV.id) : 0, st: GV ? GV.go ? 'walk' : 'idle' : F.walk ? 'walk' : F.st, c: Math.round(out() * 50) / 50, h: held, fx: GV ? GV.dir : F.walk ? F.walk : F.snag ? F.snag.fx : F.st === 'fight' ? Math.round(F.fx * 10) / 10 : F.st === 'lure' || F.st === 'bite' && luring() ? Math.round(F.lx * 20) / 20 : 0, bt: GEAR.bait.items.indexOf(eq('bait')),
-    b: F.st === 'fight' ? Math.round((F.run ? .75 : .3 + F.ten / 300) * 100) / 100 : 0, p: GEAR.pole.items.indexOf(eq('pole')), re: GEAR.reel.items.indexOf(eq('reel')), nc: catches, fi: lastFish?.k ?? null, lb: lastFish?.lb ?? 0, mp: here, bo: me.boat, ...teamOut(), ct: C?.at || 0, ck: C?.k || 0, cs: C?.s || 0, em: said.get(pid)?.n || 0, et: emoted, pa: paintNo(), ha: hatNo(), la: +has('lantern'), rt: R?.at || 0, rc: R?.c || 0, rp: R?.gate || 0, rf: R?.done || 0, ...courtOut(), ...(PK ? { tx: Math.round(PK.s.x), ty: Math.round(PK.s.h), tr: Math.round(PK.s.a * 20) / 20, ts: Math.round((PK.s.left > 0 ? 1 - PK.s.left % 1 : 0) * 20) / 20, tp: PK.s.score } : {}), ...golfOut() }, ms);
+    b: F.st === 'fight' ? Math.round((F.run ? .75 : .3 + F.ten / 300) * 100) / 100 : 0, p: GEAR.pole.items.indexOf(eq('pole')), re: GEAR.reel.items.indexOf(eq('reel')), nc: catches, fi: lastFish?.k ?? null, lb: lastFish?.lb ?? 0, fp: lastFish?.at || 0, mp: here, bo: me.boat, ...teamOut(), ct: C?.at || 0, ck: C?.k || 0, cs: C?.s || 0, em: said.get(pid)?.n || 0, et: emoted, pa: paintNo(), ha: hatNo(), la: +has('lantern'), rt: R?.at || 0, rc: R?.c || 0, rp: R?.gate || 0, rf: R?.done || 0, ...courtOut(), ...(PK ? { tx: Math.round(PK.s.x), ty: Math.round(PK.s.h), tr: Math.round(PK.s.a * 20) / 20, ts: Math.round((PK.s.left > 0 ? 1 - PK.s.left % 1 : 0) * 20) / 20, tp: PK.s.score } : {}), ...golfOut() }, ms);
 }
 // tells sound.js where I am, so it plays that place's tune and what can be heard there
 function listen() {
