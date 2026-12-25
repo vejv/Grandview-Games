@@ -22,28 +22,34 @@ let known; function check() {                            // back: how much of wh
   if (known) return known; const ways = PAYS.map(() => 0); for (let a = 0; a < 7; a++) for (let b = 0; b < 7; b++) for (let c = 0; c < 7; c++) { const l = win([a, b, c]); if (l >= 0) ways[l] += WEIGHTS[a] * WEIGHTS[b] * WEIGHTS[c] }
   const all = OF ** 3; return known = { back: ways.reduce((s, w, i) => s + w * PAYS[i].x, 0) / all, hit: ways.reduce((a, b) => a + b, 0) / all, ways, odds: ways.map(w => Math.round(all / w)) };
 }
-// ---------- the picture, img/slots.webp, one pixel to a dot ----------
-const BOX = [0, 0, 212, 262], SW = 46, SH = 28, PITCH = 25, REEL = i => 23 + i * 50, TOP = 107, HIGH = 52, sym = s => [s * (SW + 1), 263, SW, SH], WIDE = 206;
-const SEGS = ['1110111', '0010010', '1011101', '1011011', '0111010', '1101011', '1101111', '1010010', '1111111', '1111011'];      // top, top left, top right, middle, bottom left, bottom right, bottom
-// X, Y: the machine's corner. z: how big a dot is, a whole number. pos: where the three reels are, in stops. arm: 0 up to 1 pulled down. lit: which line won, or -1
-function draw({ q, X, Y, z, im, pos, coins, bet, won, arm = 0, T = 0, party = false }) {
-  const R = (x, y, w, h, c) => { q.fillStyle = c; q.fillRect(X + x * z, Y + y * z, w * z, h * z) }; q.save(); q.imageSmoothingEnabled = false;
+// ---------- the picture, img/slots.webp, Erick's: three picture dots to a machine dot, cut by cocoslot.py ----------
+// SIZE: the whole machine with its arm. DOWN TO: how far down the buttons are, for a screen too short for the beach and the coin tray
+const SIZE = [234, 378], DOWNTO = 260, MACHINE = [0, 0, 636, 1135], BALL = [650, 0, 86, 83], ROD = [650, 87, 86, 150], BASE = [650, 241, 86, 60], SW = 39, SH = 24, PITCH = 24, REEL = i => 32.5 + i * 53, WINDOW = 41, TOP = 121.5, HIGH = 57, sym = s => [s * 141, 1139, 138, 84];
+const BULBS = [[147, 257], [147, 195], [187, 155], [255, 112], [349, 92], [439, 89], [529, 92], [617, 111], [683, 154], [723, 196], [723, 257]].map(([x, y]) => [(x - 70) / 3.45, (y - 47) / 3.45]);
+// X, Y: the machine's corner. z: how big a dot is. pos: where the three reels are, in stops. arm: 0 up to 1 pulled down. note: what the blue panel says
+function draw({ q, X, Y, z, im, pos, coins, bet, won, arm = 0, T = 0, party = false, note = '', logo }) {
+  const R = (x, y, w, h, c) => { const a = Math.round(X + x * z), b = Math.round(Y + y * z); q.fillStyle = c; q.fillRect(a, b, Math.max(1, Math.round(X + (x + w) * z) - a), Math.max(1, Math.round(Y + (y + h) * z) - b)) }, pic = (b, x, y, w = b[2] / 3, h = b[3] / 3) => q.drawImage(im, ...b, X + x * z, Y + y * z, w * z, h * z);
+  const say = (s, x, y, size, c, wide = 999) => { q.font = `400 ${Math.round(size * z)}px 'Jersey 20','Trebuchet MS',sans-serif`; q.textAlign = 'center'; q.lineJoin = 'round'; q.lineWidth = size * z / 5; q.strokeStyle = '#141224'; q.strokeText(s, X + x * z, Y + y * z, wide * z); q.fillStyle = c; q.fillText(s, X + x * z, Y + y * z, wide * z) };
+  q.save(); q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high'; const flash = party && Math.sin(T * 14) > 0;
   for (let i = 0; i < 3; i++) {
-    q.save(); q.beginPath(); q.rect(X + REEL(i) * z, Y + TOP * z, SW * z, HIGH * z); q.clip(); R(REEL(i), TOP, SW, HIGH, '#fff3d6'); const p = pos[i], n = Math.round(p);
-    for (let k = n - 2; k <= n + 2; k++) { const s = at(k), y = TOP + HIGH / 2 - SH / 2 + Math.round((p - k) * PITCH); if (s !== BLANK) q.drawImage(im, ...sym(s), X + REEL(i) * z, Y + y * z, SW * z, SH * z) }
+    q.save(); q.beginPath(); q.rect(X + REEL(i) * z, Y + TOP * z, WINDOW * z, HIGH * z); q.clip(); R(REEL(i), TOP, WINDOW, HIGH, '#fff3d6'); const p = pos[i], n = Math.round(p);
+    for (let k = n - 2; k <= n + 2; k++) { const s = at(k); if (s !== BLANK) pic(sym(s), REEL(i) + (WINDOW - SW) / 2, TOP + HIGH / 2 - SH / 2 + (p - k) * PITCH, SW, SH) }
     // the reel curves away at the top and the bottom
-    for (let y = 0; y < 10; y++) for (const Y2 of [TOP + y, TOP + HIGH - 1 - y]) { if (y < 2) R(REEL(i), Y2, SW, 1, y ? '#5a5470' : '#2a2540'); else for (let x = (y * 3 + (Y2 & 1)) % 4 >> 1; x < SW; x += y < 5 ? 2 : 4) R(REEL(i) + x + (y & 1), Y2, 1, 1, '#8a8298') } q.restore();
+    const v = q.createLinearGradient(0, Y + TOP * z, 0, Y + (TOP + HIGH) * z); for (const [o, c] of [[0, '#141224cc'], [.24, '#14122400'], [.76, '#14122400'], [1, '#141224cc']]) v.addColorStop(o, c); q.fillStyle = v; q.fillRect(X + REEL(i) * z, Y + TOP * z, WINDOW * z, HIGH * z); q.restore();
   }
-  q.drawImage(im, ...BOX, X, Y, BOX[2] * z, BOX[3] * z); const flash = party && Math.sin(T * 14) > 0; R(19, TOP + HIGH / 2, 4, 1, '#e8283a'); if (party) for (let i = 0; i < 3; i++) for (const [x, y, w, h] of [[-1, -1, SW + 2, 2], [-1, HIGH - 1, SW + 2, 2], [-1, 0, 2, HIGH], [SW - 1, 0, 2, HIGH]]) R(REEL(i) + x, TOP + y, w, h, flash ? '#ffe98a' : '#ffc81e');
+  // the arm turns on its base, so the rod gets short and then points down. It stands behind the machine's side
+  const up = 1 - arm * 1.8, foot = 187, tip = foot - 50 * up; pic(ROD, 205, Math.min(foot, tip), 28.7, Math.max(1, Math.abs(foot - tip))); pic(BASE, 205, foot - 3); pic(BALL, 205, tip - 14 - 12 * Math.max(0, up)); pic(MACHINE, 0, 0);
+  // the marks beside the line that counts, and the windows of a win
+  for (const [x, d] of [[25, 1], [183, -1]]) for (let i = 0; i < 4; i++) R(d > 0 ? x : x + i, TOP + HIGH / 2 - 4 + i, 4 - i, 8 - i * 2, '#e8283a');
+  if (party) for (let i = 0; i < 3; i++) for (const [x, y, w, h] of [[0, 0, WINDOW, 2], [0, HIGH - 2, WINDOW, 2], [0, 0, 2, HIGH], [WINDOW - 2, 0, 2, HIGH]]) R(REEL(i) + x, TOP + y, w, h, flash ? '#ffe98a' : '#ffc81e');
   // the lights round the sign run, and faster after a win
-  const step = Math.floor(T * (party ? 14 : 3)); for (let i = 0; i < 40; i++) { const side = i < 16 ? 0 : i < 20 ? 1 : i < 36 ? 2 : 3, k = [i, i - 16, i - 20, i - 36][side], [x, y] = [[22 + k * 10 - 2, 2], [172, 9 + k * 11], [170 - k * 10, 50], [16, 42 - k * 11]][side], on = (i + step) % 3 === 0; R(x, y, 2, 2, on ? '#ffffff' : '#c98a12'); if (on) R(x, y + 2, 2, 1, '#ffe98a') }
-  // red number lights
-  const num = (v, x, w) => { const s = String(v), sm = s.length * 7 > w - 2, dw = sm ? 5 : 6; let a = x + w - s.length * dw - 1; for (const ch of s) { const g = SEGS[+ch], c = '#ff4a3a', o = sm ? 3 : 4; [[0, 0, o, 1], [0, 0, 1, 5], [o - 1, 0, 1, 5], [0, 4, o, 1], [0, 4, 1, 5], [o - 1, 4, 1, 5], [0, 8, o, 1]].forEach(([dx, dy, dW, dH], i) => R(a + dx, 182 + dy, dW, dH, '#5a0e14')); [[0, 0, o, 1], [0, 0, 1, 5], [o - 1, 0, 1, 5], [0, 4, o, 1], [0, 4, 1, 5], [o - 1, 4, 1, 5], [0, 8, o, 1]].forEach(([dx, dy, dW, dH], i) => { if (g[i] === '1') R(a + dx, 182 + dy, dW, dH, c) }); a += dw } };
-  num(coins, 19, 64); num(bet, 87, 31); if (!won || !party || flash || won.steady) num(won?.n ?? 0, 121, 50);
-  // the arm
-  const y0 = 156, y1 = Math.round(108 + arm * 78), a = Math.min(y0, y1), h = Math.abs(y1 - y0); R(195, a, 6, h + 4, '#141224'); R(196, a, 4, h + 3, '#a3a9bd'); R(196, a, 1, h + 3, '#ffffff'); for (const [x, w, c, d] of [[191, 14, '#141224', 0], [192, 12, '#b0142a', 1], [192, 9, '#e8283a', 1]]) { R(x, y1 - 7 + d + 2, w, 14 - d * 2 - 4, c); R(x + 2, y1 - 7 + d, w - 4, 14 - d * 2, c) } R(194, y1 - 4, 3, 3, '#ffffff');
+  const step = Math.floor(T * (party ? 14 : 3)); BULBS.forEach(([x, y], i) => { if ((i + step) % 3) { q.fillStyle = '#7a3c08a0'; q.beginPath(); q.arc(X + x * z, Y + y * z, 5.6 * z, 0, 7); q.fill() } });
+  q.drawImage(logo, 318, 168, 152, 72, X + 66 * z, Y + 23 * z, 80 * z, 38 * z); say(note, 106, 98.5, 16, party && flash ? '#ffffff' : '#ffd23e', 156);
+  // red numbers, each with its name over it
+  const num = (v, x) => say(String(v), x, 211, 13, '#ff5a48', 40);
+  for (const [s, x] of [['Coins', 51.5], ['Bet', 106], ['Win', 160]]) say(s, x, 200.5, 7.5, '#ffe0a0'); num(coins, 51.5); num(bet, 106); if (!won || !party || flash || won.steady) num(won?.n ?? 0, 160);
   q.restore();
 }
-return { NAMES, WEIGHTS, OF, BETS, PAYS, BLANK, STOPS, BOX, WIDE, sym, at, win, spin, check, draw };
+return { NAMES, WEIGHTS, OF, BETS, PAYS, BLANK, STOPS, SIZE, DOWNTO, sym, at, win, spin, check, draw };
 })();
 if (typeof module !== 'undefined') module.exports = Slots;
