@@ -1,7 +1,7 @@
 // Boats, for lakes that have a map of where one can go. The rules and the drawing of the boat itself; game.js does the rest.
 // speed: map dots a second. L, W and H: half its length, half its width and how high its sides are, in screen dots. line: its outline seen from above, bow at 1
 const BOATS = [
-  { id: 'boat1', name: 'Jon Boat', cost: 4000, lvl: 15, speed: 66, L: 33, W: 14, H: 9, c: '#6f8f4a', dark: '#4a6431', trim: '#cfd8b4', floor: '#a58a5c', line: [[-1, -.9], [.7, -.9], [1, -.6], [1, .6], [.7, .9], [-1, .9]], about: 'Flat, steady and simple. It gets you out to the deep water.' },
+  { id: 'boat1', name: 'Jon Boat', cost: 4000, lvl: 15, speed: 66, L: 33, W: 14, H: 9, c: '#6f8f4a', dark: '#4a6431', trim: '#cfd8b4', floor: '#a58a5c', art: 1, line: [[-1, -.9], [.7, -.9], [1, -.6], [1, .6], [.7, .9], [-1, .9]], about: 'Flat, steady and simple. It gets you out to the deep water.' },
   { id: 'boat2', name: 'Bass Boat', cost: 25000, lvl: 28, speed: 140, L: 41, W: 15, H: 10, c: '#dd1322', dark: '#8e0c18', trim: '#fff3d6', floor: '#5b6170', line: [[-1, -.82], [.2, -.95], [.7, -.62], [1, 0], [.7, .62], [.2, .95], [-1, .82]], about: 'Twice as fast, with a big motor and room to cast.' }
 ];
 const Boat = (() => {
@@ -19,8 +19,15 @@ const feet = d => Math.round(5 + 55 * d);
 const angle = (dir, flip) => { const a = { side: 0, up: -Math.PI / 2, down: Math.PI / 2, uside: -Math.PI / 4, dside: Math.PI / 4 }[dir] ?? 0; return flip && dir.endsWith('side') ? Math.PI - a : a };
 const turn = (a, to, k) => { const d = Math.atan2(Math.sin(to - a), Math.cos(to - a)); return a + d * Math.min(1, k) };
 const poly = (g, p, c) => { g.fillStyle = c; g.beginPath(); p.forEach(q => g.lineTo(...q)); g.closePath(); g.fill() };
+// Erick's boats have five views, mirrored for the other three: the one nearest to where it points
+const WAYS = ['right', 'downright', 'down', '-downright', '-right', '-upright', 'up', 'upright'], view = a => WAYS[(Math.round(a / Math.PI * 4) % 8 + 8) % 8];
+function put(g, k, x, y, s, flip) { const [X, Y, w, h, ax, ay] = BOATART[k]; g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.translate(x, y); g.scale(flip ? -s : s, s); g.drawImage(Boat.img(), X, Y, w, h, -ax, -ay, w, h); g.restore() }
 // the boat at x,y pointing along a. front: only the side nearest us, to draw over whoever stands in it
 function draw(g, b, x, y, a, z = 1, front = false) {
+  if (b.art) {
+    const v = view(a), flip = v[0] === '-', k = flip ? v.slice(1) : v; if (!front) { g.fillStyle = '#02152f55'; g.beginPath(); g.ellipse(x, y + 4 * z, (k === 'up' || k === 'down' ? 23 : 37) * z, (k === 'right' ? 9 : 20) * z, 0, 0, 7); g.fill() }
+    return put(g, front ? k + '+' : k, x, y, z / BOATPX, flip);
+  }
   const c = Math.cos(a), s = Math.sin(a), P = (u, v, h = 0) => [x + (c * u * b.L - s * v * b.W) * z, y + ((s * u * b.L + c * v * b.W) * .66 - h) * z], ring = (k, h) => b.line.map(([u, v]) => P(u * k, v * k, h)), low = ring(.9, 0), top = ring(1, b.H), n = low.length;
   const stern = () => { const [X, Y] = P(-1.08, 0, 0), w = (b.H > 9 ? 13 : 9) * z, h = (b.H > 9 ? 22 : 16) * z; g.fillStyle = '#141224'; g.fillRect(X - w / 2 - 2, Y - h - 2, w + 4, h + 4); g.fillStyle = '#3a3d49'; g.fillRect(X - w / 2, Y - h, w, h); g.fillStyle = b.c; g.fillRect(X - w / 2, Y - h, w, h * .4); g.fillStyle = '#ffffff66'; g.fillRect(X - w / 2, Y - h, w, 2) };
   if (!front) {
@@ -37,6 +44,7 @@ function draw(g, b, x, y, a, z = 1, front = false) {
 }
 // the deck you fish from, seen from behind and much closer. X: its middle, y: where feet go
 function deck(g, b, X, y, w, front) {
+  if (b.art) { const s = w / BOATART.deck[2]; if (!front) { g.fillStyle = '#02152f66'; g.fillRect(X - w / 2 + 10, y + 40, w - 20, 24) } return put(g, front ? 'deck+' : 'deck', X, y, s) }
   const r = (a, c, W, h, col) => { g.fillStyle = col; g.fillRect(Math.round(X + a), Math.round(y + c), Math.round(W), Math.round(h)) }, big = b.H > 9;
   if (!front) {
     r(-w / 2 + 8, 40, w - 16, 16, '#02152f77'); r(-w / 2 - 4, -28, w + 8, 72, '#141224'); r(-w / 2, -24, w, 8, b.trim); r(-w / 2, -16, w, 10, b.dark); r(-w / 2 + 6, -8, w - 12, 24, b.floor);
@@ -47,6 +55,6 @@ function deck(g, b, X, y, w, front) {
   r(-w / 2 - 4, 12, w + 8, 36, '#141224'); r(-w / 2, 15, w, 7, b.trim); r(-w / 2, 22, w, 20, b.c); r(-w / 2, 34, w, 8, b.dark); r(-w / 2, 25, w, 3, '#ffffff44');
   r(w / 2 - 6, -18, 30, 52, '#141224'); r(w / 2 - 3, -15, 24, 46, '#3a3d49'); r(w / 2 - 3, -15, 24, 18, b.c); r(w / 2 - 3, -15, 24, 4, '#ffffff66');
 }
-return { DEEP, depths, feet, angle, turn, draw, deck };
+return { DEEP, depths, feet, angle, turn, view, draw, deck, img: () => null };
 })();
 if (typeof module !== 'undefined') module.exports = { BOATS, Boat };
