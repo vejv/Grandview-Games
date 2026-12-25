@@ -25,7 +25,17 @@ Poles, reels, tackle boxes, boats, hats, garage things and other gear a player o
 - Each name sent through `Net.share` is one or two small letters and numbers, and **a letter comes first**: `uj` works, `0j` doesn't. One refused name stops everything that rider sends, so the others can't see them. Search the code first, so that no name is used twice.
 - Values are numbers. Check whatever comes in from other players in `Net.others()` in `store.js`, because the database only checks sizes and types.
 
+## Changing the database rules
+Only needed when an `x` id can't do the job, such as a new field beside `coins` and `xp` in a save.
+
+1. Change `database.rules.json`. Keep every old name in it, because players' saves still hold them, and a save with a name the rules don't know is refused.
+2. Add what the new rule must allow and refuse to `tools/test-rules.js`, and run it (the command is at its top).
+3. Merge the rules in **their own pull request first**. GitHub then puts them into Firebase, which takes a minute or two: "Publish the database rules" on the Actions page turns green. Only then merge the game change that needs them.
+4. Never widen who can read or write just to make something work. Saves are private to each player.
+
+If saves break after a rules change, put the old `database.rules.json` back the same way.
+
 ## Leave these alone
-- `database.rules.json`: merging doesn't change Firebase. Only the owner can put new rules there, so ask them first, and only when an `x` id can't do the job, such as a new field beside `coins` and `xp` in a save.
+- `.github/workflows/rules.yml`: it holds the connection to Firebase. Ask the owner before changing it.
 - `CREATOR` and the `erick` rider.
 - This code is public. Don't add email addresses, last names, photos of people or street names.
