@@ -1,4 +1,4 @@
-// The golf course: nine short holes, the rules of a round and the pictures. Everything here is drawn by the code, so there are no image files.
+// The golf course: a pool of 100 short holes, nine for each round, the rules of a round and the pictures. Everything here is drawn by the code, so there are no image files.
 // Distances are in dots, two to a yard. On the map a hole runs up: tee at the bottom, flag at the top. The big picture looks down the hole from behind the golfer.
 // A shot is one button: hold it and the power climbs, let go in the green part of the dial. In the green the ball goes where the line points; early comes up short and to the left, late goes long and to the right. The middle of the green is a perfect one.
 // Putts work the same way. Greens slope, so a long putt bends and has to be aimed to the high side.
@@ -14,13 +14,105 @@ const HOLES = [
   { n: 'Lily Pad', par: 3, path: [[0, 0], [0, 104]], wide: 15, green: [24, 20], water: [[0, 98, 52, 42]], isle: 1 },
   { n: 'Tall Timber', par: 4, path: [[0, 0], [0, 150], [-46, 246]], wide: 19, green: [22, 18], trees: [[-44, 146], [-56, 152], [-38, 160]], sand: [[-20, 236, 9, 10], [-76, 244, 8, 12]] },
   { n: 'Two Traps', par: 3, path: [[0, 0], [8, 158]], wide: 17, green: [22, 18], sand: [[-24, 150, 10, 12], [40, 150, 10, 12]] },
-  { n: 'Last Light', par: 4, path: [[0, 0], [10, 170], [-8, 318]], wide: 21, green: [23, 19], water: [[42, 298, 24, 36]], sand: [[-41, 312, 9, 13]] }
+  { n: 'Last Light', par: 4, path: [[0, 0], [10, 170], [-8, 318]], wide: 21, green: [23, 19], water: [[42, 298, 24, 36]], sand: [[-41, 312, 9, 13]] },
+  // the rest of the pool. Add new ones at the end: a hole's slope and trees come from its place in this list
+  { n: 'Short Cut', par: 3, path: [[0, 0], [-13, 123]], wide: 17, green: [23, 19], sand: [[-48, 123, 8, 10]], water: [[-3, 67, 38, 22]] },
+  { n: 'Lemonade Stand', par: 3, path: [[0, 0], [-1, 158]], wide: 16, green: [24, 19], sand: [[-38, 155, 9, 11], [37, 152, 10, 9]] },
+  { n: 'Mailbox', par: 3, path: [[0, 0], [9, 132]], wide: 17, green: [22, 19], sand: [[-26, 123, 10, 12], [45, 133, 9, 12], [7, 96, 10, 7]] },
+  { n: 'Lunch Break', par: 3, path: [[0, 0], [4, 137]], wide: 18, green: [26, 20], sand: [[43, 128, 10, 9]] },
+  { n: 'Porch Swing', par: 3, path: [[0, 0], [-7, 117]], wide: 17, green: [22, 20], sand: [[28, 112, 9, 11]], water: [[-54, 104, 17, 22]] },
+  { n: 'Skipping Stone', par: 3, path: [[0, 0], [7, 109]], wide: 17, green: [22, 17], sand: [[43, 103, 9, 9]], water: [[-1, 59, 37, 16]] },
+  { n: 'Bird Bath', par: 3, path: [[0, 0], [12, 131]], wide: 18, green: [24, 18], sand: [[-26, 137, 8, 10]] },
+  { n: 'Doorstep', par: 3, path: [[0, 0], [12, 102]], wide: 17, green: [26, 17], water: [[12, 97, 55, 42]], isle: 1 },
+  { n: 'Garden Gate', par: 3, path: [[0, 0], [-1, 147]], wide: 18, green: [26, 17], sand: [[39, 142, 9, 13]], water: [[-5, 82, 45, 23]] },
+  { n: 'Paper Plane', par: 3, path: [[0, 0], [14, 123]], wide: 16, green: [26, 18], sand: [[53, 130, 9, 13], [-25, 112, 9, 9], [8, 93, 11, 8]] },
+  { n: 'Tadpole', par: 3, path: [[0, 0], [8, 117]], wide: 16, green: [22, 19], sand: [[-26, 111, 8, 10]], water: [[57, 114, 17, 28]] },
+  { n: 'Bobber', par: 3, path: [[0, 0], [11, 166]], wide: 17, green: [26, 19], sand: [[-29, 173, 10, 11], [51, 156, 10, 9]], water: [[5, 92, 49, 18]] },
+  { n: 'Kickstand', par: 3, path: [[0, 0], [11, 131]], wide: 16, green: [23, 19], sand: [[47, 121, 9, 11]] },
+  { n: 'Welcome Mat', par: 3, path: [[0, 0], [-6, 118]], wide: 17, green: [21, 18], sand: [[-40, 126, 8, 13], [29, 117, 9, 10], [-3, 86, 9, 7]] },
+  { n: 'Sprinkler', par: 3, path: [[0, 0], [2, 147]], wide: 16, green: [24, 18], sand: [[-35, 136, 8, 10], [39, 138, 9, 9], [12, 114, 11, 8]] },
+  { n: 'Hopscotch', par: 3, path: [[0, 0], [10, 139]], wide: 15, green: [22, 17], sand: [[-25, 138, 9, 13]], water: [[58, 122, 17, 25]] },
+  { n: 'Night Light', par: 3, path: [[0, 0], [10, 132]], wide: 18, green: [23, 19], sand: [[46, 133, 8, 11]], water: [[4, 78, 33, 16]] },
+  { n: 'Popsicle', par: 3, path: [[0, 0], [-4, 108]], wide: 16, green: [25, 18], water: [[-4, 102, 56, 40]], isle: 1 },
+  { n: 'Picket Fence', par: 3, path: [[0, 0], [-4, 167]], wide: 16, green: [22, 19], sand: [[-40, 172, 10, 10], [31, 164, 9, 9]], water: [[-5, 91, 46, 15]] },
+  { n: 'Tire Swing', par: 3, path: [[0, 0], [11, 124]], wide: 17, green: [22, 20], sand: [[46, 118, 8, 10], [-24, 121, 9, 9], [16, 91, 12, 8]] },
+  { n: 'Cannonball', par: 3, path: [[0, 0], [4, 140]], wide: 16, green: [23, 18], sand: [[37, 129, 8, 9]], water: [[-44, 142, 18, 34]] },
+  { n: 'Snack Time', par: 3, path: [[0, 0], [9, 114]], wide: 17, green: [26, 20], sand: [[-30, 106, 9, 10], [48, 107, 9, 10]], water: [[-5, 62, 47, 16]] },
+  { n: 'Little Dipper', par: 3, path: [[0, 0], [-12, 165]], wide: 16, green: [24, 17], sand: [[24, 154, 9, 11]] },
+  { n: 'Chalk Line', par: 3, path: [[0, 0], [-9, 100]], wide: 17, green: [23, 18], sand: [[-46, 105, 8, 9], [28, 98, 8, 11], [-8, 68, 13, 6]] },
+  { n: 'Puddle Jump', par: 3, path: [[0, 0], [-10, 120]], wide: 17, green: [24, 18], sand: [[-47, 110, 9, 11]] },
+  { n: 'Bell Ringer', par: 3, path: [[0, 0], [-6, 164]], wide: 15, green: [26, 18], sand: [[32, 156, 8, 10]], water: [[-61, 159, 18, 31]] },
+  { n: 'Flower Pot', par: 3, path: [[0, 0], [12, 163]], wide: 16, green: [26, 18], sand: [[-26, 154, 9, 10]], water: [[4, 97, 44, 20]] },
+  { n: 'Training Wheels', par: 3, path: [[0, 0], [-1, 111]], wide: 17, green: [23, 20], sand: [[36, 118, 10, 10], [-38, 113, 8, 13], [-13, 79, 12, 7]] },
+  { n: 'Sandbox', par: 3, path: [[0, 0], [11, 107]], wide: 18, green: [25, 17], water: [[11, 102, 49, 42]], isle: 1 },
+  { n: 'Window Seat', par: 3, path: [[0, 0], [12, 128]], wide: 16, green: [22, 19], sand: [[-23, 119, 8, 12], [48, 124, 9, 10]], water: [[5, 69, 39, 22]] },
+  { n: 'Dandelion', par: 3, path: [[0, 0], [-3, 105]], wide: 16, green: [24, 20], sand: [[-39, 95, 9, 11], [34, 105, 8, 12]] },
+  { n: 'First Star', par: 3, path: [[0, 0], [-3, 165]], wide: 18, green: [26, 19], sand: [[37, 161, 10, 11]], water: [[-54, 167, 15, 22]] },
+  { n: 'Marshmallow', par: 3, path: [[0, 0], [-5, 166]], wide: 17, green: [23, 19], sand: [[30, 156, 9, 11], [-42, 170, 8, 13]], water: [[-1, 71, 51, 24]] },
+  { n: 'Slow Leak', par: 4, path: [[0, 0], [15, 147], [59, 296]], wide: 19, green: [23, 17], sand: [[96, 288, 9, 12], [-17, 153, 10, 13]], water: [[9, 296, 19, 20]], trees: [[48, 143], [56, 149], [48, 156]] },
+  { n: 'Old Oak', par: 4, path: [[0, 0], [21, 160], [55, 273]], wide: 20, green: [22, 19], sand: [[90, 262, 9, 13], [20, 262, 11, 11], [49, 174, 10, 12]], water: [[-29, 180, 20, 20]], trees: [[63, 149], [70, 154], [64, 165]] },
+  { n: 'Dog Walk', par: 4, path: [[0, 0], [16, 165], [-25, 301]], wide: 19, green: [24, 19], sand: [[-62, 306, 9, 10], [-10, 175, 10, 11]] },
+  { n: 'Cul-de-Sac', par: 4, path: [[0, 0], [10, 161], [33, 254]], wide: 21, green: [22, 18], sand: [[68, 260, 9, 11], [-2, 247, 8, 11], [-23, 162, 12, 11]], trees: [[50, 157], [60, 165], [49, 169]] },
+  { n: 'Loose Gravel', par: 4, path: [[0, 0], [-21, 175], [14, 271]], wide: 19, green: [22, 20], sand: [[49, 268, 9, 9], [-21, 276, 9, 10], [24, 236, 10, 6]], water: [[-71, 196, 23, 26]], trees: [[19, 170], [28, 179], [20, 182]] },
+  { n: 'Corner Store', par: 4, path: [[0, 0], [2, 153], [-16, 267]], wide: 18, green: [26, 19], sand: [[-54, 261, 8, 9], [33, 182, 10, 10], [-28, 178, 9, 11]], water: [[38, 259, 18, 31]], trees: [[-37, 139], [-44, 147], [-40, 150]] },
+  { n: 'Garage Sale', par: 4, path: [[0, 0], [8, 173], [32, 311]], wide: 19, green: [24, 18], sand: [[-6, 317, 10, 10], [40, 178, 9, 12]], water: [[20.48, 244.76, 40, 9]] },
+  { n: 'Fence Line', par: 4, path: [[0, 0], [-5, 150], [-21, 306]], wide: 20, green: [25, 19], sand: [[-58, 308, 8, 13], [17, 314, 10, 12], [27, 164, 10, 10]], water: [[-13.32, 231.12, 44, 12]] },
+  { n: 'School Bus', par: 4, path: [[0, 0], [4, 158], [13, 284]], wide: 19, green: [25, 19], sand: [[-25, 273, 10, 13], [30, 191, 11, 9], [-30, 184, 9, 11]] },
+  { n: 'Snow Day', par: 4, path: [[0, 0], [5, 163], [-8, 275]], wide: 21, green: [26, 20], sand: [[-47, 270, 9, 10], [-23, 189, 10, 10], [42, 168, 10, 9]], water: [[-1.7599999999999998, 221.24, 42, 11]] },
+  { n: 'Tackle Box', par: 4, path: [[0, 0], [-12, 153], [19, 276]], wide: 20, green: [21, 19], sand: [[-15, 279, 8, 13], [21, 175, 9, 13], [-47, 170, 10, 10]] },
+  { n: 'Handlebars', par: 4, path: [[0, 0], [-19, 169], [-44, 306]], wide: 21, green: [23, 18], sand: [[-8, 302, 8, 11]] },
+  { n: 'Neighborhood Watch', par: 4, path: [[0, 0], [-23, 165], [1, 315]], wide: 19, green: [25, 20], sand: [[39, 320, 9, 10], [-38, 315, 9, 11]] },
+  { n: 'Bass Alley', par: 4, path: [[0, 0], [23, 172], [14, 238]], wide: 21, green: [23, 18], sand: [[-23, 238, 10, 13], [52, 173, 11, 10]] },
+  { n: 'Squirrel Run', par: 4, path: [[0, 0], [21, 147], [37, 314]], wide: 21, green: [26, 20], sand: [[76, 320, 10, 10], [-12, 178, 11, 12]], water: [[29.32, 233.84, 36, 12]] },
+  { n: 'Speed Bump', par: 4, path: [[0, 0], [-19, 148], [-36, 284]], wide: 19, green: [22, 18], sand: [[0, 277, 8, 12], [-70, 292, 9, 10], [10, 155, 11, 9]], trees: [[-58, 139], [-68, 147], [-59, 152]] },
+  { n: 'Stop Sign', par: 4, path: [[0, 0], [18, 170], [2, 311]], wide: 21, green: [23, 19], sand: [[38, 313, 8, 13], [51, 165, 11, 13]], water: [[9.68, 243.32, 42, 12]], trees: [[-20, 162], [-30, 170], [-23, 175]] },
+  { n: 'Clothesline', par: 4, path: [[0, 0], [8, 161], [-20, 241]], wide: 20, green: [24, 19], sand: [[17, 247, 9, 13]], trees: [[-32, 149], [-39, 157], [-34, 165]] },
+  { n: 'Fire Hydrant', par: 4, path: [[0, 0], [7, 166], [-37, 274]], wide: 18, green: [22, 20], sand: [[-1, 273, 9, 11], [-72, 281, 9, 12], [35, 159, 9, 9]], water: [[-15.880000000000003, 222.16, 28, 12]] },
+  { n: 'Tree House', par: 4, path: [[0, 0], [-22, 158], [-59, 284]], wide: 21, green: [26, 18], sand: [[-20, 291, 9, 12], [-98, 288, 8, 10], [10, 187, 12, 12]] },
+  { n: 'Rake and Leaves', par: 4, path: [[0, 0], [-20, 170], [-45, 265]], wide: 20, green: [26, 20], sand: [[-6, 261, 9, 9], [-84, 262, 9, 11], [-43, 229, 11, 7]] },
+  { n: 'Sidewalk Bend', par: 4, path: [[0, 0], [-12, 171], [9, 284]], wide: 18, green: [23, 18], sand: [[44, 292, 9, 12], [-28, 282, 9, 11]], water: [[-59, 172, 19, 27]] },
+  { n: 'Back Alley', par: 4, path: [[0, 0], [4, 145], [43, 254]], wide: 19, green: [26, 18], sand: [[4, 245, 8, 9]], water: [[50, 176, 21, 27]] },
+  { n: 'Muddy Boots', par: 4, path: [[0, 0], [-7, 158], [36, 250]], wide: 20, green: [26, 20], sand: [[-1, 241, 8, 10], [75, 240, 10, 13]], water: [[-59, 164, 20, 19]] },
+  { n: 'Four-Way Stop', par: 4, path: [[0, 0], [19, 157], [59, 255]], wide: 20, green: [25, 17], sand: [[98, 249, 10, 11]], water: [[69, 156, 22, 22]] },
+  { n: 'Driveway', par: 4, path: [[0, 0], [-20, 168], [-68, 297]], wide: 21, green: [21, 17], sand: [[-33, 303, 10, 10], [-102, 292, 9, 13]], water: [[-44.96, 235.07999999999998, 29, 11]] },
+  { n: 'Broken Rod', par: 4, path: [[0, 0], [-20, 164], [-55, 307]], wide: 20, green: [23, 18], sand: [[-91, 302, 9, 12], [-21, 296, 9, 9], [-52, 273, 12, 8], [8, 168, 12, 11]], water: [[-72, 173, 20, 26]] },
+  { n: 'Quiet Street', par: 4, path: [[0, 0], [-4, 167], [6, 302]], wide: 19, green: [23, 18], sand: [[41, 306, 8, 13], [-30, 307, 8, 11], [-3, 269, 13, 6], [27, 185, 12, 10]], water: [[-52, 193, 28, 23]] },
+  { n: 'Catfish Curve', par: 4, path: [[0, 0], [-14, 170], [22, 273]], wide: 20, green: [26, 19], sand: [[-17, 268, 9, 11]] },
+  { n: 'Ice Cream Truck', par: 4, path: [[0, 0], [-7, 149], [-53, 253]], wide: 19, green: [23, 20], sand: [[-89, 258, 9, 11], [-17, 260, 9, 9], [22, 175, 10, 12], [-39, 178, 11, 10]] },
+  { n: 'Side Yard', par: 4, path: [[0, 0], [-14, 149], [-33, 266]], wide: 19, green: [26, 19], sand: [[6, 258, 8, 11], [-73, 263, 10, 10], [-42, 157, 11, 10]] },
+  { n: 'Chain Link', par: 4, path: [[0, 0], [-16, 163], [-39, 257]], wide: 19, green: [22, 19], sand: [[-75, 253, 8, 12]], water: [[36, 174, 20, 18]] },
+  { n: 'Moving Day', par: 4, path: [[0, 0], [-9, 166], [-53, 260]], wide: 19, green: [26, 18], sand: [[-92, 260, 8, 9], [22, 162, 11, 10]], trees: [[-43, 155], [-54, 162], [-39, 170]] },
+  { n: 'Flat Tire', par: 4, path: [[0, 0], [-4, 158], [41, 316]], wide: 20, green: [24, 17], sand: [[78, 319, 9, 10], [-31, 158, 10, 11]], trees: [[37, 150], [48, 155], [33, 164]] },
+  { n: 'Pine Lane', par: 4, path: [[0, 0], [19, 161], [63, 253]], wide: 18, green: [23, 18], sand: [[27, 248, 8, 13], [99, 247, 9, 13]], water: [[-30, 201, 26, 19]] },
+  { n: 'Detour', par: 4, path: [[0, 0], [-13, 152], [-50, 264]], wide: 18, green: [25, 17], sand: [[-12, 259, 9, 11], [-42, 159, 12, 12], [16, 147, 9, 12]] },
+  { n: 'Woodpecker', par: 4, path: [[0, 0], [13, 168], [-17, 262]], wide: 18, green: [23, 19], sand: [[-53, 251, 11, 11], [-17, 173, 11, 12], [43, 204, 11, 12]] },
+  { n: 'Block Party', par: 4, path: [[0, 0], [-9, 174], [9, 280]], wide: 18, green: [23, 18], sand: [[-26, 279, 8, 13], [-41, 179, 11, 12]] },
+  { n: 'The Long Haul', par: 5, path: [[0, 0], [-6, 169], [30, 284], [0, 393]], wide: 21, green: [23, 18], sand: [[-37, 401, 10, 10], [28, 195, 11, 11]], water: [[49, 395, 20, 27], [81, 320, 26, 22]] },
+  { n: 'Around the Block', par: 5, path: [[0, 0], [26, 166], [64, 295], [45, 381]], wide: 19, green: [24, 19], sand: [[82, 377, 9, 11], [-4, 197, 11, 11], [96, 291, 11, 10]], water: [[54.12, 339.72, 37, 13]], trees: [[66, 160], [75, 165], [63, 176]] },
+  { n: 'Summer Vacation', par: 5, path: [[0, 0], [-26, 168], [-6, 295], [-30, 387]], wide: 20, green: [25, 19], sand: [[-68, 376, 9, 9], [7, 384, 8, 12], [2, 188, 11, 9]], water: [[-18.48, 342.84000000000003, 41, 11]] },
+  { n: 'Scenic Route', par: 5, path: [[0, 0], [10, 162], [-16, 292], [-38, 384]], wide: 20, green: [22, 20], sand: [[-73, 375, 9, 12], [-23, 194, 9, 12], [43, 146, 10, 10], [13, 315, 9, 13], [-46, 327, 9, 11]] },
+  { n: 'Sunday Drive', par: 5, path: [[0, 0], [-8, 157], [14, 292], [5, 384]], wide: 21, green: [25, 17], sand: [[-33, 374, 8, 13], [-19, 308, 10, 13]], water: [[-62, 158, 25, 28]], trees: [[28, 154], [39, 160], [31, 170]] },
+  { n: 'River Bend', par: 5, path: [[0, 0], [-6, 169], [-37, 295], [-72, 409]], wide: 20, green: [22, 20], sand: [[-37, 400, 9, 9], [23, 190, 12, 11], [-71, 323, 10, 9], [-7, 324, 10, 12]], water: [[-123, 393, 19, 26]] },
+  { n: 'Are We There Yet', par: 5, path: [[0, 0], [-11, 154], [-41, 289], [-66, 384]], wide: 22, green: [22, 19], sand: [[-101, 391, 9, 10], [20, 167, 10, 10], [-43, 184, 10, 11], [-73, 303, 12, 10]], water: [[-20, 385, 19, 28]], trees: [[-53, 150], [-61, 156], [-50, 162]] },
+  { n: 'Big Fish Story', par: 5, path: [[0, 0], [-5, 158], [-21, 282], [-42, 378]], wide: 20, green: [24, 18], sand: [[-77, 368, 8, 12], [29, 192, 12, 11], [-35, 174, 10, 12], [8, 286, 12, 12]] },
+  { n: 'Lost Mitten', par: 5, path: [[0, 0], [-12, 162], [14, 283], [32, 380]], wide: 20, green: [25, 17], sand: [[69, 369, 8, 10], [-43, 171, 9, 10], [21, 200, 11, 12]], water: [[65, 306, 20, 24]], trees: [[25, 157], [35, 164], [27, 172]] },
+  { n: 'Full Tank', par: 5, path: [[0, 0], [-11, 170], [21, 288], [28, 385]], wide: 19, green: [21, 19], sand: [[-6, 376, 11, 9], [52, 305, 11, 12], [-12, 327, 10, 10]], water: [[37, 198, 28, 27]] },
+  { n: 'Cross Town', par: 5, path: [[0, 0], [17, 163], [-12, 299], [-40, 410]], wide: 22, green: [26, 20], sand: [[-1, 399, 9, 11], [-15, 182, 10, 11], [-47, 305, 9, 13]] },
+  { n: 'The Big Dipper', par: 5, path: [[0, 0], [-11, 161], [-42, 279], [-66, 389]], wide: 19, green: [25, 20], sand: [[-30, 380, 8, 12], [-105, 383, 9, 10], [-39, 156, 11, 10], [22, 150, 10, 9], [-74, 282, 12, 10]] },
+  { n: 'Marathon', par: 5, path: [[0, 0], [17, 166], [36, 299], [24, 410]], wide: 21, green: [23, 19], sand: [[-12, 414, 9, 10], [47, 170, 10, 12]], water: [[-11, 307, 22, 18]] },
+  { n: 'Home Stretch', par: 5, path: [[0, 0], [5, 166], [-32, 298], [-42, 388]], wide: 20, green: [25, 17], sand: [[-80, 390, 9, 11], [-62, 294, 12, 12]], water: [[-37.2, 344.8, 33, 10]] },
+  { n: 'All Day Long', par: 5, path: [[0, 0], [7, 165], [-30, 291], [-50, 397]], wide: 21, green: [25, 19], sand: [[-11, 405, 10, 10], [39, 167, 10, 11]] },
+  { n: 'Winding Road', par: 5, path: [[0, 0], [-29, 151], [-50, 272], [-84, 376]], wide: 21, green: [23, 19], sand: [[-120, 381, 9, 12], [2, 152, 12, 10]], water: [[-99, 307, 29, 26]] },
+  { n: 'Bike Route 5', par: 5, path: [[0, 0], [-17, 156], [-49, 286], [-16, 394]], wide: 22, green: [21, 18], sand: [[18, 383, 9, 9], [-51, 171, 10, 9]] },
+  { n: 'Out of Bait', par: 5, path: [[0, 0], [-8, 151], [-35, 278], [-58, 377]], wide: 19, green: [23, 20], sand: [[-94, 381, 8, 11], [-24, 367, 8, 10], [21, 164, 10, 12], [-68, 288, 10, 12]] },
+  { n: 'Far Side', par: 5, path: [[0, 0], [-24, 164], [-69, 304], [-51, 412]], wide: 20, green: [25, 19], sand: [[-13, 418, 9, 12], [-90, 413, 9, 10], [6, 197, 9, 13], [-53, 188, 9, 11], [-40, 297, 10, 12]], water: [[-59.64, 360.16, 41, 13]], trees: [[-65, 157], [-73, 163], [-65, 172]] },
+  { n: 'Sundown Road', par: 5, path: [[0, 0], [25, 158], [-16, 295], [-2, 399]], wide: 21, green: [25, 18], sand: [[37, 389, 8, 11], [-40, 402, 8, 9], [-9, 185, 11, 11]] }
 ];
-const PAR = HOLES.reduce((a, h) => a + h.par, 0), LEAST = HOLES.length;
+const MIX = [3, 3, 3, 3, 4, 4, 4, 4, 5], LEAST = MIX.length, PAR = MIX.reduce((a, n) => a + n, 0);      // every round has these pars, in some order, so scores can be compared
 // max: yards on a full swing. carry: how much of that is in the air. up: how high it goes
 const CLUBS = [{ n: 'Driver', max: 225, carry: .88, up: 62 }, { n: 'Iron', max: 165, carry: .92, up: 78 }, { n: 'Wedge', max: 100, carry: .95, up: 84 }, { n: 'Chip', max: 45, carry: .62, up: 26 }, { n: 'Putter', max: 0, carry: 0, up: 0 }], PUTT = 4;
-const LIE = { tee: ['Tee', 1, .031], fair: ['Fairway', 1, .031], green: ['Green', 1, .06], fringe: ['Fringe', 1, .06], rough: ['Rough', .82, .027], sand: ['Sand', .66, .024], water: ['Water', 1, .06] };      // name, how much of the power is left, how wide the green part of the dial is
-const CLIMB = 1.15, CUP = 2.2, WIND = 11;                   // seconds from no power to full, the size of the hole, and how hard the wind pushes
+const LIE = { tee: ['Tee', 1, .029], fair: ['Fairway', 1, .029], green: ['Green', 1, .06], fringe: ['Fringe', 1, .06], rough: ['Rough', .82, .025], sand: ['Sand', .66, .0225], water: ['Water', 1, .06] };      // name, how much of the power is left, how wide the green part of the dial is
+const CLIMB = 1.02, CUP = 2.2, WIND = 9;                   // seconds from no power to full, the size of the hole, and how hard the wind pushes
 const climb = () => CLIMB;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t, hash = (x, y) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296 };
 
@@ -43,32 +135,37 @@ function grow(h, extra) {
   }
   return out.sort((a, b) => a[1] - b[1]);
 }
-for (const [i, h] of HOLES.entries()) {                   // everything in dots
-  h.i = i; h.H = TOP + BOT + h.path.at(-1)[1] * YD; const X = x => W / 2 + x * YD, Y = y => h.H - BOT - y * YD;
+// a hole of the pool, ready to play: everything in dots. Built when it's first needed
+function hole(i) {
+  const h = HOLES[i]; if (h.pts) return h; h.i = i; h.H = TOP + BOT + h.path.at(-1)[1] * YD; const X = x => W / 2 + x * YD, Y = y => h.H - BOT - y * YD;
   h.pts = h.path.map(([x, y]) => [X(x), Y(y)]); h.tee = h.pts[0]; h.pin = h.pts.at(-1); h.w = h.wide * YD; h.g = h.green.map(v => v * YD);
   for (const k of ['sand', 'water']) h[k + 's'] = (h[k] || []).map(([x, y, a, b]) => [X(x), Y(y), a * YD, b * YD]);
   { const a = hash(h.i * 17 + 3, 71) * Math.PI * 2, w = .07 + .1 * hash(9, h.i * 5 + 1); h.tilt = [Math.cos(a) * w, Math.sin(a) * w] }      // which way the green slopes, and how much
-  h.wood = grow(h, (h.trees || []).map(([x, y]) => [X(x), Y(y)]));
+  h.wood = grow(h, (h.trees || []).map(([x, y]) => [X(x), Y(y)])); return h;
+}
+// the nine holes of a round, out of the pool. The same seed gives the same nine in the same order, so everyone in a match plays the same course
+function course(seed) {
+  let n = 0; const pick = l => l.splice(Math.floor(hash(seed, 97 + n++ * 31) * l.length), 1)[0], pars = [...MIX], pool = {}; HOLES.forEach((h, i) => (pool[h.par] ||= []).push(i)); return MIX.map(() => pick(pool[pick(pars)]));
 }
 const inWood = (h, x, y) => h.wood.find(t => Math.abs(t[1] - y) < 13 && Math.hypot(t[0] - x, t[1] - y) < 13);
 
 // ---------- a round ----------
 // st: intro (a look at the hole), aim, power (holding the button), swing, fly, roll, rest, sunk, done
-// seed: everyone in a match gets the same wind. hold: the others are still on this hole, so wait. team: a scramble, where after each shot everyone waits (st wait, with s.got: how mine came out) and then plays from the best ball, see together
-function start(rnd = Math.random, seed = Math.floor(rnd() * 1e6)) { const s = { i: 0, card: [], ev: [], rnd, seed, hold: false, team: false, best: null }; tee(s); return s }
+// hs: the holes of this round. seed: everyone in a match gets the same holes and the same wind. hold: the others are still on this hole, so wait. team: a scramble, where after each shot everyone waits (st wait, with s.got: how mine came out) and then plays from the best ball, see together
+function start(rnd = Math.random, seed = Math.floor(rnd() * 1e6), list = course(seed)) { const s = { hs: list.map(hole), i: 0, card: [], ev: [], rnd, seed, hold: false, team: false, best: null }; tee(s); return s }
 function tee(s) {
-  const h = HOLES[s.i]; s.st = 'intro'; s.t = 0; s.shots = 0; s.base = 0; s.got = 0; s.h = 0; [s.x, s.y] = h.tee; s.p = 0; s.look = false; s.trail = [];
+  const h = s.hs[s.i]; s.st = 'intro'; s.t = 0; s.shots = 0; s.base = 0; s.got = 0; s.h = 0; [s.x, s.y] = h.tee; s.p = 0; s.look = false; s.trail = [];
   const a = hash(s.seed, s.i * 13 + 5) * Math.PI * 2, w = Math.round((s.i ? 1 + hash(s.i * 29 + 7, s.seed) * 7 : 1) * 10) / 10; s.wind = { a, w, x: Math.cos(a) * w, y: Math.sin(a) * w }; plan(s);
 }
-const far = (s, c) => CLUBS[c].max * YD * LIE[s.lie][1], toPin = s => Math.hypot(HOLES[s.i].pin[0] - s.x, HOLES[s.i].pin[1] - s.y);
+const far = (s, c) => CLUBS[c].max * YD * LIE[s.lie][1], toPin = s => Math.hypot(s.hs[s.i].pin[0] - s.x, s.hs[s.i].pin[1] - s.y);
 // where a good shot from here would come down: is the way clear?
 function clear(s, tx, ty, c) {
-  const h = HOLES[s.i], d = Math.hypot(tx - s.x, ty - s.y), carry = CLUBS[c].carry; for (let t = .06; t <= 1; t += .02) { const x = lerp(s.x, tx, t), y = lerp(s.y, ty, t), u = t / carry, z = u < 1 ? high(c, d) * 4 * u * (1 - u) : 0; if (z < 58 && d * t > 24 && inWood(h, x, y)) return false; if (u >= 1 && ground(h, x, y) === 'water') return false } return true;
+  const h = s.hs[s.i], d = Math.hypot(tx - s.x, ty - s.y), carry = CLUBS[c].carry; for (let t = .06; t <= 1; t += .02) { const x = lerp(s.x, tx, t), y = lerp(s.y, ty, t), u = t / carry, z = u < 1 ? high(c, d) * 4 * u * (1 - u) : 0; if (z < 58 && d * t > 24 && inWood(h, x, y)) return false; if (u >= 1 && ground(h, x, y) === 'water') return false } return true;
 }
 const high = (c, d) => CLUBS[c].up * clamp(d / (CLUBS[c].max * YD), .35, 1) * 1.15;
 // picks a club and a line. The player can change both
 function plan(s) {
-  const h = HOLES[s.i]; s.lie = ground(h, s.x, s.y); if (s.lie === 'water') s.lie = 'rough'; const D = toPin(s);
+  const h = s.hs[s.i]; s.lie = ground(h, s.x, s.y); if (s.lie === 'water') s.lie = 'rough'; const D = toPin(s);
   if (s.lie === 'green' || s.lie === 'fringe' && D < 60) return line(s, h.pin, PUTT);
   const best = d => { for (const c of [3, 2, 1, 0]) if (far(s, c) * .96 >= d) return c; return 0 }, spots = [h.pin, ...h.pts.slice(1, -1).reverse().filter(p => p[1] < s.y - 50)];
   for (const p of spots) { const d = Math.hypot(p[0] - s.x, p[1] - s.y), c = best(d); if (d <= far(s, 0) * .96 && clear(s, p[0], p[1], c)) return line(s, p, c) }
@@ -78,31 +175,35 @@ function plan(s) {
 function line(s, [x, y], c) { s.club = c; s.a = Math.atan2(y - s.y, x - s.x); s.D = Math.hypot(x - s.x, y - s.y); dial(s) }
 // sets the green part of the dial for this club and distance
 function dial(s) {
-  if (s.club === PUTT) { s.need = clamp(.3 + s.D * .0055, .3, .84); s.tap = s.D <= 8; s.band = s.tap ? 1 : clamp(.062 - s.D * .0004, .031, .058) } else { s.D = Math.min(s.D, far(s, s.club) * .96); s.need = Math.max(.1, s.D / far(s, s.club)); s.band = LIE[s.lie][2] }
+  if (s.club === PUTT) { s.need = clamp(.3 + s.D * .0055, .3, .84); s.tap = s.D <= 8; s.band = s.tap ? 1 : clamp(.06 - s.D * .0004, .03, .056) } else { s.D = Math.min(s.D, far(s, s.club) * .96); s.need = Math.max(.1, s.D / far(s, s.club)); s.band = LIE[s.lie][2] }
 }
 const target = s => [s.x + Math.cos(s.a) * s.D, s.y + Math.sin(s.a) * s.D];
 // the next club, for a shot as near the flag as it can get
 function club(s, by = 1) { if (s.st !== 'aim') return false; const l = s.lie === 'green' ? [PUTT] : s.lie === 'fringe' ? [0, 1, 2, 3, 4] : [0, 1, 2, 3]; if (l.length < 2) return false; s.club = l[(l.indexOf(s.club) + by + l.length) % l.length]; s.D = s.club === PUTT ? toPin(s) : Math.min(toPin(s), far(s, s.club) * .96); dial(s); return true }
 // a putt bends downhill, a little at first and more as it slows. Where it is after rolling n of its d
-function rolled(s, [x, y], a, d, n) { const c = Math.cos(a), e = Math.sin(a), [tx, ty] = HOLES[s.i].tilt, side = -tx * e + ty * c, b = side * d * (n / d) ** 1.8; return [x + c * n - e * b, y + e * n + c * b] }
-const bends = s => { const [tx, ty] = HOLES[s.i].tilt; return (-tx * Math.sin(s.a) + ty * Math.cos(s.a)) * s.D };       // how far to the right a putt ends up, in dots
+function rolled(s, [x, y], a, d, n) { const c = Math.cos(a), e = Math.sin(a), [tx, ty] = s.hs[s.i].tilt, side = -tx * e + ty * c, b = side * d * (n / d) ** 1.8; return [x + c * n - e * b, y + e * n + c * b] }
+const bends = s => { const [tx, ty] = s.hs[s.i].tilt; return (-tx * Math.sin(s.a) + ty * Math.cos(s.a)) * s.D };       // how far to the right a putt ends up, in dots
 const bell = s => (s.rnd() + s.rnd() + s.rnd()) * 2 / 3 - 1;       // from -1 to 1, mostly near 0
+// now and then a full swing just goes wrong, however good it was: about 1 in 7, never two in a row, and never a putt. curve: how far it bends off to the right, as a part of its distance
+const OOPS = 1 / 6, WRONG = { slice: ['Sliced it!', .96, .19], hook: ['Hooked it!', .96, -.17], shank: ['Shanked it!', .6, 0], top: ['Topped it!', .5, 0], chunk: ['Chunked it!', .6, 0] };
+function mishap(s) { if (s.club === PUTT) return ''; if (s.bad || s.rnd() >= OOPS) { s.bad = ''; return '' } const r = s.rnd(); return s.bad = s.club === 3 ? r < .6 ? 'chunk' : 'shank' : r < .4 ? 'slice' : r < .65 ? 'hook' : r < .82 ? 'shank' : 'top' }
 function hit(s) {
   const o = s.pow - s.need, over = Math.max(0, Math.abs(o) - s.band), good = !over, putt = s.club === PUTT; let d = putt ? s.D * s.pow / s.need : far(s, s.club) * s.pow, a = s.a;
   const pure = good && Math.abs(o) < s.band * .4;
   if (good) { d = putt ? s.D + 3 : s.D * (1 + (pure ? 0 : bell(s) * .07)); if (!putt && !pure) a += o / s.band * .07 + bell(s) * .04 } else if (!putt) a += Math.sign(o) * Math.min(.26, .09 + over * 1.1) + bell(s) * .05;      // a putt always starts where it's aimed
-  s.shots++; s.from = [s.x, s.y, s.lie]; s.dir = [Math.cos(a), Math.sin(a)]; s.dist = d; s.good = good; s.pure = pure; s.face = a; s.n = 0; s.u = 0; s.trail = []; s.ev.push({ k: putt ? 'putt' : 'hit', good, pure, late: o > 0 });
-  if (putt) { s.st = 'roll'; s.left = d; s.v = d * 1.25 + 16 } else { s.st = 'fly'; s.carry = d * CLUBS[s.club].carry; s.air = .55 + s.carry / 420; s.top = high(s.club, d) } s.t = 0;
+  const bad = mishap(s), w = WRONG[bad]; if (bad === 'shank') a += .5 + s.rnd() * .25; if (w) d *= w[1]; s.curve = w ? d * w[2] * (.8 + s.rnd() * .4) : 0;
+  s.shots++; s.from = [s.x, s.y, s.lie]; s.dir = [Math.cos(a), Math.sin(a)]; s.dist = d; s.good = good; s.pure = pure; s.face = a; s.n = 0; s.u = 0; s.trail = []; s.ev.push({ k: putt ? 'putt' : 'hit', good, pure, late: o > 0, bad: w?.[0] });
+  if (putt) { s.st = 'roll'; s.left = d; s.v = d * 1.25 + 16 } else { s.st = 'fly'; s.carry = d * CLUBS[s.club].carry; s.air = .55 + s.carry / 420; s.top = high(s.club, d) * (bad === 'top' ? .12 : bad === 'shank' ? .4 : 1) } s.t = 0;
 }
 // inp: lean (-1 to 1, turns the line), held (the button), look (show the flag)
 function step(s, inp, dt) {
-  const h = HOLES[s.i]; s.t += dt; 
+  const h = s.hs[s.i]; s.t += dt; 
   if (s.st === 'intro') { if (s.t > 2.6 || inp.held && s.t > .3) { s.st = 'aim'; s.t = 0; s.wait = inp.held } }
   else if (s.st === 'aim') { if (!inp.held) s.wait = false; if (inp.lean) { s.turn = Math.min(1, (s.turn || .25) + dt * 1.6); s.a += inp.lean * dt * s.turn * (s.club === PUTT ? .2 : .42) } else s.turn = 0; if (inp.held && !s.wait && s.t > .45) { s.st = 'power'; s.t = 0; s.p = 0 } }
   else if (s.st === 'power') { const u = s.t / climb(s) % 2; s.p = u < 1 ? u : 2 - u; if (!inp.held) { if (s.t < .1) { s.st = 'aim'; s.p = 0 } else { s.pow = Math.max(.04, s.p); s.st = 'swing'; s.t = 0 } } }
   else if (s.st === 'swing') { if (s.t > .22) hit(s) }
   else if (s.st === 'fly') {
-    s.u = Math.min(1, s.t / s.air); const u = s.u, [fx, fy] = s.from, push = s.carry / 400 * WIND * u * u; s.x = fx + s.dir[0] * s.carry * u + s.wind.x * push; s.y = fy + s.dir[1] * s.carry * u + s.wind.y * push; s.h = s.top * 4 * u * (1 - u); s.trail.push([s.x, s.y, s.h]); if (s.trail.length > 26) s.trail.shift();
+    s.u = Math.min(1, s.t / s.air); const u = s.u, [fx, fy] = s.from, push = s.carry / 400 * WIND * u * u; s.x = fx + s.dir[0] * s.carry * u + s.wind.x * push - s.dir[1] * s.curve * u * u; s.y = fy + s.dir[1] * s.carry * u + s.wind.y * push + s.dir[0] * s.curve * u * u; s.h = s.top * 4 * u * (1 - u); s.trail.push([s.x, s.y, s.h]); if (s.trail.length > 26) s.trail.shift();
     if (s.h < 58 && s.h > 0 && Math.hypot(s.x - fx, s.y - fy) > 24 && inWood(h, s.x, s.y)) { s.ev.push({ k: 'tree' }); s.h = 0; s.left = 10; s.v = 40; s.dir = [-s.dir[0] * .6, -s.dir[1] * .6]; s.st = 'roll'; s.t = 0 }
     else if (u >= 1) { s.h = 0; const g = ground(h, s.x, s.y); if (g === 'water') return splash(s); s.ev.push({ k: 'land', g }); const m = { sand: 0, rough: .35, green: .9 }[g] ?? 1; s.left = (s.dist - s.carry) * m; s.v = s.left * 2 + 12; s.st = 'roll'; s.t = 0; if (g === 'sand') { s.ev.push({ k: 'sand' }) } }
   } else if (s.st === 'roll') {
@@ -112,14 +213,14 @@ function step(s, inp, dt) {
     if (s.left <= .01) { s.st = 'rest'; s.t = 0; if (putt) { const [fx, fy] = s.from, d = Math.hypot(h.pin[0] - fx, h.pin[1] - fy) || 1, c = (h.pin[0] - fx) / d, e = (h.pin[1] - fy) / d, on = (s.x - fx) * c + (s.y - fy) * e - d, side = -(s.x - fx) * e + (s.y - fy) * c; s.ev.push({ k: 'miss', how: on < -2 ? 'Too soft' : on > 7 ? 'Too hard' : side > 0 ? 'Missed right' : 'Missed left' }) } }
   } else if (s.st === 'splash') { if (s.t > .9) { [s.x, s.y] = s.drop; if (s.team) return teamWait(s, 3); s.shots++; settle(s) } }
   else if (s.st === 'rest') { if (s.t > .45) s.team ? teamWait(s, 1) : settle(s) }
-  else if (s.st === 'sunk') { if (!s.hold && (s.t > 2.1 || inp.held && s.t > .7 && !s.wait)) { if (s.i + 1 < HOLES.length) { s.i++; tee(s) } else { s.st = 'done'; s.ev.push({ k: 'done' }) } } if (!inp.held) s.wait = false }
+  else if (s.st === 'sunk') { if (!s.hold && (s.t > 2.1 || inp.held && s.t > .7 && !s.wait)) { if (s.i + 1 < s.hs.length) { s.i++; tee(s) } else { s.st = 'done'; s.ev.push({ k: 'done' }) } } if (!inp.held) s.wait = false }
 }
 function splash(s) {                                       // one more stroke, and a drop on dry ground behind the water
-  const h = HOLES[s.i], [fx, fy] = s.from, d = Math.hypot(s.x - fx, s.y - fy) || 1, dx = (fx - s.x) / d, dy = (fy - s.y) / d; let x = s.x, y = s.y, n = 0; while (n++ < 400 && (ground(h, x, y) === 'water' || ground(h, x + dx * 9, y + dy * 9) === 'water')) { x += dx * 3; y += dy * 3 } if (n > d / 3) [x, y] = s.from; else { x += dx * 9; y += dy * 9 }
+  const h = s.hs[s.i], [fx, fy] = s.from, d = Math.hypot(s.x - fx, s.y - fy) || 1, dx = (fx - s.x) / d, dy = (fy - s.y) / d; let x = s.x, y = s.y, n = 0; while (n++ < 400 && (ground(h, x, y) === 'water' || ground(h, x + dx * 9, y + dy * 9) === 'water')) { x += dx * 3; y += dy * 3 } if (n > d / 3) [x, y] = s.from; else { x += dx * 9; y += dy * 9 }
   s.drop = [x, y]; s.wet = [s.x, s.y]; s.h = 0; s.st = 'splash'; s.t = 0; s.ev.push({ k: 'water' });
 }
 function settle(s) {
-  const h = HOLES[s.i]; if (s.shots >= h.par + OVER) return end(s, h.par + OVER, true);
+  const h = s.hs[s.i]; if (s.shots >= h.par + OVER) return end(s, h.par + OVER, true);
   const d = off(h, s.x, s.y), max = h.w + 84; if (d > max && Math.hypot(s.x - h.pin[0], s.y - h.pin[1]) > h.g[0] + 40) {       // lost in the woods: back to the edge of them, free
     let best = null; for (let i = 1; i < h.pts.length; i++) for (let t = 0; t <= 1; t += .05) { const x = lerp(h.pts[i - 1][0], h.pts[i][0], t), y = lerp(h.pts[i - 1][1], h.pts[i][1], t), q = Math.hypot(x - s.x, y - s.y); if (!best || q < best[0]) best = [q, x, y] } const k = (h.w + 14) / best[0]; s.x = lerp(best[1], s.x, k); s.y = lerp(best[2], s.y, k); if (ground(h, s.x, s.y) === 'water') [s.x, s.y] = [best[1], best[2]]; s.ev.push({ k: 'woods' }) }
   s.st = 'aim'; s.t = 0; s.p = 0; s.h = 0; s.base = s.shots; s.got = 0; plan(s);
@@ -128,14 +229,14 @@ function settle(s) {
 function teamWait(s, got) { s.st = 'wait'; s.t = 0; s.h = 0; s.got = got }
 // everyone's ball is down: [{ x, y, got, id }], in the same order for everyone, so they all pick the same one. Returns whose it was
 function together(s, balls) {
-  const h = HOLES[s.i], bad = b => b.got === 2 ? -1 : Math.hypot(b.x - h.pin[0], b.y - h.pin[1]) + (b.got === 3 ? 1e5 : { sand: 70, rough: 24 }[ground(h, b.x, b.y)] || 0), best = balls.reduce((a, b) => bad(b) < bad(a) ? b : a); s.shots = s.base + 1; [s.x, s.y] = [best.x, best.y];
+  const h = s.hs[s.i], bad = b => b.got === 2 ? -1 : Math.hypot(b.x - h.pin[0], b.y - h.pin[1]) + (b.got === 3 ? 1e5 : { sand: 70, rough: 24 }[ground(h, b.x, b.y)] || 0), best = balls.reduce((a, b) => bad(b) < bad(a) ? b : a); s.shots = s.base + 1; [s.x, s.y] = [best.x, best.y];
   if (best.got === 2) { [s.x, s.y] = h.pin; end(s, s.shots, false) } else { if (best.got === 3) s.shots++; settle(s) } return best.id;
 }
 // the others have already moved on: go to where they are
 function catchUp(s, i, turn, x, y, card) { if (i !== s.i || card.length !== s.card.length) { s.card = card.slice(0, 9); s.i = i; tee(s) } s.shots = s.base = turn; s.got = 0; s.h = 0; if (turn) { s.x = x; s.y = y } s.st = 'aim'; s.t = 0; s.p = 0; s.wait = true; plan(s) }
-function holed(s, n) { const h = HOLES[s.i]; [s.x, s.y] = h.pin; s.shots = n; s.h = 0; end(s, n, n >= h.par + OVER) }          // the others say the team finished this hole in n
-function sink(s) { const h = HOLES[s.i]; [s.x, s.y] = h.pin; s.h = 0; if (s.team) return teamWait(s, 2); end(s, s.shots, false) }
-function end(s, n, up) { s.card.push(n); s.last = { n, par: HOLES[s.i].par, up, name: up ? 'Picked up' : name(n, HOLES[s.i].par) }; s.st = 'sunk'; s.t = 0; s.wait = true; s.ev.push({ k: up ? 'up' : 'in', n, par: HOLES[s.i].par, name: s.last.name }) }
+function holed(s, n) { const h = s.hs[s.i]; [s.x, s.y] = h.pin; s.shots = n; s.h = 0; end(s, n, n >= h.par + OVER) }          // the others say the team finished this hole in n
+function sink(s) { const h = s.hs[s.i]; [s.x, s.y] = h.pin; s.h = 0; if (s.team) return teamWait(s, 2); end(s, s.shots, false) }
+function end(s, n, up) { s.card.push(n); s.last = { n, par: s.hs[s.i].par, up, name: up ? 'Picked up' : name(n, s.hs[s.i].par) }; s.st = 'sunk'; s.t = 0; s.wait = true; s.ev.push({ k: up ? 'up' : 'in', n, par: s.hs[s.i].par, name: s.last.name }) }
 const name = (n, par) => n === 1 ? 'Hole in one!' : ({ '-3': 'Albatross!', '-2': 'Eagle!', '-1': 'Birdie!', 0: 'Par', 1: 'Bogey', 2: 'Double bogey' })[n - par] || `${n - par} over`;
 // ---------- the computer ----------
 // plays a round of its own, one input at a time. err: how far off its timing is, in seconds. wise: how much of the wind and the slope it allows for
@@ -148,7 +249,9 @@ function bot(s, l, m) {
   }
   return { lean: 0, held: s.t < m.go };
 }
-const total = s => s.card.reduce((a, n) => a + n, 0), over = s => total(s) - s.card.reduce((a, _, i) => a + HOLES[i].par, 0), vs = n => n ? (n > 0 ? '+' : '-') + Math.abs(n) : 'even';
+// coins for a hole, and for a whole round at even par or better. More at higher levels, and half in a scramble, where low scores come easy
+const pay = (n, par, lvl, team) => { const each = 3 + lvl * .3, d = n - par, k = n === 1 ? 10 : d <= -3 ? 8 : d === -2 ? 3 : d === -1 ? 1 : 0; return Math.ceil(each * k * (team ? .5 : 1)) }, prize = (n, lvl, team) => n > PAR ? 0 : Math.ceil((5 + 2 * lvl + (PAR - n) * 2) * (team ? .5 : 1));
+const total = s => s.card.reduce((a, n) => a + n, 0), over = s => total(s) - s.card.reduce((a, _, i) => a + s.hs[i].par, 0), vs = n => n ? (n > 0 ? '+' : '-') + Math.abs(n) : 'even';
 
 // ---------- the pictures ----------
 // Drawn dot by dot, the first time each is needed, in the season's colors. One dot of the picture is two on the hole
@@ -159,7 +262,7 @@ const LOOK = {
   summer: { rough: ['#3f7f2c', '#377426', '#4a8c34'], fair: ['#6fb03a', '#65a433'], green: ['#97d04e', '#8bc546'], fringe: '#7cbc40', sand: ['#f0dfa4', '#e2cc8a', '#faeec0'], lip: '#b99d5c', water: ['#2a80c4', '#2473b3', '#4a9adb'], bank: '#8a8444', dark: '#275a1c', trees: [['#1f5a2a', '#2f7a34', '#459a40', '#6fbd54'], ['#24683a', '#358545', '#4fa552', '#7cc76a'], ['#4a8a20', '#69a82c', '#8fc93e', '#bbe660'], ['#1c5030', '#2a6b3a', '#3f8a48', '#62ab5c']], speck: ['#ffe98a', '#ffffff'] }
 };
 const made = {}, look = id => LOOK[id] || LOOK.fall, rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), sheet = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c };
-function keep(key, season, draw) { const k = key + season; if (made[k]) return made[k]; for (const q in made) if (!q.endsWith(season)) delete made[q]; return made[k] = draw() }
+function keep(key, season, draw) { const k = key + season; if (made[k]) return made[k]; for (const q in made) if (!q.endsWith(season)) delete made[q]; const old = Object.keys(made).filter(q => /^(hole|soil)/.test(q)); if (/^(hole|soil)/.test(k) && old.length > 7) delete made[old[0]]; return made[k] = draw() }      // only the last few holes' ground is kept, it's big
 // the ground of a hole
 function turf(h, season) {
   return keep('hole' + h.i, season, () => {
@@ -281,7 +384,7 @@ const aims = s => ['aim', 'power', 'swing'].includes(s.st);
 // cam: x, y: where the camera stands. a: which way it looks. B: how far behind the ball. f: how wide it sees. hz: the horizon on the screen, foot: where a ball at their feet is
 const BACK = 90, turnTo = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 function view(s, cam, dt, VW, VH, top, foot) {
-  const h = HOLES[s.i], putt = s.club === PUTT; cam.f = .93 * Math.min(VW, 620); cam.cx = VW / 2; cam.hz = Math.round(VH * (VH > VW ? .37 : .36)); cam.foot = VH - foot - (VH > VW ? 24 : 34);
+  const h = s.hs[s.i], putt = s.club === PUTT; cam.f = .93 * Math.min(VW, 620); cam.cx = VW / 2; cam.hz = Math.round(VH * (VH > VW ? .37 : .36)); cam.foot = VH - foot - (VH > VW ? 24 : 34);
   let a = s.a, B = putt ? clamp(34 + s.D * .22, 34, 52) : BACK, x = s.x, y = s.y, k = 8;
   if (s.st === 'intro') {                                // back from the flag to the tee, over the hole
     const t = clamp((s.t - .5) / 1.7, 0, 1), e = t * t * (3 - 2 * t), n = h.pts.length - 1, u = (1 - e) * n, i = Math.min(n - 1, u | 0), p = h.pts[i], q = h.pts[i + 1]; x = lerp(p[0], q[0], u - i); y = lerp(p[1], q[1], u - i); B = lerp(150, BACK, e); a = e > .85 ? s.a : Math.atan2(h.pin[1] - h.tee[1], h.pin[0] - h.tee[0]); k = s.t < .06 ? 1e3 : 7;
@@ -320,7 +423,7 @@ const flagPole = (q, x, y, k, T) => { q.fillStyle = '#141224'; q.fillRect(x - 2 
 const orb = (q, x, y, r, c = '#ffffff') => { q.fillStyle = '#141224'; q.beginPath(); q.arc(x, y, r + 1.5, 0, 7); q.fill(); q.fillStyle = c; q.beginPath(); q.arc(x, y, r, 0, 7); q.fill() };
 // q: the canvas. others: friends on this hole, [{ x, y, bx, by, bh, c, draw }], their feet, their ball and their color. me: draws the player. words: (text, x, y, size, color). Returns where my ball is on the screen
 function draw({ q, s, cam, VW, VH, T, dt, season, words, me, others = [], top, foot }) {
-  const h = HOLES[s.i]; view(s, cam, dt, VW, VH, top, foot); const P = (x, y, e) => seen(cam, x, y, e), f = cam.f, putt = s.club === PUTT, aiming = aims(s), m = cam.B / BACK, list = [], K = VH > VW ? .92 : .86; sky(q, cam, VW, season, T); lay(q, h, cam, VW, VH, season);
+  const h = s.hs[s.i]; view(s, cam, dt, VW, VH, top, foot); const P = (x, y, e) => seen(cam, x, y, e), f = cam.f, putt = s.club === PUTT, aiming = aims(s), m = cam.B / BACK, list = [], K = VH > VW ? .92 : .86; sky(q, cam, VW, season, T); lay(q, h, cam, VW, VH, season);
   for (const [a, b, w, v] of h.waters) for (let i = 0; i < 16; i++) { const t = (T * .35 + hash(i, a)) % 1, x = a + (hash(i, 3) - .5) * w * 1.7, y = b + (hash(4, i) - .5) * v * 1.7; if (ground(h, x, y) !== 'water') continue; const [X, Y, z] = P(x, y); if (z < 12) continue; const k = f / z; q.fillStyle = `rgba(230,246,255,${Math.sin(t * Math.PI) * .75})`; q.fillRect(X - 6 * k, Y, 12 * k, Math.max(1, 1.2 * k)) }
   if (putt) for (let i = 0; i < 46; i++) {               // specks sliding down the slope
     const t = (T * .3 + hash(i, 21)) % 1, r = Math.sqrt(hash(i, 8)) * .92, n = hash(3, i) * 6.283, l = Math.hypot(...h.tilt), go = (t - .5) * 260 * l, x = h.pin[0] + Math.cos(n) * r * h.g[0] + h.tilt[0] / l * go, y = h.pin[1] + Math.sin(n) * r * h.g[1] + h.tilt[1] / l * go; if (ground(h, x, y) !== 'green') continue; const [X, Y, z] = P(x, y); if (z < 14) continue; const w = clamp(.9 * f / z, 2, 7); q.fillStyle = `rgba(255,255,255,${Math.sin(t * Math.PI) * .75})`; q.fillRect(X - w / 2, Y - w / 4, w, Math.max(1.5, w / 2));
@@ -348,7 +451,7 @@ function draw({ q, s, cam, VW, VH, T, dt, season, words, me, others = [], top, f
 }
 // the map: the whole hole from above, with the flag, the line, my ball and everyone else's. x, y, w, h: the box it goes in
 function chart(q, s, x, y, w, hh, season, others = []) {
-  const h = HOLES[s.i], xs = h.pts.map(p => p[0]), putt = s.club === PUTT && aims(s); let l = Math.min(...xs) - h.w - 60, r = Math.max(...xs) + h.w + 60, t = h.pin[1] - h.g[1] - 34, b = h.tee[1] + 30; if (putt) { l = h.pin[0] - h.g[0] - 14; r = h.pin[0] + h.g[0] + 14; t = h.pin[1] - h.g[1] - 14; b = h.pin[1] + h.g[1] + 14 }
+  const h = s.hs[s.i], xs = h.pts.map(p => p[0]), putt = s.club === PUTT && aims(s); let l = Math.min(...xs) - h.w - 60, r = Math.max(...xs) + h.w + 60, t = h.pin[1] - h.g[1] - 34, b = h.tee[1] + 30; if (putt) { l = h.pin[0] - h.g[0] - 14; r = h.pin[0] + h.g[0] + 14; t = h.pin[1] - h.g[1] - 14; b = h.pin[1] + h.g[1] + 14 }
   const k = Math.min(w / (r - l), hh / (b - t)), W2 = w / k, H2 = hh / k, L = clamp((l + r - W2) / 2, 0, Math.max(0, W - W2)), O = clamp((t + b - H2) / 2, 0, Math.max(0, h.H - H2)), X = v => x + (v - L) * k, Y = v => y + (v - O) * k;
   q.save(); q.fillStyle = '#141224'; q.fillRect(x - 5, y - 5, w + 10, hh + 10); q.fillStyle = '#fff3d6'; q.fillRect(x - 3, y - 3, w + 6, hh + 6); q.beginPath(); q.rect(x, y, w, hh); q.clip(); q.fillStyle = look(season).rough[0]; q.fillRect(x, y, w, hh); q.imageSmoothingEnabled = true; q.drawImage(turf(h, season), X(0), Y(0), W * k, h.H * k);
   if (!putt) for (const p of h.wood) { q.fillStyle = look(season).trees[SHAPE[p[2]][2]][1]; const n = Math.max(3, 34 * k); q.beginPath(); q.arc(X(p[0]), Y(p[1]) - n * .4, n / 2, 0, 7); q.fill() }
@@ -368,6 +471,6 @@ function gauge(q, s, x, y, r, words) {
   dialAt(q, x, y, r, s.need - s.band, s.need + s.band, .07, s.st === 'power' ? s.p : s.st === 'swing' ? s.pow : 0);
   const putt = s.club === PUTT; words(putt && s.tap ? 'Tap in' : CLUBS[s.club].n, x, y - 4, 17, '#ffd23e'); words(putt ? Math.round(s.D / YD * 3) + ' ft' : Math.round(s.D / YD) + ' yd', x, y + 15, 17, '#fff3d6');
 }
-return { mapArt, turf, wood, clubhouse, golfer, act, draw, chart, gauge, bot, LEVELS, bends, rolled, together, catchUp, holed, AWAY, WIND, dialAt, HOLES, PAR, LEAST, YD, W, CLUBS, PUTT, LIE, CLIMB, CUP, climb, start, step, club, plan, target, toPin, total, over, vs, name, ground, off, oval, hash, OVER };
+return { mapArt, turf, wood, clubhouse, golfer, act, draw, chart, gauge, bot, LEVELS, bends, rolled, together, catchUp, holed, AWAY, WIND, dialAt, HOLES, hole, course, PAR, LEAST, YD, W, CLUBS, PUTT, LIE, CLIMB, CUP, climb, start, step, club, plan, target, toPin, pay, prize, total, over, vs, name, ground, off, oval, hash, OVER };
 })();
 if (typeof module !== 'undefined') module.exports = Golf;
