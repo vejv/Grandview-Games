@@ -20,16 +20,16 @@ const placeKeeper = () => App.alone ? localStorage : sessionStorage;
 
 // How to play: one card at a time. pic is drawn by helpPic in game.js. The first text is for a finger, the second for a keyboard
 const HELP = [
-  { t: 'Ride around', pic: 'ride', say: ['Touch the map and drag to ride. The small map in the corner shows where everything is.', 'Ride with the arrow keys or WASD. The small map in the corner shows where everything is.'] },
+  { t: 'Ride around', pic: 'ride', say: ['Push the round stick the way you want to ride. You can also drag anywhere on the map. The small map in the corner shows where everything is.', 'Ride with the arrow keys or WASD. The small map in the corner shows where everything is.'] },
   { t: 'Cast your line', pic: 'cast', say: ['Stop at the water and tap Fish. Hold Cast, then let go. The longer you hold, the farther it goes, and the bigger the fish.', 'Stop at the water and press Space. Hold Space, then let go. The longer you hold, the farther it goes, and the bigger the fish.'] },
   { t: 'Yank!', pic: 'yank', say: ['When the bobber goes under, tap Yank right away.', 'When the bobber goes under, press Space right away.'] },
-  { t: 'Bring it in', pic: 'fight', say: ['Hold Left or Right, the same way the fish swims, and keep yanking. If the bar turns red, ease off or the line snaps.', 'Hold the left or right arrow, the same way the fish swims, and keep yanking. If the bar turns red, ease off or the line snaps.'] },
+  { t: 'Bring it in', pic: 'fight', say: ['Push the stick the same way the fish swims. That side of it lights up. Hold it there and keep yanking. If the bar turns red, ease off or the line snaps.', 'Hold the left or right arrow, the same way the fish swims, and keep yanking. If the bar turns red, ease off or the line snaps.'] },
   { t: 'Sell and shop', pic: 'market', say: ['Ride to the Market to trade your fish for coins. Buy better poles, reels and bait to land bigger fish. Each new level unlocks more.'] },
   { t: 'There\'s more to do', pic: 'more', say: ['The Today button has challenges, errands, tournaments and bike races. Ride up to a neighbor with a yellow ! and talk to them. Play basketball on the court out west, alone, one on one, or two on two with friends, or nine quick holes of golf in the southeast corner. Everything saves by itself, so you can stop any time.'] }
 ];
 // the rest, for anyone who wants it
 const TIPS = [
-  ['Lures', 'A lure has no bobber. Cast it, hold Reel to bring it in, and steer it past a fish with Left and Right (at Keegan\'s Cove and Autumn Lake you can\'t see them). Yank when one strikes. Your tackle box holds the bait and lures you can switch between at the water.'],
+  ['Lures', 'A lure has no bobber. Cast it, hold Reel to bring it in, and steer it past a fish by going left and right (at Keegan\'s Cove and Autumn Lake you can\'t see them). Yank when one strikes. Your tackle box holds the bait and lures you can switch between at the water.'],
   ['Snags', 'Fish like logs, weeds and trees, but your line can catch on them. A snag costs you the bait, and the more often you cast into them, the more it happens.'],
   ['When fish bite', 'Different fish bite at dawn, day, dusk and night, and in rain or fog. The Fish log says when each one bites best.'],
   ['Music and sounds', 'Every place has its own tune. The speaker button mutes everything, and the Menu turns the music or the sounds off on their own. If a phone stays silent, check its ring switch.'],

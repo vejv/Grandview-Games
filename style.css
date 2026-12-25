@@ -28,10 +28,6 @@ button.alt{background:#3b6fc4;color:#fff;box-shadow:inset -4px -4px 0 #254a8e,in
 #mini{width:150px;height:142px;image-rendering:pixelated}
 #right div{display:flex;gap:14px;pointer-events:auto}
 #right button{white-space:nowrap;font-size:19px;padding:4px 12px}
-#pad{position:fixed;right:24px;bottom:28px;display:flex;gap:20px;align-items:flex-end}
-#bAct{min-width:112px;min-height:76px;font-size:25px;background:var(--red);color:#fff;box-shadow:inset -5px -5px 0 #8e0913,inset 5px 5px 0 #ff6b6b,0 0 0 4px var(--ink)}
-#stick{position:fixed;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;background:#14122466;border:4px solid #fff3d6aa;pointer-events:none}
-#stick i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:var(--cream)}
 #hint{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--ink);padding:6px 16px;font-size:21px;text-align:center;max-width:min(520px,calc(100vw - 32px))}
 #hint:empty{display:none}
 #toasts{position:fixed;left:50%;top:24px;transform:translateX(-50%);display:grid;gap:12px;justify-items:center;pointer-events:none;width:min(440px,calc(100vw - 32px));z-index:6}
@@ -68,7 +64,7 @@ form{display:grid;gap:18px}
 .avs{display:grid;grid-template-columns:auto minmax(0,260px) auto;gap:22px;align-items:center;justify-content:center;touch-action:pan-y;user-select:none}
 .avs>div{display:grid;justify-items:center;gap:2px;padding:14px 4px 10px;background:#5fa8ec;color:var(--ink);box-shadow:0 0 0 4px #fff,0 0 0 8px var(--red)}.avs b{font-size:28px;font-weight:400}.avs small{font-size:18px}
 .avs button{font-size:30px;min-width:58px;min-height:76px;padding:4px}.avs canvas{height:min(230px,38vh);image-rendering:pixelated}.mid{text-align:center}
-@media(max-width:480px){.avs{gap:18px}.avs button{min-width:50px}#mini{width:100px;height:95px}#xp{width:104px}#hName{max-width:110px}#face{width:48px;height:48px}#hint{bottom:128px;width:max-content}#pad{left:24px;justify-content:space-between}#bAct{margin-left:auto}#toasts{top:178px}#right button{white-space:nowrap;padding:4px 8px}#right div{gap:10px}}
+@media(max-width:480px){.avs{gap:18px}.avs button{min-width:50px}#mini{width:100px;height:95px}#xp{width:104px}#hName{max-width:110px}#face{width:48px;height:48px}#hint{bottom:158px;width:max-content}#toasts{top:178px}#right button{white-space:nowrap;padding:4px 8px}#right div{gap:10px}}
 .tabs{display:grid;gap:12px;padding:4px 4px 8px}
 .trow{display:flex;gap:12px}
 .trow.many{display:grid;grid-template-columns:repeat(6,auto)}
@@ -88,24 +84,15 @@ form{display:grid;gap:18px}
 @media(max-height:560px){#mini{width:104px;height:98px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 .done { color: #9be38a }
-#pad button{touch-action:none}
 #bBack{position:fixed;left:16px;top:118px;font-size:19px;padding:4px 12px;z-index:1}
-#pad.lake{left:50%;right:auto;transform:translateX(-50%);bottom:20px;gap:22px;width:min(560px,calc(100vw - 32px));align-items:stretch}
-#pad.lake button{flex:1;min-height:80px;font-size:25px;padding:6px 8px;white-space:nowrap}
-#pad.lake #bAct{flex:1.25;margin:0;font-size:29px}
-#bLeft,#bRight{background:#3b6fc4;color:#fff;box-shadow:inset -5px -5px 0 #254a8e,inset 5px 5px 0 #78a6ee,0 0 0 4px var(--ink)}
-#pad .dim{opacity:.55}
-#bLeft.go,#bRight.go,#bToday.go{background:var(--sun);color:var(--ink);box-shadow:inset -5px -5px 0 #c98a12,inset 5px 5px 0 #fff0a8,0 0 0 4px var(--ink),0 0 0 9px #fff}
-#bLeft.good,#bRight.good{background:var(--leaf);box-shadow:inset 5px 5px 0 #1c6b1a,0 0 0 4px var(--ink)}
-#bAct.go{box-shadow:inset -5px -5px 0 #8e0913,inset 5px 5px 0 #ff6b6b,0 0 0 4px var(--ink),0 0 0 9px #fff}
+#bToday.go{background:var(--sun);color:var(--ink);box-shadow:inset -5px -5px 0 #c98a12,inset 5px 5px 0 #fff0a8,0 0 0 4px var(--ink),0 0 0 9px #fff}
 .bars{display:grid;gap:3px;margin-top:6px;font-size:18px;line-height:1.1}
 .bars>div{display:grid;grid-template-columns:86px minmax(40px,1fr) 84px;white-space:nowrap;gap:10px;align-items:center}
 .bar{position:relative;height:12px;background:#061431}
 .bar i,.bar u{position:absolute;inset:0 auto 0 0;background:#78a6ee}
 .bar u.up{background:#6fe06a}.bar u.down{background:#c2475a}
 .bars .up{color:#8df08a}.bars .down{color:#ffb0a8}
-@media(max-width:480px){#bBack{top:104px}#pad.lake{gap:16px;bottom:24px}#pad.lake button{font-size:23px}.bars>div{grid-template-columns:78px minmax(30px,1fr) 78px;gap:6px}.it .money{grid-column:2;white-space:nowrap}}
-@media(max-height:560px){#pad.lake button{min-height:58px}#pad.lake{bottom:12px}}
+@media(max-width:480px){#bBack{top:104px}.bars>div{grid-template-columns:78px minmax(30px,1fr) 78px;gap:6px}.it .money{grid-column:2;white-space:nowrap}}
 #bBox{position:fixed;left:16px;top:172px;font-size:19px;padding:4px 12px;z-index:1;max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 h3{margin:4px 0 -4px;font-size:22px;font-weight:400;color:var(--sun)}
 .it p.soft{font-size:17px;line-height:1.2;color:#9fbdf0}
@@ -127,10 +114,13 @@ dl{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr
 #panel.profile .rowb>canvas{width:48px;height:48px;background:#5fa8ec;image-rendering:pixelated}
 @media(max-width:480px){.picks{gap:8px}select{font-size:19px;padding:4px 6px}.rank{gap:8px;padding:6px 8px}.rank .money{font-size:19px}dl{grid-template-columns:1fr 1fr}dd{font-size:19px}}
 
-/* basketball: a second row of buttons over the first */
+/* the round stick and buttons, the same everywhere */
 #bb{--s:1}
 #joy{position:fixed;left:calc(26px*var(--s));bottom:calc(30px*var(--s));width:calc(132px*var(--s));height:calc(132px*var(--s));border-radius:50%;background:#fff3d64d;border:4px solid var(--ink);box-shadow:inset 0 0 0 5px #fff3d6b3;touch-action:none;cursor:grab}
 #joy i{position:absolute;left:50%;top:50%;width:44%;height:44%;margin:-22%;border-radius:50%;background:#3b6fc4;border:4px solid var(--ink);box-sizing:border-box;box-shadow:inset -5px -5px 0 #254a8e,inset 5px 5px 0 #78a6ee;pointer-events:none}
+/* at the water only left and right matter. In a fight the side to push lights up, yellow until you do and then green */
+#joy u{display:none;position:absolute;top:50%;transform:translateY(-50%);left:calc(7px*var(--s));font-size:calc(22px*var(--s));line-height:1;text-decoration:none;color:var(--ink);pointer-events:none}#joy u+u{left:auto;right:calc(7px*var(--s))}#joy.sides u{display:block}
+#joy.dim{opacity:.55}#joy.go,#joy.good{--c:var(--sun);background:linear-gradient(90deg,var(--c) 50%,#fff3d64d 0);box-shadow:inset 0 0 0 5px #fff3d6b3,0 0 0 5px #fff}#joy.good{--c:var(--leaf);box-shadow:inset 0 0 0 5px #fff3d6b3}#joy.r{background:linear-gradient(270deg,var(--c) 50%,#fff3d64d 0)}
 #bbs{position:fixed;right:calc(20px*var(--s));bottom:calc(24px*var(--s));width:calc(204px*var(--s));height:calc(192px*var(--s));pointer-events:none}
 #bbs button{position:absolute;width:calc(90px*var(--s));height:calc(90px*var(--s));padding:0;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:calc(17px*var(--s));line-height:1;touch-action:none;pointer-events:auto;color:#fff;background:#3b6fc4;box-shadow:inset -5px -5px 0 #254a8e,inset 5px 5px 0 #78a6ee,0 0 0 4px var(--ink)}
 #bbs canvas{width:calc(40px*var(--s));height:calc(40px*var(--s));image-rendering:pixelated;pointer-events:none}
@@ -223,4 +213,8 @@ input::placeholder{color:#8fa6cf;opacity:1}
 .indoors #toasts{top:112px}@media(max-width:480px){.indoors #toasts{top:236px}}
 /* the golf scorecard */
 .golfcard{display:grid;gap:2px;margin:10px 0;font-size:18px}.golfcard>div{display:grid;grid-template-columns:44px repeat(9,1fr) 48px;gap:2px;text-align:center}.golfcard span{background:#12356f;padding:3px 0;min-height:29px}.golfcard>div:first-child span,.golfcard span:first-child{background:#0a1c42}.golfcard .low{background:#2f9e2c}.golfcard .high{background:#8e3a13}@media(max-width:480px){.golfcard{font-size:16px}.golfcard>div{grid-template-columns:36px repeat(9,1fr) 38px}}
-#bbs #b3[hidden]{display:none}.indoors #bBack[hidden]+#bBox{top:16px}
+#bbs #b1[hidden],#bbs #b3[hidden]{display:none}.indoors #bBack[hidden]+#bBox{top:16px}
+/* a phone held sideways: the sound and emote buttons sit beside Today, clear of the red button */
+@media(max-height:480px){body:not(.indoors):not(.oncourt) #right{grid-template-columns:auto auto}body:not(.indoors):not(.oncourt) #right>*{grid-column:1/-1}body:not(.indoors):not(.oncourt) #right>#bToday{grid-column:2;grid-row:3}body:not(.indoors):not(.oncourt) #right>div:nth-child(4){grid-column:1;grid-row:3}}
+@media(max-width:480px){.hooked #right>div:nth-child(4){visibility:hidden}}
+#bbs #b1.go canvas{filter:invert(1)}
