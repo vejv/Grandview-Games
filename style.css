@@ -218,7 +218,7 @@ input::placeholder{color:#8fa6cf;opacity:1}
 #bbs #b1[hidden],#bbs #b3[hidden]{display:none}.indoors #bBack[hidden]+#bBox{top:16px}
 /* a phone held sideways: the sound and emote buttons sit beside Today, clear of the red button */
 @media(max-height:480px){body:not(.indoors):not(.oncourt) #right{grid-template-columns:auto auto}body:not(.indoors):not(.oncourt) #right>*{grid-column:1/-1}body:not(.indoors):not(.oncourt) #right>#bToday{grid-column:2;grid-row:3}body:not(.indoors):not(.oncourt) #right>div:nth-child(4){grid-column:1;grid-row:3}}
-#bbs #b1.go canvas{filter:invert(1)}
+#bbs canvas.art{image-rendering:auto}#bbs #b1.go canvas:not(.art){filter:invert(1)}
 .ongolf #bBox{top:16px;left:104px}
 /* 21 and HORSE: up to four names, each with a score or letters */
 #many{width:206px;box-sizing:border-box;padding:5px 8px 5px;background:var(--night);box-shadow:0 0 0 4px var(--cream),0 0 0 8px var(--ink)}#many[hidden]{display:none}
