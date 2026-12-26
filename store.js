@@ -106,7 +106,7 @@ const Net = {
   on: false, _all: {}, _key: null, _sent: null, _at: 0, _off: null, _skew: 0, _came: {}, _rest: null, _paused: false,
   now() { return Date.now() + this._skew },              // the server's clock, so a countdown ends at the same moment for everyone
   start() {
-    fb.onValue(fb.ref(D, '.info/connected'), s => { this.on = s.val() === true; this._sent = null; this._hooked = false });
+    fb.onValue(fb.ref(D, '.info/connected'), s => { this.on = s.val() === true; this._sent = null; this._hooked = false; this.onOut() });
     fb.onValue(fb.ref(D, '.info/serverTimeOffset'), s => { this._skew = s.val() || 0 });
     document.addEventListener('visibilitychange', () => { if (document.hidden) this._clear() });
     // a page nobody is looking at stops downloading the others after a little while, and catches up when it's back
@@ -114,6 +114,11 @@ const Net = {
       clearTimeout(this._rest); if (document.hidden) this._rest = setTimeout(() => { if (this._off) { this._off(); this._off = null; this._paused = true } }, 15000); else if (this._paused) this._hear();
     });
   },
+  // How many are playing, for the sign-in screen, where nobody is signed in yet. Each rider keeps only a time under here/, no name or place,
+  // and Firebase takes it away when they leave or lose the connection. out is null while the number isn't known
+  out: null, _count: null, onOut() {},
+  watchOut() { this._count ??= fb.onValue(fb.ref(D, 'here'), s => { this.out = s.size; this.onOut() }, () => { this.out = this._count = null; this.onOut() }) },
+  unwatchOut() { this._count?.(); this._count = this.out = null },
   // who else is out; resolves once the first answer is in
   listen() {
     this._all = {}; this._came = {}; return this._hear();
@@ -143,13 +148,13 @@ const Net = {
         if (far ? wait < (off > 60 ? 1000 : 2000) : !old && off < 7 && wait < 1400 && news.every(k => 'x y sx sy'.includes(k))) return;
       } else if (wait < (far ? 2000 : calm ? 250 : 120)) return;
     }
-    const ref = fb.ref(D, at);
-    if (!this._hooked) { this._hooked = true; fb.onDisconnect(ref).remove().catch(() => {}) }
+    const ref = fb.ref(D, at), seat = fb.ref(D, 'here/' + this._key), first = !this._sent;
+    if (!this._hooked) { this._hooked = true; for (const r of [ref, seat]) fb.onDisconnect(r).remove().catch(() => {}) }
     if (!this._sent) fb.remove(fb.ref(D, 'online/' + id)).catch(() => {});      // the rules keep one entry for each player, so one left by a crash or another device goes first
-    (this._sent ? fb.update(ref, diff) : fb.set(ref, s)).catch(() => { this._sent = null });
-    this._mine = ref; this._sent = s; this._at = now;
+    (this._sent ? fb.update(ref, diff) : fb.set(ref, s)).then(() => { if (first && this._sent && this._seat === seat) return fb.set(seat, fb.serverTimestamp()).catch(() => {}) }, () => { this._sent = null });
+    this._mine = ref; this._seat = seat; this._sent = s; this._at = now;
   },
-  _clear() { if (this._mine && this._sent) fb.remove(this._mine).catch(() => {}); this._sent = null },
+  _clear() { if (this._mine && this._sent) for (const r of [this._mine, this._seat]) fb.remove(r).catch(() => {}); this._sent = null },
   begin(key) { this._clear(); this._key = key; this._hooked = false },
   quit() { this._clear(); this._off?.(); this._off = null; this._paused = false; this._all = {} },
   // other players, checked before use because the rules only check sizes and types
