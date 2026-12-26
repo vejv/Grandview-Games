@@ -37,7 +37,7 @@ const rank = more => ({ n: 'Ann', av: 'cj', lv: 1, s: 's1', j: 1, up: 1, a: { i:
   ok('refused: taking a second name', await ask('PUT', 'names/bob', ann.token, ann.id) === 401);
   ok('refused: taking over or freeing someone\'s name', await ask('PUT', 'names/ann', bob.token, bob.id) === 401 && await ask('DELETE', 'names/ann', bob.token) === 401 && await ask('DELETE', 'names/ann', ann.token) === 401);
   ok('refused: listing all names', await ask('GET', 'names', bob.token) === 401);
-  ok('a free name still works', await join(bob, 'Bob') === 200);
+  ok('a free name still works', await join(bob, 'Bob', { sess: 's2' }) === 200);
   // what nobody may do
   ok('refused: reading someone else\'s save', await ask('GET', mine, bob.token) === 401);
   ok('refused: listing all saves', await ask('GET', 'players', bob.token) === 401);
