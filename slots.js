@@ -44,7 +44,7 @@ function draw({ q, X, Y, z, im, pos, coins, bet, won, arm = 0, T = 0, party = fa
   if (party) for (let i = 0; i < 3; i++) for (const [x, y, w, h] of [[0, 0, WINDOW, 2], [0, HIGH - 2, WINDOW, 2], [0, 0, 2, HIGH], [WINDOW - 2, 0, 2, HIGH]]) R(REEL(i) + x, TOP + y, w, h, flash ? '#ffe98a' : '#ffc81e');
   // the lights round the sign run, and faster after a win
   const step = Math.floor(T * (party ? 14 : 3)); BULBS.forEach(([x, y], i) => { if ((i + step) % 3) { q.fillStyle = '#7a3c08a0'; q.beginPath(); q.arc(X + x * z, Y + y * z, 5.6 * z, 0, 7); q.fill() } });
-  q.drawImage(logo, 318, 168, 152, 72, X + 66 * z, Y + 23 * z, 80 * z, 38 * z); say(note, 106, 98.5, 16, party && flash ? '#ffffff' : '#ffd23e', 156);
+  q.drawImage(logo, 1940, 499, 456, 182, X + 62 * z, Y + 25 * z, 88 * z, 35 * z); say(note, 106, 98.5, 16, party && flash ? '#ffffff' : '#ffd23e', 156);
   // red numbers, each with its name over it
   const num = (v, x) => say(String(v), x, 211, 13, '#ff5a48', 40);
   for (const [s, x] of [['Coins', 51.5], ['Bet', 106], ['Win', 160]]) say(s, x, 200.5, 7.5, '#ffe0a0'); num(coins, 51.5); num(bet, 106); if (!won || !party || flash || won.steady) num(won?.n ?? 0, 160);
