@@ -40,6 +40,17 @@ const Store = {
     }
     return this.uid;
   },
+  // asks for the current PIN again, so nobody can change it on a phone left signed in. The save belongs to the account, so it isn't touched
+  async changePin(old, pin) {
+    const u = A.currentUser;
+    try { await fb.reauthenticateWithCredential(u, fb.EmailAuthProvider.credential(u.email, 'gg-' + old)); await fb.updatePassword(u, 'gg-' + pin) }
+    catch (e) {
+      const c = e?.code || '';
+      throw new Error(/invalid-credential|wrong-password/.test(c) ? 'That isn\'t your current PIN. Try again.'
+        : c === 'auth/too-many-requests' ? 'Too many tries. Wait a few minutes and try again.'
+        : 'Can\'t connect right now. Check the connection and try again.');
+    }
+  },
   // finishes saving first, then signs out
   signOut() { return this._out = (async () => { await this.flush(4000); this._off?.(); this._off = this._live = null; this._next = null; this.uid = null; this.onStatus(''); await fb.signOut(A).catch(() => {}) })() },
 

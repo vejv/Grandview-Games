@@ -220,7 +220,8 @@ function titleScreen() {
 }
 // the PINs people try first: all one number, a pair twice, counting up or down, and years
 const easyPin = p => /^(\d)\1*$/.test(p) || /^(\d\d)\1+$/.test(p) || /^(19|20)\d\d$/.test(p) || '01234567890'.includes(p) || '09876543210'.includes(p) || p === '2580';
-const pinField = () => el('input', { id: 'pin', type: 'password', inputMode: 'numeric', autocomplete: 'off', maxLength: 8, pattern: '[0-9]{4,8}', required: true });
+const pinProblem = (p, isNew) => !/^\d{4,8}$/.test(p) ? 'The PIN needs 4 to 8 numbers.' : isNew && easyPin(p) ? 'That PIN is too easy to guess. Mix up the numbers.' : '';
+const pinField = (id = 'pin') => el('input', { id, type: 'password', inputMode: 'numeric', autocomplete: 'off', maxLength: 8, pattern: '[0-9]{4,8}', required: true });
 const nameField = () => el('input', { id: 'name', maxLength: 14, autocomplete: 'off', autocapitalize: 'words', spellcheck: false });
 // one form for both: sign in, or make a new player
 function nameForm(isNew, known) {
@@ -231,8 +232,7 @@ function nameForm(isNew, known) {
     const n = known || name.value.trim().replace(/\s+/g, ' ');
     if (!n) { err.textContent = 'Type a name first.'; return name.focus() }
     if (isNew && Names.problem(n)) { err.textContent = Names.problem(n); return name.focus() }
-    if (!/^\d{4,8}$/.test(pin.value)) { err.textContent = 'The PIN needs 4 to 8 numbers.'; return pin.focus() }
-    if (isNew && easyPin(pin.value)) { err.textContent = 'That PIN is too easy to guess. Mix up the numbers.'; return pin.focus() }
+    if (pinProblem(pin.value, isNew)) { err.textContent = pinProblem(pin.value, isNew); return pin.focus() }
     go.disabled = true; err.textContent = '';
     try {
       const id = await Store.signIn(n, pin.value, isNew);
@@ -790,7 +790,27 @@ App.onOffer = () => { if (scene === 'title' && panelKind === 'title' && panel.qu
 function menuScreen() {
   const os = playing();
   show('menu', el('div', { cls: 'win' }, el('h2', {}, 'Menu'), el('p', {}, os.length ? 'Out riding with you: ' + os.map(o => `${o.name} (level ${o.lv})`).join(', ') : Net.on ? 'Nobody else is out riding right now. Up to ' + CROWD + ' can play together.' : 'You\'re offline. Other players show up when the connection is back.'),
-    el('div', { cls: 'rowb' }, el('button', { on: hide }, 'Keep playing'), el('button', { cls: 'alt', on: () => helpScreen(0) }, 'How to play'), ...[['m', 'Music'], ['f', 'Sounds']].map(([k, n]) => el('button', { cls: 'alt', on: e => { Sound.set(k, !Sound.on(k)); e.currentTarget.textContent = `${n}: ${Sound.on(k) ? 'on' : 'off'}`; tone(660) } }, `${n}: ${Sound.on(k) ? 'on' : 'off'}`)), App.buzzes && el('button', { cls: 'alt', on: e => { App.buzzOn = !App.buzzOn; try { localStorage.setItem('gg-buzz', App.buzzOn ? 'on' : 'off') } catch {} App.buzz(60); e.currentTarget.textContent = App.buzzOn ? 'Buzz: on' : 'Buzz: off' } }, App.buzzOn ? 'Buzz: on' : 'Buzz: off'), el('button', { cls: 'alt', on: invite }, 'Invite'), canInstall() && el('button', { cls: 'alt', on: installScreen }, 'Put it on your home screen'), el('button', { cls: 'alt', on: quitGame }, 'Save and quit'))));
+    el('div', { cls: 'rowb' }, el('button', { on: hide }, 'Keep playing'), el('button', { cls: 'alt', on: () => helpScreen(0) }, 'How to play'), ...[['m', 'Music'], ['f', 'Sounds']].map(([k, n]) => el('button', { cls: 'alt', on: e => { Sound.set(k, !Sound.on(k)); e.currentTarget.textContent = `${n}: ${Sound.on(k) ? 'on' : 'off'}`; tone(660) } }, `${n}: ${Sound.on(k) ? 'on' : 'off'}`)), App.buzzes && el('button', { cls: 'alt', on: e => { App.buzzOn = !App.buzzOn; try { localStorage.setItem('gg-buzz', App.buzzOn ? 'on' : 'off') } catch {} App.buzz(60); e.currentTarget.textContent = App.buzzOn ? 'Buzz: on' : 'Buzz: off' } }, App.buzzOn ? 'Buzz: on' : 'Buzz: off'), el('button', { cls: 'alt', on: invite }, 'Invite'), canInstall() && el('button', { cls: 'alt', on: installScreen }, 'Put it on your home screen'), el('button', { cls: 'alt', on: pinScreen }, 'Change PIN'), el('button', { cls: 'alt', on: quitGame }, 'Save and quit'))));
+}
+function pinScreen() {
+  tone(520); const err = el('p', { cls: 'err', role: 'alert' }), old = pinField('pinOld'), pin = pinField('pinNew'), again = pinField('pinAgain'), go = el('button', { type: 'submit' }, 'Change PIN');
+  const no = (why, f) => { err.textContent = why; f.focus() };
+  const form = el('form', { cls: 'win', noValidate: true, on: async e => {
+    e.preventDefault(); if (go.disabled) return;
+    if (!old.value) return no('Type your current PIN first.', old);
+    if (pinProblem(pin.value, true)) return no(pinProblem(pin.value, true), pin);
+    if (pin.value !== again.value) { again.value = ''; return no('The two new PINs don\'t match. Type the new one again.', again) }
+    if (pin.value === old.value) return no('That\'s the PIN you have now. Pick a different one.', pin);
+    go.disabled = true; err.textContent = '';
+    try { await Store.changePin(old.value, pin.value) } catch (e) { go.disabled = false; old.value = ''; if (form.isConnected) no(e.message, old); return }
+    // the player may have closed this, or been signed out, while it was working
+    if (!form.isConnected) { if (P) toast('Your PIN is changed.', 5000); return }
+    tune([523, 659, 784]);
+    const ok = el('button', { on: hide }, 'Keep playing'); show('menu', el('div', { cls: 'win' }, el('h2', {}, 'Your PIN is changed'), el('p', { role: 'status' }, `Use the new one the next time you sign in as ${P.name}, on any phone or computer. Your coins, gear and level stay the same.`), el('div', { cls: 'rowb' }, ok))); ok.focus();
+  } }, el('h2', {}, 'Change PIN'), el('label', {}, 'Your PIN now', old), el('label', {}, 'New PIN, 4 to 8 numbers', pin), el('label', {}, 'New PIN again', again),
+    el('p', { cls: 'soft' }, 'Don\'t use the PIN from a phone or a bank card, and don\'t share it. A forgotten PIN can\'t be looked up.'), err,
+    el('div', { cls: 'rowb' }, go, el('button', { type: 'button', cls: 'alt', on: menuScreen }, 'Back')));
+  show('menu', form); old.focus();
 }
 
 // ---------- controls ----------
