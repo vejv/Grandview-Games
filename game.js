@@ -91,7 +91,7 @@ let catches = 0, lastFish = null;
 // ---------- pictures ----------
 const IMG = {}; let loaded = 0;
 const VER = (document.currentScript?.src.match(/\?v=\d+/) || [''])[0];      // new pictures arrive together with the code that knows where things are in them
-const pics = ['map', ...Object.keys(AVATARS), 'things', 'fish', 'gear', 'room', 'furnish', 'tanks', 'finds', 'boats', 'bassboat', 'lakedock', 'walk', 'hoop', 'spots', 'folk', 'decor', 'dartboard', 'darts', 'cocohouse', 'cocoroom', 'pooltable', 'poolballs', 'slots', 'buttons', 'hats', 'gates', 'falling', 'golfball', 'golfart', 'golfmap', 'court', 'courthoop', 'park', 'parksky', 'ramps', 'cover', 'pondmap', 'pondback', 'pondbank', 'covemap', 'coveback', 'covebank', 'autumnmap', 'autumnback', 'autumnbank', 'heritagemap', 'heritageback', 'pontoon', 'water'].map(n => [n, 'img/' + n + '.webp' + VER]).concat([['back', 'img/lakeback.webp' + VER]]);
+const pics = ['map', ...Object.keys(AVATARS), 'things', 'fish', 'gear', 'room', 'furnish', 'tanks', 'finds', 'boats', 'bassboat', 'lakedock', 'walk', 'hoop', 'spots', 'folk', 'decor', 'dartboard', 'darts', 'cocohouse', 'garagehouse', 'cocoroom', 'pooltable', 'poolballs', 'slots', 'buttons', 'hats', 'gates', 'falling', 'golfball', 'golfart', 'golfmap', 'court', 'courthoop', 'park', 'parksky', 'ramps', 'cover', 'pondmap', 'pondback', 'pondbank', 'covemap', 'coveback', 'covebank', 'autumnmap', 'autumnback', 'autumnbank', 'heritagemap', 'heritageback', 'pontoon', 'water'].map(n => [n, 'img/' + n + '.webp' + VER]).concat([['back', 'img/lakeback.webp' + VER]]);
 const loading = Promise.all(pics.map(([n, src]) => new Promise((ok, no) => { const i = IMG[n] = new Image(); i.onload = () => { loaded++; ok() }; i.onerror = () => no(new Error(src)); i.src = src })));
 Season.set(Board.when(Date.now()).id.d);
 for (const n of ['map', 'spots', 'golfmap', 'pondmap', 'covemap', 'back', 'pondback', 'coveback', 'pondbank', 'covebank', 'autumnmap', 'autumnback', 'autumnbank', 'heritagemap', 'heritageback', 'cover', 'court', 'park']) { const i = IMG[n]; Object.defineProperty(IMG, n, { get: () => i.complete && i.width ? Season.paint(n, i) : i }) }      // the season's own look
@@ -967,10 +967,12 @@ function sign(label, x, y) {
   boxy(x - w / 2, y - 23 + b, w, 18, '#dd1322'); g.fillStyle = '#141224'; for (let i = 0; i < 5; i++) g.fillRect(x - 5 + i, y - 1 + b + i, 10 - i * 2, 1.5); text(label, x, y - 9 + b, 14);
 }
 // the places to go, drawn on top of the map: name, and the map point of the picture's top left corner. A Market is placed by its middle and the foot of its wall
-const SPOTS = [[['garage', 489.5, 326.5], ['park', 662, 271], ['court', 136, 295], shop(462, 120), Coco.SPOT], [shop(345, 296)], [shop(655, 185)], [shop(237, 748, 1.4)], [['garage', 1400, 1516, 1.4], shop(1240, 1580, 1.4)]];
+const SPOTS = [[['garage', 478.5, 331], ['park', 662, 271], ['court', 136, 295], shop(462, 120), Coco.SPOT], [shop(345, 296)], [shop(655, 185)], [shop(237, 748, 1.4)], [['garage', 1384.5, 1523, 1.4], shop(1240, 1580, 1.4)]];
 function shop(x, y, z = 1) { return ['market', x - 49.3 * z, y - 45.1 * z, z] }
+// places with a picture of their own, and the pieces of the map's grass and road that cover the house behind the neighborhood's garage: from x, y, width, height, to x, y
+const OWN = { garage: 'garagehouse', cocos: 'cocohouse' }, LAWN = [[549, 318, 16, 13, 549, 331], [549, 318, 16, 13, 549, 343], [552, 318, 13, 12, 551, 354], [510, 319, 11, 12, 512, 331], [521, 320, 29, 10, 521, 331]];
 // left, top: where the map's corner is on that screen. k: how big a map dot is there
-function drawSpots(q, i, left, top, k) { q.imageSmoothingEnabled = true; for (const [n, x, y, z = 1] of SPOTS[i]) { const [sx, sy, w, h] = SPOTART[n]; if (n === 'cocos') { const [a, b, c, d] = Coco.WALK.at; q.drawImage(IMG.spots, ...Coco.WALK.from, Math.round(left + a * k), Math.round(top + b * k), Math.round(c * k), Math.round(d * k)) } q.drawImage(n === 'cocos' ? IMG.cocohouse : IMG.spots, sx, sy, w, h, Math.round(left + x * k), Math.round(top + y * k), Math.round(w * k * z / 3.2), Math.round(h * k * z / 3.2)) } if (!i) { const [x, y, w, h] = GOLF.at; q.drawImage(IMG.golfmap, Math.round(left + x * k), Math.round(top + y * k), Math.round(w * k), Math.round(h * k)) }; q.imageSmoothingEnabled = false }
+function drawSpots(q, i, left, top, k) { q.imageSmoothingEnabled = true; for (const [n, x, y, z = 1] of SPOTS[i]) { const [sx, sy, w, h] = SPOTART[n]; if (n === 'garage' && !i) for (const [a, b, c, d, X, Y] of LAWN) q.drawImage(IMG.map, a, b, c, d, Math.round(left + X * k), Math.round(top + Y * k), Math.round(c * k), Math.round(d * k)); if (n === 'cocos') { const [a, b, c, d] = Coco.WALK.at; q.drawImage(IMG.spots, ...Coco.WALK.from, Math.round(left + a * k), Math.round(top + b * k), Math.round(c * k), Math.round(d * k)) } q.drawImage(IMG[OWN[n] || 'spots'], sx, sy, w, h, Math.round(left + x * k), Math.round(top + y * k), Math.round(w * k * z / 3.2), Math.round(h * k * z / 3.2)) } if (!i) { const [x, y, w, h] = GOLF.at; q.drawImage(IMG.golfmap, Math.round(left + x * k), Math.round(top + y * k), Math.round(w * k), Math.round(h * k)) }; q.imageSmoothingEnabled = false }
 let cam = null;
 // day, night and weather, laid over a finished picture. The rules are in sky.js
 let sky = Sky.at(0), skyWas = null; const drops = Array.from({ length: 90 }, () => [Math.random(), Math.random(), .7 + Math.random() * .6]);
@@ -1016,10 +1018,10 @@ function xmas(x, y, k = 1) {
 }
 // the lights on the map: in the trees, and on the places to go
 function drawLights() {
-  if (!Season.lights) return; for (const [x, y, c] of Season.bulbs(place().map)) { if (!here && (x > 1146 && y > 1106 && x < 1264 && y < 1188 || x > 803 && y > 262 && x < 927 && y < 342)) continue; const X = x * place().w / IMG[place().map].width * ZOOM - cam.x, Y = y * place().w / IMG[place().map].width * ZOOM - cam.y; if (X > -4 && X < VW && Y > -4 && Y < VH) bulb(X + 1, Y, c, 3) }
+  if (!Season.lights) return; for (const [x, y, c] of Season.bulbs(place().map)) { if (!here && (x > 1146 && y > 1106 && x < 1264 && y < 1188 || x > 786 && y > 262 && x < 927 && y < 342)) continue; const X = x * place().w / IMG[place().map].width * ZOOM - cam.x, Y = y * place().w / IMG[place().map].width * ZOOM - cam.y; if (X > -4 && X < VW && Y > -4 && Y < VH) bulb(X + 1, Y, c, 3) }
   const w = (a, b, c, d, s) => { const [x, y] = scr(a, b), [X, Y] = scr(c, d); if (Math.max(x, X) > 0 && Math.min(x, X) < VW && Math.max(y, Y) > 0 && Math.min(y, Y) < VH) wire(x, y, X, Y, s, 14, 6) };
   const [mx, my] = place().shop, z = place().z; w(mx - 41 * z, my - 18 * z, mx, my - 35 * z, 1); w(mx, my - 35 * z, mx + 27 * z, my - 22 * z, 1); w(mx - 25 * z, my - 14 * z, mx + 21 * z, my - 14 * z, 1);
-  if (!here) { w(508, 353, 536, 341, 1); w(536, 341, 566, 353, 1); w(712, 311, 738, 311, 3); w(673, 308, 703, 308, 2); w(159, 302, 212, 302, 5) }
+  if (!here) { w(513, 350, 537, 341, 1); w(537, 341, 561, 348, 1); w(712, 311, 738, 311, 3); w(673, 308, 703, 308, 2); w(159, 302, 212, 302, 5) }
 }
 function drawWeather(px = 0, py = 0) {
   falling(px, py);
