@@ -93,25 +93,29 @@ return { L, W, R, STEP, SPOT, CLOCK, LEVELS, POCKETS, start, shoot, step, place,
 })();
 
 // ---------- Coco's, by the bike park ----------
-// img/cocos.webp: the wall of the room with what hangs on it, the old building, the surfboard sign and the name, one pixel to a room dot.
-// Past its ends goes plain wall, so the view can go on until no button covers the rider.
-// Erick's two wall signs, pool table, juice bar and stools are in front of it, img/cocobar.webp, cut by cocobar.py: 3 pixels to a room dot.
-// The building on the map is Erick's with the sign on its roof, img/cocohouse.webp, cut by cocohouse.py: 3.2 pixels to a map dot.
-// The sign is from photos of the real one, brought down to 16 bit colors
+// All Erick's pictures. img/cocoroom.webp, made by cocoinside.py, has 3 pixels to a room dot: THINGS, what hangs or stands in the room, blank where a
+// name is written; LOW, the wall from the stripe down; FLOOR; and LOGO, the Coco's lettering. The boards above the stripe are the garage's, img/room.webp.
+// Past the room's ends goes plain wall, so the view can go on until no button covers the rider.
+// The building on the map is img/cocohouse.webp, cut by cocohouse.py: 3.2 pixels to a map dot
 const Coco = (() => {
-const ID = 'cocos', W = 800, WALL = 130, FEET = 164, DOOR = 44, SLOT = 718, ROOM = [0, 0, 800, 166], SMALL = [650, 310, 208, 336], HOUSE = [0, 0, 384, 196], LOGO = [318, 168, 152, 72], PLAIN = [480, 170, 192, 131], AT = { x: 865, y: 338, sign: [865, 276] };
+const ID = 'cocos', W = 800, WALL = 130, FEET = 164, DOOR = 44, SLOT = 718, THINGS = [0, 0, 2400, 495], LOW = [0, 499, 576, 204], FLOOR = [580, 499, 1354, 192], SMALL = [650, 310, 208, 336], HOUSE = [0, 0, 384, 196], LOGO = [1940, 499, 456, 182], AT = { x: 865, y: 338, sign: [865, 276] };
 if (typeof SPOTART !== 'undefined') SPOTART.cocos = HOUSE;
 const SPOT = ['cocos', 805, 280], near = (x, y) => x > 846 && x < 884 && y > 322 && y < 357;
 // X, Y: where the wall's foot starts on the screen. z: how big a room dot is, best a whole number. h: how far down the floor goes. wire: draws a strand of lights between two points
-function draw({ q, X, Y, z, T, h, im, bar, slots, wire }) {
-  const R = (x, y, w, H, c) => { const a = Math.round(X + x * z), b = Math.round(Y + (y - WALL) * z); q.fillStyle = c; q.fillRect(a, b, Math.round(X + (x + w) * z) - a, Math.round(Y + (y + H - WALL) * z) - b) }, pic = (box, x, y, k = 1) => q.drawImage(im, ...box, Math.round(X + x * z), Math.round(Y + (y - WALL) * z), Math.round(box[2] * k * z), Math.round(box[3] * k * z));
-  const say = (s, x, y, size, c) => { q.font = `400 ${Math.round(size * z)}px 'Jersey 20','Trebuchet MS',sans-serif`; q.textAlign = 'center'; q.lineJoin = 'round'; q.lineWidth = size * z / 5; q.strokeStyle = '#141224'; q.strokeText(s, X + x * z, Y + (y - WALL) * z); q.fillStyle = c; q.fillText(s, X + x * z, Y + (y - WALL) * z) }, top = Math.min(0, WALL - Y / z), deep = h / z;
-  q.save(); q.imageSmoothingEnabled = false;
-  for (let y = 0, i = 0; y < deep; y += 9, i++) { R(-192, WALL + y, W + 384, 9, ['#c98f56', '#bd834c', '#d29a62'][i % 3]); R(-192, WALL + y, W + 384, 1, '#e4b47c'); R(-192, WALL + y + 8, W + 384, 1, '#7d4f2a'); for (let x = i * 47 % 90 - 180; x < W + 180; x += 90) { R(x, WALL + y, 1, 9, '#7d4f2a'); for (let k = 0; k < 3; k++) R(x + 14 + k * 23, WALL + y + 3 + k % 2 * 2, 9, 1, '#a86f3c') } } for (let x = -192; x < W + 192; x += 2) R(x, WALL + Math.abs(x) / 2 % 2, 1, 3, '#7d4f2a'); R(174, 157, 34, 2, '#fff3d6');
-  if (top < 0) { for (let x = -192; x < W + 192; x += 8) { R(x, top, 8, -top, '#1c7fd8'); R(x, top, 1, -top, '#3aa8f2'); R(x + 7, top, 1, -top, '#1452a8') } for (let y = -12; y > top; y -= 54) { R(-192, y - 1, W + 384, 9, '#141224'); R(-192, y, W + 384, 7, '#6d3d1e'); R(-192, y, W + 384, 1, '#bb7c42'); R(-192, y + 6, W + 384, 1, '#4a2716') } for (const x of [370, 441]) R(x, top, 1, -top, '#141224'); if (top < -96) for (const x of [120, 510]) { for (const k of [30, 120]) R(x + k, top, 1, -top - 74, '#141224'); pic(LOGO, x, -88) } }
-  pic(PLAIN, -192, 0); pic(PLAIN, W, 0); pic(ROOM, 0, 0); if (wire) for (let x = -192; x < W + 192; x += 64) wire(X + x * z, Y + (2 - WALL) * z, X + (x + 64) * z, Y + (2 - WALL) * z); q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high'; q.drawImage(bar, X + 76 * z, Y + (3 - WALL) * z, bar.width / 3 * z, bar.height / 3 * z); for (const x of [650, 723]) { R(x, 163, 64, 3, '#5a3218'); q.drawImage(slots, ...SMALL, X + x * z, Y + (53 - WALL) * z, SMALL[2] / 3 * z, 112 * z) } q.imageSmoothingEnabled = false;      // Erick's signs, pool table, bar, stools and slot machines
-  say('WELCOME', 44, 23, 9, '#fff3d6'); say('DARTS', 192, 88, 11, '#ffd23e'); say('POOL', 400, 87, 8, '#fff3d6'); q.restore();
+function draw({ q, X, Y, z, h, im, boards, slots, wire }) {
+  const R = (x, y, w, H, c) => { const a = Math.round(X + x * z), b = Math.round(Y + (y - WALL) * z); q.fillStyle = c; q.fillRect(a, b, Math.round(X + (x + w) * z) - a, Math.round(Y + (y + H - WALL) * z) - b) };
+  const pic = (box, x, y, w = box[2] / 3, i = im) => { const a = Math.round(X + x * z), b = Math.round(Y + (y - WALL) * z), c = Math.round(X + (x + w) * z), d = Math.round(Y + (y + w * box[3] / box[2] - WALL) * z); if (c > 0 && a < q.canvas.width && d > 0) q.drawImage(i, ...box, a, b, c - a, d - b) };
+  // a picture that repeats: its very edge is left out and the next one starts a dot early, so no line shows between them
+  const tile = ([a, b, w, H], x, y, wide, i = im) => { const c = Math.round(X + x * z), d = Math.round(Y + (y - WALL) * z), e = Math.round(X + (x + wide) * z), f = Math.round(Y + (y + wide * H / w - WALL) * z); if (e > 0 && c < q.canvas.width && f > 0) q.drawImage(i, a + 1, b + 1, w - 2, H - 2, c, d, e - c + 1, f - d + 1) };
+  const say = (s, x, y, size, c) => { q.font = `400 ${Math.round(size * z)}px 'Jersey 20','Trebuchet MS',sans-serif`; q.textAlign = 'center'; q.lineJoin = 'round'; q.lineWidth = size * z / 5; q.strokeStyle = '#141224'; q.strokeText(s, X + x * z, Y + (y - WALL) * z); q.fillStyle = c; q.fillText(s, X + x * z, Y + (y - WALL) * z) }, top = Math.min(0, WALL - Y / z), deep = h / z, sky = ROOMART.w[2], tall = sky[4] * sky[3] / sky[2];
+  q.save(); q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high';
+  for (let y = 0; y < deep; y += 64) for (let x = -200; x < W + 192; x += 1354 / 3) tile(FLOOR, x, WALL + y, 1354 / 3); R(-192, WALL, W + 384, 2, '#14122455'); R(174, 157, 34, 2, '#fff3d6');
+  for (let y = 63 - tall; y > top - tall; y -= tall) for (let x = -192; x < W + 192; x += sky[4]) tile(sky, x, y, sky[4], boards);
+  for (let y = -12; y > top; y -= 54) { R(-192, y - 1, W + 384, 9, '#141224'); R(-192, y, W + 384, 7, '#6d3d1e'); R(-192, y, W + 384, 1, '#bb7c42'); R(-192, y + 6, W + 384, 1, '#4a2716') } if (top < -96) for (const x of [120, 510]) { for (const k of [30, 120]) R(x + k, top, 1, -top - 74, '#141224'); pic(LOGO, x, -84) }
+  for (let x = -192; x < W + 192; x += 192) tile(LOW, x, 63, 192); if (wire) for (let x = -192; x < W + 192; x += 64) wire(X + x * z, Y + (2 - WALL) * z, X + (x + 64) * z, Y + (2 - WALL) * z);
+  pic(THINGS, -8, 3); for (const x of [650, 723]) { R(x, 163, 64, 3, '#5a3218'); pic(SMALL, x, 53, SMALL[2] / 3, slots) }
+  say('WELCOME', 37, 25, 11, '#fff3d6'); say('DARTS', 194, 87.4, 8, '#fff3d6'); say('POOL', 405.5, 90, 8, '#fff3d6'); say('SLOTS', 719, 35, 18, '#ffd23e'); q.restore();
 }
-return { ID, W, WALL, FEET, DOOR, SLOT, LOGO, AT, SPOT, near, draw };
+return { ID, W, WALL, FEET, DOOR, SLOT, LOGO, FLOOR, AT, SPOT, near, draw };
 })();
 if (typeof module !== 'undefined') module.exports = Pool;
