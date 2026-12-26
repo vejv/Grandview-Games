@@ -229,7 +229,7 @@ function nameForm(isNew, known) {
   if (isNew) name.placeholder = 'A nickname is fine';
   show('title', el('form', { cls: 'win', noValidate: true, on: async e => {
     e.preventDefault(); if (go.disabled) return;
-    const n = known || name.value.trim().replace(/\s+/g, ' ');
+    const n = known || name.value.normalize('NFKC').trim().replace(/\s+/g, ' ');
     if (!n) { err.textContent = 'Type a name first.'; return name.focus() }
     if (isNew && Names.problem(n)) { err.textContent = Names.problem(n); return name.focus() }
     if (pinProblem(pin.value, isNew)) { err.textContent = pinProblem(pin.value, isNew); return pin.focus() }
@@ -237,6 +237,7 @@ function nameForm(isNew, known) {
     try {
       const id = await Store.signIn(n, pin.value, isNew);
       let d; try { [d] = await Promise.all([Store.load(id), Net.listen()]) } catch { Net.quit(); Store.signOut(); throw new Error('Can\'t reach your saved progress. Check the connection and try again.') }
+      if (!d && await Store.taken(id, n)) { Net.quit(); await Store.undo(); throw new Error('Someone already plays as ' + n + ', or a name that looks the same. Pick another name.') }
       return avatarScreen(id, d || freshPlayer(n));
     } catch (e) { err.textContent = e.message; pin.value = ''; pin.focus() }
     go.disabled = false;
