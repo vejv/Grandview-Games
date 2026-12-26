@@ -104,7 +104,7 @@ return { L, W, R, STEP, SPOT, CLOCK, LEVELS, POCKETS, start, shoot, step, place,
 // ---------- Coco's, by the bike park ----------
 // img/cocos.webp: the wall of the room with what hangs on it, the old building, the surfboard sign and the name, one pixel to a room dot.
 // Past its ends goes plain wall, so the view can go on until no button covers the rider.
-// Erick's wall sign, pool table, juice bar and stools are in front of it, img/cocobar.webp, cut by cocobar.py: 3 pixels to a room dot.
+// Erick's two wall signs, pool table, juice bar and stools are in front of it, img/cocobar.webp, cut by cocobar.py: 3 pixels to a room dot.
 // The building on the map is Erick's with the sign on its roof, img/cocohouse.webp, cut by cocohouse.py: 3.2 pixels to a map dot.
 // The sign is from photos of the real one, brought down to 16 bit colors
 const Coco = (() => {
@@ -118,7 +118,7 @@ function draw({ q, X, Y, z, T, h, im, bar, slots }) {
   q.save(); q.imageSmoothingEnabled = false;
   for (let y = 0, i = 0; y < deep; y += 9, i++) { R(-192, WALL + y, W + 384, 9, ['#c98f56', '#bd834c', '#d29a62'][i % 3]); R(-192, WALL + y, W + 384, 1, '#e4b47c'); R(-192, WALL + y + 8, W + 384, 1, '#7d4f2a'); for (let x = i * 47 % 90 - 180; x < W + 180; x += 90) { R(x, WALL + y, 1, 9, '#7d4f2a'); for (let k = 0; k < 3; k++) R(x + 14 + k * 23, WALL + y + 3 + k % 2 * 2, 9, 1, '#a86f3c') } } for (let x = -192; x < W + 192; x += 2) R(x, WALL + Math.abs(x) / 2 % 2, 1, 3, '#7d4f2a'); R(174, 157, 34, 2, '#fff3d6');
   if (top < 0) { for (let x = -192; x < W + 192; x += 8) { R(x, top, 8, -top, '#1c7fd8'); R(x, top, 1, -top, '#3aa8f2'); R(x + 7, top, 1, -top, '#1452a8') } for (let y = -12; y > top; y -= 54) { R(-192, y - 1, W + 384, 9, '#141224'); R(-192, y, W + 384, 7, '#6d3d1e'); R(-192, y, W + 384, 1, '#bb7c42'); R(-192, y + 6, W + 384, 1, '#4a2716') } for (const x of [370, 441]) R(x, top, 1, -top, '#141224'); if (top < -96) for (const x of [120, 510]) { for (const k of [30, 120]) R(x + k, top, 1, -top - 74, '#141224'); pic(LOGO, x, -88) } }
-  pic(PLAIN, -192, 0); pic(PLAIN, W, 0); pic(ROOM, 0, 0); q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high'; q.drawImage(bar, X + 334 * z, Y + (3 - WALL) * z, bar.width / 3 * z, bar.height / 3 * z); for (const x of [650, 723]) { R(x, 163, 64, 3, '#5a3218'); q.drawImage(slots, ...SMALL, X + x * z, Y + (53 - WALL) * z, SMALL[2] / 3 * z, 112 * z) } q.imageSmoothingEnabled = false;      // Erick's sign, pool table, bar, stools and slot machines
+  pic(PLAIN, -192, 0); pic(PLAIN, W, 0); pic(ROOM, 0, 0); q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high'; q.drawImage(bar, X + 76 * z, Y + (3 - WALL) * z, bar.width / 3 * z, bar.height / 3 * z); for (const x of [650, 723]) { R(x, 163, 64, 3, '#5a3218'); q.drawImage(slots, ...SMALL, X + x * z, Y + (53 - WALL) * z, SMALL[2] / 3 * z, 112 * z) } q.imageSmoothingEnabled = false;      // Erick's signs, pool table, bar, stools and slot machines
   for (let i = -21; i * 9 < W + 190; i++) { const y = Math.round(1 + Math.sin((i + 24) * 9 % 72 / 72 * Math.PI) * 5), on = Math.sin(T * 2 + i * 1.7) > -.6; if (i) for (let k = 0; k < 9; k += 3) R(i * 9 - 8 + k, y, 3, 1, '#141224'); R(i * 9 - 1, y, 4, 5, '#141224'); R(i * 9, y + 1, 2, 3, on ? ['#ffc81e', '#ff7a6b', '#9be86a', '#8fdcff'][(i + 24) % 4] : '#5a5470'); if (on) R(i * 9, y + 1, 1, 1, '#ffffff') }
   say('WELCOME', 44, 23, 9, '#fff3d6'); say('DARTS', 192, 88, 11, '#ffd23e'); say('POOL', 400, 87, 8, '#fff3d6'); q.restore();
 }
