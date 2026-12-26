@@ -977,7 +977,14 @@ function sailor(n, who, x, y, a, go, dir, flip) {
 // a rider's name, with their title above it (up -1) or, when they're standing (up 1), after it for a short one and under it for a long one. real: false for the computer's players
 function tag(av, name, x, y, size, col, up, real = true) {
   const t = real && titleOf(name, av), low = up > 0 && t?.fish; if (low) y -= 10; text(name, x, y, size, t ? t.name : col); if (!t) return;
-  const h = 14, half = g.measureText(name).width / 2, Y = Math.round(up < 0 ? y - size - h - 3 : low ? y + 6 : y - 13), F = t.fish ? 15 : 0; g.font = "400 13px 'Jersey 20','Trebuchet MS',sans-serif"; const w = Math.ceil(g.measureText(t.n).width) + 12 + F, s = (T * 60) % 180; let X = Math.round(up < 0 || low ? clamp(x - w / 2, 4, Math.max(4, VW - w - 4)) : x + half + 8); if (X + w > VW - 4) X = Math.round(x - half - 8 - w);
+  const h = RIBBON, half = g.measureText(name).width / 2, Y = Math.round(up < 0 ? y - size - h - 3 : low ? y + 6 : y - 13), w = ribbonWide(t); let X = Math.round(up < 0 || low ? clamp(x - w / 2, 4, Math.max(4, VW - w - 4)) : x + half + 8); if (X + w > VW - 4) X = Math.round(x - half - 8 - w);
+  ribbon(t, X, Y, w);
+}
+// the ribbon a title is written on: how high, how wide, and drawn with its corner at X,Y
+const RIBBON = 14, ribbonFont = () => { g.font = "400 13px 'Jersey 20','Trebuchet MS',sans-serif" };
+function ribbonWide(t) { ribbonFont(); return Math.ceil(g.measureText(t.n).width) + 12 + (t.fish ? 15 : 0) }
+function ribbon(t, X, Y, w) {
+  const h = RIBBON, F = t.fish ? 15 : 0, s = (T * 60) % 180; ribbonFont();
   g.fillStyle = '#141224'; g.fillRect(X - 2, Y - 2, w + 4, h + 4); g.fillStyle = t.c[0]; g.fillRect(X, Y, w, h); g.fillStyle = t.c[1]; g.fillRect(X, Y, w, 3); if (s < w - 6) g.fillRect(X + s, Y, 6, h); g.fillStyle = t.c[2]; g.fillRect(X, Y + h - 2, w, 2);
   if (F) { g.fillStyle = t.ink; for (const [a, b, c, d] of [[5, 6, 8, 3], [6, 5, 6, 5], [13, 5, 2, 5], [15, 4, 1, 7]]) g.fillRect(X + a, Y + b - 1, c, d); g.fillStyle = t.c[0]; g.fillRect(X + 7, Y + 6, 1, 1) }
   g.fillStyle = t.ink; g.textAlign = 'center'; g.fillText(t.n, X + F + (w - F) / 2, Y + 11);
@@ -1378,6 +1385,7 @@ function drawGrand(x, y, over) {
 }
 function angler(av, x, y, st, t, o) {                    // st: idle charge cast wait lure slack bite hold run yay
   const all = MOVES[av] || POSE, [fr, fps, from = st === 'cast' ? fr.length - 1 : 0] = Object.hasOwn(all, st) ? all[st] : all.idle, i = Math.max(0, Math.floor(t * fps)), n = fr[i < from ? i : from + (i - from) % (fr.length - from)], f = pose(av, n), hz = lake.hz;
+  const named = !o.plain && st !== 'bite' && st !== 'yay'; if (named) nameplate(av, o.name, x, y, o.col, o.hat);      // the !! and a fish held up need the room
   if (st === 'walk') {
     const w = WALK[av][Math.floor(t * WALK[av].length * 1.75) % WALK[av].length], [sx, sy, sw, sh] = w.r, q = o.dir, hx = x + q * (WALK[av].length > 4 ? 3 : 16), hy = y - (WALK[av].length > 4 ? 84 : 66);
     rodLine(o.pole, o.reel, hx, hy, (hx + x - q * 46) / 2, (hy + y - 168) / 2, x - q * 46, y - 168);       // the rod rests on a shoulder
@@ -1407,7 +1415,24 @@ function angler(av, x, y, st, t, o) {                    // st: idle charge cast
     g.save(); g.beginPath(); g.arc(hx, hy, 7, 0, 7); g.clip(); spr(g, av, n, x + (o.lean || 0) * 6, y); g.restore();      // fingers around the handle
     if (st === 'bite') { const p = Math.floor(T * 10) % 2; text('!!', x, y - (o.hat ? 206 : 176), 54 + p * 6, '#ff3b30') }
   }
-  if (!o.afloat) tag(av, o.name, x, y + 26, 18, o.col, 1); if (o.id) bubble(o.id, x, o.kit ? o.kit - KIT - 8 : y - (o.hat ? 196 : 176));
+  if (o.id) bubble(o.id, x, o.kit ? o.kit - KIT - 8 : named ? overName(av, o.name, y, o.hat) : y - (o.hat ? 196 : 176));
+}
+// while fishing, a rider's name goes right over the head with the title above it, smaller than elsewhere. y: where the feet are. Sideways phones draw everything smaller, so there they shrink less
+const plate = () => VH / innerHeight > 1.3 ? 1 : .86;
+// how far over a rider's feet the name stands: just over the head, or over the hat, which can be tall
+const TALL = {};
+function nameUp(av, hat) {
+  return TALL[av + hat] ??= Math.max(...['idle1', 'wait1'].map(n => { const f = pose(av, n), q = HEADS[av]?.[n], h = HATS[hat - 1]; if (!f || !q) return hat ? 196 : 166; return ((f.a[1] - q[1]) + (h ? q[2] * h.w * h.r[3] / h.r[2] * (1 - h.down) : 0)) * (f.k || 1) })) + 10;
+}
+const overName = (av, name, y, hat) => y - nameUp(av, hat || 0) - 18 * plate() - (titleOf(name, av) ? (RIBBON + 5) * plate() : 0);      // the top of both
+// the left edge of something w wide with its middle over x and its top at y, moved over a little when the page's buttons would cover it
+function clear(x, w, y) {
+  const q = VH / innerHeight, [l, r] = VW < VH ? y > 290 * q ? [0, 0] : [0, 125] : y > 235 * q ? [0, 0] : [y < 120 * q ? 284 : 192, 206], from = x - w / 2, to = clamp(from, l * q + 10, Math.max(l * q + 10, VW - r * q - w - 10));
+  return Math.round(from + clamp(to - from, -160, 160));
+}
+function nameplate(av, name, x, y, col, hat) {
+  const t = titleOf(name, av), k = plate(), Y = Math.round(y - nameUp(av, hat || 0)); text(name, x, Y, 15 * k, t ? t.name : col); if (!t) return;
+  const w = ribbonWide(t), top = Math.round(Y - (17 + RIBBON) * k); g.save(); g.translate(clear(x, w * k, top), top); g.scale(k, k); ribbon(t, 0, 0, w); g.restore();
 }
 const lake = { hz: 190, shore: 420, cam: 0 };
 function drawCover(c) { const [x, y, w, h, up] = COVERART[c.t][c.v || 0], k = size(c.d) / COVERPX, X = c.x - lake.cam, Y = lerp(lake.shore - 46, lake.hz + 26, c.d); if (X < -w * k || X > VW + w * k) return; g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(IMG.cover, x, y, w, h, Math.round(X - w * k / 2), Math.round(Y - (h - up * COVERPX) * k), Math.round(w * k), Math.round(h * k)); g.restore() }
@@ -1441,14 +1466,13 @@ Golf.back = id => { const n = 'sky-' + id, i = IMG[n] ||= Object.assign(new Imag
 Golf.land = id => { const n = 'ground-' + id, i = IMG[n] ||= Object.assign(new Image(), { src: `img/${n}.webp` + VER }); return i.complete && i.width ? i : null }; Boat.img = b => b.art === 3 ? IMG.pontoon : b.art === 2 ? IMG.bassboat : IMG.boats;
 const hull = (n, x, y, front) => Boat.deck(g, craft(n), n === RAFT ? x : x - 20, y + Math.sin(T * 1.6 + n) * 2, craft(n).deck || Math.min(330, VW - 50), front);
 // the tackle box, cooler and lantern I'm using, as small icons in a row over my head with its foot at y. After dark the lantern is lit
-const KIT = 30, overhead = y => y - (hatNo() ? 200 : 180);      // how big they are, and where the row stands for a rider whose feet are at y
+const KIT = 21;                                          // how big they are
 const kitArt = id => GEARART[id] ? [IMG.gear, GEARART[id]] : [IMG.things, THG[id === 'cooler' ? 'graybox' : 'box']];      // the first box and cooler are on the old sheet
-function drawKit(x, y, q) {                              // q: how many dots of the canvas are in one of the page's, to stay clear of its buttons
+function drawKit(x, y) {
   const all = [eq('box').id, has('cooler2') ? 'cooler2' : has('cooler') && 'cooler', has('lantern') && 'lantern'].filter(Boolean).map(id => { const [, [, , w, h]] = kitArt(id), k = KIT / Math.max(w, h); return [id, w * k, h * k] });
-  const W = all.reduce((n, a) => n + a[1] + 8, -8), [l, r] = y - KIT > 290 * q ? [0, 0] : VW < VH ? [0, 125] : y - KIT > 235 * q ? [0, 0] : [y - KIT < 120 * q ? 284 : 192, 206];
-  const mid = x - W / 2, left = Math.round(mid + clamp(clamp(mid, l * q + 10, Math.max(l * q + 10, VW - r * q - W - 10)) - mid, -110, 110)); let X = left;
-  for (const [c, e] of [['#141224', 2], ['#cfe4f4', 0]]) { g.fillStyle = c; g.beginPath(); g.roundRect(left - 6 - e, y - KIT - 3 - e, W + 12 + e * 2, KIT + 6 + e * 2, 7 + e); g.fill() }
-  soft(() => { for (const [id, w, h] of all) { const Y = y - (KIT + h) / 2; if (id === 'lantern') glow(X + w / 2, y - KIT / 2, 36, 1.4); g.drawImage(small(id, w, h), X, Y, w, h); X += w + 8 } });
+  const W = all.reduce((n, a) => n + a[1] + 6, -6), left = clear(x, W, y - KIT); let X = left;
+  for (const [c, e] of [['#141224', 2], ['#cfe4f4', 0]]) { g.fillStyle = c; g.beginPath(); g.roundRect(left - 5 - e, y - KIT - 2 - e, W + 10 + e * 2, KIT + 4 + e * 2, 5 + e); g.fill() }
+  soft(() => { for (const [id, w, h] of all) { const Y = y - (KIT + h) / 2; if (id === 'lantern') glow(X + w / 2, y - KIT / 2, 27, 1.4); g.drawImage(small(id, w, h), X, Y, w, h); X += w + 6 } });
 }
 // Erick's water, from the far shore to the bottom of the screen. waves in PLACES: that lake's colors for it from dark to light, or none for the picture's own
 const WATER = {};
@@ -1488,19 +1512,19 @@ function drawLake(dt) {
   for (const q of all) if (!q.me) { const s = smooth(q.o, dt); const mate = F.help?.id === q.o.id || F.mate?.id === q.o.id; q.mate = mate; if (aboard(q.o)) s.wx = seatX(q.o.cap ? q.o.seat : 0); else if (me.boat && mate) s.wx = Bank.BOATAT + (F.help ? 0 : 92); else if (me.boat) { const by = q.o.x - me.x; s.base = Bank.BOATAT + (by < 0 ? -1 : 1) * Math.max((VW > 700 ? 400 : 330) + 138 * ((me.boat === RAFT) + (q.o.boat === RAFT)), Math.abs(by) * 4); s.wx = s.base + (q.o.boat === RAFT ? PONTOON.spots[q.o.cap ? q.o.seat : 0] : 0) } else s.wx = s.wx == null || Math.abs(s.wx - q.o.wx) > 500 ? q.o.wx : lerp(s.wx, q.o.wx, Math.min(1, dt * 10)); s.sx = s.wx - cam }
   const near2 = new Map(); for (const q of all) if (!q.me && q.o.boat === RAFT && me.boat && !aboard(q.o)) near2.set(raftOf(q.o), seen.get(q.o.peer).base - cam); for (const x of near2.values()) if (x > -260 && x < VW + 260) hull(RAFT, x, y);      // other pontoons close by
   if (me.boat) hull(me.boat, Bank.BOATAT - cam, y);
-  const q0 = VW / innerWidth; for (const q of all) if (!q.me) { const o = q.o, s = seen.get(o.peer); if (s.st !== o.st) { s.st = o.st; s.t0 = T } let st = o.scene !== 'lake' ? 'idle' : o.st === 'fight' ? (o.bend > .72 ? 'run' : 'hold') : o.st; if (o.boat && o.boat !== RAFT && !q.mate && s.sx > -160 && s.sx < VW + 160) hull(o.boat, s.sx, y); if (st === 'lure' && !o.hold) st = 'slack'; if (s.yay > T) st = 'yay'; else if (st === 'yay') st = 'idle'; if (s.mv !== o.team.mv) { s.mv = o.team.mv; s.mt = T } const party = st === 'idle' && saying(o.id) === 3; if (party) st = 'yay'; if (s.sx < -40 || s.sx > VW + 40) { const L = s.sx < 0; text(L ? '◀ ' + o.name : o.name + ' ▶', L ? 12 + App.safe.left * q0 : VW - 12 - App.safe.right * q0, y - 90, 18, AVATARS[o.av].c, L ? 'left' : 'right') } else angler(o.av, s.sx, y, st, T - s.t0, { dir: o.fx < 0 ? -1 : 1, cast: F.mate?.id === o.id ? out() : o.cast, leap: o.team.mv === 'jump' && o.team.st === 1 ? { k: o.team.k, lb: o.team.lb, side: o.fx, a: (T - s.mt) / Fight.LAST.jump } : null, bend: o.bend, fx: F.mate?.id === o.id ? toFish(s.sx, me.sx, F.fx) : o.fx, pole: o.pole, reel: o.reel, lure: GEAR.bait.items[o.bait]?.lure ? GEAR.bait.items[o.bait] : null, name: o.name, hat: o.hat, col: AVATARS[o.av].c, fish: party ? null : o.fish, lb: o.lb, id: o.id, afloat: o.boat }); if (o.boat && o.boat !== RAFT && s.sx > -160 && s.sx < VW + 160) { if (!q.mate) hull(o.boat, s.sx, y, true); tag(o.av, o.name, s.sx, y + 36, 18, AVATARS[o.av].c, 1) } }
+  const q0 = VW / innerWidth; for (const q of all) if (!q.me) { const o = q.o, s = seen.get(o.peer); if (s.st !== o.st) { s.st = o.st; s.t0 = T } let st = o.scene !== 'lake' ? 'idle' : o.st === 'fight' ? (o.bend > .72 ? 'run' : 'hold') : o.st; if (o.boat && o.boat !== RAFT && !q.mate && s.sx > -160 && s.sx < VW + 160) hull(o.boat, s.sx, y); if (st === 'lure' && !o.hold) st = 'slack'; if (s.yay > T) st = 'yay'; else if (st === 'yay') st = 'idle'; if (s.mv !== o.team.mv) { s.mv = o.team.mv; s.mt = T } const party = st === 'idle' && saying(o.id) === 3; if (party) st = 'yay'; if (s.sx < -40 || s.sx > VW + 40) { const L = s.sx < 0; text(L ? '◀ ' + o.name : o.name + ' ▶', L ? 12 + App.safe.left * q0 : VW - 12 - App.safe.right * q0, y - 90, 15, AVATARS[o.av].c, L ? 'left' : 'right') } else angler(o.av, s.sx, y, st, T - s.t0, { dir: o.fx < 0 ? -1 : 1, cast: F.mate?.id === o.id ? out() : o.cast, leap: o.team.mv === 'jump' && o.team.st === 1 ? { k: o.team.k, lb: o.team.lb, side: o.fx, a: (T - s.mt) / Fight.LAST.jump } : null, bend: o.bend, fx: F.mate?.id === o.id ? toFish(s.sx, me.sx, F.fx) : o.fx, pole: o.pole, reel: o.reel, lure: GEAR.bait.items[o.bait]?.lure ? GEAR.bait.items[o.bait] : null, name: o.name, hat: o.hat, col: AVATARS[o.av].c, fish: party ? null : o.fish, lb: o.lb, id: o.id, afloat: o.boat }); if (o.boat && o.boat !== RAFT && s.sx > -160 && s.sx < VW + 160) { if (!q.mate) hull(o.boat, s.sx, y, true); } }
   const st = F.st === 'fight' ? (F.run ? 'run' : 'hold') : F.st === 'lure' && !held ? 'slack' : F.walk ? 'walk' : F.st === 'idle' && saying(pid) === 3 ? 'yay' : F.st, wet = F.st === 'lure' || (F.st === 'bite' && luring());
   // where the power and tension bars go, over the water
   const w = VW < 700 ? 270 : 360, bx = (VW - w) / 2, low = n => Math.max(hz + 22, (n + App.safe.top) * q);          // low: under the buttons on the right, which end n down the page
   const by = Math.round(!tall ? hz + (VH > 700 ? 22 : -74) : F.st === 'fight' || F.st === 'bite' ? low(262) : Math.min(low(296), y - 192));      // upright phones have room over the water, wide screens over the trees
-  // my gear goes over my head, clear of the words there: above the hint on a short phone, and away while the !!, a fish or a bar needs the room
-  const top = overhead(y) - KIT - 6, bar = F.st === 'charge' || F.st === 'fight', hit = top < by + (F.st === 'fight' ? 80 : bar ? 56 : tall ? 26 : 10) && Math.abs(me.sx - VW / 2) < w / 2 + 60;
-  const kit = ['bite', 'yay'].includes(st) || bar && hit ? 0 : hit && tall ? by - 6 : overhead(y); if (kit) drawKit(me.sx, kit, q);
-  drawGrand(me.sx, y); angler(P.av, me.sx, y, st, F.walk ? T : F.t, { dir: F.walk, high: F.snag?.tree, cast: out(), leap: F.st === 'fight' && F.mv === 'jump' ? { me: 1, k: F.fish.k, lb: F.fish.lb, side: F.fx, a: 1 - F.mvT / Fight.LAST.jump } : null, bend: F.st === 'fight' ? .3 + F.ten / 140 + (F.big ? .22 + Math.sin(T * 11) * .05 : 0) + (F.mv === 'dash' || F.mv === 'dive' ? .3 : 0) : F.snag ? .75 + Math.sin(T * 14) * .15 : 0, fx: F.snag ? F.snag.fx : wet ? F.lx : F.st === 'fight' ? F.help ? toFish(me.sx, seen.get(playing().find(o => o.id === F.help.id)?.peer)?.sx ?? me.sx, F.fx) : F.fx : 0, lure: F.snag ? F.snag.it.lure && F.snag.it : luring() ? eq('bait') : null, roll: F.roll, side: F.side, lean: F.st === 'fight' || F.st === 'lure' ? lean() : 0, pull: F.pull > 0, shadow: F.st === 'fight' && !pl.blind ? F.fish.lb : 0, pole: GEAR.pole.items.indexOf(eq('pole')), reel: GEAR.reel.items.indexOf(eq('reel')), name: P.name, hat: hatNo(), col: '#fff3d6', fish: F.st === 'yay' ? lastFish?.k : null, id: pid, lb: lastFish?.lb, dip: F.dip > 0, splash: F.splash, afloat: me.boat, kit });
-  if (me.boat) { hull(me.boat, Bank.BOATAT - cam, y, true); for (const x of near2.values()) if (x > -260 && x < VW + 260) hull(RAFT, x, y, true); for (const q of all) if (q.mate && q.o.boat !== RAFT || !q.me && q.o.boat === RAFT && seen.get(q.o.peer).sx > -40 && seen.get(q.o.peer).sx < VW + 40) tag(q.o.av, q.o.name, seen.get(q.o.peer).sx, y + 36, 18, AVATARS[q.o.av].c, 1); tag(P.av, P.name, me.sx, y + 36, 18, '#fff3d6', 1) }
+  // my gear goes over my title and name. They make room for the !!, a fish held up, and on small screens the bars. The hint goes under my feet when they need its place
+  const gearAt = overName(P.av, P.name, y, hatNo()) - 5, bar = F.st === 'charge' || F.st === 'fight', low2 = by + (F.st === 'fight' ? 80 : bar ? 56 : 26), wordy = bar && Math.abs(me.sx - VW / 2) < w / 2 + 60, hit = gearAt - KIT - 4 < low2, plain = wordy && gearAt < low2;
+  const kit = wordy && hit || st === 'bite' || st === 'yay' ? 0 : gearAt; if (kit) drawKit(me.sx, kit);
+  drawGrand(me.sx, y); angler(P.av, me.sx, y, st, F.walk ? T : F.t, { dir: F.walk, high: F.snag?.tree, cast: out(), leap: F.st === 'fight' && F.mv === 'jump' ? { me: 1, k: F.fish.k, lb: F.fish.lb, side: F.fx, a: 1 - F.mvT / Fight.LAST.jump } : null, bend: F.st === 'fight' ? .3 + F.ten / 140 + (F.big ? .22 + Math.sin(T * 11) * .05 : 0) + (F.mv === 'dash' || F.mv === 'dive' ? .3 : 0) : F.snag ? .75 + Math.sin(T * 14) * .15 : 0, fx: F.snag ? F.snag.fx : wet ? F.lx : F.st === 'fight' ? F.help ? toFish(me.sx, seen.get(playing().find(o => o.id === F.help.id)?.peer)?.sx ?? me.sx, F.fx) : F.fx : 0, lure: F.snag ? F.snag.it.lure && F.snag.it : luring() ? eq('bait') : null, roll: F.roll, side: F.side, lean: F.st === 'fight' || F.st === 'lure' ? lean() : 0, pull: F.pull > 0, shadow: F.st === 'fight' && !pl.blind ? F.fish.lb : 0, pole: GEAR.pole.items.indexOf(eq('pole')), reel: GEAR.reel.items.indexOf(eq('reel')), name: P.name, hat: hatNo(), col: '#fff3d6', fish: F.st === 'yay' ? lastFish?.k : null, id: pid, lb: lastFish?.lb, dip: F.dip > 0, splash: F.splash, kit, plain });
+  if (me.boat) { hull(me.boat, Bank.BOATAT - cam, y, true); for (const x of near2.values()) if (x > -260 && x < VW + 260) hull(RAFT, x, y, true); }
   calm = bobAt ? [[...bobAt, 60]] : []; if (here && !me.boat && Season.id === 'fall') leaffall();
   drawWeather(lake.cam * .5); calm = []; drawGrand(me.sx, y, 1);
-  if (lakeHint) text(lakeHint, VW / 2, by + (tall ? 20 : 4), 20);
+  if (lakeHint) { const under = hit && !bar && F.st !== 'bite', tiny = under && tall && innerHeight < 640; text(lakeHint, VW / 2, under ? y + (tiny ? 14 : 25) : by + 20, tiny ? 16 : 20) };
   if (F.st === 'charge') { boxy(bx, by, w, 24, '#061431'); g.fillStyle = '#ffd23e'; g.fillRect(bx, by, w * charge(), 24); text(`${coverAt(Math.max(.08, charge() * eq('pole').cast), 0) ? pl.blind ? 'It could snag there! ' : 'Fish hide there, but it could snag! ' : 'Let go to cast '}${Math.round(12 + Math.max(.08, charge() * eq('pole').cast) * 32)} ft`, VW / 2, by + 50, 20) }
   if (F.st === 'fight') {
     boxy(bx, by, w, 24, '#061431'); g.fillStyle = '#7a1020'; g.fillRect(bx + w * .8, by, w * .2, 24); g.fillStyle = F.ten > 80 ? '#ff3b30' : F.ten > 55 ? '#ffb02e' : '#4fd04a'; g.fillRect(bx, by, w * F.ten / 100, 24);
