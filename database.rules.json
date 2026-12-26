@@ -75,6 +75,14 @@
       }
     },
 
+    "here": {
+      ".read": true,
+      "$sess": {
+        ".write": "auth != null && (!newData.exists() || $sess === root.child('players').child(auth.uid).child('sess').val())",
+        ".validate": "newData.val() === now"
+      }
+    },
+
     "online": {
       ".read": "auth != null",
       "$uid": {
