@@ -1425,21 +1425,21 @@ function angler(av, x, y, st, t, o) {                    // st: idle charge cast
   }
   if (o.id) bubble(o.id, x, o.kit ? o.kit - KIT - 8 : named ? overName(av, o.name, y, o.hat) : y - (o.hat ? 196 : 176));
 }
-// while fishing, a rider's name goes right over the head with the title above it, smaller than elsewhere. y: where the feet are. Sideways phones draw everything smaller, so there they shrink less
+// while fishing and on foot indoors, a rider's name goes right over the head with the title above it, smaller than elsewhere. y: where the feet are. up: how far over them, for poses with their own height. Sideways phones draw everything smaller, so there they shrink less
 const plate = () => VH / innerHeight > 1.3 ? 1 : .86;
 // how far over a rider's feet the name stands: just over the head, or over the hat, which can be tall
 const TALL = {};
 function nameUp(av, hat) {
   return TALL[av + hat] ??= Math.max(...['idle1', 'wait1'].map(n => { const f = pose(av, n), q = HEADS[av]?.[n], h = HATS[hat - 1]; if (!f || !q) return hat ? 196 : 166; return ((f.a[1] - q[1]) + (h ? q[2] * h.w * h.r[3] / h.r[2] * (1 - h.down) : 0)) * (f.k || 1) })) + 10;
 }
-const overName = (av, name, y, hat) => y - nameUp(av, hat || 0) - 18 * plate() - (titleOf(name, av) ? (RIBBON + 5) * plate() : 0);      // the top of both
+const overName = (av, name, y, hat, up = nameUp(av, hat || 0)) => y - up - 18 * plate() - (titleOf(name, av) ? (RIBBON + 5) * plate() : 0);      // the top of both
 // the left edge of something w wide with its middle over x and its top at y, moved over a little when the page's buttons would cover it
 function clear(x, w, y) {
-  const q = VH / innerHeight, [l, r] = VW < VH ? y > 290 * q ? [0, 0] : [0, 125] : y > 235 * q ? [0, 0] : [y < 120 * q ? 284 : 192, 206], from = x - w / 2, to = clamp(from, l * q + 10, Math.max(l * q + 10, VW - r * q - w - 10));
+  if (scene !== 'lake') return Math.round(x - w / 2); const q = VH / innerHeight, [l, r] = VW < VH ? y > 290 * q ? [0, 0] : [0, 125] : y > 235 * q ? [0, 0] : [y < 120 * q ? 284 : 192, 206], from = x - w / 2, to = clamp(from, l * q + 10, Math.max(l * q + 10, VW - r * q - w - 10));
   return Math.round(from + clamp(to - from, -160, 160));
 }
-function nameplate(av, name, x, y, col, hat) {
-  const t = titleOf(name, av), k = plate(), Y = Math.round(y - nameUp(av, hat || 0)); text(name, x, Y, 15 * k, t ? t.name : col); if (!t) return;
+function nameplate(av, name, x, y, col, hat, up = nameUp(av, hat || 0)) {
+  const t = titleOf(name, av), k = plate(), Y = Math.round(y - up); text(name, x, Y, 15 * k, t ? t.name : col); if (!t) return;
   const w = ribbonWide(t), top = Math.round(Y - (17 + RIBBON) * k); g.save(); g.translate(clear(x, w * k, top), top); g.scale(k, k); ribbon(t, 0, 0, w); g.restore();
 }
 const lake = { hz: 190, shore: 420, cam: 0 };
@@ -1596,7 +1596,7 @@ function takeDown(e) {
 function stroller(av, x, y, go, dir, o) {
   const party = !go && saying(o.id) === 3; g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(x, y - 2, 34, 7, 0, 0, 7); g.fill();
   if (go) { const n = Math.floor(T * WALK[av].length * 1.75) % WALK[av].length, w = WALK[av][n]; g.save(); g.translate(Math.round(x), y); g.scale(dir, 1); g.drawImage(IMG.walk, ...w.r, -w.a[0], -w.a[1], w.r[2], w.r[3]); if (o.hat) wear(g, av, 'walk' + n, o.hat, w.a); g.restore() }
-  else spr(g, av, party ? 'cheer0' : 'idle' + [1, 2, 3, 4, 5, 6, 5, 4, 3, 2][Math.floor(T * 3.5) % 10], x, y, { flip: dir < 0, hat: o.hat }); tag(av, o.name, x, y + 26, 18, o.col, 1); bubble(o.id, x, y - (o.hat ? 196 : 176));
+  else spr(g, av, party ? 'cheer0' : 'idle' + [1, 2, 3, 4, 5, 6, 5, 4, 3, 2][Math.floor(T * 3.5) % 10], x, y, { flip: dir < 0, hat: o.hat }); nameplate(av, o.name, x, y, o.col, o.hat); bubble(o.id, x, overName(av, o.name, y, o.hat));
 }
 // a decoration's picture for its row in the list
 const decoPic = k => { const c = el('canvas', { width: 152, height: 112, cls: 'deco' }), [x, y, w, h] = DECORART[k], s = Math.min(152 / w, 112 / h), q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(IMG.decor, x, y, w, h, (152 - w * s) / 2, (112 - h * s) / 2, w * s, h * s); return c };
@@ -1802,7 +1802,7 @@ function drawCoco(dt) {
   for (const o of guests()) { const s = smooth(o, dt); s.gx = s.gx == null || Math.abs(s.gx - o.wx) > 200 ? o.wx : lerp(s.gx, o.wx, Math.min(1, dt * 10)); if (o.bj.ph) atCards(o, X + s.gx * z, y, s.gx > Coco.CARDS); else stroller(o.av, X + s.gx * z, y, o.st === 'walk', o.fx < 0 ? -1 : 1, { name: o.name, hat: o.hat, col: AVATARS[o.av].c, id: o.id }) } stroller(P.av, X + GV.x * z, y, !!d, GV.dir, { name: P.name, hat: hatNo(), col: '#fff3d6', id: pid });
 }
 // a friend at the blackjack table, seen from behind
-function atCards(o, x, y, flip) { spr(g, o.av, 'slide40', x, y - 6, { flip, k: .82 }); tag(o.av, o.name, x, y + 26, 16, AVATARS[o.av].c, 1); bubble(o.id, x, y - 150) }
+function atCards(o, x, y, flip) { spr(g, o.av, 'slide40', x, y - 6, { flip, k: .82 }); const up = pose(o.av, 'slide40').a[1] * .82 + 16; nameplate(o.av, o.name, x, y, AVATARS[o.av].c, 0, up); bubble(o.id, x, overName(o.av, o.name, y, 0, up)) }
 function cocoPrompt() { const on = !panelKind; padShow(on); padSet('b2', 'Slots', 0, 'slot', ''); padSet('b1', 'Pool', 0, 'pool', ''); padSet('b3', 'Run', 5, 'fast', HC.tb ? 'on' : ''); padSet('b4', 'Darts', 0, 'dart', ''); $('b4').hidden = !on; padSet('b5', 'Blackjack', 0, 'cards', ''); $('b5').hidden = !on; $('bbs').className = 'duo'; setText($('bBack'), 'Leave Coco\'s'); $('bBack').hidden = !on; $('bBox').hidden = true; setText($('hint'), '') }
 const cocoCards = () => { if (atCoco() && !panelKind && !bjOn() && !slotsOn() && !poolOn() && !dartsOn()) bjMenu() };
 const POOLHOW = () => `Turn your aim with the ${touch ? 'round stick, or drag on the table' : 'left and right arrow keys, or drag on the table'}. ${touch ? 'Tap Shoot' : 'Press Space'} to start the power bar, and again to stop it. Higher is harder.`;
