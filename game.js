@@ -36,14 +36,14 @@ const HOME = [455, 129], RIDE = 118, ZOOM = 1.7, SMALL = .55, MAPW = 1287, MAPH 
 // lvl: the level it opens at. rare: how many times as many of the less common fish live there. big: the smallest the common fish get there, from 0 to 1 of their size range. pier: a box to fish from, out over the water. reach: how near the water's edge you can fish. market: where to stop to go in, in front of the door. shop: the middle of the building and the foot of its wall, see SPOTS
 const PLACES = [
   { map: 'map', market: HOME, shop: [462, 120], tree: [540, 138], runs: MASK_RUNS, bank: BANK, fish: [700, 822], sign: [728, 884], water: 'Grandview Pond', leave: 'Leave the pond', back: 'back', sky: '#23a2fb', ways: [{ x: 6, y: 366, r: 17, go: 1, to: [985, 44], dir: 'down', label: 'Nana\'s Pond', at: [34, 340] }, { x: 20, y: 1056, r: 16, go: 2, to: [1236, 327], dir: 'side', flip: true, label: 'Keegan\'s Cove', at: [70, 1004] }, { x: 1264, y: 569, r: 15, go: 3, to: [50, 1669], dir: 'side', label: 'Autumn Lake', at: [1196, 622] }, { x: 511, y: 1166, r: 16, go: 4, to: [1786, 1857], dir: 'side', flip: true, label: 'Heritage Lake', at: [511, 1100] }],
-    deep: ['#0d5c99', '#0a5390', '#084b86', '#07437a', '#063b6d', '#053461'], glint: '#3f8fce' },
+    deep: ['#0d5c99', '#0a5390', '#084b86', '#07437a', '#063b6d', '#053461'], glint: '#3f8fce', waves: [] },
   { map: 'pondmap', market: [338, 305], shop: [345, 296], tree: [278, 330], runs: POND_RUNS, bank: POND_BANK, fish: [896, 520], sign: [800, 560], water: 'Nana\'s Pond', lvl: 3, rare: 2.5, back: 'pondback', ways: [{ x: 990, y: 6, r: 22, go: 0, to: [44, 366], dir: 'side', label: 'Grandview', at: [985, 60] }, { x: 24, y: 1204, r: 24, go: 0, to: [44, 366], dir: 'side', label: 'Grandview', at: [66, 1150] }],
-    deep: ['#256b5c', '#1d5f55', '#17534e', '#124746', '#0e3b3d', '#0a3034'], glint: '#5fa890', shore: 'pondbank', wide: 1700, reach: 24, sky: '#1c3109', rays: 1, leave: 'Leave the pond', how: 'Take the road out the west side.' },
+    deep: ['#256b5c', '#1d5f55', '#17534e', '#124746', '#0e3b3d', '#0a3034'], glint: '#5fa890', waves: ['#07282a', '#134c48', '#2a7565', '#7cc4a4'], shore: 'pondbank', wide: 1700, reach: 24, sky: '#1c3109', rays: 1, leave: 'Leave the pond', how: 'Take the road out the west side.' },
   { map: 'covemap', market: [648, 195], shop: [655, 185], tree: [600, 199], runs: COVE_RUNS, bank: COVE_BANK, pier: [410, 918, 540, 942], fish: [720, 376], sign: [720, 420], water: 'Keegan\'s Cove', blind: 1.2, lvl: 6, rare: 5, big: .4, reach: 50, back: 'coveback', ways: [{ x: 1284, y: 330, r: 24, go: 0, to: [66, 1056], dir: 'side', label: 'Grandview', at: [1200, 392] }],
-    deep: ['#2482a8', '#1d739c', '#1a6494', '#165687', '#124776', '#0e3b68'], glint: '#8fd8ec', shore: 'covebank', wide: 2204, rim: 30, sky: '#2f8fe8', leave: 'Leave the cove', how: 'Take the short road in the southwest corner.' },
+    deep: ['#2482a8', '#1d739c', '#1a6494', '#165687', '#124776', '#0e3b68'], glint: '#8fd8ec', waves: ['#0b3560', '#17608f', '#2f92b8', '#9fe4f0'], shore: 'covebank', wide: 2204, rim: 30, sky: '#2f8fe8', leave: 'Leave the cove', how: 'Take the short road in the southwest corner.' },
   // the big one. w and h: its size, where it isn't MAPW by MAPH. boats: where a boat can go. wet: where there's water. z: how much bigger its Market is. dock: where you get in and out of a boat, off: where the boat waits. best: the deepest spot. blind: no fish can be seen, so it takes the right choices and some luck. The higher the number, the kinder the luck
   { map: 'autumnmap', w: AUTUMN_W, h: AUTUMN_H, market: [232, 768], shop: [237, 748], z: 1.4, tree: [140, 752], runs: AUTUMN_RUNS, boats: AUTUMN_BOAT, wet: AUTUMN_WATER, bank: AUTUMN_BANK, pier: [368, 752, 436, 792], dock: [462, 772], off: [508, 772], best: [602, 1070], fish: [410, 772], sign: [410, 806], water: 'Autumn Lake', blind: 1, lvl: 15, rare: 4, big: .5, reach: 26, back: 'autumnback', ways: [{ x: 5, y: 1669, r: 20, go: 0, to: [1226, 569], dir: 'side', flip: true, label: 'Grandview', at: [70, 1630] }],
-    deep: ['#2a6fae', '#1f619f', '#18548f', '#12477e', '#0d3b6c', '#092f5a'], glint: '#8fc4ee', shore: 'autumnbank', wide: 1700, rim: 30, sky: '#2490ff', leave: 'Leave the lake', how: 'Take the short road on the east side.' },
+    deep: ['#2a6fae', '#1f619f', '#18548f', '#12477e', '#0d3b6c', '#092f5a'], glint: '#8fc4ee', waves: ['#07264d', '#134a82', '#2f74b4', '#9accf2'], shore: 'autumnbank', wide: 1700, rim: 30, sky: '#2490ff', leave: 'Leave the lake', how: 'Take the short road on the east side.' },
   // free: a pontoon anyone can take out, see boat.js. garage: where to stop to go into your own garage. ft: how deep the deepest water is. Ways that lead to the same place are roads that meet again past the edge of the map
   { map: 'heritagemap', w: HERITAGE_W, h: HERITAGE_H, market: [1235, 1604], shop: [1240, 1580], z: 1.4, tree: [1130, 1590], garage: { x: 1465, y: 1604, sign: [1465, 1500] }, runs: HERITAGE_RUNS, boats: HERITAGE_BOAT, wet: HERITAGE_WATER, bank: HERITAGE_BANK, free: 1, ft: 120, shoal: [252, 1634, 300], pier: [150, 1617, 234, 1650], dock: [252, 1634], off: [312, 1634], best: [342, 1312], fish: [215, 1634], sign: [215, 1690], water: 'Heritage Lake', blind: 1.1, lvl: 13, rare: 4.5, big: .45, reach: 30, back: 'heritageback',
     ways: [{ x: 1829, y: 1857, r: 20, go: 0, to: [528, 1126], dir: 'uside', label: 'Grandview', at: [1764, 1818] }, { x: 1829, y: 618, r: 18, go: 4, to: [1790, 402], dir: 'side', flip: true, label: 'North shore', at: [1750, 580] }, { x: 1829, y: 405, r: 18, go: 4, to: [1792, 660], dir: 'dside', flip: true, label: 'East shore', at: [1750, 368] }, { x: 201, y: 4, r: 18, go: 4, to: [1706, 46], dir: 'down', label: 'North shore', at: [201, 70] }, { x: 1688, y: 4, r: 18, go: 4, to: [206, 46], dir: 'down', label: 'West shore', at: [1688, 70] }],
@@ -91,7 +91,7 @@ let catches = 0, lastFish = null;
 // ---------- pictures ----------
 const IMG = {}; let loaded = 0;
 const VER = (document.currentScript?.src.match(/\?v=\d+/) || [''])[0];      // new pictures arrive together with the code that knows where things are in them
-const pics = ['map', ...Object.keys(AVATARS), 'things', 'fish', 'gear', 'room', 'furnish', 'tanks', 'finds', 'boats', 'bassboat', 'lakedock', 'walk', 'hoop', 'spots', 'folk', 'decor', 'dartboard', 'darts', 'cocohouse', 'cocoroom', 'pooltable', 'poolballs', 'slots', 'buttons', 'hats', 'gates', 'falling', 'golfball', 'golfart', 'golfmap', 'court', 'courthoop', 'park', 'parksky', 'ramps', 'cover', 'pondmap', 'pondback', 'pondbank', 'covemap', 'coveback', 'covebank', 'autumnmap', 'autumnback', 'autumnbank', 'heritagemap', 'heritageback', 'pontoon'].map(n => [n, 'img/' + n + '.webp' + VER]).concat([['back', 'img/lakeback.webp' + VER]]);
+const pics = ['map', ...Object.keys(AVATARS), 'things', 'fish', 'gear', 'room', 'furnish', 'tanks', 'finds', 'boats', 'bassboat', 'lakedock', 'walk', 'hoop', 'spots', 'folk', 'decor', 'dartboard', 'darts', 'cocohouse', 'cocoroom', 'pooltable', 'poolballs', 'slots', 'buttons', 'hats', 'gates', 'falling', 'golfball', 'golfart', 'golfmap', 'court', 'courthoop', 'park', 'parksky', 'ramps', 'cover', 'pondmap', 'pondback', 'pondbank', 'covemap', 'coveback', 'covebank', 'autumnmap', 'autumnback', 'autumnbank', 'heritagemap', 'heritageback', 'pontoon', 'water'].map(n => [n, 'img/' + n + '.webp' + VER]).concat([['back', 'img/lakeback.webp' + VER]]);
 const loading = Promise.all(pics.map(([n, src]) => new Promise((ok, no) => { const i = IMG[n] = new Image(); i.onload = () => { loaded++; ok() }; i.onerror = () => no(new Error(src)); i.src = src })));
 Season.set(Board.when(Date.now()).id.d);
 for (const n of ['map', 'spots', 'golfmap', 'pondmap', 'covemap', 'back', 'pondback', 'coveback', 'pondbank', 'covebank', 'autumnmap', 'autumnback', 'autumnbank', 'heritagemap', 'heritageback', 'cover', 'court', 'park']) { const i = IMG[n]; Object.defineProperty(IMG, n, { get: () => i.complete && i.width ? Season.paint(n, i) : i }) }      // the season's own look
@@ -1393,7 +1393,7 @@ const out = () => F.st === 'fight' ? F.cast * clamp(F.dist / F.full, 0, 1) : F.c
 const rip = Array.from({ length: 90 }, () => [Math.random(), Math.random(), rnd(.4, 1.6), Math.random()]), deep = [[.2, .5, .03], [.7, .3, -.02], [.5, .75, .025]];
 // the dock: Erick's picture, its planks starting at sh, with deep water in front of it. DOCK: how big it's drawn, and how far down the picture the planks start
 const DOCK = { k: .89, at: 28 };
-const under = y => { const pl = place(); g.fillStyle = pl.deep.at(-1); g.fillRect(0, y, VW, VH - y + 1); for (const [x, q, v, p] of rip) if (Math.sin(T * v + p * 9 + 2) > .1) { g.fillStyle = p > .8 ? '#e6f6ff' : pl.glint; g.fillRect(Math.round(((x * VW * 1.3 + T * 8 * v) % VW + VW) % VW), Math.round(y + q * (VH - y)), Math.round(16 + 26 * v), 3) } };
+const under = y => { const pl = place(); if (!pl.waves) { g.fillStyle = pl.deep.at(-1); g.fillRect(0, y, VW, VH - y + 1) } for (const [x, q, v, p] of rip) if (Math.sin(T * v + p * 9 + 2) > .1) { g.fillStyle = p > .8 ? '#e6f6ff' : pl.glint; g.fillRect(Math.round(((x * VW * 1.3 + T * 8 * v) % VW + VW) % VW), Math.round(y + q * (VH - y)), Math.round(16 + 26 * v), 3) } };
 function dock(sh, cam) {
   const D = IMG.lakedock, w = D.width * DOCK.k, h = D.height * DOCK.k, y = Math.round(sh - DOCK.at * DOCK.k); under(sh + 60);
   for (let i = Math.floor(cam / w); i * w < cam + VW; i++) { g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.translate(Math.round(i * w - cam) + (i % 2 ? w : 0), y); if (i % 2) g.scale(-1, 1); g.drawImage(D, 0, 0, w + 1, h); g.restore() }
@@ -1423,6 +1423,20 @@ function lamp(x, y) {
   if (sky.dark < .05) { g.fillStyle = '#3a4a6a99'; g.fillRect(Math.round(x - 6), Math.round(y - 21), 12, 15); return }
   glow(x, y - 16, 58, 1.3); g.fillStyle = `rgba(255,250,225,${sky.dark})`; for (let i = 0; i < 4; i++) g.fillRect(Math.round(x + Math.sin(T * (1.7 + i * .4) + i * 2) * (20 + i * 5)), Math.round(y - 26 + Math.cos(T * (2.1 + i * .3) + i * 3) * 20), 3, 3 - (Math.sin(T * 22 + i) > 0));
 }
+// Erick's water, from the far shore to the bottom of the screen. waves in PLACES: that lake's colors for it from dark to light, or none for the picture's own
+const WATER = {};
+function tinted(pl) {
+  const i = IMG.water; if (!pl.waves.length) return i;
+  return WATER[pl.map] ??= sheet(i.width, i.height, x => {
+    x.drawImage(i, 0, 0); const D = x.getImageData(0, 0, i.width, i.height), a = D.data, C = pl.waves.map(c => [1, 3, 5].map(n => parseInt(c.slice(n, n + 2), 16)));
+    for (let p = 0; p < a.length; p += 4) { const v = clamp((.3 * a[p] + .59 * a[p + 1] + .11 * a[p + 2] - 32) / 118, 0, .999) * (C.length - 1), n = Math.floor(v); for (let q = 0; q < 3; q++) a[p + q] = lerp(C[n][q], C[n + 1][q], v - n) }
+    x.putImageData(D, 0, 0);
+  });
+}
+function drawWater(pl, hz, cam) {
+  const i = tinted(pl), h = VH - hz, w = Math.round(h * i.width / i.height * 1.15); g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  for (let n = Math.floor(cam / w); n * w < cam + VW; n++) g.drawImage(i, n * w - cam, hz, w + 1, h); g.restore();
+}
 function drawLake(dt) {
   const hz = lake.hz = Math.round(VH * .36), tall = VW < VH, q = VH / innerHeight, up = Math.round(((tall && innerWidth < 700 ? clamp(100 + (innerHeight - 600) * .4, 100, 196) : 92) + App.safe.bottom) * q),   // room for the buttons
     sh = lake.shore = VH - 118 - up, bw = place().wide || 1440, W = sh - hz;       // bw: how wide the far shore and the bank are drawn
@@ -1430,7 +1444,7 @@ function drawLake(dt) {
   const row = (f, w = bw) => { for (let i = Math.floor(cam / w); i * w < cam + VW; i++) { g.save(); g.translate(i * w - cam + (i % 2 ? w : 0), 0); if (i % 2) g.scale(-1, 1); f(); g.restore() } };      // every other one is mirrored, so the ends meet
   const pl = place(), B = IMG[pl.back], foot = pl.foot || 0, bh = (B.height - foot) * bw / B.width, fine = B.width > 1000, seen1 = 124 * B.width / bw; g.fillStyle = pl.sky; g.fillRect(0, 0, VW, hz); if (fine) { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high' }
   row(() => g.drawImage(B, 0, 0, B.width, B.height - foot, 0, hz - bh, bw + (fine ? 1 : 0), bh));
-  pl.deep.forEach((c, i, a) => { g.fillStyle = c; g.fillRect(0, hz + Math.floor(W * (i / a.length) ** 1.3), VW, W) });
+  if (pl.waves) drawWater(pl, hz, cam); else pl.deep.forEach((c, i, a) => { g.fillStyle = c; g.fillRect(0, hz + Math.floor(W * (i / a.length) ** 1.3), VW, W) });
   if (foot) row(() => g.drawImage(B, 0, B.height - foot, B.width, foot, 0, hz, bw + 1, foot * bw / B.width));      // a picture with its own water goes on below the shore and fades out. The others get a reflection
   else { g.save(); g.beginPath(); g.rect(0, hz, VW, 80); g.clip(); g.globalAlpha = here ? .34 : .26; g.translate(0, hz); g.scale(1, -.7); row(() => g.drawImage(B, 0, B.height - seen1, B.width, seen1, 0, -124, bw, 124)); g.restore() }
   g.imageSmoothingEnabled = false;
