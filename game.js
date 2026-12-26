@@ -1417,7 +1417,8 @@ function leaffall() { drift.forEach(([x, y, v, p], i) => flake(((x * VW + T * 14
 const toFish = (x, from, fx) => { const d = out(); return (mid(from, d) - mid(x, d)) / reach(d) + fx };
 Golf.img = () => IMG.golfball; Golf.art = () => IMG.golfart;
 // golf's backgrounds are only loaded when they're needed
-Golf.back = id => { const n = 'sky-' + id, i = IMG[n] ||= Object.assign(new Image(), { src: `img/${n}.webp` + VER }); return i.complete && i.width ? id === 'home' ? Season.paint(n, i) : i : null }; Boat.img = b => b.art === 3 ? IMG.pontoon : b.art === 2 ? IMG.bassboat : IMG.boats;
+Golf.back = id => { const n = 'sky-' + id, i = IMG[n] ||= Object.assign(new Image(), { src: `img/${n}.webp` + VER }); return i.complete && i.width ? id === 'home' ? Season.paint(n, i) : i : null };
+Golf.land = id => { const n = 'ground-' + id, i = IMG[n] ||= Object.assign(new Image(), { src: `img/${n}.webp` + VER }); return i.complete && i.width ? i : null }; Boat.img = b => b.art === 3 ? IMG.pontoon : b.art === 2 ? IMG.bassboat : IMG.boats;
 const hull = (n, x, y, front) => Boat.deck(g, craft(n), n === RAFT ? x : x - 20, y + Math.sin(T * 1.6 + n) * 2, craft(n).deck || Math.min(330, VW - 50), front);
 // a lantern standing at x, y, lit after dark, with moths around it
 function lamp(x, y) {
