@@ -13,7 +13,7 @@ const App = {
   // with Safari's page zoom turned down, the page gets more pixels but an iPhone still gives those distances at full size, so they come out too small.
   // No iPhone is over 960 long (an open iPhone Duo is 951), so a longer page has been zoomed out, and --z in style.css makes up for it
   zoom() { const long = Math.max(innerWidth, innerHeight); return /iPhone/.test(navigator.userAgent) && long > 960 ? Math.min(2, Math.max(long / 951, innerWidth / (outerWidth || innerWidth))) : 1 },
-  fit() { document.documentElement.style.setProperty('--z', this.zoom()); const r = document.body.getBoundingClientRect(); this.safe = { top: Math.max(0, r.top), left: Math.max(0, r.left), bottom: Math.max(0, innerHeight - r.bottom), right: Math.max(0, innerWidth - r.right) } }
+  fit() { document.documentElement.style.setProperty('--z', this.zoom()); document.documentElement.style.setProperty('--big', this.zoom() > 1.3 ? 1.2 : 1); const r = document.body.getBoundingClientRect(); this.safe = { top: Math.max(0, r.top), left: Math.max(0, r.left), bottom: Math.max(0, innerHeight - r.bottom), right: Math.max(0, innerWidth - r.right) } }
 };
 try { App.buzzOn = localStorage.getItem('gg-buzz') !== 'off' } catch {}
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); App.offer = e; App.onOffer() });
