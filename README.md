@@ -51,7 +51,7 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | `emotes.js` | The six quick emotes. There is still nothing to type. |
 | `app.js`, `manifest.webmanifest` | The home screen icon (opens full screen and stays signed in), buzzing on phones that allow it, and the text of How to play. |
 | `names.js` | Which names are refused, and how other players' names are shown. |
-| `store.js` | Everything that talks to Firebase: signing in, saves, who is online. |
+| `store.js` | Everything that talks to Firebase: signing in, saves, who is online. How many are playing, on the sign-in screen, counts `here/`: anyone can read it, so it holds only times, never names. |
 | `firebase-config.js` | Which Firebase project to use. Public by design. |
 | `database.rules.json` | Who can read and write what. GitHub puts it into Firebase when a change reaches `main`. `tools/test-rules.js` tests it. |
 | `tools/check-rules.js` | Checks that the database will take every fish, bait, award, saved setting and shared name in the game, and that each fish and bait has a picture. GitHub runs it on every pull request (`.github/workflows/check.yml`). Run `node tools/check-rules.js` after adding one. |
