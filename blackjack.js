@@ -3,8 +3,8 @@
 // Only game coins, which can't be bought or cashed in. The table's screen, the bets and who runs the table are under "blackjack" in game.js.
 const Blackjack = (() => {
 // ---- all the numbers to change ----
-const DECKS = 6, SEATS = 4, CHIPS = [1, 5, 10, 25, 50, 100], TOP = 500, MOST = 9;      // MOST: a hand stops at this many cards. BETS, TURN and SURE are seconds to bet, to play and to answer, when others are waiting
-const BETS = 15, TURN = 25, SURE = 12, SHOW = 6;
+const DECKS = 6, SEATS = 4, CHIPS = [1, 5, 10, 25, 50, 100], TOP = 500, STAND = 14, MOST = 9;      // STAND: the dealer stops there. A real one stops at 17, and stopping sooner is what makes players win more (Erick's ask). If it changes, book() below and the odds text in game.js should too. MOST: a hand stops at this many cards. BETS, TURN and SURE are seconds to bet, to play and to answer, when others are waiting. SHOW: how long the end of a hand stays up
+const BETS = 15, TURN = 25, SURE = 12, SHOW = 3.5;
 // a card is 1 to 52: hearts, diamonds, spades, clubs, each ace to king. 53 is one lying face down
 const SUITS = ['heart', 'diamond', 'spade', 'club'], RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'], DOWN = 53, rank = c => (c - 1) % 13, suit = c => Math.floor((c - 1) / 13), worth = c => c === DOWN ? 0 : rank(c) ? Math.min(10, rank(c) + 1) : 11;
 function chance(n) { const b = new Uint32Array(1), top = 2 ** 32 - 2 ** 32 % n; do crypto.getRandomValues(b); while (b[0] >= top); return b[0] % n }      // every number equally likely
@@ -35,19 +35,19 @@ function act(t, what, coins = Infinity) {
   if (what === 4 && ok.split) { s.hands = [[c[0], t.shoe.pop()], [c[1], t.shoe.pop()]]; if (done(s, 0)) { t.hand = 0; next(t) } else t.step++; return true }
   return false;
 }
-// the dealer takes cards only when someone is still in, and stands on every 17
-const bust = c => total(c).n > 21, needs = t => live(t).some(s => !bj(s) && s.hands.some(c => !bust(c))) && !natural(t.dealer) && total(t.dealer).n < 17 && t.dealer.length < MOST;
+// the dealer takes cards only when someone is still in, and stops at STAND
+const bust = c => total(c).n > 21, needs = t => live(t).some(s => !bj(s) && s.hands.some(c => !bust(c))) && !natural(t.dealer) && total(t.dealer).n < STAND && t.dealer.length < MOST;
 // what a seat has put in, and what comes back for it once the dealer is done. A blackjack pays 3 to 2, rounded up, and insurance 2 to 1.
-// A tie pays the player like a win, which is what makes players win about 20% more hands (Erick's ask, 2026-12-26)
+// A tie gives the bet back (Erick's ask, 2026-12-26)
 const stake = s => s.bet * (s.hands.length + s.dbl[0] + s.dbl[1]) + s.ins;
 function settle(s, dealer) {
-  const d = total(dealer).n, dn = natural(dealer), res = s.hands.map((c, h) => { const n = total(c).n, b = s.bet * (1 + s.dbl[h]); if (bj(s)) return { k: 'bj', back: b + Math.ceil(b * 1.5) }; if (n > 21) return { k: 'bust', back: 0 }; if (dn) return { k: 'lose', back: 0 }; return d > 21 || n > d ? { k: 'win', back: b * 2 } : n === d ? { k: 'win', tie: true, back: b * 2 } : { k: 'lose', back: 0 } });
+  const d = total(dealer).n, dn = natural(dealer), res = s.hands.map((c, h) => { const n = total(c).n, b = s.bet * (1 + s.dbl[h]); if (bj(s)) return dn ? { k: 'push', back: b } : { k: 'bj', back: b + Math.ceil(b * 1.5) }; if (n > 21) return { k: 'bust', back: 0 }; if (dn) return { k: 'lose', back: 0 }; return d > 21 || n > d ? { k: 'win', back: b * 2 } : n === d ? { k: 'push', back: b } : { k: 'lose', back: 0 } });
   const ins = s.ins && dn ? s.ins * 3 : 0, back = res.reduce((a, r) => a + r.back, ins); return { res, ins, back, won: back - stake(s) };
 }
-// the computer players, and the advice in the tests: what most often does best. up: what the dealer shows
+// the computer players, and the advice in the tests: what most often does best against a dealer who stops at 14. up: what the dealer shows
 function book(c, up, may) {
-  const { n, soft } = total(c), u = worth(up), low = u < 7; if (may.split) { const w = worth(c[0]); if (w === 11 || w === 8 || (w === 2 || w === 3 || w === 7) && u < 8 || w === 6 && low || w === 9 && u !== 7 && u < 10) return 4 }
-  if (may.dbl && (n === 11 && u < 11 || n === 10 && u < 10 || n === 9 && !soft && u > 2 && low)) return 3; if (soft) return n >= 19 || n === 18 && u < 9 ? 2 : 1; return n >= 17 || n >= 13 && low || n === 12 && low && u > 3 ? 2 : 1;
+  const { n, soft } = total(c), u = worth(up); if (may.split) { const w = worth(c[0]); if (w === 11 || w === 8 && u < 9 || (w === 2 || w === 3 || w === 7 || w === 9) && u < 7) return 4 }
+  if (may.dbl && !soft && (n === 11 && u < 9 || n === 10 && u < 8)) return 3; if (soft) return n >= (u < 7 ? 17 : u === 9 ? 19 : 18) ? 2 : 1; return n >= (u < 6 ? 15 : 16) ? 2 : 1;
 }
 
 // ---- online: whole numbers under two letter names starting with w, which the database rules already take. wx is not one of them, it's where someone stands ----
@@ -83,6 +83,6 @@ function card(q, im, c, x, y, w, dots = 1) {
 function chip(q, im, i, x, y, r) { pic(q, im, 'chip' + i, x - r, y - r, r * 2); if (r > 8) { q.font = `400 ${Math.round(r * (CHIPS[i] > 99 ? .82 : 1))}px 'Jersey 20','Trebuchet MS',sans-serif`; q.textAlign = 'center'; q.fillStyle = '#141224'; q.fillText(CHIPS[i], x, y + r * .31) } }
 // a bet as a stack, the biggest chips at the bottom and no more than six
 function stack(q, im, n, x, y, r) { const l = []; for (let i = CHIPS.length - 1; i >= 0; i--) while (n >= CHIPS[i]) { l.push(i); n -= CHIPS[i] } l.slice(0, 6).forEach((c, i) => chip(q, im, c, x, y - i * r * .34, r)) }
-return { DECKS, SEATS, CHIPS, TOP, MOST, BETS, TURN, SURE, SHOW, DOWN, ART, FOOT, rank, worth, total, natural, split, bj, bust, shuffle, seat, table, fresh, live, deal, cover, can, done, next, act, needs, stake, settle, book, pack, shown, read, pic, card, chip, stack };
+return { DECKS, SEATS, CHIPS, TOP, STAND, MOST, BETS, TURN, SURE, SHOW, DOWN, ART, FOOT, rank, worth, total, natural, split, bj, bust, shuffle, seat, table, fresh, live, deal, cover, can, done, next, act, needs, stake, settle, book, pack, shown, read, pic, card, chip, stack };
 })();
 if (typeof module !== 'undefined') module.exports = Blackjack;

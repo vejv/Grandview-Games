@@ -4,7 +4,7 @@
 const Poker = (() => {
 // ---- all the numbers to change ----
 const SEATS = 6, SMALL = 5, BIG = 10, TOP = 500;          // the blinds, and the most anyone can put in during one hand
-const TURN = 25, SHOW = 7, SHOWDOWN = 10;                 // seconds to play when others are waiting, and how long the end of a hand stays up when everyone folded or when cards were shown
+const TURN = 25, SHOW = 3, SHOWDOWN = 5;                 // seconds to play when others are waiting, and how long the end of a hand stays up when everyone folded or when cards were shown
 // a card is 1 to 52 as in blackjack.js: hearts, diamonds, spades, clubs, each ace to king. 53 is one lying face down
 const DOWN = 53, ACE = 14, high = c => (c - 1) % 13 ? (c - 1) % 13 + 1 : ACE, suit = c => Math.floor((c - 1) / 13);
 function chance(n) { const b = new Uint32Array(1), top = 2 ** 32 - 2 ** 32 % n; do crypto.getRandomValues(b); while (b[0] >= top); return b[0] % n }      // every number equally likely
