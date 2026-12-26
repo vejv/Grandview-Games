@@ -3,7 +3,7 @@
 // Only game coins, which can't be bought or cashed in. The table's screen, the bets and who runs the table are under "blackjack" in game.js.
 const Blackjack = (() => {
 // ---- all the numbers to change ----
-const DECKS = 6, SEATS = 4, CHIPS = [1, 5, 10, 25, 50, 100], TOP = 500, STAND = 14, MOST = 9;      // STAND: the dealer stops there. A real one stops at 17, and stopping sooner is what makes players win more (Erick's ask). If it changes, book() below and the odds text in game.js should too. MOST: a hand stops at this many cards. BETS, TURN and SURE are seconds to bet, to play and to answer, when others are waiting. SHOW: how long the end of a hand stays up
+const DECKS = 6, SEATS = 4, CHIPS = [1, 5, 10, 25, 50, 100], TOP = 500, STAND = 17, MOST = 9;      // STAND: the dealer stops there, as in a real casino (Erick's ask, 2026-12-26). If it changes, book() below and the odds text in game.js should too. MOST: a hand stops at this many cards. BETS, TURN and SURE are seconds to bet, to play and to answer, when others are waiting. SHOW: how long the end of a hand stays up
 const BETS = 15, TURN = 25, SURE = 12, SHOW = 3.5;
 // a card is 1 to 52: hearts, diamonds, spades, clubs, each ace to king. 53 is one lying face down
 const SUITS = ['heart', 'diamond', 'spade', 'club'], RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'], DOWN = 53, rank = c => (c - 1) % 13, suit = c => Math.floor((c - 1) / 13), worth = c => c === DOWN ? 0 : rank(c) ? Math.min(10, rank(c) + 1) : 11;
@@ -44,10 +44,10 @@ function settle(s, dealer) {
   const d = total(dealer).n, dn = natural(dealer), res = s.hands.map((c, h) => { const n = total(c).n, b = s.bet * (1 + s.dbl[h]); if (bj(s)) return dn ? { k: 'push', back: b } : { k: 'bj', back: b + Math.ceil(b * 1.5) }; if (n > 21) return { k: 'bust', back: 0 }; if (dn) return { k: 'lose', back: 0 }; return d > 21 || n > d ? { k: 'win', back: b * 2 } : n === d ? { k: 'push', back: b } : { k: 'lose', back: 0 } });
   const ins = s.ins && dn ? s.ins * 3 : 0, back = res.reduce((a, r) => a + r.back, ins); return { res, ins, back, won: back - stake(s) };
 }
-// the computer players, and the advice in the tests: what most often does best against a dealer who stops at 14. up: what the dealer shows
+// the computer players, and the advice in the tests: what most often does best. up: what the dealer shows
 function book(c, up, may) {
-  const { n, soft } = total(c), u = worth(up); if (may.split) { const w = worth(c[0]); if (w === 11 || w === 8 && u < 9 || (w === 2 || w === 3 || w === 7 || w === 9) && u < 7) return 4 }
-  if (may.dbl && !soft && (n === 11 && u < 9 || n === 10 && u < 8)) return 3; if (soft) return n >= (u < 7 ? 17 : u === 9 ? 19 : 18) ? 2 : 1; return n >= (u < 6 ? 15 : 16) ? 2 : 1;
+  const { n, soft } = total(c), u = worth(up), low = u < 7; if (may.split) { const w = worth(c[0]); if (w === 11 || w === 8 || (w === 2 || w === 3 || w === 7) && u < 8 || w === 6 && low || w === 9 && u !== 7 && u < 10) return 4 }
+  if (may.dbl && (n === 11 && u < 11 || n === 10 && u < 10 || n === 9 && !soft && u > 2 && low)) return 3; if (soft) return n >= 19 || n === 18 && u < 9 ? 2 : 1; return n >= 17 || n >= 13 && low || n === 12 && low && u > 3 ? 2 : 1;
 }
 
 // ---- online: whole numbers under two letter names starting with w, which the database rules already take. wx is not one of them, it's where someone stands ----
