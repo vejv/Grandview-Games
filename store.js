@@ -58,8 +58,13 @@ const Store = {
     const s = await Promise.race([fb.get(fb.ref(D, 'players/' + id)), new Promise((_, no) => setTimeout(() => no(new Error('offline')), 10000))]);
     const d = s.val(), kept = box('gg-save-' + id);
     // this device closed before its last save went through, and nobody has played since
+    this._new = d ? null : id;
     return kept && d && kept.sess === d.sess && kept.turn === d.turn && kept.seen > d.seen ? kept : d;
   },
+  // A name belongs to one player. True when names/<key> says someone else has it, or one that looks the same
+  async taken(id, name) { const s = await fb.get(fb.ref(D, 'names/' + Names.key(name))).catch(() => null); return !!s?.exists() && s.val() !== id },
+  // takes back an account that was just made and has no save
+  async undo() { await fb.deleteUser(A.currentUser).catch(() => {}); this.uid = null },
   // stop this device when the same player starts on another one
   watch(id, sess) { this._off?.(); this._mine = sess; this._off = fb.onValue(fb.ref(D, 'players/' + id + '/sess'), s => { this._live = s.val(); this._check() }, () => {}) },
   _check() { if (this._off && !this._busy && this._live && this._live !== this._mine) this.onKick() },
@@ -76,7 +81,9 @@ const Store = {
     // offline, Firebase holds the write and sends it when the connection is back
     const wait = setTimeout(() => this.onStatus('Not saved yet. Waiting for the connection…'), 4000);
     let ok = true;
-    try { await fb.set(fb.ref(D, 'players/' + id), data) } catch { ok = false }
+    const plain = () => fb.set(fb.ref(D, 'players/' + id), data);
+    // a new player's first save takes the name in the same write. The rules refuse one without the other, or a name someone has
+    try { await (this._new === id ? fb.update(fb.ref(D), { ['players/' + id]: data, ['names/' + Names.key(data.name)]: id }).catch(plain) : plain()); this._new = null } catch { ok = false }
     clearTimeout(wait); this._busy = false;
     if (ok) { this.onStatus(''); if (!this._next) box('gg-save-' + id, null) }
     if (this._next) { const later = await this._pump(); return ok && later }

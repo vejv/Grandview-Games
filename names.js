@@ -36,9 +36,13 @@ function rude(name) {
   }
   return false;
 }
+// Two names with the same key count as the same name: capitals, spaces, dots, dashes and accents make no difference, and neither do I, l and 1, or O and 0, which look alike.
+// names/<key> in the database holds the player it belongs to. database.rules.json makes the key the same way, letter by letter in this order, so change both together (tools/check-rules.js compares them)
+const SAME = [[" .'’_-", ''], ['àáâãäåāăą', 'a'], ['æ', 'ae'], ['çćč', 'c'], ['ďđð', 'd'], ['èéêëēęě', 'e'], ['ğ', 'g'], ['ìíîïīı', 'i'], ['ñńň', 'n'], ['òóôõöøōő0', 'o'], ['œ', 'oe'], ['řŕ', 'r'], ['śšşș', 's'], ['ß', 'ss'], ['ťțţ', 't'], ['þ', 'th'], ['ùúûüūůű', 'u'], ['ýÿ', 'y'], ['źżž', 'z'], ['łi1', 'l']].flatMap(([from, to]) => [...from].map(c => [c, to]));
+const key = name => SAME.reduce((s, [a, b]) => s.replaceAll(a, b), String(name).toLowerCase());
 // why a new name can't be used, or '' when it can
 function problem(name) {
-  if (!/^[\p{Script=Latin}\p{M}\d .'’_-]+$/u.test(name) || !/\p{L}/u.test(name)) return 'Use letters, numbers and spaces for the name.';
+  if (!/^[\p{Script=Latin}\p{M}\d .'’_-]+$/u.test(name) || !/\p{L}/u.test(name) || !/^[a-z0-9]+$/.test(key(name))) return 'Use letters, numbers and spaces for the name.';
   return rude(name) ? 'That name can\'t be used here. Please pick a friendly one.' : '';
 }
 // how someone else's name is shown
@@ -46,6 +50,6 @@ const seen = new Map();
 function show(name) {
   name = String(name ?? '').slice(0, 14); if (!seen.has(name)) { if (seen.size > 500) seen.clear(); seen.set(name, name.trim() && !problem(name) ? name : 'Player') } return seen.get(name);
 }
-return { problem, show, rude, code };
+return { problem, show, rude, code, key, SAME };
 })();
 if (typeof module !== 'undefined') module.exports = Names;
