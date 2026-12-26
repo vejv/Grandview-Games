@@ -265,3 +265,7 @@ input::placeholder{color:#8fa6cf;opacity:1}
 .bj #bb{--s:calc(1.18*var(--big,1))}@media(max-height:480px){.bj #bb{--s:.98}}@media(max-width:400px){.bj #bb{--s:1.04}}
 @media(orientation:landscape) and (min-height:560px) and (max-height:820px) and (max-aspect-ratio:7/4){.bj #bbs{width:calc(104px*var(--s));height:calc(404px*var(--s))}.bj #bbs #b2,.bj #bbs #b3,.bj #bbs #b4{left:auto;right:calc(7px*var(--s));top:auto}.bj #bbs #b2{bottom:calc(114px*var(--s))}.bj #bbs #b3{bottom:calc(214px*var(--s))}.bj #bbs #b4{bottom:calc(314px*var(--s))}}
 @media(orientation:landscape) and (min-height:560px) and (max-height:640px) and (max-aspect-ratio:7/4){.bj #bb{--s:1.02}}
+/* picking a card table, and the list of what beats what */
+.tables canvas{max-width:190px}.beats{margin:4px 0 10px;padding-left:1.6em}.beats li{padding:1px 0}.beats small{margin-left:8px;opacity:.75}
+/* on a short phone held upright, the wave and sound buttons go down by the coins, so they don't cover a seat at the poker table */
+@media(orientation:portrait) and (max-height:760px){.holdem #right>div:has(#bMute){position:fixed;left:16px;right:auto;bottom:calc(112px + var(--sb))}}
