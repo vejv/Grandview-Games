@@ -284,7 +284,7 @@ const made = {}, look = id => LOOK[id] || LOOK.fall, rgb = c => [1, 3, 5].map(i 
 function keep(key, season, draw) { const k = key + season; if (made[k]) return made[k]; const old = Object.keys(made).filter(q => /^(hole|soil)/.test(q)); if (/^(hole|soil)/.test(k) && old.length > 7) delete made[old[0]]; return made[k] = draw() }      // only the last few holes' ground is kept, it's big
 // Erick's ground, made by golfground.py: five tiles of 128 dots side by side (rough, fairway, green, sand, water), four dots of it to one of turf's. The places in LANDS have theirs, the others are still drawn from LOOK.
 // Here it becomes nine kinds of ground, with the mowing stripes as lighter and darker ones, each also in smaller and smaller sizes (as far as one dot) for the ground further away. The picture is summer, and the other seasons are colored from it
-const LANDS = ['home', 'beach', 'desert', 'volcano', 'night'], KINDS = [[0, 0], [1, 6], [1, -6], [2, 5], [2, -5], [3, 0], [4, 0], [2, -16], [4, -14]], SIZES = [0, 1, 2, 3, 4, 5, 6, 7], STEP = SIZES.map(l => (16384 - (16384 >> 2 * l)) * 4 / 3 | 0), ALL = STEP[7] + 1, FLAT = 255;
+const LANDS = ['home', 'beach', 'desert', 'volcano', 'night', 'candy'], KINDS = [[0, 0], [1, 6], [1, -6], [2, 5], [2, -5], [3, 0], [4, 0], [2, -16], [4, -14]], SIZES = [0, 1, 2, 3, 4, 5, 6, 7], STEP = SIZES.map(l => (16384 - (16384 >> 2 * l)) * 4 / 3 | 0), ALL = STEP[7] + 1, FLAT = 255;
 const land = season => { const id = LOOK[season] && !WORLDS[season] ? 'home' : season; return LANDS.includes(id) && Golf.land(id) };
 function tiles(season) {
   const img = land(season); if (!img) return null;
