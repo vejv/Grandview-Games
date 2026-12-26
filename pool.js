@@ -98,12 +98,12 @@ return { L, W, R, STEP, SPOT, CLOCK, LEVELS, POCKETS, start, shoot, step, place,
 // Past the room's ends goes plain wall, so the view can go on until no button covers the rider.
 // The building on the map is img/cocohouse.webp, cut by mapbuildings.py: 3.2 pixels to a map dot
 const Coco = (() => {
-const ID = 'cocos', W = 800, WALL = 130, FEET = 164, DOOR = 44, SLOT = 718, THINGS = [0, 0, 2400, 495], LOW = [0, 703, 1299, 213], FLOOR = [580, 499, 1354, 192], SMALL = [650, 310, 208, 336], HOUSE = [0, 0, 384, 196], LOGO = [1940, 499, 456, 182], AT = { x: 865, y: 338, sign: [858, 266] };
+const ID = 'cocos', W = 950, WALL = 130, FEET = 164, DOOR = 44, SLOT = 718, CARDS = 871, STOOLS = [823, 855, 887, 919], THINGS = [0, 0, 2400, 495], LOW = [0, 703, 1299, 213], FLOOR = [580, 499, 1354, 192], SMALL = [650, 310, 208, 336], HOUSE = [0, 0, 384, 196], LOGO = [1940, 499, 456, 182], AT = { x: 865, y: 338, sign: [858, 266] };
 if (typeof SPOTART !== 'undefined') SPOTART.cocos = HOUSE;
 // its front steps are level with the bike park's gate, and the same kind of walk (WALK in img/spots.webp) leads down to the road, where you stop to go in
 const SPOT = ['cocos', 789.7, 268.5], WALK = { from: [182, 565, 38, 46], at: [859, 323, 11.9, 17.1] }, near = (x, y) => x > 846 && x < 884 && y > 322 && y < 357;
 // X, Y: where the wall's foot starts on the screen. z: how big a room dot is, best a whole number. h: how far down the floor goes. wire: draws a strand of lights between two points
-function draw({ q, X, Y, z, h, im, boards, slots, wire }) {
+function draw({ q, X, Y, z, h, im, boards, slots, cards, wire, T = 0 }) {
   const R = (x, y, w, H, c) => { const a = Math.round(X + x * z), b = Math.round(Y + (y - WALL) * z); q.fillStyle = c; q.fillRect(a, b, Math.round(X + (x + w) * z) - a, Math.round(Y + (y + H - WALL) * z) - b) };
   const pic = (box, x, y, w = box[2] / 3, i = im) => { const a = Math.round(X + x * z), b = Math.round(Y + (y - WALL) * z), c = Math.round(X + (x + w) * z), d = Math.round(Y + (y + w * box[3] / box[2] - WALL) * z); if (c > 0 && a < q.canvas.width && d > 0) q.drawImage(i, ...box, a, b, c - a, d - b) };
   // a picture that repeats: its very edge is left out and the next one starts a dot early, so no line shows between them
@@ -115,8 +115,11 @@ function draw({ q, X, Y, z, h, im, boards, slots, wire }) {
   for (let y = -12; y > top; y -= 54) { R(-192, y - 1, W + 384, 9, '#141224'); R(-192, y, W + 384, 7, '#6d3d1e'); R(-192, y, W + 384, 1, '#bb7c42'); R(-192, y + 6, W + 384, 1, '#4a2716') } if (top < -96) for (const x of [120, 510]) { for (const k of [30, 120]) R(x + k, top, 1, -top - 74, '#141224'); pic(LOGO, x, -84) }
   for (let x = -192; x < W + 192; x += 433) tile(LOW, x, 59, 433); if (wire) for (let x = -192; x < W + 192; x += 64) wire(X + x * z, Y + (2 - WALL) * z, X + (x + 64) * z, Y + (2 - WALL) * z);
   pic(THINGS, -8, 3); for (const x of [650, 723]) { R(x, 163, 64, 3, '#5a3218'); pic(SMALL, x, 53, SMALL[2] / 3, slots) }
-  say('WELCOME', 37, 25, 11, '#fff3d6'); say('DARTS', 194, 87.4, 8, '#fff3d6'); say('POOL', 405.5, 90, 8, '#fff3d6'); say('SLOTS', 719, 35, 18, '#ffd23e'); q.restore();
+  say('WELCOME', 37, 25, 11, '#fff3d6'); say('DARTS', 194, 87.4, 8, '#fff3d6'); say('POOL', 405.5, 90, 8, '#fff3d6'); say('SLOTS', 719, 35, 18, '#ffd23e');
+  // the blackjack table, under a sign like the slots'. The monkey deals
+  if (cards) { const A = Blackjack.ART, k = 51 / Blackjack.FOOT; pic([2064, 0, 240, 146], CARDS - 40, 3); say('BLACKJACK', CARDS, 33, 12.5, '#ffd23e'); pic(A[wire && T % 4.3 < .14 ? 'blink' : 'rest'], CARDS - 230 * k, 124 - 51, 460 * k, cards); R(CARDS - 58, 162, 116, 3, '#5a3218'); pic(A.stand, CARDS - 66, 122.5, 132, cards); for (const x of STOOLS) { R(x - 11, 164, 22, 2, '#5a3218'); pic(A.stool, x - 11.5, 128.5, 23, cards) } }
+  q.restore();
 }
-return { ID, W, WALL, FEET, DOOR, SLOT, LOGO, FLOOR, AT, SPOT, WALK, near, draw };
+return { ID, W, WALL, FEET, DOOR, SLOT, CARDS, STOOLS, LOGO, FLOOR, AT, SPOT, WALK, near, draw };
 })();
 if (typeof module !== 'undefined') module.exports = Pool;
