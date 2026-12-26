@@ -5,7 +5,8 @@
 if (typeof module !== 'undefined') module.exports = {};
 const Pool = (() => {
 const L = 200, W = 100, R = 2.9, STEP = 1 / 240, SPOT = [50, 50], FOOT = [146, 50], TOP = 330, LOW = 36;
-const POCKETS = [[-.8, -.8, 6.5], [100, -2.2, 5], [200.8, -.8, 6.5], [-.8, 100.8, 6.5], [100, 102.2, 5], [200.8, 100.8, 6.5]], MOUTH = 4.7;
+// each pocket: where a ball falls in, how near is near enough, and the middle of its hole in the picture
+const POCKETS = [[-.8, -.8, 6.5, -3.4, -4], [100, -2.2, 5, 100, -5], [200.8, -.8, 6.5, 203.4, -4], [-.8, 100.8, 6.5, -3.4, 104], [100, 102.2, 5, 100, 105], [200.8, 100.8, 6.5, 203.4, 104]], MOUTH = 4.7;
 const COLORS = ['#fffaf0', '#ffc81e', '#2458d8', '#e0202c', '#7a35c8', '#ff7a1e', '#1f8f4a', '#8f1f2c', '#17151f'], color = n => COLORS[n > 8 ? n - 8 : n];
 const CLOCK = 45, LEVELS = [{ n: 'Easy', sd: 2.3 }, { n: 'Medium', sd: 1 }, { n: 'Hard', sd: .32 }];
 const sin = a => { a %= 6.283185307179586; if (a > 3.141592653589793) a -= 6.283185307179586; if (a < -3.141592653589793) a += 6.283185307179586; if (a > 1.5707963267948966) a = 3.141592653589793 - a; if (a < -1.5707963267948966) a = -3.141592653589793 - a; const q = a * a; return a * (1 - q / 6 * (1 - q / 20 * (1 - q / 42 * (1 - q / 72 * (1 - q / 110 * (1 - q / 156)))))) }, cos = a => sin(a + 1.5707963267948966);
@@ -76,29 +77,19 @@ function read(g) {
 // take a friend's table as it was before their shot
 function load(g, q) { q.b.forEach((o, i) => Object.assign(g.b[i], { x: o.x, y: o.y, in: o.in, vx: 0, vy: 0 })); g.turn = q.turn; g.own = q.own; g.hand = q.hand; g.brk = q.brk; g.seq = q.seq - 1; g.over = false }
 
-// ---- the pictures. The table is made dot by dot: few colors, hard edges, dithered shading. The balls and the cue are Erick's, img/poolballs.webp, cut by cocoballs.py ----
-const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k)), BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], DARK = [20, 18, 36], CREAM = [255, 250, 240];
-function paint(w, h, f) { const c = document.createElement('canvas'), q = c.getContext('2d'); c.width = w; c.height = h; const D = q.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = f(x, y, BAYER[(y & 3) * 4 + (x & 3)] / 16 + .03); if (k) { const i = (y * w + x) * 4; D.data[i] = k[0]; D.data[i + 1] = k[1]; D.data[i + 2] = k[2]; D.data[i + 3] = 255 } } q.putImageData(D, 0, 0); return c }
+// ---- the pictures, all Erick's. The balls and the cue are img/poolballs.webp, cut by cocoballs.py ----
 function ball(q, n, x, y, r, im) { q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high'; r = Math.max(3, r) * 1.06; q.drawImage(im, n * 64, 0, 64, 64, x - r, y - r, r * 2, r * 2) }
-let kept = null;
-// X, Y: where the cloth's corner is on the screen. s: how big a table dot is. tall: the table stands on end, and you break from the bottom. Drawn two screen dots to a pixel
-function table(q, X, Y, s, tall, logo) {
-  const key = [s, tall, !!logo].join(), w = (tall ? W : L) * s, h = (tall ? L : W) * s, m = Math.round(8 * s / 2) * 2; if (kept?.key !== key) {
-    const U = s / 2, o = m / 2, cw = Math.round(w / 2), ch = Math.round(h / 2), wood = ['#4a2716', '#6d3d1e', '#945a2c', '#bb7c42', '#dca566'].map(rgb), cloth = ['#0c4a66', '#14789a', '#1c8fae', '#28a8c4', '#5fcfe0'].map(rgb), gold = ['#8a5a10', '#ffc81e', '#ffe98a'].map(rgb), diamonds = []; for (let i = 1; i < 8; i++) if (i !== 4) diamonds.push([i * 25, -4.6], [i * 25, 104.6]); for (let i = 1; i < 4; i++) diamonds.push([-4.6, i * 25], [204.6, i * 25]);
-    let mark = null; if (logo) { const W0 = Math.min(logo.box[2], Math.round(Math.min(cw, ch * 1.6) * .8)), H0 = Math.round(W0 * logo.box[3] / logo.box[2]), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = cw; c.height = ch; g.imageSmoothingEnabled = false; g.drawImage(logo.im, ...logo.box, Math.round((cw - W0) / 2), Math.round((ch - H0) / 2), W0, H0); mark = g.getImageData(0, 0, cw, ch).data }
-    const c = paint(cw + o * 2 + 2, ch + o * 2 + 2, (px, py, t) => {
-      const a = px - o - 1, b = py - o - 1, x = (tall ? ch - b : a) / U, y = (tall ? a : b) / U, out = Math.max(-a, a - cw + 1, -b, b - ch + 1), ex = Math.min(px, cw + o * 2 + 1 - px), ey = Math.min(py, ch + o * 2 + 1 - py), edge = Math.min(ex, ey); if (ex + ey < 3) return null; if (!edge || ex + ey === 3) return DARK;
-      for (const [hx, hy, r] of POCKETS) { const d = Math.hypot(x - hx, y - hy), big = r > 6 ? 5.2 : 4.3; if (d < big) return d < big - 1.6 ? [8, 6, 14] : DARK; if (d < big + 1.5 && out > 0) return gold[d < big + .7 ? 0 : a + b < cw / 2 ? 2 : 1] }
-      if (out > 0) { if (diamonds.some(([p, q]) => Math.abs(p - x) + Math.abs(q - y) < 1.1)) return gold[2]; if (out <= Math.max(1, Math.round(1.6 * U))) return out === 1 ? DARK : cloth[py < ch / 2 ? 0 : 1]; const lit = ex <= ey ? px < cw / 2 : py < ch / 2, g = Math.sin((ex < ey ? py : px) * .35 + Math.floor(edge) * 2.1); return wood[edge === 1 ? lit ? 4 : 1 : g > .75 ? 1 : g + t > .7 ? 2 : lit ? 3 : 2] }
-      if (mark && mark[(b * cw + a) * 4 + 3]) { const i = (b * cw + a) * 4, v = mark[i] + mark[i + 1] + mark[i + 2]; if (v > 90) return v > 380 ? [40, 160, 190] : [32, 148, 178]; return cloth[1] }
-      if (Math.abs(x - 50) < .35) return cloth[4]; if (Math.hypot(x - FOOT[0], y - FOOT[1]) < 1) return cloth[4]; const shade = Math.min(a, b, cw - a, ch - b) < 2 * U ? .4 : .62 + .3 * (1 - Math.hypot((a - cw / 2) / cw, (b - ch / 2) / ch) * 1.7); return cloth[shade > t ? 2 : 1] });
-    kept = { key, c, o: m + 2 };
-  }
-  q.imageSmoothingEnabled = false; q.drawImage(kept.c, Math.round(X - kept.o), Math.round(Y - kept.o), kept.c.width * 2, kept.c.height * 2);
+// Erick's table, img/pooltable.webp, cut by cocotop.py at 6.78 pixels to a table dot, with the name for its cloth below it.
+// X, Y: where the cloth's corner is on the screen. s: how big a table dot is. tall: the table stands on end, and you break from the bottom
+const DOTS = 6.78, EDGE = [126 / DOTS, 120 / DOTS], TABLE = [0, 0, 1609, 922], NAME = [0, 926, 714, 320];
+function table(q, X, Y, s, tall, im) {
+  q.save(); q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high'; q.translate(X, Y); if (tall) { q.translate(0, L * s); q.rotate(-Math.PI / 2) } q.scale(s, s); q.drawImage(im, ...TABLE, -EDGE[0], -EDGE[1], TABLE[2] / DOTS, TABLE[3] / DOTS);
+  q.save(); q.translate(L / 2, W / 2); if (tall) q.rotate(Math.PI / 2); const w = tall ? 80 : 92, h = w * NAME[3] / NAME[2]; q.drawImage(im, ...NAME, -w / 2, -h / 2, w, h); q.restore();
+  q.fillStyle = '#ffffff50'; q.fillRect(SPOT[0] - .25, 0, .5, W); q.beginPath(); q.arc(...FOOT, 1, 0, 7); q.fill(); q.restore();
 }
 // a cue, from the tip at x,y back along the way it points
 function stick(q, x, y, dx, dy, len, im) { q.save(); q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high'; q.translate(x, y); q.rotate(Math.atan2(dy, dx)); q.drawImage(im, 0, 66, 700, 32, 0, -len * .0225, len, len * .045); q.restore() }
-return { L, W, R, STEP, SPOT, CLOCK, LEVELS, POCKETS, start, shoot, step, place, free, legal, group, left, onEight, look, pick, angle, pack, read, load, ball, table, stick, color, kind };
+return { L, W, R, STEP, SPOT, CLOCK, LEVELS, POCKETS, start, shoot, step, place, free, legal, group, left, onEight, look, pick, angle, pack, read, load, ball, table, stick, EDGE, color, kind };
 })();
 
 // ---------- Coco's, by the bike park ----------
