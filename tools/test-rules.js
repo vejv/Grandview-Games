@@ -17,6 +17,8 @@ const rank = more => ({ n: 'Ann', av: 'cj', lv: 1, s: 's1', j: 1, up: 1, a: { i:
   ok('new items with an x id save', await ask('PATCH', mine + '/equip', ann.token, { x1: '1', xab: '2' }) === 200);
   ok('others can see them ride', await ask('PUT', `online/${ann.id}/s1`, ann.token, out()) === 200 && await ask('GET', 'online', bob.token) === 200);
   ok('the Leader Board takes their record', await ask('PUT', 'board/' + ann.id, ann.token, rank({ x: { x1: { v: 1 } }, g: { first: 1, x1: 1 }, b: { bait0: 1, x1: 1 } })) === 200 && await ask('GET', 'board', bob.token) === 200);
+  ok('a rider is counted for the sign-in screen, and anyone can read the count', await ask('PUT', 'here/s1', ann.token, { '.sv': 'timestamp' }) === 200 && await ask('GET', 'here') === 200);
+  ok('and no longer counted after leaving', await ask('DELETE', 'here/s1', ann.token) === 200);
   // what nobody may do
   ok('refused: reading someone else\'s save', await ask('GET', mine, bob.token) === 401);
   ok('refused: listing all saves', await ask('GET', 'players', bob.token) === 401);
@@ -26,6 +28,9 @@ const rank = more => ({ n: 'Ann', av: 'cj', lv: 1, s: 's1', j: 1, up: 1, a: { i:
   ok('refused: riding as someone else', await ask('PUT', `online/${ann.id}/s1`, bob.token, out()) === 401);
   ok('refused: erasing a save', await ask('DELETE', mine, bob.token) === 401 && await ask('DELETE', mine, ann.token) === 401);
   for (const p of ['', 'players', 'board', 'online', mine]) ok('refused without signing in: ' + (p === mine ? 'a save' : p || 'everything'), await ask('GET', p) === 401);
+  ok('refused: being counted without signing in', await ask('PUT', 'here/s1', undefined, { '.sv': 'timestamp' }) === 401);
+  ok('refused: being counted twice', await ask('PUT', 'here/other', ann.token, { '.sv': 'timestamp' }) === 401 && await ask('PUT', 'here/s1', bob.token, { '.sv': 'timestamp' }) === 401);
+  ok('refused: anything but the time in the count', await ask('PUT', 'here/s1', ann.token, 'Ann') === 401 && await ask('PUT', 'here/s1', ann.token, { n: 'Ann' }) === 401 && await ask('PUT', 'here/s1', ann.token, 5) === 401);
   ok('refused: a place that doesn\'t exist', await ask('PUT', 'anything', ann.token, 1) === 401);
   ok('refused: an older device overwriting', await ask('PUT', mine, ann.token, save({ sess: 'old', turn: 1 })) === 401);
   ok('refused: a changed name', await ask('PATCH', mine, ann.token, { name: 'Bob' }) === 401);
