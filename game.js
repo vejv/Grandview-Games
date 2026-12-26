@@ -199,6 +199,11 @@ function faceCanvas(av, name = 'face0') { const c = el('canvas', { width: 60, he
 function drawFace(c, av, name) { const x = c.getContext('2d'), [sx, sy, w] = pose(av, name).r; x.imageSmoothingEnabled = false; x.clearRect(0, 0, 60, 60); x.drawImage(IMG[av], sx + 4, sy, w - 8, w - 8, 0, 0, 60, 60) }
 
 // ---------- signing in ----------
+const VERSION = document.currentScript?.src.match(/v=(\d+)/)?.[1];      // the ?v= number in index.html, so it's always the version this page really has
+// under the sign-in screens: how many are playing right now, and the version
+const outLine = el('p', { id: 'out', role: 'status' }), startFoot = () => { Net.watchOut(); showOut(); return el('div', { cls: 'foot' }, outLine, VERSION && el('p', {}, 'Version ' + VERSION)) };
+function showOut() { const n = Net.on ? Net.out : null; setText(outLine, n === null ? '' : !n ? 'Nobody is playing right now' : n >= CROWD ? `Full, ${CROWD} of ${CROWD} playing` : `${n} of ${CROWD} playing right now`); outLine.classList.toggle('some', n > 0) }
+Net.onOut = () => { if (scene === 'title') showOut() };
 let slow = false;
 const known = () => (box('gg-known') || []).filter(k => typeof k?.name === 'string');   // players who have signed in on this device
 function remember() { const k = { name: P.name, av: P.av, lvl: P.lvl, coins: P.coins }; box('gg-known', [k, ...known().filter(o => o.name.toLowerCase() !== k.name.toLowerCase())].slice(0, 6)) }
@@ -216,7 +221,7 @@ function titleScreen() {
       el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: () => helpScreen(0) }, 'How to play'), canInstall() && el('button', { cls: 'alt', on: installScreen }, 'Put it on your home screen')));
   }
   const crew = CREW.map((a, i) => { const c = el('canvas', { width: 78, height: 76 }); spr(c.getContext('2d'), a, 'side' + i * 2 % 8, 39, 74); return c });
-  show('title', el('div', { cls: 'start' }, el('div', { cls: 'crew', 'aria-hidden': 'true' }, ...crew), el('h1', {}, 'Grandview Games'), win));
+  show('title', el('div', { cls: 'start' }, el('div', { cls: 'crew', 'aria-hidden': 'true' }, ...crew), el('h1', {}, 'Grandview Games'), win, Store.ready ? startFoot() : VERSION && el('div', { cls: 'foot' }, el('p', {}, 'Version ' + VERSION))));
 }
 // the PINs people try first: all one number, a pair twice, counting up or down, and years
 const easyPin = p => /^(\d)\1*$/.test(p) || /^(\d\d)\1+$/.test(p) || /^(19|20)\d\d$/.test(p) || '01234567890'.includes(p) || '09876543210'.includes(p) || p === '2580';
@@ -227,7 +232,7 @@ const nameField = () => el('input', { id: 'name', maxLength: 14, autocomplete: '
 function nameForm(isNew, known) {
   const err = el('p', { cls: 'err', role: 'alert' }), name = known ? null : nameField(), pin = pinField(), go = el('button', { type: 'submit' }, isNew ? 'Next' : 'Sign in');
   if (isNew) name.placeholder = 'A nickname is fine';
-  show('title', el('form', { cls: 'win', noValidate: true, on: async e => {
+  show('title', el('div', { cls: 'start' }, el('form', { cls: 'win', noValidate: true, on: async e => {
     e.preventDefault(); if (go.disabled) return;
     const n = known || name.value.normalize('NFKC').trim().replace(/\s+/g, ' ');
     if (!n) { err.textContent = 'Type a name first.'; return name.focus() }
@@ -243,7 +248,7 @@ function nameForm(isNew, known) {
     go.disabled = false;
   } }, el('h2', {}, isNew ? 'New player' : known ? 'Hi, ' + known : 'Welcome back'), name && el('label', {}, 'Name', name), el('label', {}, isNew ? 'Make up a PIN, 4 to 8 numbers' : 'Your PIN', pin),
     isNew && el('p', { cls: 'soft' }, 'Everyone playing can see the name, so use a nickname, not your full name. You need the name and PIN to play on another phone. Don\'t use the PIN from a phone or a bank card, and don\'t share it.'), err,
-    el('div', { cls: 'rowb' }, go, el('button', { type: 'button', cls: 'alt', on: titleScreen }, 'Back'))));
+    el('div', { cls: 'rowb' }, go, el('button', { type: 'button', cls: 'alt', on: titleScreen }, 'Back'))), startFoot()));
   (name || pin).focus();
 }
 const signInScreen = name => nameForm(false, name), newScreen = () => nameForm(true);
@@ -281,7 +286,7 @@ async function enter(id, d, err, resume) {
   ['pondmap', 'pondback', 'pondbank', 'covemap', 'coveback', 'covebank', 'autumnmap', 'autumnback', 'autumnbank', 'heritagemap', 'heritageback', 'back', 'cover'].forEach((n, i) => setTimeout(() => IMG[n], 3000 + i * 600));      // paint the season onto the rest while nothing much is happening
   goTo(0); Object.assign(me, { x: HOME[0], y: HOME[1], dir: 'down', mv: false }); catches = 0; lastFish = null; F.st = 'idle';
   C = R = lineup = null; said.clear(); emoted = 0; $('emotes').hidden = true; invited.clear(); called.clear(); const cup = Cup.load(P.equip.cup, Net.now()); if (cup) cupJoin(cup.at, cup.k, cup.s); else delete P.equip.cup;      // back in the one I was in
-  scene = 'ride'; $('hud').hidden = false; hide(); hud(); tune([392, 523, 659, 784]); if (!d.sess) helpScreen(0);      // the first time out
+  scene = 'ride'; Net.unwatchOut(); $('hud').hidden = false; hide(); hud(); tune([392, 523, 659, 784]); if (!d.sess) helpScreen(0);      // the first time out
   if (d.sess) toast(P.bucket.length ? 'Welcome back, ' + P.name + '!' : 'Ride to Grandview Pond and catch some fish, ' + P.name + '!', 4500);
   return true;
 }
