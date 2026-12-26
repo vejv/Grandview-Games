@@ -96,12 +96,12 @@ return { L, W, R, STEP, SPOT, CLOCK, LEVELS, POCKETS, start, shoot, step, place,
 // All Erick's pictures. img/cocoroom.webp, made by cocoinside.py, has 3 pixels to a room dot: THINGS, what hangs or stands in the room, blank where a
 // name is written; LOW, the wall from the stripe down; FLOOR; and LOGO, the Coco's lettering. The boards above the stripe are the garage's, img/room.webp.
 // Past the room's ends goes plain wall, so the view can go on until no button covers the rider.
-// The building on the map is img/cocohouse.webp, cut by cocohouse.py: 3.2 pixels to a map dot
+// The building on the map is img/cocohouse.webp, cut by mapbuildings.py: 3.2 pixels to a map dot
 const Coco = (() => {
-const ID = 'cocos', W = 800, WALL = 130, FEET = 164, DOOR = 44, SLOT = 718, THINGS = [0, 0, 2400, 495], LOW = [0, 703, 1299, 213], FLOOR = [580, 499, 1354, 192], SMALL = [650, 310, 208, 336], HOUSE = [0, 0, 384, 196], LOGO = [1940, 499, 456, 182], AT = { x: 865, y: 338, sign: [865, 260] };
+const ID = 'cocos', W = 800, WALL = 130, FEET = 164, DOOR = 44, SLOT = 718, THINGS = [0, 0, 2400, 495], LOW = [0, 703, 1299, 213], FLOOR = [580, 499, 1354, 192], SMALL = [650, 310, 208, 336], HOUSE = [0, 0, 384, 196], LOGO = [1940, 499, 456, 182], AT = { x: 865, y: 338, sign: [858, 266] };
 if (typeof SPOTART !== 'undefined') SPOTART.cocos = HOUSE;
 // its front steps are level with the bike park's gate, and the same kind of walk (WALK in img/spots.webp) leads down to the road, where you stop to go in
-const SPOT = ['cocos', 805, 264], WALK = { from: [182, 565, 38, 46], at: [859, 325.5, 11.9, 14.6] }, near = (x, y) => x > 846 && x < 884 && y > 322 && y < 357;
+const SPOT = ['cocos', 789.7, 268.5], WALK = { from: [182, 565, 38, 46], at: [859, 323, 11.9, 17.1] }, near = (x, y) => x > 846 && x < 884 && y > 322 && y < 357;
 // X, Y: where the wall's foot starts on the screen. z: how big a room dot is, best a whole number. h: how far down the floor goes. wire: draws a strand of lights between two points
 function draw({ q, X, Y, z, h, im, boards, slots, wire }) {
   const R = (x, y, w, H, c) => { const a = Math.round(X + x * z), b = Math.round(Y + (y - WALL) * z); q.fillStyle = c; q.fillRect(a, b, Math.round(X + (x + w) * z) - a, Math.round(Y + (y + H - WALL) * z) - b) };
