@@ -282,12 +282,32 @@ const LOOK = {
 };
 const made = {}, look = id => LOOK[id] || LOOK.fall, rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), sheet = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c };
 function keep(key, season, draw) { const k = key + season; if (made[k]) return made[k]; const old = Object.keys(made).filter(q => /^(hole|soil)/.test(q)); if (/^(hole|soil)/.test(k) && old.length > 7) delete made[old[0]]; return made[k] = draw() }      // only the last few holes' ground is kept, it's big
+// Erick's ground, made by golfground.py: five tiles of 128 dots side by side (rough, fairway, green, sand, water), four dots of it to one of turf's. The places in LANDS have theirs, the others are still drawn from LOOK.
+// Here it becomes nine kinds of ground, with the mowing stripes as lighter and darker ones, each also in smaller and smaller sizes (as far as one dot) for the ground further away. The picture is summer, and the other seasons are colored from it
+const LANDS = ['home', 'beach', 'desert', 'volcano', 'night', 'candy'], KINDS = [[0, 0], [1, 6], [1, -6], [2, 5], [2, -5], [3, 0], [4, 0], [2, -16], [4, -14]], SIZES = [0, 1, 2, 3, 4, 5, 6, 7], STEP = SIZES.map(l => (16384 - (16384 >> 2 * l)) * 4 / 3 | 0), ALL = STEP[7] + 1, FLAT = 255;
+const land = season => { const id = LOOK[season] && !WORLDS[season] ? 'home' : season; return LANDS.includes(id) && Golf.land(id) };
+function tiles(season) {
+  const img = land(season); if (!img) return null;
+  return keep('tiles', season, () => {
+    const q = sheet(640, 128).getContext('2d', { willReadFrequently: true }), o = new Uint32Array(ALL * KINDS.length), F = new Float32Array(ALL * 3); q.drawImage(img, 0, 0); const D = q.getImageData(0, 0, 640, 128).data, mid = c => [0, 1, 2].map(i => c.reduce((a, k) => a + rgb(k)[i], 0) / c.length), own = ['rough', 'fair', 'green', 'sand', 'water'], grandview = !WORLDS[season], home = grandview && season !== 'summer', avg = [];
+    KINDS.forEach(([t, add], k) => {
+      const more = add + (t === 1 ? grandview ? 12 : season === 'night' ? 30 : 0 : 0);      // a little lighter than his in Grandview and Starlight, so the fairway is easy to tell from the rough
+      const m = [0, 0, 0]; for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) for (let i = 0; i < 3; i++) m[i] += D[(y * 640 + t * 128 + x) * 4 + i] / 16384;
+      const from = season === 'winter' && t === 1 ? m : mid(LOOK.summer[own[t]].slice(0, 2)), to = mid(look(season)[own[t]].slice(0, 2)), snow = home && season === 'winter' && !t, white = snow && mid([LOOK.winter.rough[0]]);
+      for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) { const a = (y * 640 + t * 128 + x) * 4, l = snow && (D[a] - m[0] + D[a + 1] - m[1] + D[a + 2] - m[2]) / 3; for (let i = 0; i < 3; i++) F[(y * 128 + x) * 3 + i] = more + (snow ? white[i] + l * (i === 2 ? .3 : .45) : home ? D[a + i] + to[i] - from[i] : D[a + i]) }      // in winter the grass shows only as soft shadows in the snow
+      for (const l of SIZES.slice(1)) { const n = 128 >> l, w = n * 2; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) for (let i = 0; i < 3; i++) { const a = (STEP[l - 1] + y * 2 * w + x * 2) * 3 + i; F[(STEP[l] + y * n + x) * 3 + i] = (F[a] + F[a + 3] + F[a + w * 3] + F[a + w * 3 + 3]) / 4 } }
+      for (let j = 0; j < ALL; j++) { const p = i => clamp(Math.round(F[j * 3 + i]), 0, 255); o[k * ALL + j] = (255 << 24 | p(2) << 16 | p(1) << 8 | p(0)) >>> 0 } avg[k] = '#' + [0, 1, 2].map(i => clamp(Math.round(F[STEP[7] * 3 + i]), 0, 255).toString(16).padStart(2, '0')).join('');
+    }); return { o, avg };
+  });
+}
+// the color of a kind of ground all together, and what soil and turf are kept under: they're made again once the picture is here
+const tone = (season, k, else_) => tiles(season)?.avg[k] || else_, as = season => season + (land(season) ? '+' : '');
 // the ground of a hole
 function turf(h, season) {
-  return keep('hole' + h.i, season, () => {
-    const L = look(season), w = W / 2, H = h.H / 2 | 0, c = sheet(w, H), q = c.getContext('2d'), D = q.createImageData(w, H), a = D.data, is = new Array(w * H), C = {}, col = s => C[s] ??= rgb(s); for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < w; x++, i++) is[i] = ground(h, x * 2, y * 2);
+  return keep('hole' + h.i, as(season), () => {
+    const Z = tiles(season), M = Z && new Uint8Array((W / 2) * (h.H / 2 | 0)), L = look(season), w = W / 2, H = h.H / 2 | 0, c = sheet(w, H), q = c.getContext('2d'), D = q.createImageData(w, H), a = D.data, is = new Array(w * H), C = {}, col = s => C[s] ??= rgb(s); for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < w; x++, i++) is[i] = ground(h, x * 2, y * 2);
     for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < w; x++, i++) {
-      const t = is[i], up = is[i - w] ?? t, dn = is[i + w] ?? t, side = x && is[i - 1] !== t || x < w - 1 && is[i + 1] !== t, r = hash(x, y), big = hash(x >> 2, y >> 2); let k;
+      let K = 0; const t = is[i], up = is[i - w] ?? t, dn = is[i + w] ?? t, side = x && is[i - 1] !== t || x < w - 1 && is[i + 1] !== t, r = hash(x, y), big = hash(x >> 2, y >> 2); let k;
       if (t === 'green') k = h.par === 3 && Math.abs(Math.hypot(x * 2 - h.pin[0], y * 2 - h.pin[1]) - NEAR) < 1.2 ? '#ffffff' : L.green[((x + y >> 3) + (x - y >> 3)) & 1]; else if (t === 'fringe') k = L.fringe; else if (t === 'tee') k = L.green[x >> 3 & 1];
       else if (t === 'fair') k = r < .012 ? L.fringe : L.fair[(y + Math.round((x - w / 2) * .35)) / 11 & 1];
       else if (t === 'sand') k = up !== 'sand' || is[i - 2 * w] !== 'sand' ? L.lip : r < .1 ? L.sand[1] : r > .93 ? L.sand[2] : L.sand[0];
@@ -295,9 +315,13 @@ function turf(h, season) {
       else k = r < .012 ? L.speck[x & 1] : hash(x >> 1, y >> 1) < .05 ? L.dot || L.dark : big < .22 ? L.rough[1] : big > .84 ? L.rough[2] : L.rough[0];
       if (t !== 'sand' && t !== 'water' && (up === 'water' || dn === 'water' || side && (is[i - 1] === 'water' || is[i + 1] === 'water'))) k = L.bank;
       else if (t === 'rough' && (up === 'fair' || up === 'tee')) k = L.dark; else if ((t === 'rough' || t === 'fair') && up === 'fringe') k = L.rough[1];
+      if (Z) {                                           // the edges stay as they are, and Erick's ground goes between them
+        const ring = k === '#ffffff' && t === 'green', edge = k === L.bank || t === 'sand' && k === L.lip || t === 'water' && k === L.dark; K = ring || edge ? FLAT : t === 'green' ? 3 + (((x + y >> 3) + (x - y >> 3)) & 1) : t === 'fringe' ? 7 : t === 'tee' ? 3 + (x >> 3 & 1) : t === 'fair' ? 1 + ((y + Math.round((x - w / 2) * .35)) / 11 & 1) : t === 'sand' ? 5 : t === 'water' ? is[i - 4 * w] !== 'water' ? 8 : 6 : 0;
+        M[i] = K; if (K !== FLAT) { const v = Z.o[K * ALL + STEP[2] + (y & 31) * 32 + (x & 31)]; a[i * 4] = v & 255; a[i * 4 + 1] = v >> 8 & 255; a[i * 4 + 2] = v >> 16 & 255; a[i * 4 + 3] = 255; continue }
+      }
       const [R, G, B] = col(k); a[i * 4] = R; a[i * 4 + 1] = G; a[i * 4 + 2] = B; a[i * 4 + 3] = 255;
     }
-    q.putImageData(D, 0, 0); for (const b of h.pads) { q.fillStyle = '#141224'; q.beginPath(); q.arc(b.x / 2, b.y / 2, 9.5, 0, 7); q.fill(); q.fillStyle = '#7a3ff0'; q.beginPath(); q.arc(b.x / 2, b.y / 2, 8.2, 0, 7); q.fill() } return c;      // the arrows on the pads move, see draw
+    q.putImageData(D, 0, 0); for (const b of h.pads) { q.fillStyle = '#141224'; q.beginPath(); q.arc(b.x / 2, b.y / 2, 9.5, 0, 7); q.fill(); q.fillStyle = '#7a3ff0'; q.beginPath(); q.arc(b.x / 2, b.y / 2, 8.2, 0, 7); q.fill() } c.kinds = M; return c;      // the arrows on the pads move, see draw
   });
 }
 // Erick's trees, made by golfart.py: for each place, which picture each of the six kinds of tree is, how tall in dots, 1 if it's turned round, and which of the place's tree colors it has on the little map
@@ -409,12 +433,23 @@ function view(s, cam, dt, VW, VH, top, foot) {
 const seen = (c, x, y, h = 0) => { const dx = x - c.x, dy = y - c.y, C = Math.cos(c.a), S = Math.sin(c.a), z = dx * C + dy * S, k = c.f / Math.max(z, 1); return [c.cx + (dy * C - dx * S) * k, c.hz + (c.H - h) * k, z] };
 // the ground of a hole as numbers, in three shades, so it can be laid out flat in front of the camera
 function soil(h, season) {
-  return keep('soil' + h.i, season, () => { const c = turf(h, season), d = new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer), tint = n => { const o = new Uint32Array(d.length); for (let i = 0; i < d.length; i++) { const v = d[i], p = b => clamp((v >> b & 255) + n, 0, 255); o[i] = (255 << 24 | p(16) << 16 | p(8) << 8 | p(0)) >>> 0 } return o }; return { w: c.width, h: c.height, t: [tint(-9), d, d, tint(8)], out: look(season).rough.map(c => { const [r, g, b] = rgb(c); return (255 << 24 | b << 16 | g << 8 | r) >>> 0 }) } });
+  return keep('soil' + h.i, as(season), () => { const c = turf(h, season), d = new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer); if (c.kinds) return { w: c.width, h: c.height, d, m: c.kinds, o: tiles(season).o }; const tint = n => { const o = new Uint32Array(d.length); for (let i = 0; i < d.length; i++) { const v = d[i], p = b => clamp((v >> b & 255) + n, 0, 255); o[i] = (255 << 24 | p(16) << 16 | p(8) << 8 | p(0)) >>> 0 } return o }; return { w: c.width, h: c.height, t: [tint(-9), d, d, tint(8)], out: look(season).rough.map(c => { const [r, g, b] = rgb(c); return (255 << 24 | b << 16 | g << 8 | r) >>> 0 }) } });
+}
+// the same with Erick's ground. Which kind a dot is comes from the hole, a little uneven so the edges aren't square, and its color from the kind's tile, in the size that suits how far away the row is, so nothing flickers
+function spread(p, G, cam, w, H, R, C, S) {
+  const { m, d, o } = G;
+  for (let j = 0, i = 0; j < H; j++) {
+    const z = cam.f * cam.H / (j * R + 1), st = z * R / cam.f, deep = z * R / (j * R + 1), L = clamp(Math.log2(Math.max(st * 2, deep)), 0, 6.99), l0 = L | 0, more = (L - l0) * 256, near = z < 420, big = z > 700 ? 3 : z > 420 ? 1 : 0; let x = cam.x + C * z + S * cam.cx * z / cam.f, y = cam.y + S * z - C * cam.cx * z / cam.f;
+    for (let k = 0; k < w; k++, i++, x -= S * st, y += C * st) {
+      let u = x * .5, v = y * .5; if (near) { const n = NOISE[(x * 1.6 & 63) + (y * 1.6 & 63) * 64]; u += (n & 3) * .4 - .6; v += (n >> 2 & 3) * .4 - .6 } u = Math.floor(u) & ~big; v = Math.floor(v) & ~big; const c = u < 0 || v < 0 || u >= G.w || v >= G.h ? 0 : v * G.w + u, K = u < 0 || v < 0 || u >= G.w || v >= G.h ? 0 : m[c];
+      if (K === FLAT) { p[i] = d[c]; continue } const l = NOISE[(k & 63) + (j & 63) * 64] < more ? l0 + 1 : l0; p[i] = o[K * ALL + STEP[l] + ((Math.floor(y * 2) & 127) >> l << 7 - l) + ((Math.floor(x * 2) & 127) >> l)];
+    }
+  }
 }
 const NOISE = Uint8Array.from({ length: 4096 }, (_, i) => hash(i, 77) * 256); let floor = null;
 function lay(q, h, cam, VW, VH, season) {
   const G = soil(h, season), R = 2, w = Math.ceil(VW / R), H = Math.ceil((VH - cam.hz) / R); if (!floor || floor.c.width !== w || floor.c.height !== H) { const c = sheet(w, H), x = c.getContext('2d'), d = x.createImageData(w, H); floor = { c, x, d, p: new Uint32Array(d.data.buffer) } }
-  const { p } = floor, C = Math.cos(cam.a), S = Math.sin(cam.a), [t0, t1, t2, t3] = G.t, T = [t0, t1, t2, t3];
+  const { p } = floor, C = Math.cos(cam.a), S = Math.sin(cam.a); if (G.m) { spread(p, G, cam, w, H, R, C, S); floor.x.putImageData(floor.d, 0, 0); q.imageSmoothingEnabled = false; q.drawImage(floor.c, 0, cam.hz, w * R, H * R); return } const [t0, t1, t2, t3] = G.t, T = [t0, t1, t2, t3];
   for (let j = 0, i = 0; j < H; j++) {
     const z = cam.f * cam.H / (j * R + 1), st = z * R / cam.f, x0 = cam.x + C * z + S * cam.cx * z / cam.f, y0 = cam.y + S * z - C * cam.cx * z / cam.f; let x = x0, y = y0; const near = z < 420, big = z > 700 ? 3 : z > 420 ? 1 : 0;
     for (let k = 0; k < w; k++, i++, x -= S * st, y += C * st) {
@@ -476,7 +511,7 @@ function draw({ q, s, cam, VW, VH, T, dt, season, words, me, others = [], top, f
     const [X, Y, z] = P(t[0], t[1]); if (z < 34 || z > 1200 || Math.abs(X - cam.cx) > cam.cx + 40 * f / z) continue; const side = Math.abs(X - cam.cx) * z / f, close = z < cam.B + 80 && side < 46; if (close && z < cam.B + 6) continue;
     list.push([z, () => { const M = wood(t[2], season), k = 1.12 * f / z, w = M.width * k, H = M.height * k, I = M.at(H * sharp); if (close && aiming) q.globalAlpha = .4; q.fillStyle = '#14122444'; q.beginPath(); q.ellipse(X, Y, w * .42, w * .42 * Math.min(.5, cam.H / z), 0, 0, 7); q.fill(); q.imageSmoothingEnabled = I.height > H; q.drawImage(I, Math.round(X - w / 2), Math.round(Y - H + 3 * k), Math.ceil(w), Math.ceil(H)); q.imageSmoothingEnabled = false; q.globalAlpha = 1 }]);
   }
-  const lies = (x, y, e) => e > 0 ? '' : Math.hypot(x - h.tee[0], y - h.tee[1]) < 1.5 ? 'tee' : ground(h, x, y) === 'sand' ? 'sand' : '', dune = ['volcano', 'night', 'candy'].includes(season) ? look(season).sand[0] : '', up = (x, y) => lies(x, y, 0) === 'tee' ? 9 : 0;      // how a ball is lying, and how much higher the club meets it on a tee
+  const lies = (x, y, e) => e > 0 ? '' : Math.hypot(x - h.tee[0], y - h.tee[1]) < 1.5 ? 'tee' : ground(h, x, y) === 'sand' ? 'sand' : '', dune = ['volcano', 'night', 'candy'].includes(season) ? tone(season, 5, look(season).sand[0]) : '', up = (x, y) => lies(x, y, 0) === 'tee' ? 9 : 0;      // how a ball is lying, and how much higher the club meets it on a tee
   others.forEach((o, i) => {                             // someone standing where I am steps aside, so we can both be seen
     let [x, y] = [o.x, o.y]; const [sx, sy] = AWAY.includes(s.st) ? s.from : [s.x, s.y]; if (Math.hypot(x - sx, y - sy) < 26 * m && s.st !== 'intro') { const u = [62, 50, 110][i % 3] * m, d = [-34, 62, -70][i % 3] * m, c = Math.cos(cam.a), e = Math.sin(cam.a); x = sx + c * u - e * d; y = sy + e * u + c * d } const [X, Y, z] = P(x, y); if (z > 26 * m && Math.abs(X - cam.cx) < cam.cx + 120) list.push([z, () => o.draw(X, Y, clamp(K * cam.B / z, .16, 1.1), up(o.x, o.y))]);
     if (o.bx != null) { const [a, b, w] = P(o.bx, o.by), [, e] = P(o.bx, o.by, o.bh || 0), r = clamp(2.1 * m * f / w, 2.5, 7.5); const n = rolling((cam.balls ||= {})[o.c] ||= {}, o.bx, o.by, cam, dt); if (w > 14) list.push([w - .1, () => { q.fillStyle = '#14122466'; q.beginPath(); q.ellipse(a, b, r, r * .5, 0, 0, 7); q.fill(); ball(q, a, e, r, n, lies(o.bx, o.by, o.bh), o.c, dune) }]) }
@@ -495,7 +530,7 @@ function chart(q, s, x, y, w, hh, season, others = []) {
   season = place(s, season);
   const h = s.hs[s.i], xs = h.pts.map(p => p[0]), putt = s.club === PUTT && aims(s); let l = Math.min(...xs) - h.w - 60, r = Math.max(...xs) + h.w + 60, t = h.pin[1] - h.g[1] - 34, b = h.tee[1] + 30; if (putt) { l = h.pin[0] - h.g[0] - 14; r = h.pin[0] + h.g[0] + 14; t = h.pin[1] - h.g[1] - 14; b = h.pin[1] + h.g[1] + 14 }
   const k = Math.min(w / (r - l), hh / (b - t)), W2 = w / k, H2 = hh / k, L = clamp((l + r - W2) / 2, 0, Math.max(0, W - W2)), O = clamp((t + b - H2) / 2, 0, Math.max(0, h.H - H2)), X = v => x + (v - L) * k, Y = v => y + (v - O) * k;
-  q.save(); q.fillStyle = '#141224'; q.fillRect(x - 5, y - 5, w + 10, hh + 10); q.fillStyle = '#fff3d6'; q.fillRect(x - 3, y - 3, w + 6, hh + 6); q.beginPath(); q.rect(x, y, w, hh); q.clip(); q.fillStyle = look(season).rough[0]; q.fillRect(x, y, w, hh); q.imageSmoothingEnabled = true; q.drawImage(turf(h, season), X(0), Y(0), W * k, h.H * k);
+  q.save(); q.fillStyle = '#141224'; q.fillRect(x - 5, y - 5, w + 10, hh + 10); q.fillStyle = '#fff3d6'; q.fillRect(x - 3, y - 3, w + 6, hh + 6); q.beginPath(); q.rect(x, y, w, hh); q.clip(); q.fillStyle = tone(season, 0, look(season).rough[0]); q.fillRect(x, y, w, hh); q.imageSmoothingEnabled = true; q.drawImage(turf(h, season), X(0), Y(0), W * k, h.H * k);
   if (!putt) for (const p of h.wood) { q.fillStyle = look(season).trees[sort(p[2], season)[3]][1]; const n = Math.max(3, 34 * k); q.beginPath(); q.arc(X(p[0]), Y(p[1]) - n * .4, n / 2, 0, 7); q.fill() }
   if (!putt) h.coins.forEach(([a, b], i) => { if (!s.took[i]) { q.fillStyle = '#141224'; q.fillRect(X(a) - 2, Y(b) - 2, 4, 4); q.fillStyle = '#ffd23e'; q.fillRect(X(a) - 1, Y(b) - 1, 2.5, 2.5) } });
   const px = X(h.pin[0]), py = Y(h.pin[1]); q.fillStyle = '#141224'; q.fillRect(px - 1.5, py - 13, 3, 14); q.fillStyle = '#dd1322'; q.fillRect(px, py - 14, 9, 7);
