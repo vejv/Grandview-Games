@@ -98,9 +98,10 @@ return { L, W, R, STEP, SPOT, CLOCK, LEVELS, POCKETS, start, shoot, step, place,
 // Past the room's ends goes plain wall, so the view can go on until no button covers the rider.
 // The building on the map is img/cocohouse.webp, cut by cocohouse.py: 3.2 pixels to a map dot
 const Coco = (() => {
-const ID = 'cocos', W = 800, WALL = 130, FEET = 164, DOOR = 44, SLOT = 718, THINGS = [0, 0, 2400, 495], LOW = [0, 703, 1299, 213], FLOOR = [580, 499, 1354, 192], SMALL = [650, 310, 208, 336], HOUSE = [0, 0, 384, 196], LOGO = [1940, 499, 456, 182], AT = { x: 865, y: 338, sign: [865, 276] };
+const ID = 'cocos', W = 800, WALL = 130, FEET = 164, DOOR = 44, SLOT = 718, THINGS = [0, 0, 2400, 495], LOW = [0, 703, 1299, 213], FLOOR = [580, 499, 1354, 192], SMALL = [650, 310, 208, 336], HOUSE = [0, 0, 384, 196], LOGO = [1940, 499, 456, 182], AT = { x: 865, y: 338, sign: [865, 260] };
 if (typeof SPOTART !== 'undefined') SPOTART.cocos = HOUSE;
-const SPOT = ['cocos', 805, 280], near = (x, y) => x > 846 && x < 884 && y > 322 && y < 357;
+// its front steps are level with the bike park's gate, and the same kind of walk (WALK in img/spots.webp) leads down to the road, where you stop to go in
+const SPOT = ['cocos', 805, 264], WALK = { from: [182, 565, 38, 46], at: [859, 325.5, 11.9, 14.6] }, near = (x, y) => x > 846 && x < 884 && y > 322 && y < 357;
 // X, Y: where the wall's foot starts on the screen. z: how big a room dot is, best a whole number. h: how far down the floor goes. wire: draws a strand of lights between two points
 function draw({ q, X, Y, z, h, im, boards, slots, wire }) {
   const R = (x, y, w, H, c) => { const a = Math.round(X + x * z), b = Math.round(Y + (y - WALL) * z); q.fillStyle = c; q.fillRect(a, b, Math.round(X + (x + w) * z) - a, Math.round(Y + (y + H - WALL) * z) - b) };
@@ -116,6 +117,6 @@ function draw({ q, X, Y, z, h, im, boards, slots, wire }) {
   pic(THINGS, -8, 3); for (const x of [650, 723]) { R(x, 163, 64, 3, '#5a3218'); pic(SMALL, x, 53, SMALL[2] / 3, slots) }
   say('WELCOME', 37, 25, 11, '#fff3d6'); say('DARTS', 194, 87.4, 8, '#fff3d6'); say('POOL', 405.5, 90, 8, '#fff3d6'); say('SLOTS', 719, 35, 18, '#ffd23e'); q.restore();
 }
-return { ID, W, WALL, FEET, DOOR, SLOT, LOGO, FLOOR, AT, SPOT, near, draw };
+return { ID, W, WALL, FEET, DOOR, SLOT, LOGO, FLOOR, AT, SPOT, WALK, near, draw };
 })();
 if (typeof module !== 'undefined') module.exports = Pool;
