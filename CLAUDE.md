@@ -25,6 +25,9 @@ Poles, reels, tackle boxes, boats, hats, garage things and other gear a player o
 - Each name sent through `Net.share` is one or two small letters and numbers, and **a letter comes first**: `yz` works, `0z` doesn't. One refused name stops everything that rider sends, so the others can't see them. No name may be used twice, and some are put together in code, so a search can miss them (`zx`, `kx`, `ux` and `vx` are basketball players). Names starting with `y` followed by `a` to `t` are pool (`pool.js`). On 2026-12-25 nothing used `yu` to `yz`.
 - Values are numbers. Check whatever comes in from other players in `Net.others()` in `store.js`, because the database only checks sizes and types.
 
+## Player names
+Each name belongs to one player, kept under `names` in the database. Which names count as the same is written in `SAME` in `names.js` and spelled out twice in `database.rules.json`. Change all of them together, or new players can't save.
+
 ## Changing the database rules
 Only needed when an `x` id can't do the job, such as a new field beside `coins` and `xp` in a save.
 
