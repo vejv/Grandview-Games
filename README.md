@@ -66,6 +66,8 @@ What's packed in the tackle box is saved as `equip.t0`, `equip.t1` and so on, an
 
 A player signs in with a name and PIN (4 to 8 numbers), which become a Firebase Email/Password account (the address is made up and never mailed). Each account can read and write only its own `players/<uid>` record. `turn` goes up each time a player starts on a device, and the rules refuse saves from an older turn, so a forgotten tab can't overwrite newer progress.
 
+**Menu > Change PIN** asks for the current PIN, then changes the account's password. The save stays where it is, under the same `uid`.
+
 A forgotten PIN can't be looked up. To rescue a save, have the player make a new name, then in the Firebase console copy the old record's `coins`, `xp`, `lvl`, `owned`, `equip` and `log` into the new record.
 
 ## Leader Board
