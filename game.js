@@ -1971,7 +1971,7 @@ function leaveBJ(why, sure) {
 }
 // computer players in the empty seats, no two alike
 function bjFill() { const t = BJ.t, used = new Set(t.seats.filter(Boolean).map(s => bjWho(s).av)); t.seats.forEach((s, i) => { if (s) return; const l = CREW.map((_, i) => i).filter(i => !used.has(CREW[i])), n = l[Math.floor(Math.random() * l.length)]; if (n == null) return; used.add(CREW[n]); t.seats[i] = Blackjack.seat(n + 1) }) }
-const bjAgain = () => { BJ.bet = Math.min(BJ.last, P.coins, Blackjack.TOP); BJ.asked = {} };
+const bjAgain = () => { BJ.won = null; if (BJ.pend) { BJ.pend = 0; hud() } BJ.bet = Math.min(BJ.last, P.coins, Blackjack.TOP); BJ.asked = {} };
 const bjSame = (s, d) => Math.max(1, Math.min(s, d));
 // what my bet and choices are called when they're shared: the round my bet is for, and the step my choice is for
 function bjOut() { if (scene !== 'garage' || !BJ.t) return { 'w0': 0 }; return BJ.host ? Blackjack.pack(BJ.t, joined) : { 'w0': 2, 'w1': BJ.room, 'w2': BJ.ready === BJ.t.no ? BJ.bet : 0, 'w3': BJ.ready, 'w4': BJ.out[0] * 10 + BJ.out[1] } }
@@ -2098,7 +2098,7 @@ function drawBJ(dt) {
     const lx = X / 2, ch = VH - b.sb; if (bjBetting()) { const r = Math.min(34, X / 4.5, VH / 16), top = ch - 30 - r * 6.6; bjFit(BJ.bet ? `Your bet: ${fine(BJ.bet)}` : 'Tap to bet', lx, top - r - 8, 17, BJ.bet ? '#ffd23e' : '#fff3d6', X - 14); chips(B.CHIPS.map((_, i) => [lx + (i % 2 ? 1 : -1) * r * 1.08, top + r * .1 + Math.floor(i / 2) * r * 2.2]), r) } coin(lx, ch - 14, 17); if (me?.bet && t.ph) bjFit(`Your bet ${fine(B.stake(me))}`, lx, ch - 37, 17, '#ffd23e', X - 14);
   }
   // how it went for me
-  if (BJ.won?.at) { const o = BJ.won, r = o.res, one = r.length === 1, n = o.won, u = Math.min(1, (T - o.at) / .25), k2 = one ? r[0].k : n > 0 ? 'win' : n < 0 ? 'lose' : 'push', s = (one && !o.ins ? bjWant(k2) : n > 0 ? 'You win' : n < 0 ? 'Dealer wins' : 'You broke even') + (n > 0 ? ` +${fine(n)}` : n < 0 ? ` ${fine(n)}`.replace('-', '−') : ''), v = clamp((T - o.at - 2.3) / .3, 0, 1), W = lerp((k2 === 'bj' ? w * .72 : w * .56) * (.6 + .4 * (1 - (1 - u) ** 3)), w * .33, v); bjSign(k2 === 'bj' ? 'big' : { win: 'win', push: 'push', lose: 'bust', bust: 'bust' }[k2], s, mid, Y + h * .43, W) }
+  if (BJ.won?.at && t.ph === 5) { const o = BJ.won, r = o.res, one = r.length === 1, n = o.won, u = Math.min(1, (T - o.at) / .25), k2 = one ? r[0].k : n > 0 ? 'win' : n < 0 ? 'lose' : 'push', s = (one && !o.ins ? bjWant(k2) : n > 0 ? 'You win' : n < 0 ? 'Dealer wins' : 'You broke even') + (n > 0 ? ` +${fine(n)}` : n < 0 ? ` ${fine(n)}`.replace('-', '−') : ''), v = clamp((T - o.at - 2.3) / .3, 0, 1), W = lerp((k2 === 'bj' ? w * .72 : w * .56) * (.6 + .4 * (1 - (1 - u) ** 3)), w * .33, v); bjSign(k2 === 'bj' ? 'big' : { win: 'win', push: 'push', lose: 'bust', bust: 'bust' }[k2], s, mid, Y + h * .43, W) }
 }
 function bjPrompt() {
   const on = !panelKind, my = bjMyTurn(), t = BJ.t, s = bjMe(); padShow(on); $('joy').className = 'gone'; $('bbs').className = 'duo';
