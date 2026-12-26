@@ -37,10 +37,11 @@ function act(t, what, coins = Infinity) {
 }
 // the dealer takes cards only when someone is still in, and stands on every 17
 const bust = c => total(c).n > 21, needs = t => live(t).some(s => !bj(s) && s.hands.some(c => !bust(c))) && !natural(t.dealer) && total(t.dealer).n < 17 && t.dealer.length < MOST;
-// what a seat has put in, and what comes back for it once the dealer is done. A blackjack pays 3 to 2, rounded up, and insurance 2 to 1
+// what a seat has put in, and what comes back for it once the dealer is done. A blackjack pays 3 to 2, rounded up, and insurance 2 to 1.
+// A tie pays the player like a win, which is what makes players win about 20% more hands (Erick's ask, 2026-12-26)
 const stake = s => s.bet * (s.hands.length + s.dbl[0] + s.dbl[1]) + s.ins;
 function settle(s, dealer) {
-  const d = total(dealer).n, dn = natural(dealer), res = s.hands.map((c, h) => { const n = total(c).n, b = s.bet * (1 + s.dbl[h]); if (bj(s)) return dn ? { k: 'push', back: b } : { k: 'bj', back: b + Math.ceil(b * 1.5) }; if (n > 21) return { k: 'bust', back: 0 }; if (dn) return { k: 'lose', back: 0 }; return d > 21 || n > d ? { k: 'win', back: b * 2 } : n === d ? { k: 'push', back: b } : { k: 'lose', back: 0 } });
+  const d = total(dealer).n, dn = natural(dealer), res = s.hands.map((c, h) => { const n = total(c).n, b = s.bet * (1 + s.dbl[h]); if (bj(s)) return { k: 'bj', back: b + Math.ceil(b * 1.5) }; if (n > 21) return { k: 'bust', back: 0 }; if (dn) return { k: 'lose', back: 0 }; return d > 21 || n > d ? { k: 'win', back: b * 2 } : n === d ? { k: 'win', tie: true, back: b * 2 } : { k: 'lose', back: 0 } });
   const ins = s.ins && dn ? s.ins * 3 : 0, back = res.reduce((a, r) => a + r.back, ins); return { res, ins, back, won: back - stake(s) };
 }
 // the computer players, and the advice in the tests: what most often does best. up: what the dealer shows

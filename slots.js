@@ -1,10 +1,10 @@
 'use strict';
 // The slot machines at Coco's: the reels, the odds, what a spin pays, and the picture of the machine. Only game coins, which can't be bought or cashed in.
 // It works like a real three-reel machine. Each reel has 64 equal chances, spread over what's on it, so nothing about a spin depends on the ones before it, on the
-// bet, or on who is playing. check() counts all 64 x 64 x 64 spins, so the odds shown to players are always the true ones. If you change WEIGHTS or PAYS, keep back between .85 and .97
+// bet, or on who is playing. check() counts all 64 x 64 x 64 spins, so the odds shown to players are always the true ones. If you change WEIGHTS or PAYS, keep back under 1.03: at Erick's ask it wins a bit more than it takes (2026-12-26)
 const Slots = (() => {
 const NAMES = ['Coco', '7', 'Triple bar', 'Double bar', 'Bar', 'Cherry'], COCO = 0, SEVEN = 1, CHERRY = 5, BLANK = 6, OF = 64;
-const WEIGHTS = [2, 6, 8, 9, 10, 3, 26], BETS = [1, 5, 10, 25, 50];
+const WEIGHTS = [2, 6, 8, 9, 10, 4, 25], BETS = [1, 5, 10, 25, 50];
 const PAYS = [                                           // times the bet, best first
   { n: 'Three Cocos', show: [0, 0, 0], x: 1000, is: r => r.every(s => s === COCO) }, { n: 'Three 7s', show: [1, 1, 1], x: 100, is: r => r.every(s => s === SEVEN) },
   { n: 'Three triple bars', show: [2, 2, 2], x: 40, is: r => r.every(s => s === 2) }, { n: 'Three double bars', show: [3, 3, 3], x: 25, is: r => r.every(s => s === 3) }, { n: 'Three single bars', show: [4, 4, 4], x: 10, is: r => r.every(s => s === 4) },
