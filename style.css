@@ -4,6 +4,8 @@
 /* no zooming, by pinching or tapping twice: the page can't zoom itself back out, so players got stuck. Pages that are too long still scroll */
 html,body,#panel{touch-action:pan-x pan-y}
 html{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--night);--st:calc(env(safe-area-inset-top,0px)*var(--z,1));--sr:calc(env(safe-area-inset-right,0px)*var(--z,1));--sb:calc(env(safe-area-inset-bottom,0px)*var(--z,1));--sl:calc(env(safe-area-inset-left,0px)*var(--z,1))}
+/* opened from the home screen icon, an iPhone can start the page shorter than the screen and leave a bare band at the bottom. It only grows the page once this is as tall as the screen */
+@media (display-mode:standalone),(display-mode:fullscreen){html{height:100vh}}
 /* the body stays clear of a notch and the home bar, and the transform makes everything fixed count from its edges. The picture itself fills the screen */
 body{position:fixed;inset:var(--st) var(--sr) var(--sb) var(--sl);transform:translate(0);margin:0;background:var(--night);color:var(--cream);font:400 21px/1.25 var(--f);letter-spacing:.02em;font-variant-ligatures:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #game{position:fixed;left:calc(-1*var(--sl));top:calc(-1*var(--st));width:calc(100% + var(--sl) + var(--sr));height:calc(100% + var(--st) + var(--sb));image-rendering:pixelated;touch-action:none;outline:none}
@@ -256,3 +258,7 @@ input::placeholder{color:#8fa6cf;opacity:1}
 @media(max-width:370px){.home .it.slim :is(button:not(.pic),.on){grid-column:2/-1;justify-self:start}.home .rank{grid-template-columns:32px 44px minmax(0,1fr)}.home .rank .money{grid-column:3;text-align:start}}
 /* the slot machine's list of what it pays */
 .pays{display:flex;align-items:center;gap:12px;padding:6px 0}.pays .reels{width:108px;height:21px;flex:none;image-rendering:auto}.pays span{flex:1;min-width:0}.pays small{display:block;opacity:.75}.pays b{color:var(--sun);font-weight:400}#joy.gone{display:none}.slots #right{margin-left:auto}.slots #bBack{left:16px;right:auto;top:16px}
+/* the blackjack table has room for bigger buttons. --big: bigger still when the page is zoomed out, set in app.js. On a screen that's nearly square they stand in a column, clear of the last seat (bjBox in game.js has the same sizes) */
+.bj #bb{--s:calc(1.18*var(--big,1))}@media(max-height:480px){.bj #bb{--s:.98}}@media(max-width:400px){.bj #bb{--s:1.04}}
+@media(orientation:landscape) and (min-height:560px) and (max-height:820px) and (max-aspect-ratio:7/4){.bj #bbs{width:calc(104px*var(--s));height:calc(404px*var(--s))}.bj #bbs #b2,.bj #bbs #b3,.bj #bbs #b4{left:auto;right:calc(7px*var(--s));top:auto}.bj #bbs #b2{bottom:calc(114px*var(--s))}.bj #bbs #b3{bottom:calc(214px*var(--s))}.bj #bbs #b4{bottom:calc(314px*var(--s))}}
+@media(orientation:landscape) and (min-height:560px) and (max-height:640px) and (max-aspect-ratio:7/4){.bj #bb{--s:1.02}}
