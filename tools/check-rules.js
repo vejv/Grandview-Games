@@ -17,7 +17,11 @@ console.log(digit.length ? 'REFUSED' : 'ok     ', 'names shared online', digit.l
 // a fish or bait without a picture stops the game where it's drawn (bait2's is in the older things.webp)
 const art = get(['fishart.js', 'gearart.js'], '{ fish: Object.keys(FISH).filter(k => !FISHART[k]), bait: BAITS.map(b => b.id).filter(k => k !== "bait2" && !GEARART[k] && !PIX[k]) }'), bare = [...art.fish, ...art.bait];
 console.log(bare.length ? 'MISSING' : 'ok     ', 'pictures', bare.join(', '));
+// two names that look the same are one name, and the game and the rules must agree on which. The rules spell it out twice
+const same = get([], 'Names.SAME.map(p => p.join(">")).join(" ")'), spelled = [player.name['.validate'], rules.names.$key['.validate']].map(r => [...r.matchAll(/\.replace\((['"])(.)\1, '([a-z]*)'\)/gu)].map(m => m[2] + '>' + m[3]).join(' ')), differ = spelled.some(s => s !== same);
+console.log(differ ? 'DIFFERENT' : 'ok     ', 'names that count as the same');
+if (differ) console.log('\nSAME in names.js and both .replace lists in database.rules.json must have the same letters in the same order.');
 if (bad) console.log('\nGive each new one an id of x and one or two more letters or numbers, such as x1. The rules in Firebase already take those.');
 if (digit.length) console.log('\nStart each name shared online with a small letter, such as yj in place of 0j.');
 if (bare.length) console.log('\nAdd a picture for each in img/fish.webp and fishart.js, or img/gear.webp and gearart.js.');
-if (bad || digit.length || bare.length) process.exit(1);
+if (bad || digit.length || bare.length || differ) process.exit(1);
