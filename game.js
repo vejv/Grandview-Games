@@ -329,7 +329,7 @@ function hud() {
 function mini() {
   const c = $('mini'), x = c.getContext('2d'), p = place(), k = Math.min(c.width / p.w, c.height / p.h), ox = Math.round((c.width - p.w * k) / 2); x.fillStyle = Season.id === 'winter' ? '#c9d6e8' : '#0c3a12'; x.fillRect(0, 0, c.width, c.height); x.drawImage(IMG[p.map], ox, 0, Math.round(p.w * k), Math.round(p.h * k));
   const dot = (px, py, col, r = 3) => { px += ox / k; x.fillStyle = '#141224'; x.fillRect(px * k - r - 1.5, py * k - r - 1.5, r * 2 + 3, r * 2 + 3); x.fillStyle = col; x.fillRect(px * k - r, py * k - r, r * 2, r * 2) };
-  dot(...place().market, '#dd1322'); dot(...place().fish, '#fff3d6'); if (p.dock) dot(...p.dock, '#36c5d8'); if (p.garage) dot(p.garage.x, p.garage.y, '#78a6ee'); if (!here) { dot(COURT.x, COURT.y, '#ff8a3b'); dot(PARK.x, 300, '#c98dff'); dot(GOLF.x, 1140, '#2fd6a0'); dot(Coco.AT.x, 312, '#3aa8f2') } for (const w of place().ways) dot(clamp(w.x, 40, p.w - 40), clamp(w.y, 40, p.h - 40), '#ffd23e');
+  dot(...place().market, '#dd1322'); dot(...place().fish, '#fff3d6'); if (p.dock) dot(...p.dock, '#36c5d8'); if (p.garage) dot(p.garage.x, p.garage.y, '#78a6ee'); if (!here) { dot(COURT.x, COURT.y, '#ff8a3b'); dot(PARK.x, 300, '#c98dff'); dot(GOLF.x, 1140, '#2fd6a0'); dot(Coco.AT.x, 296, '#3aa8f2') } for (const w of place().ways) dot(clamp(w.x, 40, p.w - 40), clamp(w.y, 40, p.h - 40), '#ffd23e');
   Folk.LIST.forEach((q, i) => { if (q.at !== here) return; const e = errand(i); if (bringing(i) || ready(e) || e && !e.on && !e.shut) dot(q.x, q.y, '#4fd04a', 2.5) }); for (const e of errands()) if (lost(e) && e.q.in === here && T % 1 < .6) dot(...lostAt(e.q), '#ffffff', 2.5);
   for (const o of playing()) if (alongside(o)) dot(o.x, o.y, AVATARS[o.av].c);
   if (racing() || waiting()) dot(...Race.COURSES[R.c].gates[R.gate], '#ffd23e', 5);
@@ -970,7 +970,7 @@ function sign(label, x, y) {
 const SPOTS = [[['garage', 489.5, 326.5], ['park', 662, 271], ['court', 136, 295], shop(462, 120), Coco.SPOT], [shop(345, 296)], [shop(655, 185)], [shop(237, 748, 1.4)], [['garage', 1400, 1516, 1.4], shop(1240, 1580, 1.4)]];
 function shop(x, y, z = 1) { return ['market', x - 49.3 * z, y - 45.1 * z, z] }
 // left, top: where the map's corner is on that screen. k: how big a map dot is there
-function drawSpots(q, i, left, top, k) { q.imageSmoothingEnabled = true; for (const [n, x, y, z = 1] of SPOTS[i]) { const [sx, sy, w, h] = SPOTART[n]; q.drawImage(n === 'cocos' ? IMG.cocohouse : IMG.spots, sx, sy, w, h, Math.round(left + x * k), Math.round(top + y * k), Math.round(w * k * z / 3.2), Math.round(h * k * z / 3.2)) } if (!i) { const [x, y, w, h] = GOLF.at; q.drawImage(IMG.golfmap, Math.round(left + x * k), Math.round(top + y * k), Math.round(w * k), Math.round(h * k)) }; q.imageSmoothingEnabled = false }
+function drawSpots(q, i, left, top, k) { q.imageSmoothingEnabled = true; for (const [n, x, y, z = 1] of SPOTS[i]) { const [sx, sy, w, h] = SPOTART[n]; if (n === 'cocos') { const [a, b, c, d] = Coco.WALK.at; q.drawImage(IMG.spots, ...Coco.WALK.from, Math.round(left + a * k), Math.round(top + b * k), Math.round(c * k), Math.round(d * k)) } q.drawImage(n === 'cocos' ? IMG.cocohouse : IMG.spots, sx, sy, w, h, Math.round(left + x * k), Math.round(top + y * k), Math.round(w * k * z / 3.2), Math.round(h * k * z / 3.2)) } if (!i) { const [x, y, w, h] = GOLF.at; q.drawImage(IMG.golfmap, Math.round(left + x * k), Math.round(top + y * k), Math.round(w * k), Math.round(h * k)) }; q.imageSmoothingEnabled = false }
 let cam = null;
 // day, night and weather, laid over a finished picture. The rules are in sky.js
 let sky = Sky.at(0), skyWas = null; const drops = Array.from({ length: 90 }, () => [Math.random(), Math.random(), .7 + Math.random() * .6]);
@@ -1016,7 +1016,7 @@ function xmas(x, y, k = 1) {
 }
 // the lights on the map: in the trees, and on the places to go
 function drawLights() {
-  if (!Season.lights) return; for (const [x, y, c] of Season.bulbs(place().map)) { if (!here && x > 1146 && y > 1106 && x < 1264 && y < 1188) continue; const X = x * place().w / IMG[place().map].width * ZOOM - cam.x, Y = y * place().w / IMG[place().map].width * ZOOM - cam.y; if (X > -4 && X < VW && Y > -4 && Y < VH) bulb(X + 1, Y, c, 3) }
+  if (!Season.lights) return; for (const [x, y, c] of Season.bulbs(place().map)) { if (!here && (x > 1146 && y > 1106 && x < 1264 && y < 1188 || x > 803 && y > 262 && x < 927 && y < 342)) continue; const X = x * place().w / IMG[place().map].width * ZOOM - cam.x, Y = y * place().w / IMG[place().map].width * ZOOM - cam.y; if (X > -4 && X < VW && Y > -4 && Y < VH) bulb(X + 1, Y, c, 3) }
   const w = (a, b, c, d, s) => { const [x, y] = scr(a, b), [X, Y] = scr(c, d); if (Math.max(x, X) > 0 && Math.min(x, X) < VW && Math.max(y, Y) > 0 && Math.min(y, Y) < VH) wire(x, y, X, Y, s, 14, 6) };
   const [mx, my] = place().shop, z = place().z; w(mx - 41 * z, my - 18 * z, mx, my - 35 * z, 1); w(mx, my - 35 * z, mx + 27 * z, my - 22 * z, 1); w(mx - 25 * z, my - 14 * z, mx + 21 * z, my - 14 * z, 1);
   if (!here) { w(508, 353, 536, 341, 1); w(536, 341, 566, 353, 1); w(712, 311, 738, 311, 3); w(673, 308, 703, 308, 2); w(159, 302, 212, 302, 5) }
