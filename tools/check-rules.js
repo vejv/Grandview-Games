@@ -21,7 +21,11 @@ console.log(bare.length ? 'MISSING' : 'ok     ', 'pictures', bare.join(', '));
 const same = get([], 'Names.SAME.map(p => p.join(">")).join(" ")'), spelled = [player.name['.validate'], rules.names.$key['.validate']].map(r => [...r.matchAll(/\.replace\((['"])(.)\1, '([a-z]*)'\)/gu)].map(m => m[2] + '>' + m[3]).join(' ')), differ = spelled.some(s => s !== same);
 console.log(differ ? 'DIFFERENT' : 'ok     ', 'names that count as the same');
 if (differ) console.log('\nSAME in names.js and both .replace lists in database.rules.json must have the same letters in the same order.');
+// two functions with the same name in one file: the browser quietly keeps only the last, so whatever used the first stops working
+const twice = fs.readdirSync(path.join(__dirname, '..')).filter(f => f.endsWith('.js')).flatMap(f => { const n = [...read(f).matchAll(/^(?:async )?function\*? *([\w$]+)/gm)].map(m => m[1]); return [...new Set(n.filter((x, i) => n.indexOf(x) !== i))].map(x => `${x} in ${f}`) });
+console.log(twice.length ? 'TWICE  ' : 'ok     ', 'function names', twice.join(', '));
 if (bad) console.log('\nGive each new one an id of x and one or two more letters or numbers, such as x1. The rules in Firebase already take those.');
 if (digit.length) console.log('\nStart each name shared online with a small letter, such as yj in place of 0j.');
 if (bare.length) console.log('\nAdd a picture for each in img/fish.webp and fishart.js, or img/gear.webp and gearart.js.');
-if (bad || digit.length || bare.length || differ) process.exit(1);
+if (twice.length) console.log('\nGive one of the two another name, and change the places that call it.');
+if (twice.length || bad || digit.length || bare.length || differ) process.exit(1);

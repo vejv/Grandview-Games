@@ -1934,7 +1934,7 @@ function slotBox() {
   return { X: Math.round((VW - w * z) / 2), Y: Math.round(st + 4 + (up ? -up : Math.max(tall ? 44 * k : 0, (room - h * z) / 2))), z };
 }
 function drawSlots(dt) {
-  SL.fish ? fishStep(dt) : slotStep(dt); const { X, Y, z } = slotBox(); g.imageSmoothingEnabled = false;
+  SL.fish ? reelStep(dt) : slotStep(dt); const { X, Y, z } = slotBox(); g.imageSmoothingEnabled = false;
   if (SL.wall?.k !== VW + ',' + VH) { const c = el('canvas', { width: Math.ceil(VW / 2), height: Math.ceil(VH / 2) }), q = c.getContext('2d'), v = Math.max(1, Math.ceil(c.height / 2 / 100)); Coco.draw({ q, X: Math.round(Math.max(c.width / 2 - Coco.SLOT * v, c.width - Coco.W * v)), Y: Math.round(c.height * .62), z: v, T: 0, h: c.height, im: IMG.cocoroom, boards: IMG.room, slots: IMG.slots, fishy: IMG.fishslot }); q.fillStyle = '#0d0b1ab0'; q.fillRect(0, 0, c.width, c.height); SL.wall = { k: VW + ',' + VH, c } }
   g.fillStyle = '#0d0b1a'; g.fillRect(0, 0, VW, VH); g.drawImage(SL.wall.c, 0, 0, SL.wall.c.width * 2, SL.wall.c.height * 2);
   if (SL.fish) drawFish(X, Y, z); else { const party = SL.line >= 0, done = SL.won && SL.won.n === SL.won.of; Slots.draw({ q: g, X, Y, z, im: IMG.slots, logo: IMG.cocoroom, pos: SL.pos, coins: SL.shown, bet: Slots.BETS[SL.bet], won: SL.won && { n: SL.won.n, steady: !done || SL.t > 4 }, arm: SL.arm, T, party: party && SL.t < 6, note: party && SL.t < 6 ? Slots.PAYS[SL.line].x >= 25 && SL.t % 1.6 < .8 ? Slots.PAYS[SL.line].x >= 1000 ? 'JACKPOT!' : 'Big win!' : Slots.PAYS[SL.line].n : `Three Cocos pay ${(Slots.PAYS[0].x * Slots.BETS[SL.bet]).toLocaleString('en-US')}` }); }
@@ -1955,7 +1955,7 @@ function fishPull() {
   const r = FishSlots.spin(lines), n = r.x * per, before = P.coins - cost; P.coins = Math.min(1e7, before + n); save(); fishClear(); SL.show = 0; SL.shown = before; SL.t = 0; SL.from = SL.reels.map(p => (p % N + N) % N);
   SL.spin = { ...r, n, k: r.x / lines, down: 0, to: r.stops.map((s, i) => SL.from[i] - Math.max(1, Math.round(fishStops[i] * 24 / N)) * N - ((SL.from[i] - s) % N + N) % N) }; tone(190, .12, .08, 'sawtooth', 0, 90); tone(520, .05, .06, 'square', .05); App.buzz(12);
 }
-function fishStep(dt) {
+function reelStep(dt) {
   SL.t += dt; const s = SL.spin, tick = Math.floor(SL.t * 14) !== Math.floor((SL.t - dt) * 14);
   if (s) {
     for (let i = 0; i < 5; i++) { const e = fishStops[i], u = SL.t / e; if (u < 1) SL.reels[i] = SL.from[i] + (s.to[i] - SL.from[i]) * u; else { const b = Math.min(1, (SL.t - e) / .2); SL.reels[i] = s.to[i] - Math.sin(b * Math.PI) * .2 * (1 - b); if (s.down === i) { s.down++; tone(120, .07, .12, 'square', 0, 60); tone(760 + i * 60, .03, .04, 'triangle'); App.buzz(8) } } }
