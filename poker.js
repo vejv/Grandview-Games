@@ -126,7 +126,7 @@ function read(g) {
 }
 
 // ---- the pictures: img/poker.webp, made by poker.py from Erick's blackjack art until there are sheets of its own. wide and tall are the table from above, side is for the room ----
-const ART = {tall:[0, 0, 900, 966], wide:[0, 969, 1200, 696], side:[0, 1668, 560, 178], button:[563, 1668, 128, 129]};
+const ART = {tall:[0, 0, 900, 908], wide:[0, 911, 1200, 696], side:[0, 1610, 560, 228], button:[563, 1610, 128, 129]};
 return { SEATS, SMALL, BIG, TOP, TURN, SHOW, SHOWDOWN, DOWN, KINDS, ART, high, shuffle, best, say, seat, table, still, lone, runout, over, deal, can, act, street, reveal, finish, total, settle, odds, think, keys, secret, pad, hide, show, pack, guest, read };
 })();
 if (typeof module !== 'undefined') module.exports = Poker;

@@ -32,6 +32,7 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | `boatart.js` | Where the Jon Boat's views are in `img/boats.webp`, both made by `boats.py`. `bassart.js` and `img/bassboat.webp` are the same for the Bass Boat, made by `bassboat.py`. |
 | `pontoonart.js` | Where the pontoon's views are in `img/pontoon.webp`, and where its four riders stand. |
 | `tanksart.js`, `findsart.js` | Where the aquarium tanks, the hidden finds, the errand items, the reactions and the medals are in `img/tanks.webp` and `img/finds.webp`, made by `tanks.py`. |
+| `roomthings.js` | Where the Market's counters, boards, lure display, doors and rug, and the pole rack and reel shelves are in `img/rooms.webp`, both made by `roomthings.py`. |
 | `furnishart.js` | Where the garage furniture, trophies and parked bikes are in `img/furnish.webp`, both made by `furnish.py`. |
 | `gearart.js` | Where each pole, reel and other piece of gear is in `img/gear.webp`, and each rod's colors, both made by `gear.py`. Gear that isn't in it is drawn by the game from `catalog.js`. |
 | `fishart.js` | Where each fish is in `img/fish.webp`, both made by `fishsheets.py`. |

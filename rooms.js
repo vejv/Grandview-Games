@@ -91,33 +91,30 @@ return { WALL, at, wide, high, pen, stretched, penAt, base, draw, still, shadow,
 })();
 
 // ---------- the Market, the same inside on every map ----------
-// Old Gus and June run it. The counters and the two boards on the wall are drawn here until there's art for them, and the door is Coco's
+// Old Gus and June run it. The counters, boards, lure display, door and rug are in img/rooms.webp, made by roomthings.py
 const Market = (() => {
-const ID = 'market', W = 640, D = 320, DOOR = [9, 105, 250, 279], GUS = 135, JUNE = 505, art = { im: {} };      // art.im: the pictures, given by game.js
+const ID = 'market', W = 640, D = 320, GUS = 135, JUNE = 505, art = { im: {} };      // art.im: the pictures, given by game.js
 const near = (me, x) => !!me && Math.abs(me.x - x) < 120 && me.z < 150;
 const gear = (p, id, x, foot, w) => { const a = GEARART[id]; p.pic(art.im.gear, a, x, foot - w * a[3] / a[2], w) };
 // a counter with a neighbor behind it, and what's on it: [gear, x, width]
 const counter = (who, x, x0, x1, name, on) => [
   { x, z: 40, w: 30, tall: 0, flat: 1, draw: (p, T, me) => Folk.draw(p.q, art.im.folk, who, p.X + x * p.z, p.Y, 56 * p.z, near(me, x), 'big') },
-  { x: (x0 + x1) / 2, z: 86, w: x1 - x0, tall: 30, solid: [x0 - 4, x1 + 4, 0, 86], draw(p) {
-    const q = p.q, up = 16, S = 140; q.fillStyle = '#d6862f'; q.strokeStyle = '#141224'; q.lineWidth = 2 * p.z / 1.7; q.beginPath(); const s = (x0 + x1) / 2 < W / 2 ? 1 : -1, back = x => p.X + (W / 2 + (x - W / 2) * .972) * p.z, Y = p.Y - 30 * p.z; q.moveTo(back(x0), Y - up * p.z); q.lineTo(back(x1), Y - up * p.z); q.lineTo(p.X + x1 * p.z, Y); q.lineTo(p.X + x0 * p.z, Y); q.closePath(); q.fill(); q.stroke();
-    { const e = s > 0 ? x1 : x0, a = p.X + e * p.z, b = back(e); q.fillStyle = '#5a3218'; q.beginPath(); q.moveTo(a, Y); q.lineTo(b, Y - up * p.z); q.lineTo(b, p.Y - up * p.z); q.lineTo(a, p.Y); q.closePath(); q.fill(); q.stroke() }
-    for (let x = x0; x < x1; x += S) { const w = Math.min(S, x1 - x); p.pic(art.im.cocoroom, [2, 704, 420 * w / S - 4, 211], x, 100, w + .4, 30) } q.strokeRect(p.X + x0 * p.z, Y, (x1 - x0) * p.z, 30 * p.z);
-    p.say(name, (x0 + x1) / 2, 123.5, 13, '#ffd23e'); for (const [id, x, w] of on) gear(p, id, x, 91, w) } }];
+  { x: (x0 + x1) / 2, z: 86, w: x1 - x0, tall: 51, solid: [x0 - 4, x1 + 4, 0, 86], draw(p) {
+    const b = ROOMTHINGS[who === 'gus' ? 'fishing' : 'gear'], w = x1 - x0; p.pic(art.im.rooms, b, x0, 130 - w * b[3] / b[2], w);
+    p.say(name, (x0 + x1) / 2, 117, 12, '#ffd23e'); for (const [id, x, w] of on) gear(p, id, x, 87.5, w) } }];
 const LURES = [['bait3', 'spoon', 'swim', 'bait4'], ['craw', 'minnow', 'cricket', 'corn']], SHELF = [['lantern', 404, 14], ['cooler2', 424, 24], ['gloves', 453, 20], ['box2', 494, 24], ['tires', 522, 18], ['box3', 543, 19]];
-const board = (p, x, k, name) => { p.B(x, 18, 100, 80, '#8a5a2c'); p.R(x + 5, 22, 90, 72, '#1d4f8f'); const w = Rooms.stretched(p.q, p, x + 50, 2.3), b = FURNISH[k], W = 44 * b[2] / b[3]; w.pic(art.im.furnish, b, -W / 2, 25, W); w.say(name, 0, 88, 14, '#ffd23e'); p.q.restore() };
-const ledge = (p, x, y, w) => { p.B(x, y, w, 3, '#d6862f'); p.R(x, y, w, 1, '#f2b257') };
+const board = (p, x, k, name) => { p.pic(art.im.rooms, ROOMTHINGS[k], x, 14, 110, 100); const w = Rooms.stretched(p.q, p, x + 55, 1.9); w.say(name, 0, 99.5, 11, '#fff3d6'); p.q.restore() };
 const room = { id: ID, W, D, door: [277, 363], start: [320, 52], tree: [252, 26],
   floor: () => ({ im: art.im.room, box: ROOMART.f[1], wide: ROOMART.f[1][4], loose: 1 }), walls: () => [[art.im.room, ROOMART.w[0], ROOMART.w[0][4], Rooms.WALL]], key: () => '',
   back(p) {
-    const im = art.im; p.pic(im.cocoroom, DOOR, 277, 34, 86);
+    const im = art.im; p.pic(im.rooms, ROOMTHINGS.door, 275, 33.8, 90);
     Garage.hang(p, 40, { poles: RODS.map(() => true), reels: REELS.map(() => true), pole: -1, reel: -1 }, art);
     p.pic(im.furnish, FURNISH.pegs, 408, 22, 150); [0, 1, 3, 4, 5, 7].forEach((h, i) => { const m = HATS[h] && art.hat(h); if (m) { const w = Math.min(19, m.width * 14 / m.height); p.pic(m, null, 421 + i * 24.5 - w / 2, 26 - w * m.height / m.width, w) } });
     for (const x of [400, 490]) p.pic(im.furnish, FURNISH.shelf, x, 78, 74); for (const [id, x, w] of SHELF) gear(p, id, x, 79.5, w);
   },
-  left(p) { LURES.forEach((l, i) => { ledge(p, 146, 46 + i * 34, 172); l.forEach((id, j) => { gear(Rooms.stretched(p.q, p, 168 + j * 43, 2), id, -10, 46 + i * 34, 20); p.q.restore() }) }) },
-  right(p) { board(p, 58, 'cup', 'LEADERS'); board(p, 188, 'tricks', 'AWARDS') },
-  flat: () => [{ im: art.mat ??= (() => { const c = document.createElement('canvas'), q = c.getContext('2d'); c.width = 60; c.height = 200; q.fillStyle = '#7a1f2b'; q.fillRect(0, 0, 60, 200); q.fillStyle = '#c9962f'; q.fillRect(4, 3, 52, 194); q.fillStyle = '#8f2632'; q.fillRect(7, 6, 46, 188); return c })(), box: [0, 0, 60, 200], at: [278, 362, 8, 150] }],
+  left(p) { p.pic(art.im.rooms, ROOMTHINGS.lures, 132, 24, 186, 80); LURES.forEach((l, i) => l.forEach((id, j) => { gear(Rooms.stretched(p.q, p, 162 + j * 42, 2), id, -10, [61.5, 92.5][i], 20); p.q.restore() })) },
+  right(p) { board(p, 52, 'leaders', 'LEADERS'); board(p, 182, 'awards', 'AWARDS') },
+  flat: () => [{ im: art.im.rooms, box: ROOMTHINGS.rug, at: [277, 363, 8, 164] }],
   things: () => THINGS, spots: () => SPOTS };
 const THINGS = [...counter('gus', GUS, 40, 232, 'FISHING', [['bait3', 48, 18], ['liver', 74, 20], ['corn', 206, 18]]), ...counter('june', JUNE, 408, 600, 'GEAR AND BOATS', [['lantern', 416, 13], ['cooler2', 572, 20]]),
   { x: 60, z: 160, w: 34, tall: 30, solid: [43, 77, 148, 162], draw: p => gear(p, 'box1', 43, 130, 34) }, { x: 62, z: 206, w: 40, tall: 32, solid: [42, 82, 194, 208], draw: p => gear(p, 'cooler2', 42, 130, 40) },
