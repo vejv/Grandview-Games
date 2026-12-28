@@ -2,13 +2,13 @@
 // The basketball slot machine at Coco's: five reels, three rows and 1, 5 or 10 lines, by the same line rules as the fishing one (rules in fishslots.js). Only game coins, which can't be bought or cashed in.
 // What's different: three or more Buzzer Beaters anywhere start a game in the arena on top of the machine. The ball comes from the left and the right in turn, and each shot is pure luck. A make pays
 // free spins or coins, and three makes in a row are a Hot Streak, HOT coins whatever the bet. The whole thing is decided the moment the reels start; the arena only shows it.
-// check() counts every way it can go, so the odds shown to players are always the true ones. If you change anything here, keep back(100) near the other machines' 1.02
+// check() counts every way it can go, so the odds shown to players are always the true ones. If you change anything here, look at back() for small and large bets. It's well over the other machines' 1.02, because Erick wants the game about once in 50 spins with its prizes as they are (2026-12-28)
 const HoopSlots = (() => {
 const NAMES = ['Trophy', 'Ring', 'Jersey', 'Sneaker', 'Hoop', 'Foam Finger', 'Court', 'Whistle', 'Basketball', 'Buzzer Beater'], WILD = 8, BUZZER = 9, { LINES, BETS, PATHS, COLORS, chance } = FishSlots;
 // for each picture: times the line's bet for 2, 3, 4 and 5 in a row from the left. The Basketball stands in for any of them. It's only on the three middle reels
 const PAYS = [[5, 60, 300, 2000], [4, 50, 200, 1000], [4, 30, 120, 500], [3, 20, 75, 250], [2, 12, 55, 200], [2, 10, 45, 150], [2, 8, 30, 100], [1, 6, 25, 100]];
 // never the same picture twice within three stops, so a window never shows two of one on a reel. Each reel has one Buzzer Beater
-const REELS = [[6, 3, 5, 9, 7, 4, 6, 5, 0, 7, 2, 3, 6, 1, 4, 0, 2, 7, 6, 5, 4, 1, 7, 3, 2, 5, 4, 7], [3, 0, 7, 6, 5, 4, 7, 6, 0, 3, 2, 6, 4, 5, 7, 1, 8, 5, 4, 7, 3, 5, 2, 9, 6, 4, 7, 1], [6, 5, 7, 4, 9, 2, 3, 5, 4, 7, 3, 6, 5, 4, 7, 1, 6, 5, 3, 1, 7, 8, 6, 0, 2, 4, 7, 0], [6, 7, 3, 4, 2, 5, 7, 4, 8, 6, 1, 5, 0, 7, 3, 4, 6, 1, 7, 4, 3, 5, 6, 7, 9, 2, 5, 0], [5, 7, 4, 3, 1, 5, 7, 6, 2, 0, 7, 6, 2, 3, 4, 5, 6, 7, 4, 9, 3, 7, 4, 0, 5, 2, 6, 1]];
+const REELS = [[0, 5, 7, 6, 4, 3, 7, 5, 6, 4, 7, 3, 1, 6, 7, 4, 2, 6, 5, 7, 9, 6], [4, 6, 7, 3, 2, 5, 7, 6, 0, 1, 4, 2, 3, 6, 8, 4, 5, 1, 0, 9, 7, 5], [7, 2, 5, 0, 7, 4, 3, 6, 1, 7, 4, 5, 6, 2, 4, 9, 3, 8, 0, 5, 6, 1], [1, 5, 0, 9, 4, 2, 5, 6, 4, 7, 8, 6, 3, 1, 4, 7, 5, 2, 0, 7, 6, 3], [4, 6, 5, 7, 4, 6, 5, 7, 4, 6, 1, 7, 3, 6, 9, 7, 3, 5, 6, 0, 7, 2]];
 const R5 = FishSlots.rules(REELS, PAYS, WILD), { STOPS, at, row, wins } = R5;
 // ---------- the Buzzer Beater game ----------
 const NEED = 3, SHOTS = { 3: 5, 4: 7, 5: 10 }, HOT = 500, STREAK = 3;      // how many shots 3, 4 and 5 Buzzer Beaters give
