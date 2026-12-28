@@ -21,8 +21,8 @@ function read(x) { const a = x.gar1?.v || 0, b = x.gar2?.v || 0, w = bits(a, 12,
 // the gear rack: gar4 is the poles owned, the reels owned, and one more than the number of the pole and the reel in use
 const kit = p => { const no = (l, id) => l.findIndex(i => i.id === id) + 1, has = l => pack(l.map(i => p.owned.includes(i.id))); return has(RODS) + has(REELS) * 2 ** 14 + no(RODS, p.equip.pole) * 2 ** 28 + no(REELS, p.equip.reel) * 2 ** 32 };
 const rack = v => ({ poles: unpack(v, RODS.length), reels: unpack(bits(v, 14, 14), REELS.length), pole: bits(v, 28, 4) - 1, reel: bits(v, 32, 4) - 1 });
-// where each one hangs, in room dots: x, y, width, height. Poles stand in a row, reels sit on three shelves
-const RACK = 400, HANGS = [...RODS.map((r, i) => ({ kind: 'pole', i, x: RACK + 5 + i * 8.6, y: 22, w: 8.6, h: 100 })), ...REELS.map((r, i) => ({ kind: 'reel', i, x: RACK + 104 + i % 4 * 17, y: 30 + (i / 4 | 0) * 30, w: 17, h: 24 }))];
+// where each one hangs, in room dots: x, y, width, height. Poles stand in a row between the rack's posts, reels sit on three shelves
+const RACK = 400, HANGS = [...RODS.map((r, i) => ({ kind: 'pole', i, x: RACK + 8.8 + i * 7.4, y: 17, w: 7.4, h: 100 })), ...REELS.map((r, i) => ({ kind: 'reel', i, x: RACK + 109.5 + i % 4 * 15.3, y: [23.5, 51.5, 85.5][i / 4 | 0], w: 15.3, h: 24 }))];
 // what's hanging at a spot on the wall, and what someone who taps there gets
 const hangs = (d, x, y) => HANGS.find(s => x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h && d.rack[s.kind + 's'][s.i] && d.rack[s.kind] !== s.i);
 // a number for each garage, so riders can tell who's in the same one
@@ -43,10 +43,9 @@ const shades = {};
 const shade = (k, im) => shades[k] ??= (() => { const [x, y, w, h] = FURNISH[k], c = document.createElement('canvas'), q = c.getContext('2d'); c.width = w; c.height = h; q.drawImage(im, x, y, w, h, 0, 0, w, h); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#14122466'; q.fillRect(0, 0, w, h); return c })();
 // the rack for poles and reels, x dots along the wall. rack: which are there, and which are in use: those are out with their owner, so only their shadow is left
 function hang(p, x, rack, art) {
-  const { R, B, say } = p; B(x, 18, 99, 108, '#a86420'); for (let i = 0; i < 6; i++) R(x, 18 + i * 18, 99, 1, '#8d5018'); for (const y of [36, 104]) { B(x, y, 99, 5, '#d6862f'); R(x, y, 99, 1, '#f2b257') } B(x, 120, 99, 6, '#d6862f'); R(x, 120, 99, 1, '#f2b257');
-  say('REELS', x + 139, 126.5, 7, '#ffd23e'); say('POLES', x + 49, 126, 7, '#ffd23e'); for (const y of [54, 84, 114]) { B(x + 104, y, 70, 3, '#d6862f'); R(x + 104, y, 70, 1, '#f2b257') }
+  const { R, say } = p, im = art.im.rooms; p.pic(im, ROOMTHINGS.poles, x, 18, 99, 108); p.pic(im, ROOMTHINGS.reels, x + 102, 18, 76, 108); say('POLES', x + 49.5, 122.2, 6, '#fff3d6'); say('REELS', x + 140, 122.6, 6, '#fff3d6');
   const at = s => s.x - RACK + x; p.q.imageSmoothingEnabled = true; p.q.imageSmoothingQuality = 'high'; for (const s of HANGS) if (rack[s.kind + 's'][s.i]) art.gear(p.q, s.kind, s.i, p.X + (at(s) + s.w / 2) * p.z, p.Y + (s.y + s.h - WALL) * p.z, (s.kind === 'pole' ? 92 : 16) * p.z, rack[s.kind] === s.i);
-  for (const y of [36, 104]) for (let i = 0; i < RODS.length; i++) if (rack.poles[i] && rack.pole !== i) R(at(HANGS[i]) + 1.6, y + 2, 5.4, 1.4, '#141224');
+  for (const y of [38, 106]) for (let i = 0; i < RODS.length; i++) if (rack.poles[i] && rack.pole !== i) R(at(HANGS[i]) + 1.2, y, 5, 1.4, '#141224');
 }
 // The room, as rooms.js wants it. d: what's in it (read plus cups, races, tricks, fish, slots, tank, swim, av and own: is it mine). art.im is every picture, and art also draws hats, fish and finds. Both are given by game.js
 const art = { im: {} }, deco = (p, k, x, y, w) => p.pic(art.im.decor, DECORART[k], x, y, w), wood = (p, k, x, y, w, H) => p.pic(art.im.furnish, FURNISH[k], x, y, w, H), TANKX = Aquarium.MID, TANKZ = 215, stretched = Rooms.stretched;

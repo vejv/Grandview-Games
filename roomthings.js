@@ -1,0 +1,2 @@
+// Made by art/scripts/roomthings.py: where each of Erick's pieces for the walk-in rooms is in img/rooms.webp, [x, y, w, h]
+const ROOMTHINGS = {"rug": [0, 0, 420, 762], "reels": [423, 0, 330, 557], "poles": [756, 0, 500, 529], "door": [0, 765, 450, 481], "leaders": [453, 765, 420, 460], "awards": [876, 765, 420, 459], "lures": [0, 1249, 800, 299], "gear": [0, 1551, 960, 262], "fishing": [0, 1816, 960, 259]};
