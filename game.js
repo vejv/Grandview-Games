@@ -1598,7 +1598,7 @@ function drawGarage(dt) {
   if (!GV.cam) GV.cam = [X, Y]; else { const q = Math.min(1, dt * 7); GV.cam = [lerp(GV.cam[0], X, q), lerp(GV.cam[1], Y, q)] } const [cx, cy] = GV.cam.map(Math.round), at = (x, h, z) => { const q = Rooms.at(r, Z, x, h, z); return [cx + q.x, cy + q.y, q.k] };
   { const [x, y, k] = at(0, 0, 0); GV.at0 = [x, y, k] } const names = [], more = [[GV.z, () => walker(P.av, ...at(GV.x, 0, GV.z), GV, { name: P.name, hat: hatNo(), col: '#fff3d6', id: pid }, names)]], solid = Rooms.solids(r, d, Season.lights);
   for (const o of guests()) {
-    const q = smooth(o, dt); if (!o.rz) { q.in ??= Rooms.clear(r, solid, o.wx, 60) } else q.in = null; const [x, z] = q.in || [o.wx, o.rz]; if (q.gz == null || q.room !== GV || Math.hypot(q.gx - x, q.gz - z) > 200) { q.gx = x; q.gz = z; q.room = GV } else { const e = Math.min(1, dt * 10); q.gx = lerp(q.gx, x, e); q.gz = lerp(q.gz, z, e) }
+    const q = smooth(o, dt); if (!o.rz) { q.in ??= Rooms.clear(r, solid, o.wx, 60) } else q.in = null; const [x, z] = q.in || [o.wx, o.rz]; if (q.gz == null || q.room !== GV || Math.hypot(q.gx - x, q.gz - z) > 200) { q.gx = x; q.gz = z; q.room = GV } else { const e = Math.min(1, dt * 7); q.gx = lerp(q.gx, x, e); q.gz = lerp(q.gz, z, e) }
     more.push([q.gz + .5, () => o.bj.ph || o.th.ph ? atCards(o, ...at(q.gx, 0, q.gz), q.gx > (o.th.ph ? Coco.POKER : Coco.CARDS), names) : walker(o.av, ...at(q.gx, 0, q.gz), { go: o.st === 'walk', dir: o.fx < 0 ? -1 : 1, v: o.rv }, { name: o.name, hat: o.hat, col: AVATARS[o.av].c, id: o.id }, names)]);
   }
   if (Season.lights) more.push([r.tree[1], () => { const [x, y, k] = at(r.tree[0], 0, r.tree[1]); xmas(x, y, k * .7) }]);

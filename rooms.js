@@ -59,7 +59,9 @@ function base(r, d, Z, s = 1, slot = 'room') {
 function shadow(q, r, Z, X, Y, x, z, w) { const p = at(r, Z, x, 0, z); q.fillStyle = '#14122455'; q.beginPath(); q.ellipse(X + p.x, Y + p.y, w / 2 * p.k, Math.min(w * .13, 9) * p.k, 0, 0, 7); q.fill() }
 // The room, its corner at X, Y. more: [z, draw], such as the riders. me: { x, z }, so whatever hides me can be seen through. s and slot as in base()
 function draw({ q, r, d, X = 0, Y = 0, Z, T = 0, s = 1, slot, more = [], me }) {
-  q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high'; const c = base(r, d, Z, s, slot); q.drawImage(c, X, Y, wide(r, Z), high(r, Z)); r.live?.(penAt(q, r, Z, 0, X, Y), d, T);
+  const c = base(r, d, Z, s, slot), f = q.getTransform(), W = q.canvas.width / f.a, H = q.canvas.height / f.d, kx = c.width / wide(r, Z), ky = c.height / high(r, Z), x0 = Math.max(0, -X), y0 = Math.max(0, -Y), w = Math.min(wide(r, Z), W - X) - x0, h = Math.min(high(r, Z), H - Y) - y0;
+  // just the part that shows. It's already the right size, so it needs no careful shrinking
+  q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'low'; if (w > 0 && h > 0) q.drawImage(c, x0 * kx, y0 * ky, w * kx, h * ky, X + x0, Y + y0, w, h); q.imageSmoothingQuality = 'high'; r.live?.(penAt(q, r, Z, 0, X, Y), d, T);
   const list = more.map(([z, f]) => [z, f]);
   for (const t of r.things(d)) if (t.draw) list.push([t.z, () => {
     if (!t.flat) shadow(q, r, Z, X, Y, t.x, t.z - 2, t.w * 1.04); const over = me && me.z < t.z && Math.abs(me.x - t.x) < t.w / 2 + 12 && t.tall > 34 && at(r, Z, 0, 20, me.z).y > at(r, Z, 0, t.tall, t.z).y;
