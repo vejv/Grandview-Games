@@ -44,19 +44,13 @@ button.alt{background:#3b6fc4;color:#fff;box-shadow:inset -4px -4px 0 #254a8e,in
 #panel:not(:empty){display:grid}
 b{font-weight:400}
 #panel.catch{background:none;pointer-events:none}#panel.catch .win{pointer-events:auto;margin-bottom:12px}
-#panel.title{background:linear-gradient(#0b235000 0 40%,#0b2350cc)}
 .win{margin:auto;width:min(100%,560px);padding:20px 22px 24px;display:grid;gap:16px}
 .win.wide{width:min(100%,820px)}
 h1,h2{margin:0;font-family:var(--t);font-weight:700;line-height:1}
-h1{font-size:clamp(38px,9.5vw,76px);text-align:center;color:var(--sun);text-shadow:4px 4px 0 var(--red),8px 8px 0 var(--ink)}
 h2{font-size:26px}
 p{margin:0}
 .soft{color:#b9cdf0;font-size:19px}
 .err{color:#ffb0a8;font-weight:400}.err:empty{display:none}
-.start{margin:auto;width:min(100%,560px);display:grid;gap:28px}
-.start .win{margin:0}
-.foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 20px;margin-top:-14px;padding:0 4px;font-size:20px;color:#fff;text-shadow:0 2px 0 #0b2350,0 0 6px #0b2350}.foot p:last-child{margin-left:auto}#out.some::before{content:'';display:inline-block;width:11px;height:11px;margin-right:8px;background:#6fe36f;box-shadow:0 0 0 2px #0b2350}
-.crew{display:flex;justify-content:center;gap:clamp(2px,1vw,6px);margin-bottom:-14px}.crew canvas{width:clamp(54px,16.5vw,132px);image-rendering:pixelated}
 .list{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}
 .pl{display:flex;align-items:center;gap:10px;text-align:start;padding:6px 12px 6px 6px;line-height:1.15}
 .pl canvas{width:48px;height:48px;flex:none;background:#5fa8ec;image-rendering:pixelated}
@@ -269,3 +263,31 @@ input::placeholder{color:#8fa6cf;opacity:1}
 .beats{margin:4px 0 10px;padding-left:1.6em}.beats li{padding:1px 0}.beats small{margin-left:8px;opacity:.75}
 /* on a short phone held upright, the wave and sound buttons go down by the coins, so they don't cover a seat at the poker table */
 @media(orientation:portrait) and (max-height:760px){.holdem #right>div:has(#bMute){position:fixed;left:16px;right:auto;bottom:calc(112px + var(--sb))}}
+/* the sign-in screens, in Erick's title art: title.webp is the scene and logo, frame.webp the panel's border, btn.webp and btnalt.webp the buttons'. All cut by title.py. --u is the size of everything in the panel */
+#panel.title{--u:21px;padding:var(--st) var(--sr) var(--sb) var(--sl);background:linear-gradient(#0b2350a6,#02184de6)}
+.start{margin:auto;display:grid;width:min(100%,1200px,max(460px,(100vh - var(--st) - var(--sb) - 375px)*1.83))}
+.art{line-height:0}.art img{display:block;width:100%;height:auto;aspect-ratio:1241/679;background:#2c4ea6;object-fit:cover;object-position:top}
+#panel.title .win{gap:calc(var(--u)*.7);width:min(100%,600px);padding:0 calc(var(--u)*.3);border:25px solid;border-image:url(img/frame.webp) 50 stretch;background:#02184d padding-box;box-shadow:none;font-size:var(--u)}
+#panel.title .start .win{width:100%;margin:-14px 0 0;position:relative}
+#panel.title h2{text-align:center;font-size:min(calc(var(--u)*1.35),6.4vw);color:var(--cream)}
+#panel.title :is(.done,.err){text-align:center}#panel.title .done{color:#7df05a}
+#panel.title button{border:14px solid;border-image:url(img/btn.webp) 28 stretch;background:#fec62f padding-box;box-shadow:none;padding:0 2px;font-size:calc(var(--u)*1.05);white-space:nowrap}
+#panel.title button.alt{border-image-source:url(img/btnalt.webp);background-color:#2f62c5}
+#panel.title button:active{transform:translateY(3px);filter:brightness(.93)}
+#panel.title .rowb{gap:8px}#panel.title .rowb button{flex:1 1 auto}
+#panel.title .list{justify-content:center;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(var(--u)*11)),1fr))}
+#panel.title .pl{font-size:calc(var(--u)*1.3);line-height:1;justify-self:center;width:min(100%,calc(var(--u)*18))}#panel.title .pl small{font-size:calc(var(--u)*.95);margin-top:3px}#panel.title .pl canvas{width:calc(var(--u)*2.7);height:calc(var(--u)*2.7);margin:-4px 0 -4px -4px}
+#panel.title .list:has(>:nth-child(3)) .pl{gap:7px;font-size:calc(var(--u)*1.15)}#panel.title .list:has(>:nth-child(3)) .pl small{font-size:calc(var(--u)*.84)}
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 20px;font-size:calc(var(--u)*.95);color:#fff}.foot p:last-child{margin-left:auto}#out.some::before{content:'';display:inline-block;width:11px;height:11px;margin-right:8px;background:#6fe36f}
+/* bigger where there's room */
+@media(min-width:900px) and (min-height:860px){#panel.title{--u:27px}}@media(min-width:1200px) and (min-height:1100px){#panel.title{--u:36px}}
+/* a phone or tablet held upright: the art runs from edge to edge at the top and the panel fills the rest */
+@media(orientation:portrait) and (max-width:820px){#panel.title{background:linear-gradient(#16296b,#2c4ea6 var(--st),#02184d calc(var(--st) + 30vw))}.start{width:100%;margin:0;min-height:100%;grid-template-rows:auto 1fr}
+#panel.title .start .win{align-content:space-evenly}}
+@media(min-width:600px) and (orientation:portrait) and (max-width:820px){#panel.title{--u:27px}}
+/* while typing, a touch keyboard takes half the screen, so only the logo stays */
+@media(pointer:coarse){.start.form .art img{aspect-ratio:1241/300}}
+/* a phone on its side: the art on the left, the panel on the right */
+@media(orientation:landscape) and (max-height:480px){#panel.title{--u:17px;background:linear-gradient(90deg,#2c4ea6,#02184d 60%)}.start{width:100%;margin:auto 0;grid-template-columns:1fr 1fr;align-items:center;gap:6px}#panel.title .win{border-width:18px}#panel.title .start .win{margin:0;gap:5px}#panel.title button{border-width:11px;padding:0}#panel.title .pl{line-height:.95}#panel.title .start.form .art img{aspect-ratio:1241/679}}
+@media(max-width:480px){#panel.title{--u:20px}#panel.title .win{border-width:20px;padding:0}#panel.title button{border-width:12px;padding:0}}
+@media(max-width:350px){#panel.title{--u:18px}#panel.title .foot{font-size:16px;gap:0 6px}}
