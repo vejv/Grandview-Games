@@ -93,7 +93,7 @@ return { WALL, at, wide, high, pen, stretched, penAt, base, draw, still, shadow,
 // ---------- the Market, the same inside on every map ----------
 // Old Gus sells fishing gear, June boats and extras, and Coach Abbott everything to wear. The counters, boards, lure display, door and rug are in img/rooms.webp, made by roomthings.py
 const Market = (() => {
-const ID = 'market', W = 860, D = 320, GUS = 135, JUNE = 505, COACH = 735, art = { im: {} };      // art.im: the pictures, given by game.js
+const ID = 'market', W = 880, D = 320, GUS = 135, JUNE = 505, COACH = 735, art = { im: {} };      // art.im: the pictures, given by game.js
 const near = (me, x) => !!me && Math.abs(me.x - x) < 120 && me.z < 150;
 const gear = (p, id, x, foot, w) => { const a = GEARART[id]; p.pic(art.im.gear, a, x, foot - w * a[3] / a[2], w) };
 // a counter with a neighbor behind it, and what's on it: [gear, x, width]
