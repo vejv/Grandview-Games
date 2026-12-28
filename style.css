@@ -277,7 +277,7 @@ input::placeholder{color:#8fa6cf;opacity:1}
 #panel.title .rowb{gap:8px}#panel.title .rowb button{flex:1 1 auto}
 #panel.title .list{justify-content:center;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(var(--u)*11)),1fr))}
 #panel.title .pl{font-size:calc(var(--u)*1.3);line-height:1;justify-self:center;width:min(100%,calc(var(--u)*18))}#panel.title .pl small{font-size:calc(var(--u)*.95);margin-top:3px}#panel.title .pl canvas{width:calc(var(--u)*2.7);height:calc(var(--u)*2.7);margin:-4px 0 -4px -4px}
-#panel.title .list:has(>:nth-child(3)) .pl{gap:7px;font-size:calc(var(--u)*1.15)}#panel.title .list:has(>:nth-child(3)) .pl small{font-size:calc(var(--u)*.84)}
+#panel.title .list:has(>:nth-child(3)) .pl{gap:7px;font-size:calc(var(--u)*1.15)}#panel.title .list:has(>:nth-child(3)) .pl small{font-size:calc(var(--u)*.8)}
 .foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 20px;font-size:calc(var(--u)*.95);color:#fff}.foot p:last-child{margin-left:auto}#out.some::before{content:'';display:inline-block;width:11px;height:11px;margin-right:8px;background:#6fe36f}
 /* bigger where there's room */
 @media(min-width:900px) and (min-height:860px){#panel.title{--u:27px}}@media(min-width:1200px) and (min-height:1100px){#panel.title{--u:36px}}
