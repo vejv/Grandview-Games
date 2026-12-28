@@ -3,7 +3,7 @@
 // A room is W wide and D deep, in dots, and a rider is about 53 tall. x runs from the left wall, z from the back wall toward us, h up from the floor.
 // It's seen straight on from above, so anything drawn from the front fits in as it is: it only gets bigger closer to us. On a wall, y runs down from its top, and WALL is the floor.
 //
-// A room has: id, W, D, door [from x, to x], start [x, z], tree [x, z] (where the Christmas tree goes), and these, each given d, what's in the room:
+// A room has: id, W, D, door [from x, to x], start [x, z], tree [x, z] (where the Christmas tree goes, if it has one), and these, each given d, what's in the room:
 //   floor(d)  { im, box, wide, loose }      walls(d)  [[im, box, wide, bottom, once]], from the back forward      key(d)  changes when back, left, right or flat would look different
 //   back, left, right (pen, d)  what hangs on each wall. On the left wall x runs from the front to the back, and on the right wall from the back to the front
 //   flat(d)  [{ im, box, at: [x, x, z, z] }], lying on the floor      live(pen, d, T)  moving things on the back wall
