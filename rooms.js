@@ -91,9 +91,9 @@ return { WALL, at, wide, high, pen, stretched, penAt, base, draw, still, shadow,
 })();
 
 // ---------- the Market, the same inside on every map ----------
-// Old Gus and June run it. The counters, boards, lure display, door and rug are in img/rooms.webp, made by roomthings.py
+// Old Gus sells fishing gear, June boats and extras, and Coach Abbott everything to wear. The counters, boards, lure display, door and rug are in img/rooms.webp, made by roomthings.py
 const Market = (() => {
-const ID = 'market', W = 640, D = 320, GUS = 135, JUNE = 505, art = { im: {} };      // art.im: the pictures, given by game.js
+const ID = 'market', W = 860, D = 320, GUS = 135, JUNE = 505, COACH = 735, art = { im: {} };      // art.im: the pictures, given by game.js
 const near = (me, x) => !!me && Math.abs(me.x - x) < 120 && me.z < 150;
 const gear = (p, id, x, foot, w) => { const a = GEARART[id]; p.pic(art.im.gear, a, x, foot - w * a[3] / a[2], w) };
 // a counter with a neighbor behind it, and what's on it: [gear, x, width]
@@ -103,23 +103,27 @@ const counter = (who, x, x0, x1, name, on) => [
     const b = ROOMTHINGS[who === 'gus' ? 'fishing' : 'gear'], w = x1 - x0; p.pic(art.im.rooms, b, x0, 130 - w * b[3] / b[2], w);
     p.say(name, (x0 + x1) / 2, 117, 12, '#ffd23e'); for (const [id, x, w] of on) gear(p, id, x, 87.5, w) } }];
 const LURES = [['bait3', 'spoon', 'swim', 'bait4'], ['craw', 'minnow', 'cricket', 'corn']], SHELF = [['lantern', 404, 14], ['cooler2', 424, 24], ['gloves', 453, 20], ['box2', 494, 24], ['tires', 522, 18], ['box3', 543, 19]];
+// what hangs on Coach Abbott's rail, and a piece of clothing hanging from its top
+const RAIL = [['hoodie_navy', 644], ['sunshirt_rust', 677], ['hoodie_crimson', 764], ['golf_long_sleeve_forest', 797]], worn = (p, f, x, y, w) => { const m = Wear.icon(f); p.pic(m, null, x, y, w) };
 const board = (p, x, k, name) => { p.pic(art.im.rooms, ROOMTHINGS[k], x, 14, 110, 100); const w = Rooms.stretched(p.q, p, x + 55, 1.9); w.say(name, 0, 99.5, 11, '#fff3d6'); p.q.restore() };
 const room = { id: ID, W, D, door: [277, 363], start: [320, 52], tree: [252, 26],
   floor: () => ({ im: art.im.room, box: ROOMART.f[1], wide: ROOMART.f[1][4], loose: 1 }), walls: () => [[art.im.room, ROOMART.w[0], ROOMART.w[0][4], Rooms.WALL]], key: () => '',
   back(p) {
     const im = art.im; p.pic(im.rooms, ROOMTHINGS.door, 275, 33.8, 90);
     Garage.hang(p, 40, { poles: RODS.map(() => true), reels: REELS.map(() => true), pole: -1, reel: -1 }, art);
-    p.pic(im.furnish, FURNISH.pegs, 408, 22, 150); [0, 1, 3, 4, 5, 7].forEach((h, i) => { const m = HATS[h] && art.hat(h); if (m) { const w = Math.min(19, m.width * 14 / m.height); p.pic(m, null, 421 + i * 24.5 - w / 2, 26 - w * m.height / m.width, w) } });
-    for (const x of [400, 490]) p.pic(im.furnish, FURNISH.shelf, x, 78, 74); for (const [id, x, w] of SHELF) gear(p, id, x, 79.5, w);
+    p.pic(im.furnish, FURNISH.pegs, 660, 22, 150); [0, 1, 3, 4, 5, 7].forEach((h, i) => { const m = HATS[h] && art.hat(h); if (m) { const w = Math.min(19, m.width * 14 / m.height); p.pic(m, null, 673 + i * 24.5 - w / 2, 26 - w * m.height / m.width, w) } });
+    for (const x of [400, 490]) p.pic(im.furnish, FURNISH.shelf, x, 62, 74); for (const [id, x, w] of SHELF) gear(p, id, x, 63.5, w);
+    p.B(642, 56, 186, 3, '#8a5a2c'); for (const [f, x] of RAIL) worn(p, f, x, 57, 31);
   },
   left(p) { p.pic(art.im.rooms, ROOMTHINGS.lures, 132, 24, 186, 80); LURES.forEach((l, i) => l.forEach((id, j) => { gear(Rooms.stretched(p.q, p, 162 + j * 42, 2), id, -10, [61.5, 92.5][i], 20); p.q.restore() })) },
   right(p) { board(p, 52, 'leaders', 'LEADERS'); board(p, 182, 'awards', 'AWARDS') },
   flat: () => [{ im: art.im.rooms, box: ROOMTHINGS.rug, at: [277, 363, 8, 164] }],
   things: () => THINGS, spots: () => SPOTS };
-const THINGS = [...counter('gus', GUS, 40, 232, 'FISHING', [['bait3', 48, 18], ['liver', 74, 20], ['corn', 206, 18]]), ...counter('june', JUNE, 408, 600, 'GEAR AND BOATS', [['lantern', 416, 13], ['cooler2', 572, 20]]),
+const THINGS = [...counter('gus', GUS, 40, 232, 'FISHING', [['bait3', 48, 18], ['liver', 74, 20], ['corn', 206, 18]]), ...counter('june', JUNE, 408, 600, 'GEAR AND BOATS', [['lantern', 416, 13], ['cooler2', 572, 20]]), ...counter('coach', COACH, 638, 830, 'CLOTHES', []),
+  { x: 735, z: 86.5, w: 0, tall: 0, flat: 1, draw: p => { worn(p, 'high_top_trainers', 652, 78, 24); worn(p, 'trail_boots_sand', 792, 78, 24) } },
   { x: 60, z: 160, w: 34, tall: 30, solid: [43, 77, 148, 162], draw: p => gear(p, 'box1', 43, 130, 34) }, { x: 62, z: 206, w: 40, tall: 32, solid: [42, 82, 194, 208], draw: p => gear(p, 'cooler2', 42, 130, 40) },
   { x: 500, z: 250, w: 190, tall: 58, solid: [408, 592, 224, 252], draw: p => p.pic(art.im.bassboat, BASSART.right.slice(0, 4), 405, 71.3, 190) }];
-const SPOTS = [{ id: 'out', box: [277, 363, 0, 8], b: 'Leave', pic: 'door' }, { id: 'gus', box: [40, 232, 0, 90], b: 'Shop', pic: 'fish', say: 'Old Gus: turn in fish, fishing gear' }, { id: 'june', box: [408, 600, 0, 90], b: 'Shop', pic: 'home', say: 'June: accessories, boats and hats' },
+const SPOTS = [{ id: 'out', box: [277, 363, 0, 8], b: 'Leave', pic: 'door' }, { id: 'gus', box: [40, 232, 0, 90], b: 'Shop', pic: 'fish', say: 'Old Gus: turn in fish, fishing gear' }, { id: 'june', box: [408, 600, 0, 90], b: 'Shop', pic: 'home', say: 'June: accessories, boats and bike colors' }, { id: 'coach', box: [638, 830, 0, 90], b: 'Shop', pic: 'home', say: 'Coach Abbott: clothes, shoes, hats and glasses' },
   { id: 'bait', box: [0, 4, 92, 172], b: 'Bait', pic: 'hook', say: 'Bait and lures' }, { id: 'boats', box: [410, 590, 224, 254], b: 'Boats', pic: 'boat', say: 'Boats' }, { id: 'board', box: [W - 4, W, 60, 156], b: 'Look', pic: 'flag', say: 'Leader Board' }, { id: 'medals', box: [W - 4, W, 190, 286], b: 'Look', pic: 'flag', say: 'Your achievements' }];
-return { ID, GUS, JUNE, room, art };
+return { ID, GUS, JUNE, COACH, room, art };
 })();

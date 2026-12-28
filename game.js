@@ -5,8 +5,8 @@ const rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.min
 const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), b => b.toString(16).padStart(2, '0')).join('');
 
 // ================= game tables: change these to rebalance or add things =================
-// avatars: add a row, an img/<id>.webp sheet and its frames in riders.js
-window.AVATARS = { jagger: { name: 'Jagger', c: '#ff5a5f' }, cj: { name: 'CJ', c: '#5cb0ff' }, cole: { name: 'Cole', c: '#ffd23e' }, jeff: { name: 'Jeff', c: '#8fe08a' }, keegan: { name: 'Keegan', c: '#c98a3c' }, erick: { name: 'Erick', c: '#ffc21e' } };
+// avatars: add a row, a head in img/wear and what they start in, see START in wardrobe.js
+window.AVATARS = { jagger: { name: 'Jagger', c: '#ff5a5f' }, cj: { name: 'CJ', c: '#5cb0ff' }, cole: { name: 'Cole', c: '#ffd23e' }, jeff: { name: 'Jeff', c: '#8fe08a' }, keegan: { name: 'Keegan', c: '#c98a3c' }, kyle: { name: 'Kyle', c: '#ff8a3d' }, kyla: { name: 'Kyla', c: '#3fd6c4' }, erick: { name: 'Erick', c: '#ffc21e' } };
 const CREW = Object.keys(AVATARS).filter(a => a !== 'erick');          // the riders anyone can pick. Erick is only for CREATOR, see looks.js
 // fish, bait, lures and tackle boxes are in catalog.js
 // hold: lb of fish the line is made for (pole and reel add up). react: seconds to follow a fish that turns.
@@ -89,10 +89,11 @@ const seen = new Map();                                  // peer -> smoothed cop
 let catches = 0, lastFish = null;
 
 // ---------- pictures ----------
-const IMG = {}; let loaded = 0;
+const IMG = {}; let dressed = false;      // dressed: every picture the game starts with is here
 const VER = (document.currentScript?.src.match(/\?v=\d+/) || [''])[0];      // new pictures arrive together with the code that knows where things are in them
-const pics = ['map', ...Object.keys(AVATARS), 'things', 'fish', 'gear', 'room', 'rooms', 'furnish', 'tanks', 'finds', 'boats', 'bassboat', 'lakedock', 'walk', 'hoop', 'spots', 'folk', 'decor', 'dartboard', 'darts', 'cocohouse', 'garagehouse', 'markethouse', 'cocoroom', 'pooltable', 'poolballs', 'slots', 'fishslot', 'hoopslot', 'blackjack', 'poker', 'buttons', 'hats', 'gates', 'falling', 'golfball', 'golfart', 'golfmap', 'court', 'courthoop', 'park', 'parksky', 'ramps', 'cover', 'pondmap', 'pondback', 'pondbank', 'covemap', 'coveback', 'covebank', 'autumnmap', 'autumnback', 'autumnbank', 'heritagemap', 'heritageback', 'pontoon', 'water'].map(n => [n, 'img/' + n + '.webp' + VER]).concat([['back', 'img/lakeback.webp' + VER]]);
-const loading = Promise.all(pics.map(([n, src]) => new Promise((ok, no) => { const i = IMG[n] = new Image(); i.onload = () => { loaded++; ok() }; i.onerror = () => no(new Error(src)); i.src = src })));
+const pics = ['map', 'things', 'fish', 'gear', 'room', 'rooms', 'furnish', 'tanks', 'finds', 'boats', 'bassboat', 'lakedock', 'hoop', 'spots', 'folk', 'decor', 'dartboard', 'darts', 'cocohouse', 'garagehouse', 'markethouse', 'cocoroom', 'pooltable', 'poolballs', 'slots', 'fishslot', 'hoopslot', 'blackjack', 'poker', 'buttons', 'gates', 'falling', 'golfball', 'golfart', 'golfmap', 'court', 'courthoop', 'park', 'parksky', 'ramps', 'cover', 'pondmap', 'pondback', 'pondbank', 'covemap', 'coveback', 'covebank', 'autumnmap', 'autumnback', 'autumnbank', 'heritagemap', 'heritageback', 'pontoon', 'water'].map(n => [n, 'img/' + n + '.webp' + VER]).concat([['back', 'img/lakeback.webp' + VER]]);
+const loading = Promise.all(pics.map(([n, src]) => new Promise((ok, no) => { const i = IMG[n] = new Image(); i.onload = ok; i.onerror = () => no(new Error(src)); i.src = src })).concat(Wear.first().map(f => Wear.get(f).done.then(ok => { if (!ok) throw new Error(f) }))));
+loading.then(() => { dressed = true }, () => {});
 Season.set(Board.when(Date.now()).id.d);
 for (const n of ['map', 'spots', 'markethouse', 'golfmap', 'pondmap', 'covemap', 'back', 'pondback', 'coveback', 'pondbank', 'covebank', 'autumnmap', 'autumnback', 'autumnbank', 'heritagemap', 'heritageback', 'cover', 'court', 'park']) { const i = IMG[n]; Object.defineProperty(IMG, n, { get: () => i.complete && i.width ? Season.paint(n, i) : i }) }      // the season's own look
 
@@ -109,23 +110,13 @@ const open = (x, y) => { const p = place(); return x >= 0 && x < p.w && (me.boat
 // how deep the water is here, 0 to 1. Only lakes for boats have it
 const depth = (x = me.x, y = me.y) => { const p = place(); if (!p.wet) return 0; p.depths ??= Boat.depths(unroll(p.wet, p.mw * p.mh), p.mw, p.shoal); return p.depths[(y >> 1) * p.mw + (x >> 1)] || 0 };
 
-const pose = (av, name) => ART[av][name];
-function spr(ctx, av, name, x, y, o = {}) {              // draw a figure standing at x,y
-  const f = pose(av, name), [sx, sy, w, h] = f.r, k = (o.k || 1) * (f.k || 1);
-  ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(o.flip ? -k : k, k);
-  if (k < 1) { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high' }       // drawn smaller than on the sheet, so it's shrunk smoothly
-  ctx.drawImage(o.paint ? paintBike(av, o.paint, IMG[av], ART[av]) : IMG[av], sx, sy, w, h, -f.a[0], -f.a[1], w, h); if (o.hat) wear(ctx, av, name, o.hat, f.a, o.head && [o.head[0] + f.a[0], o.head[1] + f.a[1], o.head[2]]); ctx.restore();
-}
-// a hat on the head in this frame. a: the frame's standing point
-function wear(ctx, av, name, n, a, at) {                 // at: where the head is, for pictures that aren't in heads.js
-  const h = HATS[n - 1], q = at || HEADS[av]?.[name]; if (!h || !q) return; const m = tackle(h.id), w = q[2] * h.w, H = w * m.height / m.width; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(m, Math.round(q[0] - a[0] - w / 2 + w * (h.x || 0)), Math.round(q[1] - a[1] - H * (1 - h.down)), Math.round(w), Math.round(H));
-}
-const paintNo = () => PAINTS.findIndex(p => p.id === P.equip.paint && has(p.id)) + 1, hatNo = () => HATS.findIndex(h => h.id === P.equip.hat && has(h.id)) + 1;
+// the riders are put together in wardrobe.js. name: a pose, see POSES there. o: { look: what they're wearing, paint: their bike's color, flip, k: how big }
+const pose = name => Wear.POSES[name], spr = Wear.draw;
+const paintNo = () => PAINTS.findIndex(p => p.id === P.equip.paint && has(p.id)) + 1, hatNo = () => Wear.worn(P, 'hat', has), lookNo = () => Wear.outfit(P, has);
 function thing(ctx, name, x, y, w) { const f = FISHART[name], [sx, sy, sw, sh] = f || THG[name], k = w / sw, was = ctx.imageSmoothingEnabled; if (f) { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high' } ctx.drawImage(f ? IMG.fish : IMG.things, sx, sy, sw, sh, Math.round(x - w / 2), Math.round(y - sh * k / 2), Math.round(w), Math.round(sh * k)); ctx.imageSmoothingEnabled = was }
 const made = {}, sheet = (w, h, draw) => { const c = el('canvas', { width: w, height: h }); draw(c.getContext('2d')); return c };
 // bait and lure pictures: from the gear sheets, or pixel art from catalog.js with a dark outline, or the crankbait drawing in its own colors
-const hatArt = id => { const r = HATS.find(h => h.id === id)?.r; return r && sheet(r[2], r[3], x => x.drawImage(IMG.hats, ...r, 0, 0, r[2], r[3])) };
+const hatArt = id => { const h = HATS.find(h => h.id === id); return h && Wear.icon(h.f) };
 const tackle = id => made[id] ??= hatArt(id) || (FINDART[id] ? sheet(FINDART[id][2], FINDART[id][3], x => x.drawImage(IMG.finds, ...FINDART[id], 0, 0, FINDART[id][2], FINDART[id][3])) : GEARART[id] ? sheet(GEARART[id][2], GEARART[id][3], x => x.drawImage(IMG.gear, ...GEARART[id], 0, 0, GEARART[id][2], GEARART[id][3])) : PIX[id] ? sheet(PIX[id][0].length + 2, PIX[id].length + 2, x => {
   const at = (X, Y) => PIX[id][Y]?.[X] && PIX[id][Y][X] !== '.';
   PIX[id].forEach((row, Y) => [...row].forEach((ch, X) => { if (at(X, Y)) { x.fillStyle = INK.k; x.fillRect(X, Y + 1, 3, 1); x.fillRect(X + 1, Y, 1, 3) } }));
@@ -195,8 +186,8 @@ const panel = $('panel');
 let panelKind = '';
 function show(kind, ...kids) { const top = panelKind === kind ? panel.scrollTop : 0; panelKind = kind; panel.className = kind; panel.dataset.lob = ''; panel.replaceChildren(...kids); panel.scrollTop = top; stopInput() }
 function hide() { panelKind = ''; panel.replaceChildren(); panel.className = ''; cv.focus({ preventScroll: true }) }
-function faceCanvas(av, name = 'face0') { const c = el('canvas', { width: 60, height: 60 }); drawFace(c, av, name); return c }
-function drawFace(c, av, name) { const x = c.getContext('2d'), [sx, sy, w] = pose(av, name).r; x.imageSmoothingEnabled = false; x.clearRect(0, 0, 60, 60); x.drawImage(IMG[av], sx + 4, sy, w - 8, w - 8, 0, 0, 60, 60) }
+function faceCanvas(av, look) { const c = el('canvas', { width: 60, height: 60 }); drawFace(c, av, look); return c }
+function drawFace(c, av, look) { const x = c.getContext('2d'); x.clearRect(0, 0, 60, 60); Wear.face(x, av, look, 0, 0, 60) }
 
 // ---------- signing in ----------
 const VERSION = document.currentScript?.src.match(/v=(\d+)/)?.[1];      // the ?v= number in index.html, so it's always the version this page really has
@@ -254,12 +245,12 @@ function nameForm(isNew, known) {
 const signInScreen = name => nameForm(false, name), newScreen = () => nameForm(true);
 function avatarScreen(id, d) {
   // one at a time, so any number of riders fits. Arrows, arrow keys or a swipe go to the next one, and around at the ends
-  const creator = id === CREATOR, all = creator ? [...CREW, 'erick'] : CREW; let pick = creator && d.lvl < TOP ? 'erick' : riderOf(d.av, id), from = null; const err = el('p', { cls: 'err', role: 'alert' });
-  const c = el('canvas', { width: 124, height: 200 }), who = el('b', { 'aria-live': 'polite' }), count = el('small', {});
+  const creator = id === CREATOR, all = creator ? [...CREW, 'erick'] : CREW; let pick = creator && d.lvl < TOP ? 'erick' : riderOf(d.av, id), from = null; d.av = pick; const mine = Wear.outfit(d, i => d.owned.includes(i) || HATS.some(h => h.free && h.id === i)); Wear.need(pick, mine).then(() => draw()); const err = el('p', { cls: 'err', role: 'alert' });
+  const c = el('canvas', { width: 180, height: 200 }), who = el('b', { 'aria-live': 'polite' }), count = el('small', {});
   const flip = by => { pick = all[(all.indexOf(pick) + by + all.length) % all.length]; tone(520); draw() };
   const arrow = (by, id, label, sign) => el('button', { type: 'button', id, 'aria-label': label, on: () => flip(by) }, sign);
   const row = el('div', { cls: 'avs' }, arrow(-1, 'avPrev', 'Previous avatar', '◀'), el('div', {}, c, who, count), arrow(1, 'avNext', 'Next avatar', '▶'));
-  const draw = () => { const x = c.getContext('2d'); x.clearRect(0, 0, 124, 200); spr(x, pick, 'stand', 62, 196); setText(who, AVATARS[pick].name); setText(count, `${all.indexOf(pick) + 1} of ${all.length}`); row.dataset.n = all.indexOf(pick) + 1 };
+  const draw = () => { const x = c.getContext('2d'); x.clearRect(0, 0, 180, 200); spr(x, pick, 'front', 90, 190, { look: pick === d.av ? mine : 0 }); setText(who, AVATARS[pick].name); setText(count, `${all.indexOf(pick) + 1} of ${all.length}`); row.dataset.n = all.indexOf(pick) + 1 };
   row.addEventListener('pointerdown', e => { from = e.clientX }); row.addEventListener('pointercancel', () => { from = null });
   row.addEventListener('pointerup', e => { const by = from === null ? 0 : e.clientX - from; from = null; if (Math.abs(by) > 40) flip(by < 0 ? 1 : -1) });
   row.addEventListener('keydown', e => { const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (by) { e.preventDefault(); flip(by) } }); draw();
@@ -272,7 +263,7 @@ const playing = () => { const m = new Map(); for (const o of Net.others()) if (o
 // Erick made the game and has all of it, whatever gets added later too. Lost lures come back the next time
 function everything() {
   if (P.lvl < TOP) delete P.equip.paint; for (const k of ['pole', 'reel', 'box', 'boat']) { const it = GEAR[k].items.at(-1); if (!has(it.id)) P.equip[k] = it.id }      // the newest best is put to use once, and after that it's their choice
-  P.lvl = TOP; P.xp = 0; const all = [...Object.values(GEAR).flatMap(k => k.items.map(i => i.id)), ...PAINTS.map(p => p.id), ...HATS.map(h => h.id), ...PLAQUES.map((_, i) => 'wall' + (i + 1)), ...Garage.all(), ...Aquarium.all()]; P.owned = [...new Set([...P.owned, ...all])];
+  P.lvl = TOP; P.xp = 0; const all = [...Object.values(GEAR).flatMap(k => k.items.map(i => i.id)), ...PAINTS.map(p => p.id), ...HATS.map(h => h.id), ...Wear.all(), ...PLAQUES.map((_, i) => 'wall' + (i + 1)), ...Garage.all(), ...Aquarium.all()]; P.owned = [...new Set([...P.owned, ...all])];
 }
 async function enter(id, d, err, resume) {
   pid = id;
@@ -282,7 +273,7 @@ async function enter(id, d, err, resume) {
   joined = Net.now(); Net.begin(sess);      // the server's clock: the rules refuse a made-up time
   const mine = sess; Promise.resolve(save()).then(() => { if (sess === mine) { Store.watch(id, mine); joinBoard(log) } }); remember();
   { const S = Season.of(Board.when(Date.now()).id.d), k = 'gg-season', v = S + new Date().getFullYear(); try { if (localStorage.getItem(k) !== v) { localStorage.setItem(k, v); setTimeout(() => P && toast(Season.LIST[S].hello, 8000), 2500) } } catch {} }
-  if (!P.equip.santa) { P.equip.santa = '1'; save(); setTimeout(() => P && toast('You got a Santa hat! Put it on in the Market, under Show off.', 9000), 4000) }      // Erick's present to every player, said once
+  if (!P.equip.santa) { P.equip.santa = '1'; save(); setTimeout(() => P && toast('You got a Santa hat! Put it on at the clothes counter in the Market.', 9000), 4000) }      // Erick's present to every player, said once
   ['pondmap', 'pondback', 'pondbank', 'covemap', 'coveback', 'covebank', 'autumnmap', 'autumnback', 'autumnbank', 'heritagemap', 'heritageback', 'back', 'cover'].forEach((n, i) => setTimeout(() => IMG[n], 3000 + i * 600));      // paint the season onto the rest while nothing much is happening
   goTo(0); Object.assign(me, { x: HOME[0], y: HOME[1], dir: 'down', mv: false }); catches = 0; lastFish = null; F.st = 'idle';
   C = R = lineup = null; said.clear(); emoted = 0; $('emotes').hidden = true; invited.clear(); called.clear(); const cup = Cup.load(P.equip.cup, Net.now()); if (cup) cupJoin(cup.at, cup.k, cup.s); else delete P.equip.cup;      // back in the one I was in
@@ -291,7 +282,7 @@ async function enter(id, d, err, resume) {
   return true;
 }
 function leave(msg, cls = 'err') { if (P) remember(); Net.quit(); Store.signOut(); P = null; pid = sess = null; LB.me = null; LB.log = null; LB.wait = []; titleScreen(); if (msg) panel.querySelector('.win')?.prepend(el('p', { cls }, msg)) }
-Store.onChange = () => { if (scene === 'title' && loaded === pics.length) titleScreen() };
+Store.onChange = () => { if (scene === 'title' && dressed) titleScreen() };
 // the same player started somewhere else: stop here, so two devices can't overwrite each other
 Store.onKick = () => { if (P) { Store.drop(); leave('You started playing on another device, so this one stopped. Your progress is safe there.') } };
 
@@ -329,7 +320,7 @@ const boardLose = (why, f) => onBoard(b => { Board.lose(b, why, f); saveBoard() 
 // ---------- HUD ----------
 function hud() {
   if (!P) return;
-  drawFace($('face'), P.av, 'face0'); setText($('hName'), P.name); setText($('hLvl'), 'Level ' + P.lvl); $('xp').firstChild.style.width = (P.lvl >= TOP ? 100 : Math.min(100, P.xp / need(P.lvl) * 100)) + '%'; $('xp').setAttribute('aria-label', P.lvl >= TOP ? `Level ${P.lvl}, the top level` : `Level ${P.lvl}, ${P.xp} of ${need(P.lvl)} experience`);
+  drawFace($('face'), P.av, lookNo()); setText($('hName'), P.name); setText($('hLvl'), 'Level ' + P.lvl); $('xp').firstChild.style.width = (P.lvl >= TOP ? 100 : Math.min(100, P.xp / need(P.lvl) * 100)) + '%'; $('xp').setAttribute('aria-label', P.lvl >= TOP ? `Level ${P.lvl}, the top level` : `Level ${P.lvl}, ${P.xp} of ${need(P.lvl)} experience`);
   setText($('hCoins'), P.coins + ' coins'); setText($('hBucket'), `Fish ${P.bucket.length}/${cap()}`);
 }
 function mini() {
@@ -438,22 +429,35 @@ function tackleScreen() {
     return el('div', { cls: 'it slim' }, icon('bait', it), el('div', {}, el('b', {}, it.name), el('p', { cls: 'soft' }, takers(it, 3))), P.equip.bait === id ? el('span', { cls: 'on' }, 'Using') : el('button', { on: () => { P.equip.bait = id; tone(660); save(); hide() } }, 'Use')) })),
     el('p', { cls: 'soft' }, shelf().length ? `${shelf().length} more on your shelf. Swap them at the Market.` : 'Buy more bait and lures at the Market.'), el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: hide }, 'Back to fishing'))));
 }
-// the Market's "Show off" shelf. trying: what's being tried on, before buying
+// trying: what's being tried on at the Market, before buying: a slot (see SLOTS in wardrobe.js, or paint) and its number in the list
 let trying = {};
 const plaques = () => P.owned.filter(id => /^wall\d$/.test(id)).length;
 function mirror() {                                      // how you'd look
-  const c = el('canvas', { width: 300, height: 176, cls: 'mirror' }), x = c.getContext('2d'), paint = trying.paint ?? paintNo(), hat = trying.hat ?? hatNo(); x.imageSmoothingEnabled = false; x.fillStyle = '#5fa8ec'; x.fillRect(0, 0, 300, 176); x.fillStyle = '#4f9a3f'; x.fillRect(0, 140, 300, 36); x.fillStyle = '#6b6f7e'; x.fillRect(0, 152, 300, 24);
-  spr(x, P.av, 'side0', 104, 166, { paint, hat, k: 1.6 }); spr(x, P.av, 'stand', 238, 168, { hat, k: .74 }); return c;
+  const c = el('canvas', { width: 600, height: 352, cls: 'mirror' }), x = c.getContext('2d'), paint = trying.paint ?? paintNo(), look = Wear.pack(Object.fromEntries(Object.keys(Wear.SLOTS).map(s => [s, trying[s] ?? Wear.worn(P, s, has)])));
+  const draw = () => { x.fillStyle = '#5fa8ec'; x.fillRect(0, 0, 600, 352); x.fillStyle = '#4f9a3f'; x.fillRect(0, 280, 600, 72); x.fillStyle = '#6b6f7e'; x.fillRect(0, 304, 600, 48); spr(x, P.av, 'side0', 180, 332, { paint, look, k: 3.1 }); spr(x, P.av, 'front', 462, 334, { look, k: 1.72 }) };
+  draw(); Wear.need(P.av, look).then(draw); return el('div', { cls: 'glass' }, c);     // a piece nobody has worn yet takes a moment to arrive
 }
+const pay = (it, then) => { if (P.coins < it.cost || has(it.id)) return; P.coins -= it.cost; P.owned.push(it.id); then(); tune([523, 784, 1047]); toast(it.name + ' is yours!'); save(); hud(); homeScreen() };
+const swatch = draw => { const c = el('canvas', { width: 128, height: 96 }), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; draw(x); return c };
+// Coach Abbott's counter: everything a rider can wear. Tapping pictures tries on a whole outfit, one piece from each list
+const RACKS = { tops: ['Tops', 'xt'], pants: ['Pants', 'xb'], shoes: ['Shoes', 'xs'], hats: ['Hats', 'hat'], glasses: ['Glasses', 'xg'] };
+function wearRows(slot) {
+  const mine = Wear.START[P.av][slot], bare = slot === 'hat' || slot === 'xg', now = Wear.worn(P, slot, has), done = () => { delete trying[slot]; Wear.need(P.av, lookNo()).then(hud); save(); hud(); homeScreen() }, wear = id => { if (id === mine) delete P.equip[slot]; else P.equip[slot] = id; tone(660); done() };
+  const off = () => { if (mine) P.equip[slot] = 'none'; else delete P.equip[slot]; tone(520); done() };
+  return [el('p', { cls: 'soft' }, 'Just for looks. Everyone sees what you wear. Tap a picture to try it on.'), mirror(), ...Wear.SLOTS[slot].map((it, i) => [it, i]).sort(([a], [b]) => (a.lvl || 1) - (b.lvl || 1) || a.cost - b.cost).map(([it, i]) => {
+    const own = has(it.id) || it.id === mine, lock = !own && it.lvl && !unlocked(it), m = Wear.icon(it.f), k = Math.min(116 / m.width, 88 / m.height, 2.4), try1 = () => { trying = { ...trying, [slot]: i + 1 }; tone(520); homeScreen() };
+    return el('div', { cls: 'it slim' + (trying[slot] === i + 1 ? ' try' : '') + (lock ? ' locked' : '') }, el('button', { cls: 'pic', 'aria-label': 'Try on ' + it.name, on: try1 }, swatch(x => { x.imageSmoothingEnabled = k < 1; x.drawImage(m, 64 - m.width * k / 2, 48 - m.height * k / 2, m.width * k, m.height * k) })), el('b', {}, it.name),
+      now === i + 1 ? bare ? el('button', { cls: 'alt', on: off }, 'Take off') : el('span', { cls: 'on' }, 'Wearing') : own ? el('button', { cls: 'alt', on: () => wear(it.id) }, 'Wear') : el('button', { disabled: lock || P.coins < it.cost, on: () => pay(it, () => { P.equip[slot] = it.id; delete trying[slot]; Wear.need(P.av, lookNo()).then(hud) }) }, lock ? 'Level ' + it.lvl : it.cost + ' coins'));
+  })];
+}
+// June's "Show off" shelf: bike colors and the trophy wall
 function styleRows() {
-  const buy = (it, then) => { if (P.coins < it.cost || has(it.id)) return; P.coins -= it.cost; P.owned.push(it.id); then(); trying = {}; tune([523, 784, 1047]); toast(it.name + ' is yours!'); save(); hud(); homeScreen() };
-  const row = (it, i, slot, pic) => { const own = has(it.id), on = own && P.equip[slot] === it.id, set = v => { if (v) P.equip[slot] = v; else delete P.equip[slot]; trying = {}; tone(660); save(); homeScreen() }, look = () => { trying = { [slot]: i + 1 }; tone(520); homeScreen() };
-    return el('div', { cls: 'it slim' + (trying[slot] === i + 1 ? ' try' : '') }, el('button', { cls: 'pic', 'aria-label': 'Try on ' + it.name, on: look }, pic), el('b', {}, it.name), on ? el('button', { cls: 'alt', on: () => set() }, slot === 'hat' ? 'Take off' : 'Undo') : own ? el('button', { cls: 'alt', on: () => set(it.id) }, 'Use') : el('button', { disabled: P.coins < it.cost, on: () => buy(it, () => { P.equip[slot] = it.id }) }, it.cost + ' coins')) };
-  const pic = draw => { const c = el('canvas', { width: 64, height: 48 }), x = c.getContext('2d'); x.imageSmoothingEnabled = false; draw(x); return c }, n = plaques(), next = PLAQUES[n];
-  return [el('p', { cls: 'soft' }, 'Just for looks. Everyone out riding sees them. Tap a picture to try it on.'), mirror(), el('h3', {}, 'Hats'), ...HATS.map((h, i) => row(h, i, 'hat', pic(x => { const m = tackle(h.id), k = Math.min(60 / m.width, 46 / m.height); x.drawImage(m, 32 - m.width * k / 2, 24 - m.height * k / 2, m.width * k, m.height * k) }))),
-    el('h3', {}, 'Bike colors'), ...PAINTS.map((p, i) => row(p, i, 'paint', pic(x => spr(x, P.av, 'side0', 32, 47, { paint: i + 1, k: P.av === 'jeff' ? 1.1 : .95 })))),
+  const n = plaques(), next = PLAQUES[n], set = v => { if (v) P.equip.paint = v; else delete P.equip.paint; delete trying.paint; tone(660); save(); homeScreen() };
+  return [el('p', { cls: 'soft' }, 'Just for looks. Everyone out riding sees them. Tap a picture to try it on.'), mirror(), el('h3', {}, 'Bike colors'), ...PAINTS.map((p, i) => { const own = has(p.id), on = own && P.equip.paint === p.id;
+    return el('div', { cls: 'it slim' + (trying.paint === i + 1 ? ' try' : '') }, el('button', { cls: 'pic', 'aria-label': 'Try on ' + p.name, on: () => { trying = { ...trying, paint: i + 1 }; tone(520); homeScreen() } }, swatch(x => spr(x, P.av, 'side0', 64, 92, { paint: i + 1, look: lookNo(), k: 1.05 }))), el('b', {}, p.name),
+      on ? el('button', { cls: 'alt', on: () => set() }, 'Undo') : own ? el('button', { cls: 'alt', on: () => set(p.id) }, 'Use') : el('button', { disabled: P.coins < p.cost, on: () => pay(p, () => { P.equip.paint = p.id; delete trying.paint }) }, p.cost + ' coins')) }),
     el('h3', {}, 'Trophy wall'), el('p', { cls: 'soft' }, `Hang your best fish where everyone can see them. Your wall is under Achievements, and others find it by tapping your name on the Leader Board. It holds ${n} of ${PLAQUES.length} fish now.`),
-    next ? el('button', { disabled: P.coins < next, on: () => buy({ id: 'wall' + (n + 1), name: 'A new plaque', cost: next }, () => hangWall()) }, `Add a plaque for ${next} coins`) : el('p', {}, 'Your wall is full.')];
+    next ? el('button', { disabled: P.coins < next, on: () => pay({ id: 'wall' + (n + 1), name: 'A new plaque', cost: next }, () => hangWall()) }, `Add a plaque for ${next} coins`) : el('p', {}, 'Your wall is full.')];
 }
 const hangWall = () => onBoard(b => { if ((b.x.wall?.v || 0) !== plaques()) { if (plaques()) b.x.wall = { v: plaques() }; else delete b.x.wall; saveBoard() } });
 // the wall itself, on anyone's profile: cups on a shelf, and the fish they've paid to hang
@@ -462,10 +466,10 @@ function wall(r) {
   return [el('h3', {}, 'Trophy wall'), el('div', { cls: 'wall' }, ...cups.map(([k, t, c]) => el('div', { cls: 'plaque' }, medal({ c, art: 'cup' }, true), el('b', {}, r.x[k].v), el('small', {}, t))), ...fish.map(f => el('div', { cls: 'plaque' }, icon('fish', f.k), el('b', {}, f.lb.toFixed(2) + ' lb'), el('small', {}, FISH[f.k].name))), ...Array.from({ length: Math.max(0, n - fish.length) }, () => el('div', { cls: 'plaque' }, el('small', {}, 'Empty for now'))))];
 }
 // who sells what at the Market. The boards have a spot of their own on the wall
-const SELLERS = [['Old Gus', [['sell'], ['pole', 'reel', 'live', 'lures', 'box']]], ['June', [['extra', 'boat', 'style']]], ['The boards', [['board', 'medals']]]];
+const SELLERS = [['Old Gus', [['sell'], ['pole', 'reel', 'live', 'lures', 'box']]], ['June', [['extra', 'boat', 'style']]], ['Coach Abbott', [Object.keys(RACKS)]], ['The boards', [['board', 'medals']]]];
 function homeScreen() {
   const [seller, rows] = SELLERS.find(s => s[1].flat().includes(tab));
-  const tabs = { sell: 'Turn in fish', style: 'Show off', board: 'Leader Board', medals: 'Achievements', pole: 'Poles', reel: 'Reels', live: 'Live bait', lures: 'Lures', box: 'Tackle box', extra: 'Accessories', boat: 'Boats' }, kind = tab === 'live' || tab === 'lures' ? 'bait' : tab, items = el('div', { cls: 'items' });
+  const tabs = { sell: 'Turn in fish', style: 'Show off', board: 'Leader Board', medals: 'Achievements', pole: 'Poles', reel: 'Reels', live: 'Live bait', lures: 'Lures', box: 'Tackle box', extra: 'Accessories', boat: 'Boats', ...Object.fromEntries(Object.entries(RACKS).map(([k, [n]]) => [k, n])) }, kind = tab === 'live' || tab === 'lures' ? 'bait' : tab, items = el('div', { cls: 'items' });
   if (tab === 'sell') {
     if (!P.bucket.length) items.append(el('p', {}, 'Your bucket is empty. Catch some fish and bring them here.'));
     else {
@@ -475,6 +479,7 @@ function homeScreen() {
       items.append(el('button', { on: () => { P.coins += sum; P.bucket = []; tune([784, 988, 1175, 1568], .07); toast('+' + sum + ' coins'); save(); hud(); homeScreen() } }, `Turn in ${P.bucket.length} fish for ${sum} coins`));
     }
   } else if (tab === 'style') items.append(...styleRows());
+  else if (RACKS[tab]) items.append(...wearRows(RACKS[tab][1]));
   else if (tab === 'board') items.append(...boardRows().flat());
   else if (tab === 'medals') items.append(...(LB.me ? profile(LB.me) : [el('p', {}, 'Loading your achievements…')]));
   else items.append(...(ABOUT[tab] ? [el('p', { cls: 'soft' }, ABOUT[tab] + (tab !== 'pole' && tab !== 'reel' ? '' : ` Right now your pole and reel hold ${setup().hold} lb.`))] : []), ...(tab === 'box' ? boxRows() : []), ...GEAR[kind].items.filter(it => kind !== 'bait' || !!it.lure === (tab === 'lures')).sort((a, b) => kind === 'pole' || kind === 'reel' ? a.lvl - b.lvl : 0).map(it => {
@@ -776,8 +781,8 @@ function helpPic() {
   else if (k === 'more') { map(182, 330); const all = CREW; all.forEach((a, i) => spr(x, a, i < 2 ? 'side' + (Math.floor(t * 9) + i * 3) % 8 : ['cheer0', 'drib0' + Math.floor(t * 8) % 6, 'ready1'][i - 2], [66, 158, 256, 342, 428][i], 214, { k: i < 2 ? 1.05 : .75 })) }
   else {                                                 // the water
     const B = IMG.back; x.drawImage(B, 0, 0, B.width, B.height, 0, 84 - B.height * W / B.width, W, B.height * W / B.width); PLACES[0].deep.forEach((q, i) => { x.fillStyle = q; x.fillRect(0, 84 + i * 16, W, 200) }); x.fillStyle = '#b37443'; x.fillRect(0, 196, W, 44); x.fillStyle = '#6d4020'; for (let i = 0; i < 9; i++) x.fillRect(i * 60 - 20, 196, 3, 44); x.fillStyle = '#c98d58'; x.fillRect(0, 196, W, 4);
-    const u = t % 3, st = k === 'cast' ? u < 1.2 ? 'throw' + Math.min(4, 1 + Math.floor(u * 5)) : u < 1.6 ? 'throw6' : 'wait1' : k === 'yank' ? u < 1.8 ? 'wait' + (1 + Math.floor(u * 3) % 6) : 'pull2' : 'pull' + (2 + Math.floor(t * 6) % 3), f = pose(av, st), z = .86, X = 170, Y = 232, side = Math.sin(t * 1.3) > 0 ? 1 : -1;
-    spr(x, av, st, X, Y, { k: z }); const hx = X + (f.h[0] - f.a[0]) * z, hy = Y + (f.h[1] - f.a[1]) * z, tx = X + (f.t[0] - f.a[0]) * z, ty = Y + (f.t[1] - f.a[1]) * z; for (const [q, w] of [['#141224', 6], ['#8a5a2c', 3]]) { x.strokeStyle = q; x.lineWidth = w; x.beginPath(); x.moveTo(hx, hy); x.lineTo(tx, ty); x.stroke() }
+    const u = t % 3, st = k === 'cast' ? u < 1.2 ? 'throw' + Math.min(4, 1 + Math.floor(u * 5)) : u < 1.6 ? 'throw6' : 'wait1' : k === 'yank' ? u < 1.8 ? 'wait' + (1 + Math.floor(u * 3) % 6) : 'pull2' : 'pull' + (2 + Math.floor(t * 6) % 3), f = pose(st), z = .86, X = 170, Y = 232, side = Math.sin(t * 1.3) > 0 ? 1 : -1;
+    const hx = X + (f.h[0] - 144) * f.k * z, hy = Y + (f.h[1] - 200) * f.k * z, tx = hx + f.t[0] * z, ty = hy + f.t[1] * z; for (const [q, w] of [['#141224', 6], ['#8a5a2c', 3]]) { x.strokeStyle = q; x.lineWidth = w; x.beginPath(); x.moveTo(hx, hy); x.lineTo(tx, ty); x.stroke() }
     const dip = k === 'yank' && u > 1.4, out = k === 'cast' ? Math.max(0, Math.min(1, (u - 1.25) / .5)) : 1, bx = lerp(tx, k === 'fight' ? 320 + Math.sin(t * 1.3) * 60 : 320, out), by = lerp(ty + 14, 122, out) - Math.sin(out * Math.PI) * 40 + (dip ? 8 : 0); x.strokeStyle = '#f4f8ff'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(tx, ty); x.lineTo(bx, by - 4); x.stroke();
     if (k === 'fight' || dip) thing(x, Math.floor(t * 8) % 2 ? 'sp1' : 'sp2', bx, by - 6, 60); else thing(x, 'bob', bx, by, 18);
     if (k === 'cast') { button(u < 1.2 ? 'Hold' : 'Let go', 420, 190, u < 1.2); if (u < 1.2) { x.fillStyle = '#141224'; x.fillRect(150, 14, 184, 24); x.fillStyle = '#ffd23e'; x.fillRect(154, 18, 176 * u / 1.2, 16) } }
@@ -964,21 +969,20 @@ function ride(dt) {
   }
 }
 // dir: side, up, down, or on the slant: uside away from us, dside toward us. Riders without slanted pictures are drawn from the side
-const across = dir => dir.endsWith('side'), wayOf = (av, dir) => ART[av][dir + 0] ? dir : 'side';
+const across = dir => dir.endsWith('side');
 function rider(av, x, y, dir, flip, ph, name, col, look, id) {
-  const v = wayOf(av, dir);
+  const v = dir;
   g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(x, y - 1, (v === 'side' ? 30 : across(v) ? 24 : 12) * SMALL, 5 * SMALL, 0, 0, 7); g.fill();
-  spr(g, av, v + (Math.floor(ph) % (ART[av][v + 7] ? 8 : 4)), x, y, { flip: across(v) && flip, k: SMALL, ...look }); const f = pose(av, v + 0), top = y - (f.a[1] * (f.k || 1) + (look?.hat ? 22 : 0)) * SMALL; tag(av, name, x, top - 6, 15, col, -1); bubble(id, x, top - (titleOf(name, av) ? 41 : 19));
+  spr(g, av, v + Math.floor(ph) % 8, x, y, { paint: look?.paint, look: look?.look, flip: across(v) && flip, k: SMALL }); const top = y - Wear.tall(av, look?.look, v + 0) * SMALL; tag(av, name, x, top - 6, 15, col, -1); bubble(id, x, top - (titleOf(name, av) ? 41 : 19));
   if (av === 'erick' && !look?.paint) for (let i = 0; i < 3; i++) { const t = (T * .7 + i / 3) % 1, n = Math.floor(T * .7 + i / 3) * 7 + i * 5, X = x + (n * 13 % 41 - 20) * (across(v) ? 1 : .3), Y = y - 4 - n * 11 % 24, s = Math.sin(t * Math.PI) * 5; g.fillStyle = '#fffbe0'; g.fillRect(X - s, Y - .75, s * 2, 1.5); g.fillRect(X - .75, Y - s, 1.5, s * 2) }      // the gold glints
 }
 // a rider out in a boat, with its wake behind it
-// who: everyone in it, { av, name, col, hat, id, seat }
+// who: everyone in it, { av, name, col, look, id, seat }
 function sailor(n, who, x, y, a, go, dir, flip) {
   const b = craft(n), c = Math.cos(a), s = Math.sin(a) * .66; y += Math.round(Math.sin(T * 2 + x * .01) * 1.5);
   if (go) for (let i = 0; i < 7; i++) { const t = (T * 1.6 + i / 7) % 1, d = b.L + t * 46; g.fillStyle = `rgba(230,246,255,${.7 * (1 - t)})`; for (const q of [-1, 1]) g.fillRect(Math.round(x - c * d - s * q * (6 + t * 16)), Math.round(y - s * d + c * q * (6 + t * 16) * .66), 5 - t * 2, 3) }
   Boat.draw(g, b, x, y, a); const k = SMALL * .5, h = 160 * k, side = across(dir), all = who.map(q => { const [ox, oy] = Boat.stand(b, a, q.seat); return { ...q, X: x + ox, Y: y - b.H + 2 + oy } }).sort((p, q) => p.Y - q.Y);
-  for (const { av, hat, X, Y } of all) { const w = side && WALK[av]?.[0]; if (w) { const [sx, sy, sw, sh] = w.r; g.save(); g.imageSmoothingEnabled = true; g.translate(Math.round(X), Math.round(Y)); g.scale(flip ? -k : k, k); g.drawImage(IMG.walk, sx, sy, sw, sh, -w.a[0], -w.a[1], sw, sh); if (hat) wear(g, av, 'walk0', hat, w.a); g.restore() }
-  else spr(g, av, dir === 'up' && ART[av].wait1 ? 'wait1' : 'stand', X, Y, { k, hat }) }
+  for (const { av, look, X, Y } of all) spr(g, av, side ? 'walk0' : dir === 'up' ? 'back' : 'stand', X, Y, { k, look, flip: side && flip });
   Boat.draw(g, b, x, y, a, 1, true); for (const { av, name, id, X, Y } of all) bubble(id, X, Y - h - (all.length < 2 && titleOf(name, av) ? 37 : 15));
   if (all.length < 2) { const [{ av, name, col, X, Y }] = all; return tag(av, name, X, Y - h - 2, 15, col, -1) }
   const names = who.map((q, i) => [q.name + (i < who.length - 1 ? ',' : ''), q.col]), rows = names.length > 2 ? [names.slice(0, 2), names.slice(2)] : [names]; g.font = "400 18px 'Jersey 20','Trebuchet MS',sans-serif";      // more than one: their names go under the boat, so they don't cover each other
@@ -1096,7 +1100,7 @@ function newsStep() {
   }
 }
 function drawRide(dt) {
-  drawWorld(dt, me.x, me.y); const list = [{ y: me.y, me: 1 }], crews = new Map(), of = o => ({ av: o.av, name: o.scene === 'lake' ? o.name + ' (fishing)' : o.name, col: AVATARS[o.av].c, hat: o.hat, id: o.id, seat: o.cap ? o.seat : 0, wheel: !o.cap }), mine = () => ({ av: P.av, name: P.name, col: '#fff3d6', hat: hatNo(), id: pid, seat: me.seat, wheel: !me.cap }); if (myRaft()) crews.set(myRaft(), [mine()]);
+  drawWorld(dt, me.x, me.y); const list = [{ y: me.y, me: 1 }], crews = new Map(), of = o => ({ av: o.av, name: o.scene === 'lake' ? o.name + ' (fishing)' : o.name, col: AVATARS[o.av].c, look: o.look, id: o.id, seat: o.cap ? o.seat : 0, wheel: !o.cap }), mine = () => ({ av: P.av, name: P.name, col: '#fff3d6', look: lookNo(), id: pid, seat: me.seat, wheel: !me.cap }); if (myRaft()) crews.set(myRaft(), [mine()]);
   const others = playing(); for (const o of others) { const s = smooth(o, dt); if (!alongside(o)) continue; const k = raftOf(o); if (k && crews.has(k)) { crews.get(k).push(of(o)); continue } if (k) crews.set(k, [of(o)]); list.push({ y: s.y, o, s }) }
   const [mx, my] = place().shop; if (Season.lights) list.push({ y: place().tree[1], tree: place().tree }); const run = racing() || waiting(); if (run) drawGates(); else { drawFinds(); drawLost() } Folk.LIST.forEach((p, i) => { if (p.at === here) list.push({ y: p.y, folk: i }) });
   sign(place().water, ...scr(...place().sign)); for (const w of place().ways) { const [x, y] = scr(...w.at), k = Math.min(VW / 2, shut(w.go) ? 92 : 60); if (x > -60 && x < VW + 60 && y > -60 && y < VH + 60) sign(shut(w.go) ? `${w.label}: Level ${PLACES[w.go].lvl}` : w.label, clamp(x, k, VW - k), y) }
@@ -1104,7 +1108,7 @@ function drawRide(dt) {
   for (const q of list) if (q.o) { const [x, y] = scr(q.s.x, q.s.y); glow(x, y, q.o.lamp ? 130 : 56, .6) }
   for (const q of list.sort((a, b) => a.y - b.y)) {
     if (q.folk != null) drawFolk(q.folk); else if (q.tree) xmas(...scr(...q.tree), .8); else if (q.me && me.boat) sailor(me.boat, crews.get(myRaft()) || [mine()], ...scr(me.x, me.y), me.a, me.mv, me.dir, me.flip); else if (q.o?.boat) { q.s.a = Boat.turn(q.s.a ?? 0, Boat.angle(q.o.dir, q.o.flip), dt * 7); sailor(q.o.boat, crews.get(raftOf(q.o)) || [{ ...of(q.o), name: q.o.scene === 'lake' ? q.o.name + ' is fishing' : q.o.name }], ...scr(q.s.x, q.s.y), q.s.a, q.o.mv, q.o.dir, q.o.flip) }
-    else if (q.me) rider(P.av, ...scr(me.x, me.y), me.dir, me.flip, me.ph, P.name, '#fff3d6', { paint: paintNo(), hat: hatNo() }, pid);
+    else if (q.me) rider(P.av, ...scr(me.x, me.y), me.dir, me.flip, me.ph, P.name, '#fff3d6', { paint: paintNo(), look: lookNo() }, pid);
     else rider(q.o.av, ...scr(q.s.x, q.s.y), q.o.dir, q.o.flip, q.s.ph, q.o.scene === 'lake' ? q.o.name + ' is fishing' : q.o.scene === 'court' ? q.o.name + ' is playing basketball' : q.o.scene === 'garage' ? q.o.name + (q.o.pl.ph === 3 ? ' is playing pool' : q.o.dt.ph > 2 ? ' is playing darts' : q.o.door === Garage.door(Coco.ID) ? ' is at Coco\'s' : q.o.door === Garage.door(Market.ID) ? ' is at the Market' : ' is in a garage') : q.o.scene === 'park' ? q.o.name + ' is doing tricks' : q.o.scene === 'golf' ? q.o.name + ' is playing golf' : q.o.name, AVATARS[q.o.av].c, q.o, q.o.id);
   }
   if (me.boat) { const d = depth(), [x, y] = scr(me.x, me.y); text(`${Boat.feet(d, place().ft)} ft deep`, x, y + (me.boat === RAFT ? 50 : 40), 17, d > Boat.DEEP ? '#ffd23e' : '#cfe9ff') }
@@ -1344,9 +1348,8 @@ function land() {
 function keep() { caught = null; F.st = 'idle'; F.fish = null; hide(); if (F.help) return goHome(); if (P.bucket.length >= cap()) leaveLake() }
 
 // how each state looks: [frames, frames per second]
-const POSE = { idle: [['idle', 'idle', 'idle2'], 1.2], charge: [['charge'], 1], cast: [['cast', 'after'], 2.6], wait: [['wait', 'wait', 'idle2'], .9], bite: [['bite'], 1], lure: [['reel1', 'reel2', 'reel3', 'reel2'], 6], slack: [['wait'], 1], hold: [['reel1', 'reel2', 'reel3', 'reel2'], 6], run: [['pull1', 'pull2', 'pull3'], 4], snag: [['pull1', 'pull2', 'pull3', 'pull2'], 5], yay: [['yay1', 'yay2'], 3] };
 // Every rider has six pictures of each move. They stand sideways on the bank, and are seen from behind from the wind-up until the line is in. A third number: play up to there once, then go round from there
-const SIX = (() => { const f = (n, ...i) => i.map(i => n + i); return { idle: [f('idle', 1, 2, 3, 4, 5, 6, 5, 4, 3, 2), 3.5], charge: [f('throw', 1, 2, 3, 4), 11, 3], cast: [f('throw', 4, 5, 6), 9, 2], wait: [f('wait', 1, 2, 3, 4, 5, 6, 5, 4, 3, 2), 3], bite: [f('pull', 1), 1], lure: [f('reel', 1, 2, 3, 4, 5, 6), 9], slack: [f('wait', 1, 2, 3, 4, 5, 6, 5, 4, 3, 2), 3], hold: [f('reel', 1, 2, 3, 4, 5, 6), 9], run: [f('pull', 1, 2, 3, 4, 5, 4, 3, 2), 8], snag: [f('pull', 1, 2, 3, 2), 8], yay: [f('yay', 1, 2, 3, 4, 5, 6, 5), 9, 5] } })(), MOVES = { jagger: SIX, jeff: SIX, cj: SIX, cole: SIX, keegan: SIX, erick: SIX };
+const SIX = (() => { const f = (n, ...i) => i.map(i => n + i); return { idle: [f('idle', 1, 2, 3, 4, 5, 6, 5, 4, 3, 2), 3.5], charge: [f('throw', 1, 2, 3, 4), 11, 3], cast: [f('throw', 4, 5, 6), 9, 2], wait: [f('wait', 1, 2, 3, 4, 5, 6, 5, 4, 3, 2), 3], bite: [f('pull', 1), 1], lure: [f('reel', 1, 2, 3, 4, 5, 6), 9], slack: [f('wait', 1, 2, 3, 4, 5, 6, 5, 4, 3, 2), 3], hold: [f('reel', 1, 2, 3, 4, 5, 6), 9], run: [f('pull', 1, 2, 3, 4, 5, 4, 3, 2), 8], snag: [f('pull', 1, 2, 3, 2), 8], yay: [f('yay', 1, 2, 3, 4, 5, 6, 5), 9, 5] } })();
 // where on the screen the water is that lies d out and fx to the side of someone standing at x
 const spot = (x, d, fx) => [mid(x, d) + fx * reach(d), lerp(lake.shore - 46, lake.hz + 26, d)];
 function shade(x, y, L, d, c) {                           // a fish seen from above, L long, facing d
@@ -1394,15 +1397,14 @@ function drawGrand(x, y, over) {
   text(FISH[f.k].name, VW / 2, top + 32, (n > 1 ? 34 : 28) * pop + 2); if (t > .35) text(`${f.lb.toFixed(1)} lb, ${inches(f.k, f.lb)} inches`, VW / 2, top + 62, 24, '#bfe2ff');
 }
 function angler(av, x, y, st, t, o) {                    // st: idle charge cast wait lure slack bite hold run yay
-  const all = MOVES[av] || POSE, [fr, fps, from = st === 'cast' ? fr.length - 1 : 0] = Object.hasOwn(all, st) ? all[st] : all.idle, i = Math.max(0, Math.floor(t * fps)), n = fr[i < from ? i : from + (i - from) % (fr.length - from)], f = pose(av, n), hz = lake.hz;
-  const named = !o.plain && st !== 'bite' && st !== 'yay'; if (named) nameplate(av, o.name, x, y, o.col, o.hat);      // the !! and a fish held up need the room
+  const all = SIX, [fr, fps, from = st === 'cast' ? fr.length - 1 : 0] = Object.hasOwn(all, st) ? all[st] : all.idle, i = Math.max(0, Math.floor(t * fps)), n = fr[i < from ? i : from + (i - from) % (fr.length - from)], f = pose(n), hz = lake.hz;
+  const named = !o.plain && st !== 'bite' && st !== 'yay'; if (named) nameplate(av, o.name, x, y, o.col, o.look);      // the !! and a fish held up need the room
   if (st === 'walk') {
-    const w = WALK[av][Math.floor(t * WALK[av].length * 1.75) % WALK[av].length], [sx, sy, sw, sh] = w.r, q = o.dir, hx = x + q * (WALK[av].length > 4 ? 3 : 16), hy = y - (WALK[av].length > 4 ? 84 : 66);
-    rodLine(o.pole, o.reel, hx, hy, (hx + x - q * 46) / 2, (hy + y - 168) / 2, x - q * 46, y - 168);       // the rod rests on a shoulder
-    g.save(); g.translate(Math.round(x), y); g.scale(q, 1); g.drawImage(IMG.walk, sx, sy, sw, sh, -w.a[0], -w.a[1], sw, sh); if (o.hat) wear(g, av, 'walk' + Math.floor(t * WALK[av].length * 1.75) % WALK[av].length, o.hat, w.a); g.restore();
-  } else if (st === 'yay') { spr(g, av, n, x, y, { hat: o.hat }); if (o.fish) { const w = held2(o.fish, o.lb); thing(g, o.fish, clamp(x, w / 2 + 6, Math.max(w / 2 + 6, VW - w / 2 - 6)), y - 182 - w * .16 - Math.abs(Math.sin(T * 5)) * 8, w) } }
+    const q = o.dir, n = 'walk' + Math.floor(t * 9) % 6, hx = x + q * 12, hy = y - 74;
+    rodLine(o.pole, o.reel, hx, hy, (hx + x - q * 46) / 2, (hy + y - 168) / 2, x - q * 46, y - 168); spr(g, av, n, x, y, { flip: q < 0, look: o.look });       // the rod rests on a shoulder
+  } else if (st === 'yay') { spr(g, av, n, x, y, { look: o.look }); if (o.fish) { const w = held2(o.fish, o.lb); thing(g, o.fish, clamp(x, w / 2 + 6, Math.max(w / 2 + 6, VW - w / 2 - 6)), y - 182 - w * .16 - Math.abs(Math.sin(T * 5)) * 8, w) } }
   else {
-    const hx = x + (o.lean || 0) * 6 - f.a[0] + f.h[0], hy = y - f.a[1] + f.h[1], ux = f.t[0] - f.h[0], uy = f.t[1] - f.h[1], L = Math.hypot(ux, uy), k = 1.25 * 86 / L, b = o.bend || 0;
+    const hx = x + (o.lean || 0) * 6 + (f.h[0] - 144) * f.k, hy = y + (f.h[1] - 200) * f.k, behind = !n.startsWith('idle'), [ux, uy] = f.t, L = Math.hypot(ux, uy), k = 1.25 * 86 / L, b = o.bend || 0;
     const mx = hx + ux * k * .6, my = hy + uy * k * .6, tx = hx + ux * k + b * 26 + (o.lean || 0) * 34, ty = hy + uy * k + b * 34 - (o.pull ? 22 : 0);
     const work = st === 'lure' || st === 'slack', [wx0, wy0] = spot(x, o.cast, o.fx || 0), high = o.high ? 42 * size(o.cast) / 3 * 1.4 : 0, wx = wx0 + (st === 'run' || st === 'hold' ? Math.sin(T * 7) * 5 : 0), sz = lerp(1, .5, o.cast), wy = wy0 - high;
     let bx = tx, by = ty + 26;                           // bobber hangs from the tip until cast
@@ -1420,27 +1422,24 @@ function angler(av, x, y, st, t, o) {                    // st: idle charge cast
     else if (!under) thing(g, 'bob', bx, by - (fly === 1 ? 4 : 0) + (o.dip ? 7 : fly === 1 ? Math.sin(T * 3) * 1.5 : 0), 20 * (fly ? lerp(1, sz, fly) : .8));
     for (const s of o.splash || []) { const w = 90 * s.k * sz; thing(g, s.t < .14 ? 'sp3' : s.t < .32 ? 'sp1' : 'sp2', bx, by - w * .3, w) }
     g.strokeStyle = '#f4f8ffcc'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(tx, ty); g.quadraticCurveTo((tx + bx) / 2, Math.max(ty, by) * .5 + Math.min(ty, by) * .5 + (st === 'wait' || st === 'slack' ? 26 : 0), bx, by - 6); g.stroke();
-    spr(g, av, n, x + (o.lean || 0) * 6, y, { hat: o.hat });
-    rodLine(o.pole, o.reel, hx, hy, mx, my, tx, ty);
-    g.save(); g.beginPath(); g.arc(hx, hy, 7, 0, 7); g.clip(); spr(g, av, n, x + (o.lean || 0) * 6, y); g.restore();      // fingers around the handle
-    if (st === 'bite') { const p = Math.floor(T * 10) % 2; text('!!', x, y - (o.hat ? 206 : 176), 54 + p * 6, '#ff3b30') }
+    // seen from behind, they hold the pole in front of them, so it's drawn first
+    if (behind) rodLine(o.pole, o.reel, hx, hy, mx, my, tx, ty); spr(g, av, n, x + (o.lean || 0) * 6, y, { look: o.look });
+    if (!behind) { rodLine(o.pole, o.reel, hx, hy, mx, my, tx, ty); g.save(); g.beginPath(); g.arc(hx, hy, 7, 0, 7); g.clip(); spr(g, av, n, x + (o.lean || 0) * 6, y, { look: o.look }); g.restore() }      // fingers around the handle
+    if (st === 'bite') { const p = Math.floor(T * 10) % 2; text('!!', x, y - nameUp(av, o.look) - 4, 54 + p * 6, '#ff3b30') }
   }
-  if (o.id) bubble(o.id, x, o.kit ? o.kit - KIT - 8 : named ? overName(av, o.name, y, o.hat) : y - (o.hat ? 196 : 176));
+  if (o.id) bubble(o.id, x, o.kit ? o.kit - KIT - 8 : named ? overName(av, o.name, y, o.look) : y - nameUp(av, o.look) - 6);
 }
 // while fishing and on foot indoors, a rider's name goes right over the head with the title above it, smaller than elsewhere. y: where the feet are. up: how far over them, for poses with their own height. Sideways phones draw everything smaller, so there they shrink less
 const plate = () => VH / innerHeight > 1.3 ? 1 : .86;
 // how far over a rider's feet the name stands: just over the head, or over the hat, which can be tall
-const TALL = {};
-function nameUp(av, hat) {
-  return TALL[av + hat] ??= Math.max(...['idle1', 'wait1'].map(n => { const f = pose(av, n), q = HEADS[av]?.[n], h = HATS[hat - 1]; if (!f || !q) return hat ? 196 : 166; return ((f.a[1] - q[1]) + (h ? q[2] * h.w * h.r[3] / h.r[2] * (1 - h.down) : 0)) * (f.k || 1) })) + 10;
-}
-const overName = (av, name, y, hat, up = nameUp(av, hat || 0)) => y - up - 18 * plate() - (titleOf(name, av) ? (RIBBON + 5) * plate() : 0);      // the top of both
+const nameUp = (av, look) => Wear.tall(av, look, 'idle1', 'wait1') + 10;
+const overName = (av, name, y, look, up = nameUp(av, look)) => y - up - 18 * plate() - (titleOf(name, av) ? (RIBBON + 5) * plate() : 0);      // the top of both
 // the left edge of something w wide with its middle over x and its top at y, moved over a little when the page's buttons would cover it
 function clear(x, w, y) {
   if (scene !== 'lake') return Math.round(x - w / 2); const q = VH / innerHeight, [l, r] = VW < VH ? y > 290 * q ? [0, 0] : [0, 125] : y > 235 * q ? [0, 0] : [y < 120 * q ? 284 : 192, 206], from = x - w / 2, to = clamp(from, l * q + 10, Math.max(l * q + 10, VW - r * q - w - 10));
   return Math.round(from + clamp(to - from, -160, 160));
 }
-function nameplate(av, name, x, y, col, hat, up = nameUp(av, hat || 0)) {
+function nameplate(av, name, x, y, col, look, up = nameUp(av, look)) {
   const t = titleOf(name, av), k = plate(), Y = Math.round(y - up); text(name, x, Y, 15 * k, t ? t.name : col); if (!t) return;
   const w = ribbonWide(t), top = Math.round(Y - (17 + RIBBON) * k); g.save(); g.translate(clear(x, w * k, top), top); g.scale(k, k); ribbon(t, 0, 0, w); g.restore();
 }
@@ -1522,15 +1521,15 @@ function drawLake(dt) {
   for (const q of all) if (!q.me) { const s = smooth(q.o, dt); const mate = F.help?.id === q.o.id || F.mate?.id === q.o.id; q.mate = mate; if (aboard(q.o)) s.wx = seatX(q.o.cap ? q.o.seat : 0); else if (me.boat && mate) s.wx = Bank.BOATAT + (F.help ? 0 : 92); else if (me.boat) { const by = q.o.x - me.x; s.base = Bank.BOATAT + (by < 0 ? -1 : 1) * Math.max((VW > 700 ? 400 : 330) + 138 * ((me.boat === RAFT) + (q.o.boat === RAFT)), Math.abs(by) * 4); s.wx = s.base + (q.o.boat === RAFT ? PONTOON.spots[q.o.cap ? q.o.seat : 0] : 0) } else s.wx = s.wx == null || Math.abs(s.wx - q.o.wx) > 500 ? q.o.wx : lerp(s.wx, q.o.wx, Math.min(1, dt * 10)); s.sx = s.wx - cam }
   const near2 = new Map(); for (const q of all) if (!q.me && q.o.boat === RAFT && me.boat && !aboard(q.o)) near2.set(raftOf(q.o), seen.get(q.o.peer).base - cam); for (const x of near2.values()) if (x > -260 && x < VW + 260) hull(RAFT, x, y);      // other pontoons close by
   if (me.boat) hull(me.boat, Bank.BOATAT - cam, y);
-  const q0 = VW / innerWidth; for (const q of all) if (!q.me) { const o = q.o, s = seen.get(o.peer); if (s.st !== o.st) { s.st = o.st; s.t0 = T } let st = o.scene !== 'lake' ? 'idle' : o.st === 'fight' ? (o.bend > .72 ? 'run' : 'hold') : o.st; if (o.boat && o.boat !== RAFT && !q.mate && s.sx > -160 && s.sx < VW + 160) hull(o.boat, s.sx, y); if (st === 'lure' && !o.hold) st = 'slack'; if (s.yay > T) st = 'yay'; else if (st === 'yay') st = 'idle'; if (s.mv !== o.team.mv) { s.mv = o.team.mv; s.mt = T } const party = st === 'idle' && saying(o.id) === 3; if (party) st = 'yay'; if (s.sx < -40 || s.sx > VW + 40) { const L = s.sx < 0; text(L ? '◀ ' + o.name : o.name + ' ▶', L ? 12 + App.safe.left * q0 : VW - 12 - App.safe.right * q0, y - 90, 15, AVATARS[o.av].c, L ? 'left' : 'right') } else angler(o.av, s.sx, y, st, T - s.t0, { dir: o.fx < 0 ? -1 : 1, cast: F.mate?.id === o.id ? out() : o.cast, leap: o.team.mv === 'jump' && o.team.st === 1 ? { k: o.team.k, lb: o.team.lb, side: o.fx, a: (T - s.mt) / Fight.LAST.jump } : null, bend: o.bend, fx: F.mate?.id === o.id ? toFish(s.sx, me.sx, F.fx) : o.fx, pole: o.pole, reel: o.reel, lure: GEAR.bait.items[o.bait]?.lure ? GEAR.bait.items[o.bait] : null, name: o.name, hat: o.hat, col: AVATARS[o.av].c, fish: party ? null : o.fish, lb: o.lb, id: o.id, afloat: o.boat }); if (o.boat && o.boat !== RAFT && s.sx > -160 && s.sx < VW + 160) { if (!q.mate) hull(o.boat, s.sx, y, true); } }
+  const q0 = VW / innerWidth; for (const q of all) if (!q.me) { const o = q.o, s = seen.get(o.peer); if (s.st !== o.st) { s.st = o.st; s.t0 = T } let st = o.scene !== 'lake' ? 'idle' : o.st === 'fight' ? (o.bend > .72 ? 'run' : 'hold') : o.st; if (o.boat && o.boat !== RAFT && !q.mate && s.sx > -160 && s.sx < VW + 160) hull(o.boat, s.sx, y); if (st === 'lure' && !o.hold) st = 'slack'; if (s.yay > T) st = 'yay'; else if (st === 'yay') st = 'idle'; if (s.mv !== o.team.mv) { s.mv = o.team.mv; s.mt = T } const party = st === 'idle' && saying(o.id) === 3; if (party) st = 'yay'; if (s.sx < -40 || s.sx > VW + 40) { const L = s.sx < 0; text(L ? '◀ ' + o.name : o.name + ' ▶', L ? 12 + App.safe.left * q0 : VW - 12 - App.safe.right * q0, y - 90, 15, AVATARS[o.av].c, L ? 'left' : 'right') } else angler(o.av, s.sx, y, st, T - s.t0, { dir: o.fx < 0 ? -1 : 1, cast: F.mate?.id === o.id ? out() : o.cast, leap: o.team.mv === 'jump' && o.team.st === 1 ? { k: o.team.k, lb: o.team.lb, side: o.fx, a: (T - s.mt) / Fight.LAST.jump } : null, bend: o.bend, fx: F.mate?.id === o.id ? toFish(s.sx, me.sx, F.fx) : o.fx, pole: o.pole, reel: o.reel, lure: GEAR.bait.items[o.bait]?.lure ? GEAR.bait.items[o.bait] : null, name: o.name, look: o.look, col: AVATARS[o.av].c, fish: party ? null : o.fish, lb: o.lb, id: o.id, afloat: o.boat }); if (o.boat && o.boat !== RAFT && s.sx > -160 && s.sx < VW + 160) { if (!q.mate) hull(o.boat, s.sx, y, true); } }
   const st = F.st === 'fight' ? (F.run ? 'run' : 'hold') : F.st === 'lure' && !held ? 'slack' : F.walk ? 'walk' : F.st === 'idle' && saying(pid) === 3 ? 'yay' : F.st, wet = F.st === 'lure' || (F.st === 'bite' && luring());
   // where the power and tension bars go, over the water
   const w = VW < 700 ? 270 : 360, bx = (VW - w) / 2, low = n => Math.max(hz + 22, (n + App.safe.top) * q);          // low: under the buttons on the right, which end n down the page
   const by = Math.round(!tall ? hz + (VH > 700 ? 22 : -74) : F.st === 'fight' || F.st === 'bite' ? low(262) : Math.min(low(296), y - 192));      // upright phones have room over the water, wide screens over the trees
   // my gear goes over my title and name. They make room for the !!, a fish held up, and on small screens the bars. The hint goes under my feet when they need its place
-  const gearAt = overName(P.av, P.name, y, hatNo()) - 5, bar = F.st === 'charge' || F.st === 'fight', low2 = by + (F.st === 'fight' ? 80 : bar ? 56 : 26), wordy = bar && Math.abs(me.sx - VW / 2) < w / 2 + 60, hit = gearAt - KIT - 4 < low2, plain = wordy && gearAt < low2;
+  const gearAt = overName(P.av, P.name, y, lookNo()) - 5, bar = F.st === 'charge' || F.st === 'fight', low2 = by + (F.st === 'fight' ? 80 : bar ? 56 : 26), wordy = bar && Math.abs(me.sx - VW / 2) < w / 2 + 60, hit = gearAt - KIT - 4 < low2, plain = wordy && gearAt < low2;
   const kit = wordy && hit || st === 'bite' || st === 'yay' ? 0 : gearAt; if (kit) drawKit(me.sx, kit);
-  drawGrand(me.sx, y); angler(P.av, me.sx, y, st, F.walk ? T : F.t, { dir: F.walk, high: F.snag?.tree, cast: out(), leap: F.st === 'fight' && F.mv === 'jump' ? { me: 1, k: F.fish.k, lb: F.fish.lb, side: F.fx, a: 1 - F.mvT / Fight.LAST.jump } : null, bend: F.st === 'fight' ? .3 + F.ten / 140 + (F.big ? .22 + Math.sin(T * 11) * .05 : 0) + (F.mv === 'dash' || F.mv === 'dive' ? .3 : 0) : F.snag ? .75 + Math.sin(T * 14) * .15 : 0, fx: F.snag ? F.snag.fx : wet ? F.lx : F.st === 'fight' ? F.help ? toFish(me.sx, seen.get(playing().find(o => o.id === F.help.id)?.peer)?.sx ?? me.sx, F.fx) : F.fx : 0, lure: F.snag ? F.snag.it.lure && F.snag.it : luring() ? eq('bait') : null, roll: F.roll, side: F.side, lean: F.st === 'fight' || F.st === 'lure' ? lean() : 0, pull: F.pull > 0, shadow: F.st === 'fight' && !pl.blind ? F.fish.lb : 0, pole: GEAR.pole.items.indexOf(eq('pole')), reel: GEAR.reel.items.indexOf(eq('reel')), name: P.name, hat: hatNo(), col: '#fff3d6', fish: F.st === 'yay' ? lastFish?.k : null, id: pid, lb: lastFish?.lb, dip: F.dip > 0, splash: F.splash, kit, plain });
+  drawGrand(me.sx, y); angler(P.av, me.sx, y, st, F.walk ? T : F.t, { dir: F.walk, high: F.snag?.tree, cast: out(), leap: F.st === 'fight' && F.mv === 'jump' ? { me: 1, k: F.fish.k, lb: F.fish.lb, side: F.fx, a: 1 - F.mvT / Fight.LAST.jump } : null, bend: F.st === 'fight' ? .3 + F.ten / 140 + (F.big ? .22 + Math.sin(T * 11) * .05 : 0) + (F.mv === 'dash' || F.mv === 'dive' ? .3 : 0) : F.snag ? .75 + Math.sin(T * 14) * .15 : 0, fx: F.snag ? F.snag.fx : wet ? F.lx : F.st === 'fight' ? F.help ? toFish(me.sx, seen.get(playing().find(o => o.id === F.help.id)?.peer)?.sx ?? me.sx, F.fx) : F.fx : 0, lure: F.snag ? F.snag.it.lure && F.snag.it : luring() ? eq('bait') : null, roll: F.roll, side: F.side, lean: F.st === 'fight' || F.st === 'lure' ? lean() : 0, pull: F.pull > 0, shadow: F.st === 'fight' && !pl.blind ? F.fish.lb : 0, pole: GEAR.pole.items.indexOf(eq('pole')), reel: GEAR.reel.items.indexOf(eq('reel')), name: P.name, look: lookNo(), col: '#fff3d6', fish: F.st === 'yay' ? lastFish?.k : null, id: pid, lb: lastFish?.lb, dip: F.dip > 0, splash: F.splash, kit, plain });
   if (me.boat) { hull(me.boat, Bank.BOATAT - cam, y, true); for (const x of near2.values()) if (x > -260 && x < VW + 260) hull(RAFT, x, y, true); }
   calm = bobAt ? [[...bobAt, 60]] : []; if (here && !me.boat && Season.id === 'fall') leaffall();
   drawWeather(lake.cam * .5); calm = []; drawGrand(me.sx, y, 1);
@@ -1571,7 +1570,7 @@ function garageStep() {
 }
 // what the button does where I'm standing. The spots are in each room's table
 const doors = () => atCoco() ? 'Coco\'s' : atMarket() ? 'the Market' : 'the garage', sells = t => () => { tab = t; trying = {}; tone(520); homeScreen() };
-const USE = { out: () => leaveGarage(), tank: () => tankScreen(), rack: () => rackScreen(), darts: () => dartsMenu(), pool: () => poolMenu(), slots: () => openSlots(false), fishslots: () => openSlots(1), hoopslots: () => openSlots(2), bj: () => bjMenu(), th: () => thMenu(), gus: sells('sell'), bait: sells('live'), june: sells('extra'), boats: sells('boat'), board: sells('board'), medals: sells('medals'),
+const USE = { out: () => leaveGarage(), tank: () => tankScreen(), rack: () => rackScreen(), darts: () => dartsMenu(), pool: () => poolMenu(), slots: () => openSlots(false), fishslots: () => openSlots(1), hoopslots: () => openSlots(2), bj: () => bjMenu(), th: () => thMenu(), gus: sells('sell'), bait: sells('live'), june: sells('extra'), coach: sells('tops'), boats: sells('boat'), board: sells('board'), medals: sells('medals'),
   wins: () => { const r = recordOf(GV.id); if (r) profileScreen(r, hide, 'Back to the garage') }, finds: () => { tone(520); show('shelf', el('div', { cls: 'win' }, el('h2', {}, 'Hidden finds'), ...findRows(), el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: hide }, 'Back to the garage')))) } };
 const useSpot = () => GV.spot && USE[GV.spot.id]();
 function garagePrompt() {
@@ -1596,10 +1595,10 @@ function drawGarage(dt) {
   // the view follows me, and goes on past the room's ends so the stick and the buttons never cover me
   const past = tall ? 0 : Math.min(190 * Z, 260 * k), low = VH - ((tall ? padRoom() : 30) + App.safe.bottom) * k, high = (App.safe.top + 64) * k, X = w + past * 2 <= VW ? (VW - w) / 2 : clamp(VW / 2 - p.x, VW - w - past, past), Y = h <= low - high ? (low + high - h) / 2 : clamp(high + (low - high) * .62 - p.y, low - h, high);
   if (!GV.cam) GV.cam = [X, Y]; else { const q = Math.min(1, dt * 7); GV.cam = [lerp(GV.cam[0], X, q), lerp(GV.cam[1], Y, q)] } const [cx, cy] = GV.cam.map(Math.round), at = (x, h, z) => { const q = Rooms.at(r, Z, x, h, z); return [cx + q.x, cy + q.y, q.k] };
-  { const [x, y, k] = at(0, 0, 0); GV.at0 = [x, y, k] } const names = [], more = [[GV.z, () => walker(P.av, ...at(GV.x, 0, GV.z), GV, { name: P.name, hat: hatNo(), col: '#fff3d6', id: pid }, names)]], solid = Rooms.solids(r, d, Season.lights);
+  { const [x, y, k] = at(0, 0, 0); GV.at0 = [x, y, k] } const names = [], more = [[GV.z, () => walker(P.av, ...at(GV.x, 0, GV.z), GV, { name: P.name, look: lookNo(), col: '#fff3d6', id: pid }, names)]], solid = Rooms.solids(r, d, Season.lights);
   for (const o of guests()) {
     const q = smooth(o, dt); if (!o.rz) { q.in ??= Rooms.clear(r, solid, o.wx, 60) } else q.in = null; const [x, z] = q.in || [o.wx, o.rz]; if (q.gz == null || q.room !== GV || Math.hypot(q.gx - x, q.gz - z) > 200) { q.gx = x; q.gz = z; q.room = GV } else { const e = Math.min(1, dt * 7); q.gx = lerp(q.gx, x, e); q.gz = lerp(q.gz, z, e) }
-    more.push([q.gz + .5, () => o.bj.ph || o.th.ph ? atCards(o, ...at(q.gx, 0, q.gz), q.gx > (o.th.ph ? Coco.POKER : Coco.CARDS), names) : walker(o.av, ...at(q.gx, 0, q.gz), { go: o.st === 'walk', dir: o.fx < 0 ? -1 : 1, v: o.rv }, { name: o.name, hat: o.hat, col: AVATARS[o.av].c, id: o.id }, names)]);
+    more.push([q.gz + .5, () => o.bj.ph || o.th.ph ? atCards(o, ...at(q.gx, 0, q.gz), q.gx > (o.th.ph ? Coco.POKER : Coco.CARDS), names) : walker(o.av, ...at(q.gx, 0, q.gz), { go: o.st === 'walk', dir: o.fx < 0 ? -1 : 1, v: o.rv }, { name: o.name, look: o.look, col: AVATARS[o.av].c, id: o.id }, names)]);
   }
   if (Season.lights && r.tree) more.push([r.tree[1], () => { const [x, y, k] = at(r.tree[0], 0, r.tree[1]); xmas(x, y, k * .7) }]);
   g.fillStyle = '#0d0b1a'; g.fillRect(0, 0, VW, VH); Rooms.draw({ q: g, r, d, X: cx, Y: cy, Z, T, s, more, me: GV });
@@ -1609,8 +1608,8 @@ function drawGarage(dt) {
 // someone on foot in a room. m: { go, dir, v }, how they move and which way they're turned. Names are kept for last, so nothing stands in front of them
 function walker(av, x, y, k, m, o, names) {
   const s = k / 3, party = !m.go && saying(o.id) === 3, v = m.v || 0; g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(x, y - 1, 12 * k, 3.4 * k, 0, 0, 7); g.fill();
-  spr(g, av, m.go ? `run${v}${Math.floor(T * (o.id === pid && HC.tb ? 12 : 8)) % 4}` : party ? 'cheer0' : (v > 2 ? 'wait' : 'idle') + [1, 2, 3, 4, 5, 6, 5, 4, 3, 2][Math.floor(T * 3.5) % 10], x, y, { flip: m.dir < 0, hat: o.hat, k: s });
-  const up = nameUp(av, o.hat || 0) * s + 4; names.push(() => { nameplate(av, o.name, x, y, o.col, o.hat, up); bubble(o.id, x, overName(av, o.name, y, o.hat, up)) });
+  spr(g, av, m.go ? `run${v}${Math.floor(T * (o.id === pid && HC.tb ? 12 : 8)) % 4}` : party ? 'cheer0' : (v > 2 ? 'wait' : 'idle') + [1, 2, 3, 4, 5, 6, 5, 4, 3, 2][Math.floor(T * 3.5) % 10], x, y, { flip: m.dir < 0, look: o.look, k: s });
+  const up = nameUp(av, o.look) * s + 4; names.push(() => { nameplate(av, o.name, x, y, o.col, o.look, up); bubble(o.id, x, overName(av, o.name, y, o.look, up)) });
 }
 // use a pole or reel from my own rack: tap where it hangs, or pick it from the list
 function takeIt(kind, i) { const it = GEAR[kind].items[i]; P.equip[kind] = it.id; GV.d = garageOf(pid); save(); tone(660); App.buzz(15); toast(`You're using the ${it.name} now.`) }
@@ -1820,7 +1819,7 @@ const PG = { g: null, lob: null, i: 0, opp: null, host: true, room: 0, pal: 0, n
 const roomName = () => doors(), poolOn = () => scene === 'garage' && !!PG.g, poolMine = () => poolOn() && !PG.g.over && !PG.g.moving && PG.g.turn === PG.i, poolWho = i => i === PG.i ? 'You' : PG.opp.name, poolLive = () => !!PG.opp && !PG.opp.cpu;
 const poolSay = (s, c = '#fff3d6', sub = '', d = 1.9) => { PG.say = { s, c, sub, t: T + d } }, openTable = o => o.scene === 'garage' && o.pl.ph === 1 && o.pl.room === o.joined;
 // a friend at one of the card tables, seen from behind
-function atCards(o, x, y, k, flip, names) { const s = k * .37, up = pose(o.av, 'slide40').a[1] * s + 14; spr(g, o.av, 'slide40', x, y - 3 * k, { flip, k: s }); names.push(() => { nameplate(o.av, o.name, x, y, AVATARS[o.av].c, 0, up); bubble(o.id, x, overName(o.av, o.name, y, 0, up)) }) }
+function atCards(o, x, y, k, flip, names) { const s = k * .37, up = Wear.tall(o.av, o.look, 'slide40') * s + 14; spr(g, o.av, 'slide40', x, y - 3 * k, { flip, k: s, look: o.look }); names.push(() => { nameplate(o.av, o.name, x, y, AVATARS[o.av].c, 0, up); bubble(o.id, x, overName(o.av, o.name, y, 0, up)) }) }
 const POOLHOW = () => `Turn your aim with the ${touch ? 'round stick, or drag on the table' : 'left and right arrow keys, or drag on the table'}. ${touch ? 'Tap Shoot' : 'Press Space'} to start the power bar, and again to stop it. Higher is harder.`;
 const POOLRULES = 'One of you gets the solids, 1 to 7, and the other the stripes, 9 to 15. The first ball you sink after the break decides which. Sink one of yours and you go again. Sink all seven, then the 8 to win. Sink the 8 too soon and you lose. If the white ball goes in, or you hit the wrong ball first, the other player puts the white ball anywhere they like.';
 function poolMenu() {
@@ -2381,7 +2380,7 @@ function parkPrompt() {
 }
 const ROUND = [['side'], ['dside'], ['down'], ['dside', 1], ['side', 1], ['uside', 1], ['up'], ['uside']];        // once around, for a spin
 function stunt(av, x, y, a, spin, ph, z, look) {
-  const [v, back] = ROUND[Math.round(spin * 8) % 8]; g.save(); g.translate(x, y - 26 * z); g.rotate(a); spr(g, av, v + Math.floor(ph) % (ART[av][v + 7] ? 8 : 4), 0, 26 * z, { ...look, flip: !!back, k: z }); g.restore();
+  const [v, back] = ROUND[Math.round(spin * 8) % 8]; g.save(); g.translate(x, y - 26 * z); g.rotate(a); spr(g, av, v + Math.floor(ph) % 8, 0, 26 * z, { ...look, flip: !!back, k: z }); g.restore();
 }
 function drawPark(dt) {
   const s = PK.s, z = VW < 500 ? .82 : 1.05, base = VW < 500 ? VH * .66 : VH * .72;
@@ -2395,10 +2394,10 @@ function drawPark(dt) {
   if (PK.out > 0 && (PK.out -= dt) <= 0) { const end = { score: s.score, tricks: s.tricks, falls: s.falls, best: s.best, was: myTrick(), paid: payFor('tricks', Earn.tricks(s.score)) }; if (s.score) onBoard(b => { const r = Board.trick(b, s.score, Date.now()); saveBoard(); for (const m of r.got) toast('Achievement: ' + m.n + '!', 5000) }); parkScreen(end) }
   const cam = s.x - VW * (VW < 500 ? .26 : .3) / z, high = Math.max(0, (s.h + 120) * z - base + 110); PK.lift = lerp(PK.lift, high, Math.min(1, dt * 6)); const lift = PK.lift, X = x => (x - cam) * z, Y = h => base + lift - h * z;
   Tricks.draw({ pics: { strip: IMG.park, sky: IMG.parksky, ramps: IMG.ramps }, q: g, W: VW, Hh: VH, base, z, cam, lift, T, skin: { ...Season.now.trees, lawn: Season.id === 'fall' ? '#4f9a3f' : Season.now.ground, ...(Season.id === 'winter' ? { winter: 1, sky: ['#7fa6cc', '#a3c0dc', '#c4d8ea', '#e4eef6'] } : {}) }, words: (t, x, y, k) => text(t, x, y, k) }); falling(cam * z * .35);
-  for (const o of playing()) if (o.scene === 'park') { const q = smooth(o, dt); q.tx = q.tx == null || Math.abs(q.tx - o.tx) > 400 ? o.tx : lerp(q.tx, o.tx, Math.min(1, dt * 9)); q.ty = q.ty == null || Math.abs(q.ty - o.ty) > 300 ? o.ty : lerp(q.ty, o.ty, Math.min(1, dt * 12)); const x = X(q.tx); if (x < -80 || x > VW + 80) continue; g.globalAlpha = .6; stunt(o.av, x, Y(q.ty), o.tr, o.ts, q.tx / 16, z, { paint: o.paint, hat: o.hat }); g.globalAlpha = 1; tag(o.av, o.name + (o.tp ? ' ' + fine(o.tp) : ''), x, Y(q.ty) - 104 * z, 15, AVATARS[o.av].c, -1); bubble(o.id, x, Y(q.ty) - 118 * z) }
+  for (const o of playing()) if (o.scene === 'park') { const q = smooth(o, dt); q.tx = q.tx == null || Math.abs(q.tx - o.tx) > 400 ? o.tx : lerp(q.tx, o.tx, Math.min(1, dt * 9)); q.ty = q.ty == null || Math.abs(q.ty - o.ty) > 300 ? o.ty : lerp(q.ty, o.ty, Math.min(1, dt * 12)); const x = X(q.tx); if (x < -80 || x > VW + 80) continue; g.globalAlpha = .6; stunt(o.av, x, Y(q.ty), o.tr, o.ts, q.tx / 16, z, { paint: o.paint, look: o.look }); g.globalAlpha = 1; tag(o.av, o.name + (o.tp ? ' ' + fine(o.tp) : ''), x, Y(q.ty) - 104 * z, 15, AVATARS[o.av].c, -1); bubble(o.id, x, Y(q.ty) - 118 * z) }
   const x = X(s.x), y = Y(s.h), floor = Y(Tricks.at(s.x)); g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(x, floor + 2, Math.max(12, 34 - (floor - y) * .08) * z, 5 * z, 0, 0, 7); g.fill();
-  if (s.down > 0) { stunt(P.av, x, y + 4, 1.45 + Math.sin(Math.min(1, (1.5 - s.down) * 3) * Math.PI) * .3, 0, 0, z, { paint: paintNo(), hat: hatNo() }); for (let i = 0; i < 4; i++) { const a = T * 5 + i * 1.57; text('★', x + 40 * z + Math.cos(a) * 26, y - 44 * z + Math.sin(a) * 8, 15, '#ffd23e') } }
-  else stunt(P.av, x, y + (s.charge > 0 ? 3 : 0), s.a, s.left > 0 ? 1 - s.left % 1 : 0, PK.ph, z, { paint: paintNo(), hat: hatNo() });
+  if (s.down > 0) { stunt(P.av, x, y + 4, 1.45 + Math.sin(Math.min(1, (1.5 - s.down) * 3) * Math.PI) * .3, 0, 0, z, { paint: paintNo(), look: lookNo() }); for (let i = 0; i < 4; i++) { const a = T * 5 + i * 1.57; text('★', x + 40 * z + Math.cos(a) * 26, y - 44 * z + Math.sin(a) * 8, 15, '#ffd23e') } }
+  else stunt(P.av, x, y + (s.charge > 0 ? 3 : 0), s.a, s.left > 0 ? 1 - s.left % 1 : 0, PK.ph, z, { paint: paintNo(), look: lookNo() });
   if (s.rail && !still) for (let i = 0; i < 5; i++) { g.fillStyle = i % 2 ? '#ffd23e' : '#fff3d6'; g.fillRect(x - 10 - Math.random() * 50, y + 4 - Math.random() * 18, 4, 4) }
   bubble(pid, x, y - 104 * z);
   if (!PK.go) return; const top = (VW < 500 ? 172 : 46) + App.safe.top * VW / innerWidth; text(fine(s.score), VW / 2, top, 40, '#fff3d6'); if (s.mult > 1) text('Next trick x' + s.mult, VW / 2, top + 24, 19, '#ffd23e');
@@ -2410,7 +2409,6 @@ function drawPark(dt) {
 // ---------- golf ----------
 // The holes, the rules and the pictures are in golf.js. Friends on the same hole can be seen playing it
 // GF.s: my round. vs: the match I'm in: { room: when the one who set it up joined, no: which match, who: the others, by when they joined }. lob: a match that hasn't started. cpu: the computer's round
-const golfKit = (av, hat) => ({ hat, img: IMG[av], r: ART[av].idle1.r, wear: q => hat && wear(q, av, 'idle1', hat, [0, 0]) });          // the picture golf.js builds a golfer from
 const GQ = { told: new Set() };
 const myGolf = () => LB.me?.x.golf?.v || 0;
 function enterGolf() { fade = .6; scene = 'golf'; GF ||= { s: null, cam: {} }; GF.pops = []; stopInput(); $('toasts').replaceChildren(); tone(523, .25, .08, 'triangle', 0, 784); golfScreen(); golfStep(); if (Date.now() - LB.at > 20000 && !LB.busy) readBoard().then(() => { if (panelKind === 'golf' && !GF.end && !GF.lob && !GF.ask) golfScreen() }) }
@@ -2504,8 +2502,8 @@ function golfOut() {
 function golfSay(n, c = '#fff3d6', p = '') { GF.pops = [{ t: 0, n, c, p }] }
 // the others on this hole, as golf.js draws them
 function golfPals(s, dt) {                                 // only the ones in my match: anyone else is on a course of their own
-  const one = (av, name, id, x, y, st, club, t, p, bx, by, bh, hat, solid) => ({ x, y, ...(st === 3 || st === 4 ? {} : { bx, by, bh }), c: AVATARS[av].c, draw: (X, Y, k, up) => { const putt = club === Golf.PUTT; g.globalAlpha = solid ? 1 : .8; Golf.golfer(g, spr, av, X, Y, k, ...(st === 1 ? [putt ? 'pputt' : 'power', p] : st === 2 ? [putt ? 'aputt' : 'after', 0] : st === 3 ? ['yay', 0] : ['aim', 0]), t, club, { ...golfKit(av, hat), up }); g.globalAlpha = 1; if (k > .3) { tag(av, name, X - 76 * k, Y - 186 * k, 15, AVATARS[av].c, -1); if (id) bubble(id, X - 76 * k, Y - 204 * k) } } });
-  const L = playing().filter(o => Object.hasOwn(GF.vs?.who || {}, o.joined) && o.scene === 'golf' && o.golf.i === s.i && o.golf.y > 0).map(o => { const q = smooth(o, dt), w = o.golf; if (q.gs !== w.st) { q.gs = w.st; q.gt = T } const far = q.gx == null || Math.hypot(q.gx - w.bx, q.gy - w.by) > 260, k = far ? 1 : Math.min(1, dt * 9); q.gx = lerp(q.gx ?? w.bx, w.bx, k); q.gy = lerp(q.gy ?? w.by, w.by, k); q.gh = lerp(q.gh ?? 0, w.bh, k); return one(o.av, o.name, o.id, w.x, w.y, w.st, w.d, T - q.gt, w.p, q.gx, q.gy, q.gh, o.hat) });
+  const one = (av, name, id, x, y, st, club, t, p, bx, by, bh, look, solid) => ({ x, y, ...(st === 3 || st === 4 ? {} : { bx, by, bh }), c: AVATARS[av].c, draw: (X, Y, k, up) => { const putt = club === Golf.PUTT; g.globalAlpha = solid ? 1 : .8; Golf.golfer(g, spr, av, X, Y, k, ...(st === 1 ? [putt ? 'pputt' : 'power', p] : st === 2 ? [putt ? 'aputt' : 'after', 0] : st === 3 ? ['yay', 0] : ['aim', 0]), t, club, { look, up }); g.globalAlpha = 1; if (k > .3) { tag(av, name, X - Golf.REACH * k, Y - 186 * k, 15, AVATARS[av].c, -1); if (id) bubble(id, X - Golf.REACH * k, Y - 204 * k) } } });
+  const L = playing().filter(o => Object.hasOwn(GF.vs?.who || {}, o.joined) && o.scene === 'golf' && o.golf.i === s.i && o.golf.y > 0).map(o => { const q = smooth(o, dt), w = o.golf; if (q.gs !== w.st) { q.gs = w.st; q.gt = T } const far = q.gx == null || Math.hypot(q.gx - w.bx, q.gy - w.by) > 260, k = far ? 1 : Math.min(1, dt * 9); q.gx = lerp(q.gx ?? w.bx, w.bx, k); q.gy = lerp(q.gy ?? w.by, w.by, k); q.gh = lerp(q.gh ?? 0, w.bh, k); return one(o.av, o.name, o.id, w.x, w.y, w.st, w.d, T - q.gt, w.p, q.gx, q.gy, q.gh, o.look) });
   const c = GF.cpu; if (c && c.s.i === s.i && c.s.st !== 'done') { const q = c.s, away = Golf.AWAY.includes(q.st), [x, y] = away ? q.from : [q.x, q.y]; L.push(one(c.av, c.name, 0, x, y, q.st === 'power' || q.st === 'swing' ? 1 : away ? 2 : q.st === 'sunk' ? q.last.n <= q.last.par ? 3 : 4 : 0, q.club, q.t, q.st === 'swing' ? 1 : q.p, q.x, q.y, q.h, 0)) } return L;
 }
 // a birdie gets confetti, and anything better gets fireworks too
@@ -2516,7 +2514,7 @@ function party() {
 }
 function drawGolf(dt) {
   const tall = VW < 500, u = VW / innerWidth, tight = tall && VW - 14 - (122 + App.safe.right) * u < 245, y = Math.round((tall ? (tight ? 130 : 70) * u : 18) + App.safe.top * u), foot = (tall ? 205 * u : 56) + App.safe.bottom * u, top = y + 100;      // the round buttons and the ones along the top keep their size, so on a small phone they take more of the picture
-  if (!GF.s) { const h = GF.back ||= Golf.start(); h.st = 'aim'; Golf.draw({ q: g, s: h, cam: GF.cam, VW, VH, T, dt, season: Season.id, words: text, me: (x, y, k, up) => Golf.golfer(g, spr, P.av, x, y, k, 'aim', 0, T, false, { ...golfKit(P.av, hatNo()), up }), top, foot }); return falling() }
+  if (!GF.s) { const h = GF.back ||= Golf.start(); h.st = 'aim'; Golf.draw({ q: g, s: h, cam: GF.cam, VW, VH, T, dt, season: Season.id, words: text, me: (x, y, k, up) => Golf.golfer(g, spr, P.av, x, y, k, 'aim', 0, T, false, { look: lookNo(), up }), top, foot }); return falling() }
   const s = GF.s, foes = golfFoes(), wait = foes.length ? golfWait() : []; s.hold = s.st === 'sunk' && wait.length > 0; if ((!panelKind || GF.vs && s.st !== 'aim' && s.st !== 'intro') && s.st !== 'done') Golf.step(s, { lean: panelKind ? 0 : lean(), held: held && !panelKind }, dt);
   if (GF.cpu && (!panelKind || GF.end)) { const c = GF.cpu, l = Golf.LEVELS[c.level]; for (let n = GF.end ? 12 : 1; n--;) if (c.s.st !== 'done') { c.s.hold = !GF.end && s.st !== 'done' && c.s.i >= s.i; Golf.step(c.s, Golf.bot(c.s, l, c.m), dt); c.s.ev.length = 0 } if (c.card.length !== c.s.card.length) { c.card = [...c.s.card]; if (GF.end && c.card.length === 9 && panelKind === 'golf') golfScreen() } }
   for (const e of s.ev.splice(0)) {
@@ -2529,7 +2527,7 @@ function drawGolf(dt) {
     if (e.k === 'in') { tone(260, .08, .1, 'square'); const d = e.n - e.par, won = Golf.pay(e.n, e.par, P.lvl, s.team) * (Golf.wild(s) === 'gold' ? 3 : 1); GF.won = won; if (d < 0) GF.party = { t: T, big: d < -1 || e.n === 1 }; if (won) { GF.coins = (GF.coins || 0) + won; P.coins += won; hud(); save() } tune(d < 0 || e.n === 1 ? [523, 659, 784, 1047, 1319] : d === 0 ? [523, 659, 784] : [440, 392], .09); if (d <= 0) App.buzz([30, 30, 60]); if (e.n === 1 && !s.by) onBoard(b => { Board.add(b, 'ace'); const got = Board.check(b, Date.now()); saveBoard(); for (const m of got) toast('Achievement: ' + m.n + '!', 5000) }) }
     if (e.k === 'up') { GF.won = 0; tune([392, 330], .12) } if (e.k === 'done') golfDone();
   }
-  const pals = golfPals(s, dt), [bx, by] = Golf.draw({ q: g, s, cam: GF.cam, VW, VH, T, dt, season: Season.id, words: text, others: pals, me: (x, y, k, up) => { Golf.golfer(g, spr, P.av, x, y, k, ...Golf.act(s), s.club, { ...golfKit(P.av, hatNo()), up }); bubble(pid, x - 76 * k, y - 190 * k) }, top, foot }); if (Golf.world(s) === 'home') { calm = [[bx, by, 80], [bx + 96, by - 34, 120]]; falling(GF.cam.a * 300, 0); calm = [] } party();
+  const pals = golfPals(s, dt), [bx, by] = Golf.draw({ q: g, s, cam: GF.cam, VW, VH, T, dt, season: Season.id, words: text, others: pals, me: (x, y, k, up) => { Golf.golfer(g, spr, P.av, x, y, k, ...Golf.act(s), s.club, { look: lookNo(), up }); bubble(pid, x - Golf.REACH * k, y - 190 * k) }, top, foot }); if (Golf.world(s) === 'home') { calm = [[bx, by, 80], [bx + 96, by - 34, 120]]; falling(GF.cam.a * 300, 0); calm = [] } party();
   if (s.st === 'done' || panelKind) return; const h = s.hs[s.i], putt = s.club === Golf.PUTT, aiming = ['aim', 'power', 'swing'].includes(s.st), w = tall ? Math.min(268, VW - 14 - Math.round((tight ? 16 : 122) * u)) : 268, x = tall ? 14 : Math.round(VW / 2 - w / 2), o = Golf.over(s), bend = Golf.bends(s);      // the card along the top. bend: how far a putt goes to the right, and the hole is about 4 wide
   boxy(x, y, w, 46, '#0b2350'); g.fillStyle = '#dd1322'; g.fillRect(x + 8, y + 7, 30, 22); g.fillStyle = '#fff3d6'; g.fillRect(x + 6, y + 6, 3, 34); text(s.i + 1 + '', x + 23, y + 24, 20); text(`Par ${h.par}   Shot ${s.st === 'sunk' || Golf.AWAY.includes(s.st) ? Math.max(1, s.shots) : s.shots + 1}`, x + 48, y + 18, 18, '#fff3d6', 'left'); text(s.st === 'sunk' ? 'Total ' + Golf.vs(o) : putt && aiming ? s.tap ? 'Tap in' : Math.abs(bend) < 1 ? 'Straight putt' : `Slopes ${bend > 0 ? 'right' : 'left'}${Math.abs(bend) > 6 ? ' a lot' : ''}` : [Math.round(Golf.toPin(s) / Golf.YD) + ' yd', s.card.length ? 'Total ' + Golf.vs(o) : Golf.LIE[s.lie][0]].join('   '), x + 48, y + 38, 17, '#ffd23e', 'left');
   if (!putt) { const X = x + w - 34, Y = y + 17, a = s.wind.a - GF.cam.a - Math.PI / 2; g.save(); g.translate(X, Y); g.rotate(a); for (const [c, q] of [['#141224', 2], ['#8fd0ff', 0]]) { g.fillStyle = c; g.beginPath(); g.moveTo(13 + q, 0); g.lineTo(1, -8 - q); g.lineTo(1, -3 - q); g.lineTo(-12 - q, -3 - q); g.lineTo(-12 - q, 3 + q); g.lineTo(1, 3 + q); g.lineTo(1, 8 + q); g.fill() } g.restore(); text('Wind ' + Math.round(s.wind.w), X, y + 41, 15) }      // which way it blows from where they stand
@@ -2554,7 +2552,7 @@ const roomOf = q => { const k = Math.floor(q.q9 / 10); return ROOMS[k] && (q.q9 
 const atCourt = () => !here && Math.abs(me.x - COURT.x) < 38 && me.y < 350 && me.y > 312;
 const says = (s, c = '#fff3d6', d = 1.4) => { HC.say = { s, c, t: T + d } };
 const mine = () => HC.m.p[HC.i], isMine = () => HC.m.ball.by === HC.i;
-const nameOf = i => HC.who[i]?.name || 'Computer', avOf = i => i === HC.i ? P.av : HC.who[i]?.av || HC.cpu, them = () => HC.duo ? (l => l.length > 2 ? l[0] + ', ' + l[1] + ' and ' + l[2] : l.join(' and '))(solo() ? HC.m.p.flatMap((_, i) => i === HC.i ? [] : [nameOf(i)]) : Hoops.foes(HC.m, HC.i).map(nameOf)) : nameOf(1 - HC.i);
+const nameOf = i => HC.who[i]?.name || 'Computer', avOf = i => i === HC.i ? P.av : HC.who[i]?.av || HC.cpu, lookOf = i => i === HC.i ? lookNo() : HC.who[i]?.id && playing().find(o => o.id === HC.who[i].id)?.look || 0, them = () => HC.duo ? (l => l.length > 2 ? l[0] + ', ' + l[1] + ' and ' + l[2] : l.join(' and '))(solo() ? HC.m.p.flatMap((_, i) => i === HC.i ? [] : [nameOf(i)]) : Hoops.foes(HC.m, HC.i).map(nameOf)) : nameOf(1 - HC.i);
 const online = () => HC.who.some(w => w && !w.cpu), ours = i => Hoops.side(HC.m, i) === Hoops.side(HC.m, HC.i), mateHas = () => HC.duo && !solo() && !isMine() && Hoops.holder(HC.m) === Hoops.mate(HC.m, HC.i);
 const movesOf = o => ({ z: o.q.qz, j: o.q.qj, l: o.q.ql, c: o.q.qc, x: o.q.q6, p: o.q.q8, k: o.q.qq });          // how many of each move they've made so far, so I notice the next one
 function shootAround() { HC.m = Hoops.start(false); HC.i = 0; HC.foe = null; HC.who = []; HC.duo = false; HC.kind = 0; HC.boss = null; HC.line = []; HC.room = 0; HC.news = []; HC.calls = {}; HC.host = true; HC.end = 0; HC.say = null }
@@ -2774,19 +2772,18 @@ function drawCourt(dt) {
   const shade = (x, z, w, a = 1) => { const p = at(x, 0, z); g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(p.x, p.y, Math.max(0, w * p.k * a), Math.max(0, w * p.k * a * .42), 0, 0, 7); g.fill() };
   const things = [], put = (x, z, f, near = 0) => { const p = at(x, 0, z); if (p.x > -260 && p.x < VW + 260) things.push([p.w - near, f]) };
   // people waiting along the fence
-  playing().filter(o => o.scene === 'court' && !HC.who.some(w => w?.id === o.id)).forEach((o, i) => { const x = -482, z = 120 + i * 150; put(x, z, () => { const p = at(x, 0, z); shade(x, z, 30 * MAN); hooper(o.av, p.x, p.y, o.q.qh >= 0 ? 1 : 0, 1, p.k * MAN); text(o.name + (o.q.q9 % 10 === 4 || o.q.q9 % 10 === 5 ? ' is setting up a game' : o.q.q9 > 1 ? ' is in a game' : ' is shooting'), Math.max(p.x, 70), p.y - 180 * MAN * p.k, 13, AVATARS[o.av].c) }) });
+  playing().filter(o => o.scene === 'court' && !HC.who.some(w => w?.id === o.id)).forEach((o, i) => { const x = -482, z = 120 + i * 150; put(x, z, () => { const p = at(x, 0, z); shade(x, z, 30 * MAN); spr(g, o.av, o.q.qh >= 0 ? 'ready2' : 'stand', p.x, p.y, { k: p.k * MAN, look: o.look }); text(o.name + (o.q.q9 % 10 === 4 || o.q.q9 % 10 === 5 ? ' is setting up a game' : o.q.q9 > 1 ? ' is in a game' : ' is shooting'), Math.max(p.x, 70), p.y - 180 * MAN * p.k, 13, AVATARS[o.av].c) }) });
   // the hoop is in the picture. Its board is drawn again over a ball behind it, and the front of its rim and the net over a ball inside
   if (m.ball.z < -45 && m.ball.by < 0) put(0, -48, () => part('back')); const swish = T - (HC.net || 0); put(0, 24, () => part('front', swish < .5 ? Math.sin(swish * 30) * 9 * z * (1 - swish * 2) : 0));
-  // Jagger's, Jeff's and CJ's pictures have the ball in them, so it isn't drawn again in their hands
   // a ball in someone's hands sits as low as they do, and eases back to its real path when it leaves them
-  const b = { ...m.ball }, tags = [], bs = b.by >= 0 && m.p[b.by].pow != null ? -40 : b.by >= 0 ? m.p[b.by].fz < -.3 ? -3 : 3 : 0; const inHand = b.by >= 0 && ART[avOf(b.by)].drib00; { const o = b.by >= 0 && m.p[b.by]; if (o) { HC.hand = { x: (o.x - b.x) * (1 - MAN), y: -b.y * (1 - MAN), z: (o.z - b.z) * (1 - MAN), t: T } } const q = HC.hand && clamp(1 - (T - HC.hand.t) / .3, 0, 1); if (q) for (const c of 'xyz') b[c] += HC.hand[c] * q } shade(b.x, b.z, 13, clamp(1.2 - b.y / 700, .4, 1)); if (!inHand) put(b.x, b.z, () => { const p = at(b.x, b.y, b.z), q = b.by >= 0 && m.p[b.by]; if (q && q.pow > .2 && HOOPER[avOf(b.by)].length > 7) p.x += 24 * MAN * p.k * (q.side || 1); ball(p.x, p.y, p.k * BALL); if (p.y < 0) text('▲', p.x, 20, 16, '#ff8a3b') }, b.st === 'net' || b.in ? 6 : -bs || 2);
+  const b = { ...m.ball }, tags = []; const inHand = b.by >= 0; { const o = b.by >= 0 && m.p[b.by]; if (o) { HC.hand = { x: (o.x - b.x) * (1 - MAN), y: -b.y * (1 - MAN), z: (o.z - b.z) * (1 - MAN), t: T } } const q = HC.hand && clamp(1 - (T - HC.hand.t) / .3, 0, 1); if (q) for (const c of 'xyz') b[c] += HC.hand[c] * q } shade(b.x, b.z, 13, clamp(1.2 - b.y / 700, .4, 1)); if (!inHand) put(b.x, b.z, () => { const p = at(b.x, b.y, b.z); ball(p.x, p.y, p.k * BALL); if (p.y < 0) text('▲', p.x, 20, 16, '#ff8a3b') }, b.st === 'net' || b.in ? 6 : 2);
   (m.vs ? [...m.p.keys()].sort((a, b) => (a === HC.i) - (b === HC.i)) : [0]).forEach(i => {
-    const p = m.p[i], my = i === HC.i, av = avOf(i), has = b.by === i, up = (Hoops.lift(p) + (p.yay > 0 && p.land <= 0 ? Math.abs(Math.sin(T * 9)) * 22 : 0)) * MAN, body = h => { const a = at(p.x, h, p.z); a.k *= MAN; return a }, mv = ART[av].drib00 && courtPose(p, has, cy * p.fx - sy * p.fz, -sy * p.fx - cy * p.fz, m.ball), turn = cy * p.fx - sy * p.fz, sh = p.stun > 0 ? Math.sin(T * 50) * 2.5 : 0; if (Math.abs(turn) > .15) p.side = Math.sign(turn);
-    const own = HOOPER[av].length > 7 && p.yay <= 0, f = own && has && p.pow == null && (p.dash > 0 || !p.mv) ? (m.ball.y < 34 ? 8 : 7) : own && has && p.pow > .2 ? 10 : own && p.land > 0 ? 11 : p.yay > 0 || p.jt > 0 || p.land > 0 || p.pow > .2 ? 6 : p.pow != null || p.swipe > 0 || p.stun > 0 ? 1 : p.mv ? 2 + Math.floor(p.ph) % 4 : m.vs && !has ? 1 : 0;
+    const p = m.p[i], my = i === HC.i, av = avOf(i), has = b.by === i, up = (Hoops.lift(p) + (p.yay > 0 && p.land <= 0 ? Math.abs(Math.sin(T * 9)) * 22 : 0)) * MAN, body = h => { const a = at(p.x, h, p.z); a.k *= MAN; return a }, mv = courtPose(p, has, cy * p.fx - sy * p.fz, -sy * p.fx - cy * p.fz, m.ball), turn = cy * p.fx - sy * p.fz, sh = p.stun > 0 ? Math.sin(T * 50) * 2.5 : 0; if (Math.abs(turn) > .15) p.side = Math.sign(turn);
+    const high = /^(shot|block)/.test(mv), look = lookOf(i), man = (x, y, k) => baller(p, av, mv, has, x, y, k, look);
     shade(p.x, p.z, 34 * MAN, 1 - up / 260); if (my || HC.duo) { const a = body(0); g.strokeStyle = my ? isMine() ? '#ffd23e' : '#8fd8ff' : ours(i) ? '#8df08a' : '#ff6b6b'; g.lineWidth = 3; g.beginPath(); g.ellipse(a.x, a.y, 42 * a.k, 18 * a.k, 0, 0, 7); g.stroke() }
-    put(p.x, p.z, () => { const a = body(up); if (p.dash > 0) { g.globalAlpha = .35; const o = at(p.x - p.fx * 34, 0, p.z - p.fz * 34); mv ? spr(g, av, mv, o.x, o.y, { flip: p.side < 0, k: a.k }) : hooper(av, o.x, o.y, f, p.side || 1, a.k); g.globalAlpha = 1 } mv ? spr(g, av, mv, a.x + sh, a.y, { flip: p.side < 0, k: a.k }) : hooper(av, a.x + sh, a.y, f, p.side || 1, a.k) });
+    put(p.x, p.z, () => { const a = body(up); if (p.dash > 0) { g.globalAlpha = .35; const o = at(p.x - p.fx * 34, 0, p.z - p.fz * 34); spr(g, av, mv, o.x, o.y, { flip: p.side < 0, k: a.k, look }); g.globalAlpha = 1 } man(a.x + sh, a.y, a.k) });
     tags.push(() => {
-      const a = body(up), w = HC.who[i], y = a.y - (f === 6 || f > 9 ? 198 : 176) * a.k - 6, off = HC.duo && !my && ours(i) && (a.x < 10 ? -1 : a.x > VW - 10 ? 1 : 0); if (!my || p.pow == null) tag(av, (off < 0 ? '◀ ' : '') + (my ? P.name : nameOf(i)) + (off > 0 ? ' ▶' : ''), off ? clamp(a.x, 50, VW - 50) : a.x, y, 14, my ? '#fff3d6' : HC.duo ? ours(i) ? '#8df08a' : '#ffb0a8' : AVATARS[av].c, -1, my || !!w?.id);
+      const a = body(up), w = HC.who[i], y = a.y - (high ? 198 : Math.max(176, nameUp(av, look))) * a.k - 6, off = HC.duo && !my && ours(i) && (a.x < 10 ? -1 : a.x > VW - 10 ? 1 : 0); if (!my || p.pow == null) tag(av, (off < 0 ? '◀ ' : '') + (my ? P.name : nameOf(i)) + (off > 0 ? ' ▶' : ''), off ? clamp(a.x, 50, VW - 50) : a.x, y, 14, my ? '#fff3d6' : HC.duo ? ours(i) ? '#8df08a' : '#ffb0a8' : AVATARS[av].c, -1, my || !!w?.id);
       if (!my && p.pow != null) text('!', a.x, y - 20, 30, ours(i) ? '#8df08a' : '#ff5a5f'); if (HC.calls[i] > T && ours(i)) text('Pass!', clamp(a.x, 40, VW - 40), y - 20, 20, '#ffd23e'); if (my || w?.id) bubble(my ? pid : w.id, a.x, y - (titleOf(my ? P.name : nameOf(i), av) ? 36 : 14)); if (my) mark(p, a, body(0), need, at) });
   });
   things.sort((a, b) => b[0] - a[0]).forEach(t => t[1]()); tags.forEach(t => t());
@@ -2798,9 +2795,9 @@ function drawCourt(dt) {
   }
   if (HC.say && T < HC.say.t) text(HC.say.s, VW * (tall ? .5 : .47), low, tall || innerWidth < 760 ? 19 : 26, HC.say.c);          // below the court, clear of the hoop
 }
-// Jagger's, Jeff's or CJ's picture on the court: which way they're turned, as we see it, then what they're doing. right, away: the way they face on the screen, -1 to 1
+// A rider's picture on the court: which way they're turned, as we see it, then what they're doing. right, away: the way they face on the screen, -1 to 1
 // The number after a move is the view: 0 toward us, 1 toward us on the slant, 2 side, 3 away on the slant, 4 away
-const BOUNCE = [[0, 1, 2, 3, 4, 5], [1, 2, 3, 4], [5, 1, 2, 3, 4], [0, 1, 2, 3, 4, 5], [0, 1, 2, 3, 4, 5]];        // one dribble, from the hand to the floor and back
+const BOUNCE = 6;                                        // pictures in one dribble, from the hand to the floor and back
 function courtPose(p, has, right, away, b) {
   const deg = Math.atan2(away, Math.abs(right)) * 57.3, raw = (deg + 90) / 45; p.view ??= Math.round(raw); if (Math.abs(raw - p.view) > .62) p.view = Math.round(raw);          // a little past halfway, so it doesn't flicker between two
   const v = clamp(p.view, 0, 4), aim = Math.max(2, v), m = HC.m, step = Math.floor(p.ph);
@@ -2810,12 +2807,16 @@ function courtPose(p, has, right, away, b) {
   if (p.yay > 0) return v > 2 ? 'cheer4' : 'cheer0';
   if (p.jt > 0) return p.jt < .1 || p.jt > .5 ? 'block0' : v > 2 ? 'block2' : 'block1';
   if (p.swipe > 0) return `steal${p.swipe > .19 ? 1 : p.swipe > .07 ? 2 : 0}`;
-  if (has) { const q = BOUNCE[v], h = Hoops.bounce(p); return `drib${v}${q[Math.floor((h + .5) % 1 * q.length)]}` }
+  if (has) return `drib${v}${Math.floor((Hoops.bounce(p) + .5) % 1 * BOUNCE)}`;
   const guard = m.vs && b.by >= 0;
-  if (guard && (v === 0 || v === 4)) return `slide${v}${p.mv ? step % 6 : 0}`;
+  if (guard && v !== 2) return `slide${v}${p.mv ? step % 6 : 0}`;
   return p.mv && p.stun <= 0 ? `run${v}${step % 4}` : v === 4 ? 'slide40' : `ready${v}`;
 }
-function hooper(av, x, y, f, dir, k) { const q = HOOPER[av][f], [sx, sy, w, h] = q.r; g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(dir < 0 ? -k : k, k); g.drawImage(IMG.hoop, sx, sy, w, h, -q.a[0], -q.a[1], w, h); g.restore() }
+// a player, with the ball if they have it. It's bounced under the hand and never above it, and held up to shoot. Far hands and held balls are behind the player
+function baller(p, av, mv, has, x, y, k, look) {
+  const f = pose(mv), dir = p.side < 0 ? -1 : 1, z = f.k * k, B = 16, up = Math.abs(Math.sin(Hoops.bounce(p) * Math.PI)), at = !has ? null : f.hand ? [f.hand[0], Math.max(f.hand[1] + B * .8, 200 - B - up * (200 - B * 1.8 - Math.min(f.hand[1], 140)))] : f.ball;
+  const put = () => at && ball(x + (at[0] - 144) * z * dir, y + (at[1] - 200) * z, B / 13 * z); if (!f.over) put(); spr(g, av, mv, x, y, { flip: dir < 0, k, look }); if (f.over) put();
+}
 function ball(x, y, k) {
   made.ball ??= sheet(26, 26, x => { const d = (r, c) => { x.fillStyle = c; for (let j = -r; j < r; j++) { const w = Math.round(Math.sqrt(r * r - (j + .5) ** 2)); x.fillRect(13 - w, 13 + j, w * 2, 1) } }; d(13, '#141224'); d(11, '#e8682a'); x.globalCompositeOperation = 'source-atop'; x.fillStyle = '#ff9a55'; x.fillRect(6, 4, 7, 4); x.fillStyle = '#7a2c10'; x.fillRect(12, 2, 2, 22); x.fillRect(2, 12, 22, 2); x.fillRect(6, 3, 2, 5); x.fillRect(8, 7, 1, 12); x.fillRect(6, 18, 2, 5); x.fillRect(18, 3, 2, 5); x.fillRect(17, 7, 1, 12); x.fillRect(18, 18, 2, 5) });
   const r = 13 * k; g.save(); g.translate(x, y); g.rotate(HC.m.ball.by < 0 ? T * 7 % 6.283 : 0); g.drawImage(made.ball, -r, -r, r * 2, r * 2); g.restore();
@@ -2845,7 +2846,7 @@ function mark(p, a, foot, need, at) {
 const BTNART = ['dart', 'hook', 'yank', 'reel', 'talk', 'boat', 'flag', 'club', 'fish', 'door', 'brush', 'spin', 'deal', 'hit', 'stand', 'double', 'split', 'insure', 'nobet', 'cards', 'fold', 'pile', 'slot', 'pool', 'home', 'coin', 'odds', 'lines'];
 const padShow = on => { $('bb').hidden = !on; $('joy').className = $('bbs').className = ''; $('b1').hidden = $('b2').hidden = $('b3').hidden = false; $('b4').hidden = true }, padSet = (id, s, f, x, c) => { setText($(id).children[1], s); padIcon(id, f, x); $(id).className = c };
 const padRoom = () => innerWidth < 700 && innerHeight > innerWidth ? 196 : 92;      // how much of the screen's foot the round buttons need, where they'd cover the rider
-const padIcon = (id, f, extra) => { const key = P.av + f + extra; if ($(id).dataset.k === key) return; $(id).dataset.k = key; const c = $(id).firstElementChild, x = c.getContext('2d'), art = BTNART.indexOf(extra), [sx, sy, w, h] = HOOPER[P.av][f].r, k = 34 / Math.max(w, h); c.className = art < 0 ? '' : 'art'; c.width = c.height = art < 0 ? 40 : 160; if (art >= 0) return x.drawImage(IMG.buttons, art * 160, 0, 160, 160, 0, 0, 160, 160); x.clearRect(0, 0, 40, 40); x.globalCompositeOperation = 'source-over'; x.drawImage(IMG.hoop, sx, sy, w, h, 20 - w * k / 2, 38 - h * k, w * k, h * k); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, 40, 40); x.globalCompositeOperation = 'source-over'; for (const [a, b, c, d] of { ball: [[17, 0, 7, 5]], low: [[31, 27, 7, 7]], fast: [[0, 14, 8, 2], [0, 21, 6, 2], [0, 28, 8, 2]], hand: [[33, 12, 6, 3], [33, 18, 6, 3]], up: [[2, 4, 3, 10], [35, 4, 3, 10]], wall: [[36, 4, 3, 34]] }[extra]) x.fillRect(a, b, c, d) };
+const padIcon = (id, f, extra) => { const key = P.av + f + extra; if ($(id).dataset.k === key) return; $(id).dataset.k = key; const c = $(id).firstElementChild, x = c.getContext('2d'), art = BTNART.indexOf(extra), [sx, sy, w, h] = HOOPER.jagger[f].r, k = 34 / Math.max(w, h); c.className = art < 0 ? '' : 'art'; c.width = c.height = art < 0 ? 40 : 160; if (art >= 0) return x.drawImage(IMG.buttons, art * 160, 0, 160, 160, 0, 0, 160, 160); x.clearRect(0, 0, 40, 40); x.globalCompositeOperation = 'source-over'; x.drawImage(IMG.hoop, sx, sy, w, h, 20 - w * k / 2, 38 - h * k, w * k, h * k); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, 40, 40); x.globalCompositeOperation = 'source-over'; for (const [a, b, c, d] of { ball: [[17, 0, 7, 5]], low: [[31, 27, 7, 7]], fast: [[0, 14, 8, 2], [0, 21, 6, 2], [0, 28, 8, 2]], hand: [[33, 12, 6, 3], [33, 18, 6, 3]], up: [[2, 4, 3, 10], [35, 4, 3, 10]], wall: [[36, 4, 3, 34]] }[extra]) x.fillRect(a, b, c, d) };
 // 21 and HORSE: a line for each player, with whose turn it is, and what's going on underneath
 function manyScore() {
   const m = HC.m, b = m.ball, at = b.by >= 0 ? b.by : horse() || m.ft ? b.who : -1, my = at === HC.i, n = at >= 0 && !my ? nameOf(at) : '', late = m.live && !m.over && b.st === 'held' && m.clock < 8;
@@ -2889,7 +2890,7 @@ function frame(ms) {
   if (scene !== 'lake') me.sx = null;
   if ((slowT += dt) > .12) { slowT = 0; { const os = playing().filter(nearMe); lonely = !os.length; oldPage = os.some(o => !o.sv) } App.fit(); mini(); prompt(); invites(); golfStep(); dartInvites(); poolInvites(); bjInvites(); thInvites(); garageStep(); findStep(); errandStep(); skyStep(); emoteStep(); if (later.length && F.st !== 'yay' && !panelKind) for (const q of later.splice(0)) toast(...q); newsStep(); raftStep(); teamStep(); cupStep(); crowd(); listen() }
   Net.share({ far: lonely, old: oldPage, calm: scene === 'garage' && !DG.m && !PG.g && !BJ.t && !TH.t || scene === 'lake' && !F.giant && !F.help && !TF.st, sv: 1, sx: scene === 'ride' && !me.cap ? Math.round(me.vx) : 0, sy: scene === 'ride' && !me.cap ? Math.round(me.vy) : 0, id: pid, n: P.name, a: P.av, l: P.lvl, j: joined, ...(me.cap ? { x: place().off[0], y: place().off[1], d: 'side', f: false, m: false } : { x: Math.round(me.x * 10) / 10, y: Math.round(me.y * 10) / 10, d: me.dir, f: me.flip, m: me.mv }), s: scene, wx: Math.round((GV ? GV.x : me.wx) || 0), gh: GV ? Garage.door(GV.id) : 0, yu: GV ? Math.round(GV.z) : 0, yv: GV ? GV.v : 0, st: GV ? GV.go ? 'walk' : 'idle' : F.walk ? 'walk' : F.st, c: Math.round(out() * 50) / 50, h: held, fx: GV ? GV.dir : F.walk ? F.walk : F.snag ? F.snag.fx : F.st === 'fight' ? Math.round(F.fx * 10) / 10 : F.st === 'lure' || F.st === 'bite' && luring() ? Math.round(F.lx * 20) / 20 : 0, bt: GEAR.bait.items.indexOf(eq('bait')),
-    b: F.st === 'fight' ? Math.round((F.run ? .75 : .3 + F.ten / 300) * 100) / 100 : 0, p: GEAR.pole.items.indexOf(eq('pole')), re: GEAR.reel.items.indexOf(eq('reel')), nc: catches, fi: lastFish?.k ?? null, lb: lastFish?.lb ?? 0, fp: lastFish?.at || 0, mp: here, bo: me.boat, bc: me.cap, bk: me.seat, ...teamOut(), ct: C?.at || 0, ck: C?.k || 0, cs: C?.s || 0, em: said.get(pid)?.n || 0, et: emoted, pa: paintNo(), ha: hatNo(), la: +has('lantern'), rt: R?.at || 0, rc: R?.c || 0, rp: R?.gate || 0, rf: R?.done || 0, ...courtOut(), ...dartsOut(), ...poolOut(), ...bjOut(), ...thOut(), ...(PK ? { tx: Math.round(PK.s.x), ty: Math.round(PK.s.h), tr: Math.round(PK.s.a * 20) / 20, ts: Math.round((PK.s.left > 0 ? 1 - PK.s.left % 1 : 0) * 20) / 20, tp: PK.s.score } : {}), ...golfOut() }, ms);
+    b: F.st === 'fight' ? Math.round((F.run ? .75 : .3 + F.ten / 300) * 100) / 100 : 0, p: GEAR.pole.items.indexOf(eq('pole')), re: GEAR.reel.items.indexOf(eq('reel')), nc: catches, fi: lastFish?.k ?? null, lb: lastFish?.lb ?? 0, fp: lastFish?.at || 0, mp: here, bo: me.boat, bc: me.cap, bk: me.seat, ...teamOut(), ct: C?.at || 0, ck: C?.k || 0, cs: C?.s || 0, em: said.get(pid)?.n || 0, et: emoted, pa: paintNo(), ha: hatNo(), yw: Math.floor(lookNo() / 32), la: +has('lantern'), rt: R?.at || 0, rc: R?.c || 0, rp: R?.gate || 0, rf: R?.done || 0, ...courtOut(), ...dartsOut(), ...poolOut(), ...bjOut(), ...thOut(), ...(PK ? { tx: Math.round(PK.s.x), ty: Math.round(PK.s.h), tr: Math.round(PK.s.a * 20) / 20, ts: Math.round((PK.s.left > 0 ? 1 - PK.s.left % 1 : 0) * 20) / 20, tp: PK.s.score } : {}), ...golfOut() }, ms);
 }
 // can this player see me move? If nobody can, I share less often, which saves everyone data
 // On the golf course that's only those in my match on the same hole, and in a garage only those in the same one
@@ -2945,6 +2946,6 @@ async function start() {
   } catch {}
   Net.quit(); Store.signOut();
 }
-window.GG = { get T() { return T }, TH, openTH, joinTH, leaveTH, thPress, thChip, thMenu, BJ, openBJ, joinBJ, leaveBJ, bjPress, bjChip, bjMenu, SL, openSlots, fishLines, fishBet, slotPull, DG, PG, playPool, openPool, poolMenu, golfKit, openDarts, playDarts, throwDart, leaveDarts, dartsMenu, eq, lucky, mid, lake, get VW() { return VW }, get GF() { return GF }, enterGolf, runGolf, golfScreen, tankScreen, shareGarage, lives, talk, errands, errand, folkNear, lostAt, errandStep, pickFish, myth, PL: PLACES, IMG, goTo,  hide, me, spr, courtPose, F, HC, courtOut, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, get GV() { return GV }, enterGarage, get PK() { return PK }, finds, reachable, findStep, enterPark, runTricks, save, goTo, gainXp, fishPress, land, near, depth, lives, helpOut, TF, shove, tieUp, getOn, riders, rafts, myRaft, Boat,  dailyHit, get C() { return C }, get R() { return R }, FISH, open, playing };   // for testing in the console
+window.GG = { get T() { return T }, TH, openTH, joinTH, leaveTH, thPress, thChip, thMenu, BJ, openBJ, joinBJ, leaveBJ, bjPress, bjChip, bjMenu, SL, openSlots, fishLines, fishBet, slotPull, DG, PG, playPool, openPool, poolMenu, openDarts, playDarts, throwDart, leaveDarts, dartsMenu, eq, lucky, mid, lake, get VW() { return VW }, get GF() { return GF }, enterGolf, runGolf, golfScreen, tankScreen, shareGarage, lives, talk, errands, errand, folkNear, lostAt, errandStep, pickFish, myth, PL: PLACES, IMG, goTo,  hide, me, spr, courtPose, F, HC, courtOut, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, get GV() { return GV }, enterGarage, get PK() { return PK }, finds, reachable, findStep, enterPark, runTricks, save, goTo, gainXp, fishPress, land, near, depth, lives, helpOut, TF, shove, tieUp, getOn, riders, rafts, myRaft, Boat,  dailyHit, get C() { return C }, get R() { return R }, FISH, open, playing };   // for testing in the console
 start();
 }
