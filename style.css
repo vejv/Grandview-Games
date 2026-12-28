@@ -132,7 +132,7 @@ dl{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr
 #bbs b{font-weight:400;white-space:nowrap}#bbs kbd{display:none;font:inherit;font-size:13px;opacity:.8}
 #bbs #b1{right:0;bottom:0;width:calc(104px*var(--s));height:calc(104px*var(--s));font-size:calc(21px*var(--s));background:var(--red);box-shadow:inset -5px -5px 0 #8e0913,inset 5px 5px 0 #ff6b6b,0 0 0 4px var(--ink)}
 #bbs #b2{left:0;bottom:0;font-size:calc(16px*var(--s))}#bbs #b3{right:calc(52px*var(--s));top:0}
-#bbs #b4{right:calc(7px*var(--s));top:calc(-16px*var(--s));background:#d08a10;box-shadow:inset -5px -5px 0 #8f5c05,inset 5px 5px 0 #ffcf66,0 0 0 4px var(--ink)}#bbs #b4[hidden],#bbs #b2[hidden]{display:none}#bbs #b5{right:calc(7px*var(--s));top:calc(-114px*var(--s))}@media (max-height:480px){#bbs #b5{right:auto;left:calc(-98px*var(--s));top:auto;bottom:0}}#bbs.duo #b3{left:0;right:auto;top:calc(-6px*var(--s))}
+#bbs #b4{right:calc(7px*var(--s));top:calc(-16px*var(--s));background:#d08a10;box-shadow:inset -5px -5px 0 #8f5c05,inset 5px 5px 0 #ffcf66,0 0 0 4px var(--ink)}#bbs #b4[hidden],#bbs #b2[hidden]{display:none}#bbs.duo #b3{left:0;right:auto;top:calc(-6px*var(--s))}
 #panel .duo{display:flex;gap:12px}#panel .duo>div{flex:1;display:flex;flex-direction:column;gap:8px}#panel .duo button:disabled{filter:none;cursor:default}
 #bbs.def button{background:#1c7a4a;box-shadow:inset -5px -5px 0 #0f4f2e,inset 5px 5px 0 #58c088,0 0 0 4px var(--ink)}
 #bbs.def #b1{background:#c4660f;box-shadow:inset -5px -5px 0 #854206,inset 5px 5px 0 #f5a04e,0 0 0 4px var(--ink)}
@@ -179,7 +179,7 @@ dl{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr
 .room{max-width:none;aspect-ratio:720/330}.sw{display:inline-block;width:26px;height:20px;margin-right:10px;vertical-align:-3px;box-shadow:0 0 0 2px var(--ink)}.it.goal.try{box-shadow:inset 0 0 0 3px var(--sun)}
 .duo{gap:12px;flex-wrap:nowrap}.duo button{min-width:0!important;white-space:nowrap}
 @media(max-width:480px){.duo{gap:10px}.duo button{padding:6px 9px;font-size:18px}}
-.indoors #card{visibility:hidden}.indoors #bBack{top:16px}.indoors #bBox{top:70px}@media(max-width:480px){.indoors #toasts{top:140px}}
+.indoors #card{visibility:hidden}.indoors #bBack{top:16px}@media(max-width:480px){.indoors #hint{bottom:252px}}.indoors #bBox{top:70px}@media(max-width:480px){.indoors #toasts{top:140px}}
 /* hidden finds */
 .finds{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.finds div{display:flex;flex-direction:column;align-items:center;justify-content:end;gap:4px;padding:8px 2px;background:#12356f;text-align:center;line-height:1.05}.finds canvas{height:44px;max-width:100%;object-fit:contain}.finds .no{filter:brightness(0) opacity(.45)}@media(max-width:480px){.finds{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:480px){#panel.today .trow{display:grid;grid-template-columns:1fr 1fr}}
@@ -257,7 +257,7 @@ input::placeholder{color:#8fa6cf;opacity:1}
 @media(max-width:350px){.home .trow{gap:8px}.home .award{gap:10px;padding:8px 10px}.home .award b{font-size:20px}.home .tabs button{font-size:15.5px;padding:4px 0}.home .bars{font-size:19px}.home .bars>div{grid-template-columns:84px minmax(16px,1fr) 92px}}
 @media(max-width:370px){.home .it.slim :is(button:not(.pic),.on){grid-column:2/-1;justify-self:start}.home .rank{grid-template-columns:32px 44px minmax(0,1fr)}.home .rank .money{grid-column:3;text-align:start}}
 /* picking a slot machine, and what the fishing one pays */
-.machines{display:flex;gap:14px;margin:12px 0}.machines button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;white-space:normal}.machines canvas{width:100%;max-width:120px;height:auto;image-rendering:auto}.machines small{font-size:15px;opacity:.85}
+
 .fishpays{width:100%;border-collapse:collapse}.fishpays :is(th,td){padding:3px 4px;text-align:right;font-weight:400}.fishpays th{opacity:.75}.fishpays td{color:var(--sun)}.fishpays td:first-child{text-align:left}.fishpays td:first-child small{display:block;color:var(--paper,#fff3d6);opacity:.8;line-height:1}.fishpays canvas,.wild canvas{width:54px;height:37px;image-rendering:auto;display:block}.wild canvas{flex:none}.paths{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.paths canvas{width:100%;max-width:64px;height:auto}
 /* the slot machine's list of what it pays */
 .pays{display:flex;align-items:center;gap:12px;padding:6px 0}.pays .reels{width:108px;height:21px;flex:none;image-rendering:auto}.pays span{flex:1;min-width:0}.pays small{display:block;opacity:.75}.pays b{color:var(--sun);font-weight:400}#joy.gone{display:none}.slots #right{margin-left:auto}.slots #bBack{left:16px;right:auto;top:16px}
@@ -266,6 +266,6 @@ input::placeholder{color:#8fa6cf;opacity:1}
 @media(orientation:landscape) and (min-height:560px) and (max-height:820px) and (max-aspect-ratio:7/4){.bj #bbs{width:calc(104px*var(--s));height:calc(404px*var(--s))}.bj #bbs #b2,.bj #bbs #b3,.bj #bbs #b4{left:auto;right:calc(7px*var(--s));top:auto}.bj #bbs #b2{bottom:calc(114px*var(--s))}.bj #bbs #b3{bottom:calc(214px*var(--s))}.bj #bbs #b4{bottom:calc(314px*var(--s))}}
 @media(orientation:landscape) and (min-height:560px) and (max-height:640px) and (max-aspect-ratio:7/4){.bj #bb{--s:1.02}}
 /* picking a card table, and the list of what beats what */
-.tables canvas{max-width:190px}.beats{margin:4px 0 10px;padding-left:1.6em}.beats li{padding:1px 0}.beats small{margin-left:8px;opacity:.75}
+.beats{margin:4px 0 10px;padding-left:1.6em}.beats li{padding:1px 0}.beats small{margin-left:8px;opacity:.75}
 /* on a short phone held upright, the wave and sound buttons go down by the coins, so they don't cover a seat at the poker table */
 @media(orientation:portrait) and (max-height:760px){.holdem #right>div:has(#bMute){position:fixed;left:16px;right:auto;bottom:calc(112px + var(--sb))}}

@@ -98,30 +98,32 @@ return { L, W, R, STEP, SPOT, CLOCK, LEVELS, POCKETS, start, shoot, step, place,
 // Past the room's ends goes plain wall, so the view can go on until no button covers the rider.
 // The building on the map is img/cocohouse.webp, cut by mapbuildings.py: 3.2 pixels to a map dot
 const Coco = (() => {
-const ID = 'cocos', W = 1190, WALL = 130, FEET = 164, DOOR = 44, SLOT = 718, CARDS = 871, STOOLS = [823, 855, 887, 919], POKER = 1078, SEATS6 = [1003, 1033, 1063, 1093, 1123, 1153], THINGS = [0, 0, 2400, 495], LOW = [0, 703, 1299, 213], FLOOR = [580, 499, 1354, 192], SMALL = [650, 310, 208, 336], HOUSE = [0, 0, 384, 196], LOGO = [1940, 499, 456, 182], AT = { x: 865, y: 338, sign: [858, 266] };
+const ID = 'cocos', W = 860, WALL = 130, SLOT = 687, CARDS = 610, STOOLS = [556, 592, 628, 664], POKER = 440, SEATS6 = [355, 389, 423, 457, 491, 525], LOW = [0, 703, 1299, 213], FLOOR = [580, 499, 1354, 192], SMALL = [650, 310, 208, 336], HOUSE = [0, 0, 384, 196], LOGO = [1940, 499, 456, 182], AT = { x: 865, y: 338, sign: [858, 266] };
 if (typeof SPOTART !== 'undefined') SPOTART.cocos = HOUSE;
 // its front steps are level with the bike park's gate, and the same kind of walk (WALK in img/spots.webp) leads down to the road, where you stop to go in
 const SPOT = ['cocos', 789.7, 268.5], WALK = { from: [182, 565, 38, 46], at: [859, 323, 11.9, 17.1] }, near = (x, y) => x > 846 && x < 884 && y > 322 && y < 357;
-// X, Y: where the wall's foot starts on the screen. z: how big a room dot is, best a whole number. h: how far down the floor goes. wire: draws a strand of lights between two points
-function draw({ q, X, Y, z, h, im, boards, slots, fishy, cards, poker, wire, T = 0 }) {
-  const R = (x, y, w, H, c) => { const a = Math.round(X + x * z), b = Math.round(Y + (y - WALL) * z); q.fillStyle = c; q.fillRect(a, b, Math.round(X + (x + w) * z) - a, Math.round(Y + (y + H - WALL) * z) - b) };
-  const pic = (box, x, y, w = box[2] / 3, i = im) => { const a = Math.round(X + x * z), b = Math.round(Y + (y - WALL) * z), c = Math.round(X + (x + w) * z), d = Math.round(Y + (y + w * box[3] / box[2] - WALL) * z); if (c > 0 && a < q.canvas.width && d > 0) q.drawImage(i, ...box, a, b, c - a, d - b) };
-  // a picture that repeats: its very edge is left out and the next one starts a dot early, so no line shows between them
-  const tile = ([a, b, w, H], x, y, wide, i = im) => { const c = Math.round(X + x * z), d = Math.round(Y + (y - WALL) * z), e = Math.round(X + (x + wide) * z), f = Math.round(Y + (y + wide * H / w - WALL) * z); if (e > 0 && c < q.canvas.width && f > 0) q.drawImage(i, a + 1, b + 1, w - 2, H - 2, c, d, e - c + 1, f - d + 1) };
-  const say = (s, x, y, size, c) => { q.font = `400 ${Math.round(size * z)}px 'Jersey 20','Trebuchet MS',sans-serif`; q.textAlign = 'center'; q.lineJoin = 'round'; q.lineWidth = size * z / 5; q.strokeStyle = '#141224'; q.strokeText(s, X + x * z, Y + (y - WALL) * z); q.fillStyle = c; q.fillText(s, X + x * z, Y + (y - WALL) * z) }, top = Math.min(0, WALL - Y / z), deep = h / z, sky = ROOMART.w[2], tall = sky[4] * sky[3] / sky[2];
-  q.save(); q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high';
-  for (let y = 0; y < deep; y += 64) for (let x = -200; x < W + 192; x += 1354 / 3) tile(FLOOR, x, WALL + y, 1354 / 3); R(-192, WALL, W + 384, 2, '#14122455'); R(174, 157, 34, 2, '#fff3d6');
-  for (let y = 59 - tall; y > top - tall; y -= tall) for (let x = -192; x < W + 192; x += sky[4]) tile(sky, x, y, sky[4], boards);
-  for (let y = -12; y > top; y -= 54) { R(-192, y - 1, W + 384, 9, '#141224'); R(-192, y, W + 384, 7, '#6d3d1e'); R(-192, y, W + 384, 1, '#bb7c42'); R(-192, y + 6, W + 384, 1, '#4a2716') } if (top < -96) for (const x of [120, 510]) { for (const k of [30, 120]) R(x + k, top, 1, -top - 74, '#141224'); pic(LOGO, x, -84) }
-  for (let x = -192; x < W + 192; x += 433) tile(LOW, x, 59, 433); if (wire) for (let x = -192; x < W + 192; x += 64) wire(X + x * z, Y + (2 - WALL) * z, X + (x + 64) * z, Y + (2 - WALL) * z);
-  pic(THINGS, -8, 3); for (const x of [650, 723]) { R(x, 163, 64, 3, '#5a3218'); if (x === 723 && fishy) pic([650, 0, 188, 336], x, 53, 188 / 3, fishy); else pic(SMALL, x, 53, SMALL[2] / 3, slots) }
-  say('WELCOME', 37, 25, 11, '#fff3d6'); say('DARTS', 194, 87.4, 8, '#fff3d6'); say('POOL', 405.5, 90, 8, '#fff3d6'); say('SLOTS', 719, 35, 18, '#ffd23e');
-  // the blackjack table, under a sign like the slots'. The monkey deals
-  if (cards) { const A = Blackjack.ART, k = 51 / Blackjack.FOOT; pic([2064, 0, 240, 146], CARDS - 40, 3); say('BLACKJACK', CARDS, 33, 12.5, '#ffd23e'); pic(A[wire && T % 4.3 < .14 ? 'blink' : 'rest'], CARDS - 230 * k, 124 - 51, 460 * k, cards); R(CARDS - 58, 162, 116, 3, '#5a3218'); pic(A.stand, CARDS - 66, 122.5, 132, cards); for (const x of STOOLS) { R(x - 11, 164, 22, 2, '#5a3218'); pic(A.stool, x - 11.5, 128.5, 23, cards) } }
-  // and the Texas Hold'em table next to it, longer and with six stools
-  if (poker) { const A = Blackjack.ART, k = 51 / Blackjack.FOOT; pic([2064, 0, 240, 146], POKER - 40, 3); say('TEXAS', POKER, 27, 11, '#ffd23e'); say('HOLD\'EM', POKER, 38, 11, '#ffd23e'); pic(A[wire && (T + 2) % 5.1 < .14 ? 'blink' : 'rest'], POKER - 230 * k, 120 - 51, 460 * k, cards); R(POKER - 78, 162, 156, 3, '#5a3218'); pic(Poker.ART.side, POKER - 90, 109, 180, poker); for (const [i, x] of [[1, -34], [4, -22], [0, 20], [2, 32]]) pic(A['chip' + i], POKER + x - 4, 114, 8, cards); for (const x of [-6, 1]) pic(A.back, POKER + x, 113, 7, cards); for (const x of SEATS6) { R(x - 11, 164, 22, 2, '#5a3218'); pic(A.stool, x - 11.5, 128.5, 23, cards) } }
-  q.restore();
-}
-return { ID, W, WALL, FEET, DOOR, SLOT, CARDS, STOOLS, POKER, SEATS6, LOGO, FLOOR, AT, SPOT, WALK, near, draw };
+// The room, as rooms.js wants it. art.im is every picture, given by game.js. The blue boards go above the stripe and the wood below it
+const art = { im: {} }, POOLAT = [190, 285], CARDZ = 215, POKERZ = 378, D = 470, thing = (p, box, x, y, w) => p.pic(art.im.cocoroom, box, x, y, w), sign = (p, s, x, y, w, size) => { thing(p, [2064, 0, 240, 146], x - w / 2, y, w); p.say(s, x, y + w * .35, size, '#ffd23e') };
+const blink = (T, n) => Blackjack.ART[T && (T + n) % (4.3 + n * .4) < .14 ? 'blink' : 'rest'], stool = (x, z) => ({ x, z, w: 23, tall: 0, flat: 1, draw: p => { p.R(x - 11, 129, 22, 2, '#5a321888'); p.pic(art.im.blackjack, Blackjack.ART.stool, x - 11.5, 130 - 23 * 160 / 99, 23) } });
+const room = { id: ID, W, D, door: [14, 100], start: [57, 52], tree: [822, 40], solid: [[322, 490, 40, 66]],
+  floor: () => ({ im: art.im.cocoroom, box: FLOOR, wide: 1354 / 3, loose: 1 }), walls: () => [[art.im.room, ROOMART.w[2], ROOMART.w[2][4], 60], [art.im.cocoroom, LOW, 433, WALL, 1]], key: () => '',
+  back(p) {
+    thing(p, [9, 105, 250, 279], 14, 34, 86); thing(p, [2064, 0, 240, 146], 30, 1, 54); p.say('WELCOME', 57, 20.5, 10); thing(p, [262, 0, 250, 329], 116, 6, 84); thing(p, [518, 97, 177, 166], 222, 34, 60); p.say('DARTS', 252, 86.5, 8); thing(p, [720, 92, 266, 184], 540, 30, 88);
+    sign(p, 'SLOTS', 722, -2, 78, 17);
+  },
+  left(p) { const w = [720, 92, 266, 184]; thing(p, w, 40, 32, 92); thing(p, [1122, 0, 240, 293], 168, 6, 96); p.say('POOL', 217, 110, 9.5); thing(p, [989, 114, 120, 203], 290, 26, 52); thing(p, w, 362, 32, 92) },
+  right(p) { for (const x of [60, 186, 312]) thing(p, [720, 92, 266, 184], x, 32, 92) },
+  things: () => THINGS_IN, spots: () => SPOTS };
+const THINGS_IN = [
+  { x: 405, z: 38, w: 215, tall: 118, solid: [298, 512, 0, 38], draw: p => thing(p, [1397, 64, 567, 329], 297.5, 5.3, 215) }, ...[333, 381, 429, 477].map(x => stool(x, 64)),
+  { x: SLOT, z: 26, w: 60, tall: 100, solid: [SLOT - 31, SLOT + 31, 0, 26], draw: p => p.pic(art.im.slots, SMALL, SLOT - 31, 30, 64) }, { x: SLOT + 70, z: 26, w: 58, tall: 104, solid: [SLOT + 39, SLOT + 101, 0, 26], draw: p => p.pic(art.im.fishslot, [650, 0, 188, 336], SLOT + 40, 22.8, 60) },
+  { x: POOLAT[0], z: POOLAT[1], w: 190, tall: 62, solid: [97, 283, POOLAT[1] - 38, POOLAT[1]], draw: p => thing(p, [1034, 363, 379, 124], 95, 68, 190) },
+  // the blackjack table and the Texas Hold'em table. The monkey deals from behind each
+  { x: CARDS, z: CARDZ - 24, w: 60, tall: 80, flat: 1, draw(p, T) { sign(p, 'BLACKJACK', CARDS, 0, 78, 12); p.pic(art.im.blackjack, blink(T, 0), CARDS - 33, 41, 66) } }, { x: CARDS, z: CARDZ, w: 160, tall: 48, solid: [CARDS - 78, CARDS + 78, CARDZ - 26, CARDZ + 1], draw: p => p.pic(art.im.blackjack, Blackjack.ART.stand, CARDS - 80, 80.3, 160) }, ...STOOLS.map(x => stool(x, CARDZ + 24)),
+  { x: POKER, z: POKERZ - 24, w: 60, tall: 84, flat: 1, draw(p, T) { thing(p, [2064, 0, 240, 146], POKER - 39, -8, 78); p.say('TEXAS', POKER, 15.5, 11, '#ffd23e'); p.say('HOLD\'EM', POKER, 26.5, 11, '#ffd23e'); p.pic(art.im.blackjack, blink(T, 2), POKER - 33, 33, 66) } },
+  { x: POKER, z: POKERZ, w: 210, tall: 66, solid: [POKER - 103, POKER + 103, POKERZ - 32, POKERZ + 1], draw(p) { const A = Blackjack.ART, im = art.im.blackjack; p.pic(art.im.poker, Poker.ART.side, POKER - 105, 63.3, 210); for (const [i, x] of [[1, -40], [4, -26], [0, 23], [2, 37]]) p.pic(im, A['chip' + i], POKER + x - 5, 70, 10); for (const x of [-8, 1]) p.pic(im, A.back, POKER + x, 69, 8) } }, ...SEATS6.map(x => stool(x, POKERZ + 26))];
+const SPOTS = [{ id: 'out', box: [14, 100, 0, 8], b: 'Leave', pic: 'door' }, { id: 'darts', box: [222, 282, 0, 8], b: 'Darts', pic: 'dart', say: 'Darts' }, { id: 'slots', box: [SLOT - 26, SLOT + 26, 0, 26], b: 'Play', pic: 'slot', say: 'Coco\'s Classic slots' }, { id: 'fishslots', box: [SLOT + 44, SLOT + 96, 0, 26], b: 'Play', pic: 'slot', say: 'Reel \'Em In slots' },
+  { id: 'pool', box: [97, 283, POOLAT[1] - 38, POOLAT[1]], b: 'Pool', pic: 'pool', say: 'Pool' }, { id: 'bj', box: [CARDS - 78, CARDS + 78, CARDZ - 26, CARDZ + 30], b: 'Sit', pic: 'cards', say: 'Blackjack' }, { id: 'th', box: [POKER - 103, POKER + 103, POKERZ - 32, POKERZ + 32], b: 'Sit', pic: 'cards', say: 'Texas Hold\'em' }];
+return { ID, W, WALL, SLOT, CARDS, CARDZ, STOOLS, POKER, POKERZ, SEATS6, LOGO, FLOOR, AT, SPOT, WALK, near, room, art };
 })();
 if (typeof module !== 'undefined') module.exports = Pool;
