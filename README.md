@@ -17,7 +17,7 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | `autumn.js` | Autumn Lake, the big fourth place, open at level 15: its size, the water's edge, where a bike and a boat can go, and where there's water. |
 | `heritage.js` | Heritage Lake, the fifth place, open at level 13: the same kinds of tables as `autumn.js`. Anyone may take the pontoon out there, and up to four ride and fish in one (`PONTOON` in `boat.js`, and "the pontoon" in `game.js`). |
 | `boat.js` | Boats: what's for sale, how deep the water is, and how a boat is drawn. Fish marked `at: 3` in `catalog.js` live only in Autumn Lake, and those with `boat: 1` only in its deep water. Those with `night: 1` bite only after dark, and `lamp: 1` only by a lantern. |
-| `walk.js`, `cover-art.js` | Where the walking and cover pictures sit in `img/walk.webp` and `img/cover.webp`. |
+| `cover-art.js` | Where the cover pictures sit in `img/cover.webp`. |
 | `board.js` | Leader Board: points, time periods, fun awards and achievements. |
 | `daily.js` | Daily challenges: which three a player gets, how catches count toward them, what they pay. |
 | `earn.js` | What races, the bike park, basketball, darts and golf pay in coins and XP, and how many a day pay in full. Neighbors' pay is in `neighbors.js`. |
@@ -25,7 +25,9 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | `race.js` | Bike races: the courses, who is ahead, and the shortest time that can be honest. |
 | `sky.js` | Time of day and weather, from the shared clock, and which fish bite more in each. A day takes 30 minutes. |
 | `sound.js` | The tune for each place, written out as notes, plus splashes, reel clicks, crowds and the mute button. Nothing is recorded: it is all made as the game runs. |
-| `looks.js`, `heads.js` | Hats, bike colors and the trophy wall. `heads.js` says where the head is in each frame; it is generated. `TITLES` gives a player a title by name. `CREATOR` is the one player who can ride as Erick, on the gold bike; `database.rules.json` holds the same id. |
+| `wardrobe.js` | The riders and their clothes: every top, pair of pants, shoes and glasses with its price and level, what each rider starts in, and how a rider's picture is put together from pieces. Everyone shares one body. Add a new piece at the end of its list, because players' pages tell each other its place in the list. Coach Abbott sells them all in the Market. |
+| `wearart.js`, `img/wear/` | Erick's avatar and wardrobe art, one sheet for each piece and head, and where each pose is on them. Made by `wardrobe.py`, the bikes by `wearbikes.py` and the shop's small pictures by `wearicons.py`. |
+| `looks.js` | Hats, bike colors and the trophy wall. `TITLES` gives a player a title by name. `CREATOR` is the one player who can ride as Erick, on the gold bike; `database.rules.json` holds the same id. |
 | `rooms.js` | Rooms to walk in: how one is seen, what's solid, and what's within reach. The garage (`garage.js`), Coco's (`pool.js`) and the Market (at the end of this file) are each a table for it, described at its top. To move something, change its place there. Walking and the buttons are under "garages, and the rooms to walk in" in `game.js`: `USE` says what each spot does. |
 | `garage.js` | Garages: what can go in them, how they're shared, and the room as a table for `rooms.js`. The windows are in `game.js`. |
 | `roomart.js` | Where each garage wall and floor is in `img/room.webp`, both made by `room.py`. |
@@ -62,8 +64,8 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | `firebase-config.js` | Which Firebase project to use. Public by design. |
 | `database.rules.json` | Who can read and write what. GitHub puts it into Firebase when a change reaches `main`. `tools/test-rules.js` tests it. |
 | `tools/check-rules.js` | Checks that the database will take every fish, bait, award, saved setting and shared name in the game, and that each fish and bait has a picture. GitHub runs it on every pull request (`.github/workflows/check.yml`). Run `node tools/check-rules.js` after adding one. |
-| `data.js`, `riders.js`, `img/` | Generated sprites, ride mask and pictures. `riders.js` holds each rider's frames. They include slanted rides and five views on the court: `MOVES` and `courtPose` in `game.js` pick those. |
-| `art/` | `rider_from.py` makes a new rider out of Jagger's frames and a picture of five heads. Keegan was made with it, on Jagger's blue bike. |
+| `data.js`, `img/` | Generated sprites, ride mask and pictures. |
+| `art/` | `rider_from.py` makes a new rider out of Jagger's frames and a picture of five heads. It was for the riders before `wardrobe.js`, and nothing uses it now. |
 
 When a file changes, raise the `?v=` numbers in `index.html` so phones pick up the new version together.
 
