@@ -204,6 +204,8 @@ const VERSION = document.currentScript?.src.match(/v=(\d+)/)?.[1];      // the ?
 const outLine = el('p', { id: 'out', role: 'status' }), startFoot = () => { Net.watchOut(); showOut(); return el('div', { cls: 'foot' }, outLine, VERSION && el('p', {}, 'Version ' + VERSION)) };
 function showOut() { const n = Net.on ? Net.out : null; setText(outLine, n === null ? '' : !n ? 'Nobody is playing right now' : n >= CROWD ? `Full, ${CROWD} of ${CROWD} playing` : `${n} of ${CROWD} playing right now`); outLine.classList.toggle('some', n > 0) }
 Net.onOut = () => { if (scene === 'title') showOut() };
+// Erick's title picture, with the logo in it. One element for every sign-in screen, so it never blinks when a screen is drawn again
+const titleArt = el('h1', { cls: 'art' }, el('img', { src: 'img/title.webp?v=' + VERSION, width: 1241, height: 679, alt: 'Grandview Games' }));
 let slow = false;
 const known = () => (box('gg-known') || []).filter(k => typeof k?.name === 'string');   // players who have signed in on this device
 function remember() { const k = { name: P.name, av: P.av, lvl: P.lvl, coins: P.coins }; box('gg-known', [k, ...known().filter(o => o.name.toLowerCase() !== k.name.toLowerCase())].slice(0, 6)) }
@@ -217,11 +219,10 @@ function titleScreen() {
     if (list.length) win.append(el('h2', {}, 'Who\'s playing?'), el('div', { cls: 'list' }, ...list.map(p =>
       el('button', { cls: 'pl', on: () => signInScreen(p.name) }, faceCanvas(riderOf(p.av)), el('span', {}, p.name, el('small', {}, `Level ${p.lvl | 0}, ${p.coins | 0} coins`))))));
     else win.append(el('p', {}, 'Pick a name and a PIN. Your level, coins and gear are saved under that name, on any phone or computer.'));
-    win.append(el('div', { cls: 'rowb' }, el('button', { on: newScreen }, 'New player'), el('button', { cls: 'alt', on: () => signInScreen('') }, list.length ? 'Someone else' : 'I\'ve played before')),
-      el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: () => helpScreen(0) }, 'How to play'), canInstall() && el('button', { cls: 'alt', on: installScreen }, 'Put it on your home screen')));
+    win.append(el('div', { cls: 'rowb' }, el('button', { on: newScreen }, 'New player'), el('button', { cls: 'alt', on: () => signInScreen('') }, list.length ? 'Someone else' : 'I\'ve played before'), el('button', { cls: 'alt', on: () => helpScreen(0) }, 'How to play'), canInstall() && el('button', { cls: 'alt', on: installScreen }, 'Put it on your home screen')));
   }
-  const crew = CREW.map((a, i) => { const c = el('canvas', { width: 78, height: 76 }); spr(c.getContext('2d'), a, 'side' + i * 2 % 8, 39, 74); return c });
-  show('title', el('div', { cls: 'start' }, el('div', { cls: 'crew', 'aria-hidden': 'true' }, ...crew), el('h1', {}, 'Grandview Games'), win, Store.ready ? startFoot() : VERSION && el('div', { cls: 'foot' }, el('p', {}, 'Version ' + VERSION))));
+  win.append(Store.ready ? startFoot() : el('div', { cls: 'foot' }, el('p', {}, 'Version ' + VERSION)));
+  show('title', el('div', { cls: 'start' }, titleArt, win));
 }
 // the PINs people try first: all one number, a pair twice, counting up or down, and years
 const easyPin = p => /^(\d)\1*$/.test(p) || /^(\d\d)\1+$/.test(p) || /^(19|20)\d\d$/.test(p) || '01234567890'.includes(p) || '09876543210'.includes(p) || p === '2580';
@@ -232,7 +233,7 @@ const nameField = () => el('input', { id: 'name', maxLength: 14, autocomplete: '
 function nameForm(isNew, known) {
   const err = el('p', { cls: 'err', role: 'alert' }), name = known ? null : nameField(), pin = pinField(), go = el('button', { type: 'submit' }, isNew ? 'Next' : 'Sign in');
   if (isNew) name.placeholder = 'A nickname is fine';
-  show('title', el('div', { cls: 'start' }, el('form', { cls: 'win', noValidate: true, on: async e => {
+  show('title', el('div', { cls: 'start form' }, titleArt, el('form', { cls: 'win', noValidate: true, on: async e => {
     e.preventDefault(); if (go.disabled) return;
     const n = known || name.value.normalize('NFKC').trim().replace(/\s+/g, ' ');
     if (!n) { err.textContent = 'Type a name first.'; return name.focus() }
@@ -248,7 +249,7 @@ function nameForm(isNew, known) {
     go.disabled = false;
   } }, el('h2', {}, isNew ? 'New player' : known ? 'Hi, ' + known : 'Welcome back'), name && el('label', {}, 'Name', name), el('label', {}, isNew ? 'Make up a PIN, 4 to 8 numbers' : 'Your PIN', pin),
     isNew && el('p', { cls: 'soft' }, 'Everyone playing can see the name, so use a nickname, not your full name. You need the name and PIN to play on another phone. Don\'t use the PIN from a phone or a bank card, and don\'t share it.'), err,
-    el('div', { cls: 'rowb' }, go, el('button', { type: 'button', cls: 'alt', on: titleScreen }, 'Back'))), startFoot()));
+    el('div', { cls: 'rowb' }, go, el('button', { type: 'button', cls: 'alt', on: titleScreen }, 'Back')), startFoot())));
   (name || pin).focus();
 }
 const signInScreen = name => nameForm(false, name), newScreen = () => nameForm(true);
@@ -515,7 +516,7 @@ async function quitGame(e) {
   if (!P || sess !== who) return;
   if (refused) leave('This device couldn\'t save your latest progress. Sign in again to check it.');
   else if (Store._busy || Store._next) leave('You\'re offline. Your latest progress is kept on this device and saves the next time you sign in here.');
-  else leave('Your progress is saved. You can close this page, or pick a player to ride again.', 'done');
+  else leave('Your progress is saved.', 'done');
 }
 const COURSE_NAMES = Race.COURSES.map(c => c.n);
 // today's three challenges. They're kept in the save (daily.js says how), and a new day starts at midnight in Indiana
@@ -794,7 +795,7 @@ function installScreen() {
     App.offer ? el('button', { on: ask }, 'Add the icon') : App.ios ? li('Open this page in Safari, if it isn\'t already.', 'Tap Share, the square with an arrow pointing up. If you don\'t see it, tap the three dots first.', 'Scroll down and tap Add to Home Screen, then Add.') : li('Open this page in Chrome, if it isn\'t already.', 'Tap the three dots in the corner.', 'Tap Add to Home screen or Install app, and follow along.'),
     el('p', { cls: 'soft' }, 'The first time you open the icon, sign in with your name and PIN. After that you stay signed in on this phone until you tap Save and quit.'), el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: back }, 'Back'))));
 }
-App.onOffer = () => { if (scene === 'title' && panelKind === 'title' && panel.querySelector('.list, .crew')) titleScreen() };
+App.onOffer = () => { if (scene === 'title' && panelKind === 'title' && !panel.querySelector('form, .avs')) titleScreen() };
 
 function menuScreen() {
   const os = playing();
@@ -2932,7 +2933,7 @@ const stash = () => { const b = F.help?.back || { here, x: me.x, y: me.y, boat: 
 addEventListener('pagehide', () => { if (P) save(); stash() });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (P) save(); stash() } else setTab(null) });
 async function start() {
-  show('title', el('div', { cls: 'start' }, el('h1', {}, 'Grandview Games'), el('div', { cls: 'win' }, el('p', { id: 'load' }, 'Loading the neighborhood…'))));
+  show('title', el('div', { cls: 'start' }, titleArt, el('div', { cls: 'win' }, el('p', { id: 'load' }, 'Loading the neighborhood…'))));
   document.fonts?.load("20px 'Jersey 20'").catch(() => {}); try { await loading } catch (e) { return $('load').textContent = 'Some pictures didn\'t load. Reload the page to try again.' }
   let d = null; try { d = JSON.parse(placeKeeper().getItem('gg-tab')) } catch {} setTab(null);
   requestAnimationFrame(frame); setTimeout(() => { slow = true; if (!Store.ready && !P) titleScreen() }, 12000);
