@@ -107,6 +107,8 @@ const art = { im: {} }, POOLAT = [190, 285], CARDZ = 215, POKERZ = 378, D = 470,
 // a game's name in the middle of its table's front, y dots down. The letters are .6 of their size tall
 const front = (p, s, x, y, size) => p.say(s, x, y + size * .3, size, '#ffd23e');
 const blink = (T, n, was = '') => Blackjack.ART[(T && (T + n) % (4.3 + n * .4) < .14 ? 'blink' : 'rest') + was], stool = (x, z) => ({ x, z, w: 23, tall: 0, flat: 1, draw: p => { p.R(x - 11, 129, 22, 2, '#5a321888'); p.pic(art.im.blackjack, Blackjack.ART.stool, x - 11.5, 130 - 23 * 160 / 99, 23) } });
+// the dealer behind a card table, sized to the riders. y: where the hands rest, .78 of the picture's width down it
+const dealer = (p, im, box, x, y) => p.pic(im, box, x - 26.5, y - 41.5, 53);
 const room = { id: ID, W, D, door: [14, 100], start: [57, 52], solid: [[322, 490, 40, 66]],
   floor: () => ({ im: art.im.cocoroom, box: FLOOR, wide: 1354 / 3, loose: 1 }), walls: () => [[art.im.room, ROOMART.w[2], ROOMART.w[2][4], 60], [art.im.cocoroom, LOW, 433, WALL, 1]], key: () => '',
   back(p) {
@@ -122,11 +124,11 @@ const THINGS_IN = [
   { x: SLOT + 140, z: 26, w: 58, tall: 104, solid: [SLOT + 109, SLOT + 171, 0, 26], draw: p => p.pic(art.im.hoopslot, HoopSlots.SMALL, SLOT + 110, 22.8, 60) },
   { x: POOLAT[0], z: POOLAT[1], w: 190, tall: 62, solid: [97, 283, POOLAT[1] - 38, POOLAT[1]], draw: p => thing(p, [1013, 363, 379, 124], 95, 68, 190) },
   // the blackjack table and the Texas Hold'em table. The monkey deals from behind each, in purple and blue at blackjack and in Erick's first red and teal ('0') at Texas Hold'em
-  { x: CARDS, z: CARDZ - 24, w: 60, tall: 80, flat: 1, draw(p, T) { p.pic(art.im.blackjack, blink(T, 0), CARDS - 33, 47, 66) } }, { x: CARDS, z: CARDZ, w: 160, tall: 48, solid: [CARDS - 78, CARDS + 78, CARDZ - 26, CARDZ + 1], draw(p) { p.pic(art.im.blackjack, Blackjack.ART.stand, CARDS - 80, 80.3, 160); front(p, 'BLACKJACK', CARDS, 105.4, 14) } }, ...STOOLS.map(x => stool(x, CARDZ + 24)),
-  { x: POKER, z: POKERZ - 24, w: 60, tall: 94, flat: 1, draw(p, T) { p.pic(art.im.blackjack, blink(T, 2, '0'), POKER - 33, 23, 66) } },
+  { x: CARDS, z: CARDZ - 24, w: 60, tall: 80, flat: 1, draw(p, T) { dealer(p, art.im.blackjack, blink(T, 0), CARDS, 98.7) } }, { x: CARDS, z: CARDZ, w: 160, tall: 48, solid: [CARDS - 78, CARDS + 78, CARDZ - 26, CARDZ + 1], draw(p) { p.pic(art.im.blackjack, Blackjack.ART.stand, CARDS - 80, 80.3, 160); front(p, 'BLACKJACK', CARDS, 105.4, 14) } }, ...STOOLS.map(x => stool(x, CARDZ + 24)),
+  { x: POKER, z: POKERZ - 24, w: 60, tall: 94, flat: 1, draw(p, T) { dealer(p, art.im.blackjack, blink(T, 2, '0'), POKER, 74.7) } },
   { x: POKER, z: POKERZ, w: 194, tall: 76, solid: [POKER - 97, POKER + 97, POKERZ - 32, POKERZ + 1], draw(p) { const A = Blackjack.ART, im = art.im.blackjack; p.pic(art.im.poker, Poker.ART.side, POKER - 97, 51, 194); for (const [i, x] of [[1, -40], [4, -26], [0, 23], [2, 37]]) p.pic(im, A['chip' + i], POKER + x - 5, 63, 10); for (const x of [-8, 1]) p.pic(im, A.back, POKER + x, 62, 8); front(p, 'TEXAS HOLD\'EM', POKER, 105, 15) } }, ...SEATS6.map(x => stool(x, POKERZ + 26)),
   // the roulette table, with the monkey in green and navy
-  { x: ROUL, z: ROULZ - 24, w: 60, tall: 94, flat: 1, draw(p, T) { p.pic(art.im.roulette, Roulette.ART[T && (T + 3.1) % 4.6 < .14 ? 'blink' : 'rest'], ROUL - 33, 24, 66) } },
+  { x: ROUL, z: ROULZ - 24, w: 60, tall: 94, flat: 1, draw(p, T) { dealer(p, art.im.roulette, Roulette.ART[T && (T + 3.1) % 4.6 < .14 ? 'blink' : 'rest'], ROUL, 75.7) } },
   { x: ROUL, z: ROULZ, w: 194, tall: 74, solid: [ROUL - 97, ROUL + 97, ROULZ - 32, ROULZ + 1], draw(p) { p.pic(art.im.roulette, Roulette.ART.table, ROUL - 97, 56.5, 194); front(p, 'ROULETTE', ROUL, 109.5, 14) } }];
 const SPOTS = [{ id: 'out', box: [14, 100, 0, 8], b: 'Leave', pic: 'door' }, { id: 'darts', box: [222, 282, 0, 8], b: 'Darts', pic: 'dart', say: 'Darts' }, { id: 'slots', box: [SLOT - 26, SLOT + 26, 0, 26], b: 'Play', pic: 'slot', say: 'Coco\'s Classic slots' }, { id: 'fishslots', box: [SLOT + 44, SLOT + 96, 0, 26], b: 'Play', pic: 'slot', say: 'Reel \'Em In slots' }, { id: 'hoopslots', box: [SLOT + 114, SLOT + 166, 0, 26], b: 'Play', pic: 'slot', say: 'Buzzer Beater slots' },
   { id: 'pool', box: [97, 283, POOLAT[1] - 38, POOLAT[1]], b: 'Pool', pic: 'pool', say: 'Pool' }, { id: 'bj', box: [CARDS - 78, CARDS + 78, CARDZ - 26, CARDZ + 30], b: 'Sit', pic: 'cards', say: 'Blackjack' }, { id: 'th', box: [POKER - 103, POKER + 103, POKERZ - 32, POKERZ + 32], b: 'Sit', pic: 'cards', say: 'Texas Hold\'em' }, { id: 'roulette', box: [ROUL - 103, ROUL + 103, ROULZ - 32, ROULZ + 32], b: 'Play', pic: 'wheel', say: 'Roulette' }];
