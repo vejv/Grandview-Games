@@ -1,6 +1,6 @@
 // Rooms you walk around in: how they're seen, walls and furniture that stop you, and what's within reach. The garage (garage.js), Coco's (pool.js) and the Market
 // (at the end of this file) are each a table for it. Walking and the buttons are under "garages, and the rooms to walk in" in game.js.
-// A room is W wide and D deep, in dots, and a rider is about 53 tall. x runs from the left wall, z from the back wall toward us, h up from the floor.
+// A room is W wide and D deep, in dots, and a rider is about 72 tall. x runs from the left wall, z from the back wall toward us, h up from the floor.
 // It's seen straight on from above, so anything drawn from the front fits in as it is: it only gets bigger closer to us. On a wall, y runs down from its top, and WALL is the floor.
 //
 // A room has: id, W, D, door [from x, to x], start [x, z], tree [x, z] (where the Christmas tree goes, if it has one), and these, each given d, what's in the room:
@@ -10,7 +10,7 @@
 //   things(d)  [{ x, z, w, tall, solid: [x, x, z, z], flat, draw(pen, T, me) }], whatever stands on the floor. Things without draw only stop you
 //   spots(d)  [{ id, box: [x, x, z, z], b: the button's word, pic: its picture, say }], what the button does nearby
 const Rooms = (() => {
-const WALL = 130, FAR = 1300, UP = 850, REACH = 32, FEET = [9, 5], EDGE = 12;      // FAR: from the eye to the back wall. UP: how high the eye is. FEET: how much room a rider's feet need
+const WALL = 130, FAR = 1300, UP = 850, REACH = 32, FEET = [9, 5], EDGE = 12, RIDER = 1.35;      // FAR: from the eye to the back wall. UP: how high the eye is. FEET: how much room a rider's feet need. RIDER: how much bigger people are than 53 dots
 // where a spot in the room is in its picture. Z: how many pixels a dot is at the front of the room. k: the same, right there
 const size = (r, z, Z) => Z * (FAR - r.D) / (FAR - z);
 function at(r, Z, x, h, z) { const k = size(r, z, Z); return { x: r.W * Z / 2 + (x - r.W / 2) * k, y: (UP - h) * k - (UP - WALL) * size(r, 0, Z), k } }
@@ -87,7 +87,7 @@ const near = (r, d, x, z) => r.spots(d).map(s => [away(s.box, x, z), s]).filter(
 const atDoor = (r, x, z) => z < EDGE + 6 && x > r.door[0] && x < r.door[1];
 // which way someone's turned, 0 toward us to 4 away, for the running pictures. was: how they were, so it doesn't flicker between two
 const turn = (dx, dz, was) => { const v = (Math.atan2(-dz, Math.abs(dx)) * 57.3 + 90) / 45; return was != null && Math.abs(v - was) < .62 ? was : Math.max(0, Math.min(4, Math.round(v))) };
-return { WALL, at, wide, high, pen, stretched, penAt, base, draw, still, shadow, solids, free, step, clear, near, atDoor, turn };
+return { WALL, RIDER, at, wide, high, pen, stretched, penAt, base, draw, still, shadow, solids, free, step, clear, near, atDoor, turn };
 })();
 
 // ---------- the Market, the same inside on every map ----------
@@ -98,7 +98,7 @@ const near = (me, x) => !!me && Math.abs(me.x - x) < 120 && me.z < 150;
 const gear = (p, id, x, foot, w) => { const a = GEARART[id]; p.pic(art.im.gear, a, x, foot - w * a[3] / a[2], w) };
 // a counter with a neighbor behind it, and what's on it: [gear, x, width]
 const counter = (who, x, x0, x1, name, on) => [
-  { x, z: 40, w: 30, tall: 0, flat: 1, draw: (p, T, me) => Folk.draw(p.q, art.im.folk, who, p.X + x * p.z, p.Y, 56 * p.z, near(me, x), 'big') },
+  { x, z: 40, w: 30, tall: 0, flat: 1, draw: (p, T, me) => Folk.draw(p.q, art.im.folk, who, p.X + x * p.z, p.Y, 55 * Rooms.RIDER * p.z, near(me, x), 'big') },
   { x: (x0 + x1) / 2, z: 86, w: x1 - x0, tall: 51, solid: [x0 - 4, x1 + 4, 0, 86], draw(p) {
     const b = ROOMTHINGS[who === 'gus' ? 'fishing' : 'gear'], w = x1 - x0; p.pic(art.im.rooms, b, x0, 130 - w * b[3] / b[2], w);
     p.say(name, (x0 + x1) / 2, 117, 12, '#ffd23e'); for (const [id, x, w] of on) gear(p, id, x, 87.5, w) } }];

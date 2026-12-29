@@ -1608,7 +1608,7 @@ function drawGarage(dt) {
 }
 // someone on foot in a room. m: { go, dir, v }, how they move and which way they're turned. Names are kept for last, so nothing stands in front of them
 function walker(av, x, y, k, m, o, names) {
-  const s = k / 3, party = !m.go && saying(o.id) === 3, v = m.v || 0; g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(x, y - 1, 12 * k, 3.4 * k, 0, 0, 7); g.fill();
+  k *= Rooms.RIDER; const s = k / 3, party = !m.go && saying(o.id) === 3, v = m.v || 0; g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(x, y - 1, 12 * k, 3.4 * k, 0, 0, 7); g.fill();
   spr(g, av, m.go ? `run${v}${Math.floor(T * (o.id === pid && HC.tb ? 12 : 8)) % 4}` : party ? 'cheer0' : (v > 2 ? 'wait' : 'idle') + [1, 2, 3, 4, 5, 6, 5, 4, 3, 2][Math.floor(T * 3.5) % 10], x, y, { flip: m.dir < 0, look: o.look, k: s });
   const up = nameUp(av, o.look) * s + 4; names.push(() => { nameplate(av, o.name, x, y, o.col, o.look, up); bubble(o.id, x, overName(av, o.name, y, o.look, up)) });
 }
