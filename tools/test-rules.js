@@ -38,6 +38,19 @@ const rank = more => ({ n: 'Ann', av: 'cj', lv: 1, s: 's1', j: 1, up: 1, a: { i:
   ok('refused: taking over or freeing someone\'s name', await ask('PUT', 'names/ann', bob.token, bob.id) === 401 && await ask('DELETE', 'names/ann', bob.token) === 401 && await ask('DELETE', 'names/ann', ann.token) === 401);
   ok('refused: listing all names', await ask('GET', 'names', bob.token) === 401);
   ok('a free name still works', await join(bob, 'Bob', { sess: 's2' }) === 200);
+  // coins a computer player won for someone who's offline. See "won" in store.js
+  const won = more => ({ n: 40, k: 1, f: 'Ann', s: 's1', t: { '.sv': 'timestamp' }, ...more }), box = `won/${bob.id}/${ann.id}/`;
+  ok('won coins can be left for someone', await ask('PUT', box + 7, ann.token, won()) === 200);
+  ok('and changed until the match is over', await ask('PUT', box + 7, ann.token, won({ n: 0, k: 2 })) === 200 && await ask('PUT', box + 7, ann.token, won({ n: 90, k: 3, d: true })) === 200);
+  ok('refused: changing them after the match', await ask('PUT', box + 7, ann.token, won({ n: 95, k: 4 })) === 401);
+  ok('refused: writing over another match', await ask('PUT', box + 7, ann.token, won()) === 401);
+  ok('refused: too many coins, less than none, or part of one', await ask('PUT', box + 8, ann.token, won({ n: 10001 })) === 401 && await ask('PUT', box + 8, ann.token, won({ n: -5 })) === 401 && await ask('PUT', box + 8, ann.token, won({ n: 1.5 })) === 401);
+  ok('refused: coins from a made-up name, time or place', await ask('PUT', box + 8, ann.token, won({ f: 'Bob' })) === 401 && await ask('PUT', box + 8, ann.token, won({ t: 5 })) === 401 && await ask('PUT', box + 'abc', ann.token, won()) === 401);
+  ok('refused: coins for yourself, or for nobody', await ask('PUT', `won/${ann.id}/${ann.id}/1`, ann.token, won()) === 401 && await ask('PUT', `won/nobody/${ann.id}/1`, ann.token, won()) === 401);
+  ok('refused: leaving coins as someone else', await ask('PUT', `won/${bob.id}/${tim.id}/1`, ann.token, won()) === 401);
+  ok('refused: seeing or taking coins left for someone else', await ask('GET', 'won/' + bob.id, ann.token) === 401 && await ask('DELETE', box + 7, ann.token) === 401 && await ask('GET', 'won', bob.token) === 401);
+  ok('the player they are for sees them and takes them once', await ask('GET', 'won/' + bob.id, bob.token) === 200 && await ask('DELETE', box + 7, bob.token) === 200 && await ask('DELETE', box + 7, bob.token) === 401);
+  ok('refused: going on with a match whose coins were taken', await ask('PUT', box + 7, ann.token, won({ n: 200, k: 4 })) === 401);
   // what nobody may do
   ok('refused: reading someone else\'s save', await ask('GET', mine, bob.token) === 401);
   ok('refused: listing all saves', await ask('GET', 'players', bob.token) === 401);

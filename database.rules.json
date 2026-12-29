@@ -90,6 +90,25 @@
       }
     },
 
+    "won": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$from": {
+          "$no": {
+            ".write": "auth != null && (newData.exists() ? auth.uid === $from && $from !== $uid && root.child('players').child($uid).exists() && !data.child('d').exists() && newData.child('k').val() === (data.exists() ? data.child('k').val() + 1 : 1) : auth.uid === $uid && data.exists())",
+            ".validate": "$no.matches(/^[0-9][0-9]?$/) && newData.hasChildren(['n', 'k', 'f', 's', 't'])",
+            "n": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000 && newData.val() % 1 === 0" },
+            "k": { ".validate": "newData.isNumber()" },
+            "f": { ".validate": "newData.isString() && newData.val() === root.child('players').child($from).child('name').val()" },
+            "s": { ".validate": "newData.isString() && newData.val() === root.child('players').child($from).child('sess').val()" },
+            "t": { ".validate": "newData.val() === now" },
+            "d": { ".validate": "newData.val() === true" },
+            "$other": { ".validate": false }
+          }
+        }
+      }
+    },
+
     "online": {
       ".read": "auth != null",
       "$uid": {
