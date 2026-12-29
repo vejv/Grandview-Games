@@ -106,7 +106,7 @@ const counter = (who, x, x0, x1, name, on) => [
     p.say(name, (x0 + x1) / 2, 117, 12, '#ffd23e'); for (const [id, x, w] of on) gear(p, id, x, 87.5, w) } }];
 const LURES = [['bait3', 'spoon', 'swim', 'bait4'], ['craw', 'minnow', 'cricket', 'corn']], SHELF = [['lantern', 404, 14], ['cooler2', 424, 24], ['gloves', 453, 20], ['box2', 494, 24], ['tires', 522, 18], ['box3', 543, 19]];
 // what hangs on Coach Abbott's rail, and a piece of clothing hanging from its top
-const RAIL = [['hoodie_navy', 644], ['sunshirt_rust', 677], ['hoodie_crimson', 764], ['golf_long_sleeve_forest', 797]], worn = (p, f, x, y, w) => { const m = Wear.icon(f); p.pic(m, null, x, y, w) };
+const hung = {}, RAIL = [['hoodie_navy', 644], ['sunshirt_rust', 677], ['hoodie_crimson', 764], ['golf_long_sleeve_forest', 797]], worn = (p, f, x, y, w) => { const m = hung[f] ??= Wear.icon(f); p.pic(m, null, x, y, w) };
 const board = (p, x, k, name) => { p.pic(art.im.rooms, ROOMTHINGS[k], x, 14, 110, 100); const w = Rooms.stretched(p.q, p, x + 55, 1.9); w.say(name, 0, 99.5, 11, '#fff3d6'); p.q.restore() };
 const room = { id: ID, W, D, door: [277, 363], start: [320, 52], tree: [252, 26],
   floor: () => ({ im: art.im.room, box: ROOMART.f[1], wide: ROOMART.f[1][4], loose: 1 }), walls: () => [[art.im.room, ROOMART.w[0], ROOMART.w[0][4], Rooms.WALL]], key: () => '',
