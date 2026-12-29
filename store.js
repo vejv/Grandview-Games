@@ -52,7 +52,7 @@ const Store = {
     }
   },
   // finishes saving first, then signs out
-  signOut() { return this._out = (async () => { await this.flush(4000); this._off?.(); this._off = this._live = null; this._next = null; this.uid = null; this.onStatus(''); await fb.signOut(A).catch(() => {}) })() },
+  signOut() { this._won?.(); this._won = null; this.won = {}; return this._out = (async () => { await this.flush(4000); this._off?.(); this._off = this._live = null; this._next = null; this.uid = null; this.onStatus(''); await fb.signOut(A).catch(() => {}) })() },
 
   async load(id) {
     const s = await Promise.race([fb.get(fb.ref(D, 'players/' + id)), new Promise((_, no) => setTimeout(() => no(new Error('offline')), 10000))]);
@@ -63,6 +63,14 @@ const Store = {
   },
   // A name belongs to one player. True when names/<key> says someone else has it, or one that looks the same
   async taken(id, name) { const s = await fb.get(fb.ref(D, 'names/' + Names.key(name))).catch(() => null); return !!s?.exists() && s.val() !== id },
+  // Coins a computer player won at Hold'em for the real player it's named after, kept under won/<who they're for>/<who ran the table>/<one of 100 places>
+  // until that player comes to play. n: how many, k: counts the changes, so a match can't go on after its coins were taken, d: the match is over
+  won: {}, _won: null,
+  async owner(name) { const s = await fb.get(fb.ref(D, 'names/' + Names.key(name))).catch(() => null); return s?.val() || null },
+  leaveCoins(id, place, coins) { return fb.set(fb.ref(D, `won/${id}/${this.uid}/${place}`), { ...coins, t: fb.serverTimestamp() }).then(() => true, () => false) },
+  watchWon(id) { this._won?.(); this.won = {}; this._won = fb.onValue(fb.ref(D, 'won/' + id), s => { this.won = s.val() || {} }, () => {}) },
+  // true only once, even if two devices ask
+  takeCoins(id, from, place) { return fb.remove(fb.ref(D, `won/${id}/${from}/${place}`)).then(() => true, () => false) },
   // takes back an account that was just made and has no save
   async undo() { await fb.deleteUser(A.currentUser).catch(() => {}); this.uid = null },
   // stop this device when the same player starts on another one
