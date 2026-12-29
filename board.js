@@ -49,7 +49,9 @@ const MEDALS = [
   { id: 'neighbor', n: 'Good Neighbor', how: 'Finish one neighbor\'s story', c: '#4fd04a', art: 'star', at: b => [b.x.hood?.v || 0, 1] },
   { id: 'friend', n: 'Friend to All', how: 'Finish all six neighbors\' stories', c: '#ffd23e', art: 'star', at: b => [b.x.hood?.v || 0, 6] },
   { id: 'night', n: 'Moonlight Angler', how: 'Catch all four of the fish that only bite at night', c: '#8f7bff', art: '4', at: b => [Object.keys(b.a.f).filter(k => FISH[k].night).length, 4] },
-  { id: 'seasons', n: 'Fish for All Seasons', how: 'Catch the special fish of all four seasons', c: '#4fd04a', art: '4', at: b => [Object.keys(b.a.f).filter(k => FISH[k].season).length, 4] }
+  { id: 'seasons', n: 'Fish for All Seasons', how: 'Catch the special fish of all four seasons', c: '#4fd04a', art: '4', at: b => [Object.keys(b.a.f).filter(k => FISH[k].season).length, 4] },
+  { id: 'xwk', n: 'Seven in a Row', how: 'Finish all three daily challenges seven days in a row', c: '#4fd04a', art: '7', if: (b, c) => c.row >= 7 },
+  { id: 'xst', n: 'Rising Star', how: 'Earn a star at level 40', c: '#ffd23e', art: 'star', at: b => [Math.min(1, Math.max(0, b.lv - 40)), 1] }
 ];
 const SUNSET = [17.75, 18.4, 19.8, 20.3, 20.8, 21.25, 21.2, 20.7, 19.8, 19.1, 17.5, 17.3];      // by month, on the Indiana clock
 
@@ -124,7 +126,7 @@ function trick(b, v, now) { const was = b.x.trick?.v || 0; if (v > was) b.x.tric
 // nine holes of golf in v strokes. The fewest strokes are kept. Returns the best before this one, or 0, and new achievements
 function golf(b, v, now) { const was = b.x.golf?.v || 0; if (!was || v < was) b.x.golf = { v }; return { was, got: medals(b, {}, now) } }
 const team = (b, now) => { add(b, 'team'); return medals(b, {}, now) };        // landed one with a friend. Returns new achievements
-const check = (b, now) => medals(b, {}, now);           // anything new, now that the record has changed
+const check = (b, now, c = {}) => medals(b, c, now);           // anything new, now that the record has changed
 const win = (b, now) => { add(b, 'cups'); return medals(b, {}, now) };         // won a tournament. Returns new achievements
 // finished a race. Returns the best time before this one, or 0 for the first
 function raced(b, id, v) { const was = b.x[id]?.v || 0; if (!was || v < was) b.x[id] = { v }; return was }
