@@ -80,7 +80,7 @@ function read(g) {
 }
 
 // ---- the pictures: img/paigow.webp, made by paigow.py from Erick's Texas Hold'em table and dealer until there are sheets of its own. wide and tall are the table from above, side is for the room ----
-const ART = {tall:[0, 0, 800, 807], wide:[0, 810, 1100, 638], joker:[0, 1451, 300, 360], rest:[303, 1451, 368, 309], blink:[674, 1451, 368, 309], reach:[0, 1814, 368, 309], invite:[371, 1814, 368, 309], cheer:[742, 1814, 368, 309], shrug:[0, 2126, 368, 309], side:[371, 2126, 560, 228]}, FOOT = 288, kept = new Map();
+const ART = {tall:[0, 0, 800, 801], wide:[0, 804, 1100, 650], joker:[0, 1457, 300, 353], rest:[303, 1457, 368, 309], blink:[674, 1457, 368, 309], reach:[0, 1813, 368, 309], invite:[371, 1813, 368, 309], cheer:[742, 1813, 368, 309], shrug:[0, 2125, 368, 309], side:[371, 2125, 560, 219]}, FOOT = 288, kept = new Map();
 // one card, as Blackjack.card draws them, and the joker
 function card(q, bj, im, c, x, y, w, dots = 1) {
   if (c !== JOKER) return Blackjack.card(q, bj, c, x, y, w, dots); const W = Math.max(8, Math.round(w * dots)), H = Math.round(W * 317 / 240); let k = kept.get(W);
