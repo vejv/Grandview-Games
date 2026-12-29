@@ -7,6 +7,9 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | File | What it does |
 | --- | --- |
 | `game.js` | The game. Accessories and riders are tables at the top. |
+| `pictures.js` | Fetches the pictures: what the sign-in screen needs first, then what riding needs, then each place. A new picture goes in the list of the place that draws it (`SETS`). |
+| `picver.js` | A number for each picture that changes only when the picture does, made by `node tools/stamp.js`. Run that after changing a picture. |
+| `sw.js` | Keeps the pictures on the phone, so they're only fetched once. It never keeps the page or its code. |
 | `catalog.js` | The fish, rods, reels, bait, lures and tackle boxes: sizes, how common, prices, levels, which bait each fish takes, and which fish each rod and reel suits. Levels go to `TOP` (40); `need` is the climb. `was` is the level an item opened at before 2026-12-23, and players from then keep what was open to them (`equip.old` in their save). |
 | `fight.js` | The rules of the fight with a hooked fish, kept apart from drawing so they can be simulated. Each kind has its own moves (jump, dash, dive), set by `WAYS` in `catalog.js`; `goal` sets how long a fish of each weight takes. `join` and `pull` are a friend helping with a giant; how the two devices share it is under "team fishing" in `game.js`. |
 | `lure.js` | Lure fishing: fish that swim in the lake, notice a moving lure, follow and strike. |

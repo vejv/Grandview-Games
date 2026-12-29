@@ -89,11 +89,12 @@ const seen = new Map();                                  // peer -> smoothed cop
 let catches = 0, lastFish = null;
 
 // ---------- pictures ----------
-const IMG = {}; let dressed = false;      // dressed: every picture the game starts with is here
-const VER = (document.currentScript?.src.match(/\?v=\d+/) || [''])[0];      // new pictures arrive together with the code that knows where things are in them
-const pics = ['map', 'things', 'fish', 'gear', 'room', 'rooms', 'furnish', 'tanks', 'finds', 'boats', 'bassboat', 'lakedock', 'hoop', 'spots', 'folk', 'decor', 'dartboard', 'darts', 'cocohouse', 'garagehouse', 'markethouse', 'cocoroom', 'pooltable', 'poolballs', 'slots', 'fishslot', 'hoopslot', 'blackjack', 'poker', 'roulette', 'craps', 'paigow', 'buttons', 'gates', 'falling', 'golfball', 'golfart', 'golfmap', 'court', 'courthoop', 'park', 'parksky', 'ramps', 'cover', 'pondmap', 'pondback', 'pondbank', 'covemap', 'coveback', 'covebank', 'autumnmap', 'autumnback', 'autumnbank', 'heritagemap', 'heritageback', 'pontoon', 'water'].map(n => [n, 'img/' + n + '.webp' + VER]).concat([['back', 'img/lakeback.webp' + VER]]);
-const loading = Promise.all(pics.map(([n, src]) => new Promise((ok, no) => { const i = IMG[n] = new Image(); i.onload = ok; i.onerror = () => no(new Error(src)); i.src = src })).concat(Wear.first().map(f => Wear.get(f).done.then(ok => { if (!ok) throw new Error(f) }))));
+const IMG = Pics.IMG; let dressed = false;      // dressed: every picture the sign-in screen needs is here
+const loading = Promise.all([Pics.all(Pics.START, 3), Promise.all((box('gg-known') || []).map(k => k && riderOf(k.av)).filter(av => Object.hasOwn(Wear.START, av)).map(av => Wear.need(av, 0)))]);
 loading.then(() => { dressed = true }, () => {});
+// what riding needs besides: it's fetched while someone types their name and PIN. Then the other places, see pictures.js
+const riding = loading.then(() => Promise.all([Pics.all(Pics.RIDE, 3), ...Wear.first().map(f => Wear.get(f).done.then(ok => { if (!ok) throw new Error(f) }))]));
+riding.then(() => { Pics.keep(Wear.here()); return Pics.rest() }).then(() => Pics.keep(Wear.here()), () => {});
 Season.set(Board.when(Date.now()).id.d);
 for (const n of ['map', 'spots', 'markethouse', 'golfmap', 'pondmap', 'covemap', 'back', 'pondback', 'coveback', 'pondbank', 'covebank', 'autumnmap', 'autumnback', 'autumnbank', 'heritagemap', 'heritageback', 'cover', 'court', 'park']) { const i = IMG[n]; Object.defineProperty(IMG, n, { get: () => i.complete && i.width ? Season.paint(n, i) : i }) }      // the season's own look
 
@@ -210,7 +211,7 @@ function titleScreen() {
     if (list.length) win.append(el('h2', {}, 'Who\'s playing?'), el('div', { cls: 'list' }, ...list.map(p =>
       el('button', { cls: 'pl', on: () => signInScreen(p.name) }, faceCanvas(riderOf(p.av)), el('span', {}, p.name, el('small', {}, `Level ${p.lvl | 0}, ${p.coins | 0} coins`))))));
     else win.append(el('p', {}, 'Pick a name and a PIN. Your level, coins and gear are saved under that name, on any phone or computer.'));
-    win.append(el('div', { cls: 'rowb' }, el('button', { on: newScreen }, 'New player'), el('button', { cls: 'alt', on: () => signInScreen('') }, list.length ? 'Someone else' : 'I\'ve played before'), el('button', { cls: 'alt', on: () => helpScreen(0) }, 'How to play'), canInstall() && el('button', { cls: 'alt', on: installScreen }, 'Put it on your home screen')));
+    win.append(el('div', { cls: 'rowb' }, el('button', { on: newScreen }, 'New player'), el('button', { cls: 'alt', on: () => signInScreen('') }, list.length ? 'Someone else' : 'I\'ve played before'), el('button', { cls: 'alt', on: () => riding.catch(() => {}).then(() => { if (scene === 'title' && !P) helpScreen(0) }) }, 'How to play'), canInstall() && el('button', { cls: 'alt', on: installScreen }, 'Put it on your home screen')));
   }
   win.append(Store.ready ? startFoot() : el('div', { cls: 'foot' }, el('p', {}, 'Version ' + VERSION)));
   show('title', el('div', { cls: 'start' }, titleArt, win));
@@ -234,6 +235,7 @@ function nameForm(isNew, known) {
     try {
       const id = await Store.signIn(n, pin.value, isNew);
       let d; try { [d] = await Promise.all([Store.load(id), Net.listen()]) } catch { Net.quit(); Store.signOut(); throw new Error('Can\'t reach your saved progress. Check the connection and try again.') }
+      try { await riding } catch { Net.quit(); Store.signOut(); throw new Error('Some pictures didn\'t load. Reload the page to try again.') }
       if (!d && await Store.taken(id, n)) { Net.quit(); await Store.undo(); throw new Error('Someone already plays as ' + n + ', or a name that looks the same. Pick another name.') }
       return avatarScreen(id, d || freshPlayer(n));
     } catch (e) { err.textContent = e.message; pin.value = ''; pin.focus() }
@@ -275,7 +277,6 @@ async function enter(id, d, err, resume) {
   const mine = sess; Promise.resolve(save()).then(() => { if (sess === mine) { Store.watch(id, mine); Store.watchWon(id); WON.at = T + 6; joinBoard(log) } }); remember();
   { const S = Season.of(Board.when(Date.now()).id.d), k = 'gg-season', v = S + new Date().getFullYear(); try { if (localStorage.getItem(k) !== v) { localStorage.setItem(k, v); setTimeout(() => P && toast(Season.LIST[S].hello, 8000), 2500) } } catch {} }
   if (!P.equip.santa) { P.equip.santa = '1'; save(); setTimeout(() => P && toast('You got a Santa hat! Put it on at the clothes counter in the Market.', 9000), 4000) }      // Erick's present to every player, said once
-  ['pondmap', 'pondback', 'pondbank', 'covemap', 'coveback', 'covebank', 'autumnmap', 'autumnback', 'autumnbank', 'heritagemap', 'heritageback', 'back', 'cover'].forEach((n, i) => setTimeout(() => IMG[n], 3000 + i * 600));      // paint the season onto the rest while nothing much is happening
   goTo(0); Object.assign(me, { x: HOME[0], y: HOME[1], dir: 'down', mv: false }); catches = 0; lastFish = null; F.st = 'idle';
   C = R = lineup = null; said.clear(); emoted = 0; $('emotes').hidden = true; invited.clear(); called.clear(); const cup = Cup.load(P.equip.cup, Net.now()); if (cup) cupJoin(cup.at, cup.k, cup.s); else delete P.equip.cup;      // back in the one I was in
   scene = 'ride'; Net.unwatchOut(); $('hud').hidden = false; hide(); hud(); tune([392, 523, 659, 784]); if (!d.sess) helpScreen(0);      // the first time out
@@ -325,6 +326,7 @@ function hud() {
   setText($('hCoins'), P.coins + ' coins'); setText($('hBucket'), `Fish ${P.bucket.length}/${cap()}`);
 }
 function mini() {
+  if (!Pics.have([place().map])) return;
   const c = $('mini'), x = c.getContext('2d'), p = place(), k = Math.min(c.width / p.w, c.height / p.h), ox = Math.round((c.width - p.w * k) / 2); x.fillStyle = Season.id === 'winter' ? '#c9d6e8' : '#0c3a12'; x.fillRect(0, 0, c.width, c.height); x.drawImage(IMG[p.map], ox, 0, Math.round(p.w * k), Math.round(p.h * k));
   const dot = (px, py, col, r = 3) => { px += ox / k; x.fillStyle = '#141224'; x.fillRect(px * k - r - 1.5, py * k - r - 1.5, r * 2 + 3, r * 2 + 3); x.fillStyle = col; x.fillRect(px * k - r, py * k - r, r * 2, r * 2) };
   dot(...place().market, '#dd1322'); dot(...place().fish, '#fff3d6'); if (p.dock) dot(...p.dock, '#36c5d8'); if (p.garage) dot(p.garage.x, p.garage.y, '#78a6ee'); if (!here) { dot(COURT.x, COURT.y, '#ff8a3b'); dot(PARK.x, 300, '#c98dff'); dot(GOLF.x, 1140, '#2fd6a0'); dot(Coco.AT.x, 296, '#3aa8f2') } for (const w of place().ways) dot(clamp(w.x, 40, p.w - 40), clamp(w.y, 40, p.h - 40), '#ffd23e');
@@ -652,7 +654,7 @@ function bubble(id, x, y) {                              // drawn with its tail 
   const n = saying(id); if (!n) return; const m = tackle(EMOTES[n - 1].id), k = 32 / Math.max(m.width, m.height), w = m.width * k + 10, h = m.height * k + 8, up = Math.abs(Math.sin(T * 5)) * 4; x = Math.round(x - w / 2); y = Math.round(y - h - 12 - up);
   boxy(x, y, w, h, '#ffffff', '#ffffff'); g.fillStyle = '#141224'; g.fillRect(x + w / 2 - 6, y + h + 3, 12, 6); g.fillStyle = '#ffffff'; g.fillRect(x + w / 2 - 4, y + h, 8, 6); soft(() => g.drawImage(m, x + 5, y + 4, m.width * k, m.height * k));
 }
-const onIcon = async (c, id) => { c.icon = id; await loading.catch(() => {}); if (c.icon !== id || !IMG.finds.width) return; const m = tackle(id), x = c.getContext('2d'), k = Math.min(c.width / m.width, c.height / m.height); x.clearRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(m, (c.width - m.width * k) / 2, (c.height - m.height * k) / 2, m.width * k, m.height * k) };
+const onIcon = async (c, id) => { c.icon = id; await riding.catch(() => {}); if (c.icon !== id || !IMG.finds.width) return; const m = tackle(id), x = c.getContext('2d'), k = Math.min(c.width / m.width, c.height / m.height); x.clearRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(m, (c.width - m.width * k) / 2, (c.height - m.height * k) / 2, m.width * k, m.height * k) };
 for (const [i, e] of EMOTES.entries()) { const c = el('canvas', { width: 126, height: 126 }), b = el('button', { 'aria-label': e.n, title: `${e.n} (${i + 1})`, on: () => emote(i + 1) }, c); $('emotes').append(b); onIcon(c, e.id) }
 onIcon($('bEmote').firstElementChild, 'e-wave');
 $('bEmote').addEventListener('click', () => { $('emotes').hidden = !$('emotes').hidden; tone(520) });
@@ -875,7 +877,12 @@ for (const c of [cv, $('joy'), ...['b1', 'b2', 'b3', 'b4'].map($)]) c.addEventLi
 { const meta = document.querySelector('meta[name=viewport]'), was = meta.content, vv = window.visualViewport; let wait = 0; const check = () => { clearTimeout(wait); wait = setTimeout(() => { if (vv.scale < 1.02) return; meta.content = was.replace('initial-scale=1,', 'initial-scale=1,minimum-scale=1,'); setTimeout(() => { meta.content = was }, 120) }, 200) }; vv?.addEventListener('resize', check); vv?.addEventListener('scroll', check) }
 document.addEventListener('contextmenu', e => { if (e.target.tagName !== 'INPUT') e.preventDefault() });
 
-function goTo(i) { here = i; me.boat = me.cap = me.seat = 0; me.crew = []; F.help = F.mate = null; Bank.COVER = Bank.LAKES[i]; F.st = 'idle' }
+// The season's look is painted onto a place's pictures when someone gets there, the ones by the water a little later while nothing much is happening. The last place's are let go, because each takes a lot of a phone's memory
+function dress(i) {
+  const mine = Pics.SETS[PLACES[i].map]; Season.drop(PLACES.flatMap((p, n) => n === i ? [] : [p.map, p.back, p.shore]).filter(n => n && !mine.includes(n) && !(PLACES[i].back === n)));
+  [PLACES[i].back, PLACES[i].shore, 'cover'].forEach((n, k) => n && setTimeout(() => { if (P && here === i) IMG[n] }, 3000 + k * 600));
+}
+function goTo(i) { if (P) dress(i); here = i; me.boat = me.cap = me.seat = 0; me.crew = []; F.help = F.mate = null; Bank.COVER = Bank.LAKES[i]; F.st = 'idle' }
 const shut = i => P.lvl < (PLACES[i].lvl || 1); let told = 0;
 // ride into a way out and you're in the next place
 function ways() {
@@ -1018,10 +1025,10 @@ function drawSpots(q, i, left, top, k) { q.imageSmoothingEnabled = true; for (co
 let cam = null;
 // day, night and weather, laid over a finished picture. The rules are in sky.js
 let sky = Sky.at(0), skyWas = null; const drops = Array.from({ length: 90 }, () => [Math.random(), Math.random(), .7 + Math.random() * .6]);
+// evening, rain and night are mixed into one color first, so the whole screen is only painted over once
 function shadeSky(y = 0, h = VH) {
-  if (sky.warm > 0) { g.fillStyle = `rgba(255,120,40,${sky.warm * .2})`; g.fillRect(0, y, VW, h) }
-  if (sky.rain > 0) { g.fillStyle = `rgba(40,58,92,${sky.rain * .28})`; g.fillRect(0, y, VW, h) }
-  if (sky.dark > 0) { g.fillStyle = `rgba(8,14,58,${sky.dark * .55})`; g.fillRect(0, y, VW, h) }
+  let c = [0, 0, 0], a = 0; for (const [q, n] of [[[255, 120, 40], sky.warm * .2], [[40, 58, 92], sky.rain * .28], [[8, 14, 58], sky.dark * .55]]) if (n > 0) { const all = n + a * (1 - n); c = c.map((v, i) => (q[i] * n + v * a * (1 - n)) / all); a = all }
+  if (a > 0) { g.fillStyle = `rgba(${c.map(Math.round)},${a.toFixed(4)})`; g.fillRect(0, y, VW, h) }
 }
 function glow(x, y, rad, a = 1) {                        // a warm light in the dark
   if (sky.dark < .05) return; const l = g.createRadialGradient(x, y, 0, x, y, rad); l.addColorStop(0, `rgba(255,214,130,${.5 * a * sky.dark})`); l.addColorStop(1, 'rgba(255,190,90,0)'); g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = l; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); g.restore();
@@ -1042,7 +1049,7 @@ function falling(px = 0, py = 0, low = VH) {
 }
 // a bulb, brighter after dark. x, y: the middle of its top. s: how wide. From 5 up it's one of Erick's (bulbs.py: five lit and the same five off), and smaller than that a square in the same colors
 function bulb(x, y, n, s = 3) {
-  n %= 5; const on = Math.sin(T * 2.2 + n * 2.1 + x * .001) > -.5, c = Season.HUES[n], i = IMG.bulbs ||= Object.assign(new Image(), { src: 'img/bulbs.webp' + VER }), big = s >= 5 && i.complete && i.width, h = big ? s * 52 / 32 : s;
+  n %= 5; const on = Math.sin(T * 2.2 + n * 2.1 + x * .001) > -.5, c = Season.HUES[n], i = IMG.bulbs ||= Object.assign(new Image(), { src: Pics.url('bulbs') }), big = s >= 5 && i.complete && i.width, h = big ? s * 52 / 32 : s;
   if (on && sky.dark > .05) { const r = big ? s * 1.7 : s * 2, m = made['halo' + n] ??= sheet(32, 32, q => { const l = q.createRadialGradient(16, 16, 0, 16, 16, 16); l.addColorStop(0, c); l.addColorStop(1, c + '00'); q.fillStyle = l; q.fillRect(0, 0, 32, 32) }); g.globalAlpha = .65 * sky.dark; g.drawImage(m, x - r, y + h * .6 - r, r * 2, r * 2); g.globalAlpha = 1 }
   if (!big) { g.fillStyle = on ? c : Season.OFF[n]; g.fillRect(Math.round(x - s / 2), Math.round(y), s, s); return }
   const k = s < 9 ? 2 : 1, m = k > 1 ? made.bulbs2 ??= sheet(80, 52, q => { q.imageSmoothingQuality = 'high'; q.drawImage(i, 0, 0, 80, 52) }) : i; soft(() => g.drawImage(m, n * 32 / k, on ? 0 : 52 / k, 32 / k, 52 / k, x - s / 2, y - 1, s, h));
@@ -1053,7 +1060,7 @@ function wire(x0, y0, x1, y1, sag = 6, gap = 14, s = 4) { const n = Math.max(2, 
 const XMAS = { w: 352, h: 541, foot: [169, 526], star: [170, 29], bulbs: [[183, 98, '#ffe04a'], [218, 145, '#6cb6ff'], [134, 151, '#a8f25a'], [177, 183, '#a8f25a'], [107, 193, '#6cb6ff'], [146, 222, '#ffe04a'], [172, 239, '#a8f25a'], [126, 309, '#a8f25a'], [198, 348, '#6cb6ff'], [114, 360, '#ffe04a'], [169, 365, '#a8f25a'], [79, 395, '#ffe04a'], [260, 382, '#ffe04a']] };
 // x, y: the foot of it. k: 1 is 92 tall. The bulbs and the star brighten and dim in turn, and glow after dark
 function xmas(x, y, k = 1) {
-  const i = IMG.xmas ||= Object.assign(new Image(), { src: 'img/xmas.webp' + VER }); if (!i.complete || !i.width) return; const z = 92 * k / XMAS.h, at = (a, b) => [x + (a - XMAS.foot[0]) * z, y + (b - XMAS.foot[1]) * z], big = z * g.getTransform().a, m = big > .5 ? i : made['xmas' + (big > .25 ? 2 : 4)] ??= sheet(Math.ceil(XMAS.w / (big > .25 ? 2 : 4)), Math.ceil(XMAS.h / (big > .25 ? 2 : 4)), q => { q.imageSmoothingQuality = 'high'; q.drawImage(i, 0, 0, q.canvas.width, q.canvas.height) });
+  const i = IMG.xmas ||= Object.assign(new Image(), { src: Pics.url('xmas') }); if (!i.complete || !i.width) return; const z = 92 * k / XMAS.h, at = (a, b) => [x + (a - XMAS.foot[0]) * z, y + (b - XMAS.foot[1]) * z], big = z * g.getTransform().a, m = big > .5 ? i : made['xmas' + (big > .25 ? 2 : 4)] ??= sheet(Math.ceil(XMAS.w / (big > .25 ? 2 : 4)), Math.ceil(XMAS.h / (big > .25 ? 2 : 4)), q => { q.imageSmoothingQuality = 'high'; q.drawImage(i, 0, 0, q.canvas.width, q.canvas.height) });
   g.fillStyle = '#14122455'; g.beginPath(); g.ellipse(x + 8 * z, y + 4 * z, 150 * z, 26 * z, 0, 0, 7); g.fill(); soft(() => g.drawImage(m, ...at(0, 0), XMAS.w * z, XMAS.h * z));
   const spot = (a, b, r, c, v) => { const [X, Y] = at(a, b); if (v < .5) { g.fillStyle = `rgba(14,44,30,${.75 - v * 1.5})`; g.beginPath(); g.arc(X, Y, 10 * z, 0, 7); g.fill(); return } const R = r * z * (1 + sky.dark * .5), l = g.createRadialGradient(X, Y, 0, X, Y, R), q = (v - .5) * 2; g.globalAlpha = q * (.6 + .4 * sky.dark); l.addColorStop(0, '#ffffff'); l.addColorStop(.25, c); l.addColorStop(1, c + '00'); g.fillStyle = l; g.fillRect(X - R, Y - R, R * 2, R * 2); g.globalAlpha = 1 };
   XMAS.bulbs.forEach(([a, b, c], n) => spot(a, b, 26, c, .5 + .5 * Math.sin(T * 2.4 + n * 2.1))); spot(...XMAS.star, 62, '#ffd23e', .72 + .2 * Math.sin(T * 1.7)); glow(x, y - 44 * k, 90 * k, .7);
@@ -1472,8 +1479,8 @@ function leaffall() { drift.forEach(([x, y, v, p], i) => flake(((x * VW + T * 14
 const toFish = (x, from, fx) => { const d = out(); return (mid(from, d) - mid(x, d)) / reach(d) + fx };
 Golf.img = () => IMG.golfball; Golf.art = () => IMG.golfart;
 // golf's backgrounds are only loaded when they're needed
-Golf.back = id => { const n = 'sky-' + id, i = IMG[n] ||= Object.assign(new Image(), { src: `img/${n}.webp` + VER }); return i.complete && i.width ? id === 'home' ? Season.paint(n, i) : i : null };
-Golf.land = id => { const n = 'ground-' + id, i = IMG[n] ||= Object.assign(new Image(), { src: `img/${n}.webp` + VER }); return i.complete && i.width ? i : null }; Boat.img = b => b.art === 3 ? IMG.pontoon : b.art === 2 ? IMG.bassboat : IMG.boats;
+Golf.back = id => { const n = 'sky-' + id, i = IMG[n] ||= Object.assign(new Image(), { src: Pics.url(n) }); return i.complete && i.width ? id === 'home' ? Season.paint(n, i) : i : null };
+Golf.land = id => { const n = 'ground-' + id, i = IMG[n] ||= Object.assign(new Image(), { src: Pics.url(n) }); return i.complete && i.width ? i : null }; Boat.img = b => b.art === 3 ? IMG.pontoon : b.art === 2 ? IMG.bassboat : IMG.boats;
 const hull = (n, x, y, front) => Boat.deck(g, craft(n), n === RAFT ? x : x - 20, y + Math.sin(T * 1.6 + n) * 2, craft(n).deck || Math.min(330, VW - 50), front);
 // the tackle box, cooler and lantern I'm using, as small icons in a row over my head with its foot at y. After dark the lantern is lit
 const KIT = 21;                                          // how big they are
@@ -2127,6 +2134,13 @@ function bjStep(dt) {
 function bjCards(t) { const l = []; t.seats.forEach((s, i) => s?.hands.forEach((h, j) => h.forEach((c, n) => l.push([`${t.no}:${i}:${j}:${n}`, c, n * 10 + i])))); Blackjack.shown(t).forEach((c, n) => l.push([`${t.no}:d:${n}`, c, n * 10 + 5])); return l }
 // where everything goes. tall: a phone held upright, with my own cards big under the table
 // where style.css stands the buttons in a column, edge is how far the table may reach, so they don't cover the last seat
+// The room and the table behind a card game don't change, so they're painted once, at the size of the screen's own dots, and then only copied. key: what they depend on
+const scenery = { k: '', c: null };
+function backdrop(key, paint) {
+  const k = [cv.width, cv.height, VW, ...key].join(); if (scenery.k !== k) { const c = scenery.c ||= el('canvas'); c.width = cv.width; c.height = cv.height; const q = c.getContext('2d'); q.setTransform(cv.width / VW, 0, 0, cv.height / VH, 0, 0); paint(q); scenery.k = k }
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(scenery.c, 0, 0); g.restore();
+}
+const behind = (q, wall) => { q.imageSmoothingEnabled = false; q.fillStyle = '#0d0b1a'; q.fillRect(0, 0, VW, VH); q.drawImage(wall, 0, 0, wall.width * 2, wall.height * 2); q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high' };
 function bjBox() {
   const k = VH / innerHeight, tall = innerHeight > innerWidth, st = App.safe.top * k, sb = App.safe.bottom * k; if (tall) { const room = VH - st - sb - 236 * k * (innerWidth <= 400 ? 1.04 : 1.16), D = clamp(room * .23, 84, 150), w = Math.min(VW - 6, (room - D - 96) / Blackjack.ART.table[3] * 1200), h = w * .6375, Z = clamp(room - D - h, 80, 210), y = st + D + Math.max(0, (room - D - h - Z) * .5); return { k, tall, st, sb, D, w, h, X: (VW - w) / 2, Y: y, cw: w * .076, Z, zy: y + h } }
   const D = clamp(VH * .25, 110, 140), side = Math.max(96, 128 * Math.min(1, k)), edge = innerHeight >= 560 && innerHeight <= 820 && innerWidth / innerHeight <= 1.75 ? VW - (App.safe.right + $('bbs').offsetWidth + 20) * k : VW * 2, w = Math.min((VH - st - sb - D - 6) / .6375, VW - side * 2, (edge - side) / .93), h = w * .6375; return { k, tall, st, sb, D, w, h, X: Math.min((VW - w) / 2, edge - w * .93), Y: Math.max(st + D, VH - sb - h - 4 - Math.max(0, (VH - st - sb - D - h - 6) / 2)), cw: w * .076, Z: 0, zy: 0 };
@@ -2139,8 +2153,8 @@ function bjTotal(s, x, y, size, hot, wide) { g.font = `400 ${Math.round(size * 1
 function bjSign(n, s, x, y, w, c = '#fff3d6') { const [, , a, b] = Blackjack.ART[n], h = w * b / a, m = { big: .60, win: .5, bust: .4, push: .56, turn: .43 }[n]; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; Blackjack.pic(g, IMG.blackjack, n, x - w / 2, y - h / 2, w); const z = w * (n === 'big' ? .1 : .135); bjFit(s, x, y - h / 2 + h * m + z * .42, z, c, w * (n === 'big' ? .56 : .66)) }
 function drawBJ(dt) {
   bjStep(dt); if (!BJ.t) return; const t = BJ.t, b = bjBox(), { k, tall, X, Y, w, h, cw, D } = b, im = IMG.blackjack, B = Blackjack, dots = cv.width / VW, me = bjMe(), big = 1.18, cards = (x, y, c, W) => B.card(g, im, c, x, y, W, dots);
-  g.imageSmoothingEnabled = false; if (BJ.wall?.k !== VW + ',' + VH) { const c = el('canvas', { width: Math.ceil(VW / 2), height: Math.ceil(VH / 2) }), q = c.getContext('2d'), v = tall ? 1 : Math.max(1, Math.ceil(c.height / 2 / 130)); Rooms.still({ q, r: Coco.room, d: GV.d, at: [570, 0, 0], k: v, y: (Y + D * .1) / 2 }); q.fillStyle = '#0d0b1a9c'; q.fillRect(0, 0, c.width, c.height); BJ.wall = { k: VW + ',' + VH, c } } g.fillStyle = '#0d0b1a'; g.fillRect(0, 0, VW, VH); g.drawImage(BJ.wall.c, 0, 0, BJ.wall.c.width * 2, BJ.wall.c.height * 2);
-  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; B.pic(g, im, 'table', X, Y, w); g.globalAlpha = bjSure() ? .12 : .38; { const lw = w * .22; g.drawImage(IMG.cocoroom, ...Coco.LOGO, X + w / 2 - lw / 2, Y + h * .35, lw, lw * .4) } g.globalAlpha = 1;
+  g.imageSmoothingEnabled = false; if (BJ.wall?.k !== VW + ',' + VH) { const c = el('canvas', { width: Math.ceil(VW / 2), height: Math.ceil(VH / 2) }), q = c.getContext('2d'), v = tall ? 1 : Math.max(1, Math.ceil(c.height / 2 / 130)); Rooms.still({ q, r: Coco.room, d: GV.d, at: [570, 0, 0], k: v, y: (Y + D * .1) / 2 }); q.fillStyle = '#0d0b1a9c'; q.fillRect(0, 0, c.width, c.height); BJ.wall = { k: VW + ',' + VH, c } } 
+  { const faint = bjSure(); backdrop(['blackjack', X, Y, w, h, faint], q => { behind(q, BJ.wall.c); B.pic(q, im, 'table', X, Y, w); const lw = w * .22; q.globalAlpha = faint ? .12 : .38; q.drawImage(IMG.cocoroom, ...Coco.LOGO, X + w / 2 - lw / 2, Y + h * .35, lw, lw * .4) }); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high' }
   B.pic(g, im, 'rack', X + w * .125, Y + h * .115, w * .19); B.pic(g, im, 'tray', X + w * .7, Y + h * .115, w * .075); B.pic(g, im, 'shoe', X + w * .79, Y + h * .095, w * .095);
   // the monkey stands behind the table with hands on its edge, and turns to whoever gets a card
   { const s = D / B.FOOT, p = B.ART[BJ.pose], fly = [...BJ.cards].find(([, c]) => T > c.at - .1 && T < c.at + .3), i = fly ? fly[0].split(':')[1] : BJ.pose === 'invite' ? t.turn : 0; g.save(); g.translate(X + w / 2, Y + h * .012); if (i >= 2) g.scale(-1, 1); g.drawImage(im, ...p, -p[2] * s / 2, -B.FOOT * s, p[2] * s, p[3] * s); g.restore() }
@@ -2337,8 +2351,8 @@ function thBox() {
 const THDID = ['', 'Check', 'Fold', 'Call', 'Bet', 'Raise', 'All in', ''];
 function drawTH(dt) {
   thStep(dt); if (!TH.t) return; const t = TH.t, b = thBox(), { k, tall, X, Y, w, h, cw, D, S, pw } = b, im = IMG.blackjack, pk = IMG.poker, B = Blackjack, K = Poker, dots = cv.width / VW, me = thMe(), size = clamp(pw * .135, 11, 16), at = ([x, y]) => [X + w * x, Y + h * y], slot = i => S[(i - TH.seat + 6) % 6], live = thLive();
-  if (TH.wall?.k !== VW + ',' + VH) { const c = el('canvas', { width: Math.ceil(VW / 2), height: Math.ceil(VH / 2) }), q = c.getContext('2d'), v = tall ? 1 : Math.max(1, Math.ceil(c.height / 2 / 130)); Rooms.still({ q, r: Coco.room, d: GV.d, at: [570, 0, 0], k: v, y: (Y + D * .1) / 2 }); q.fillStyle = '#0d0b1a9c'; q.fillRect(0, 0, c.width, c.height); TH.wall = { k: VW + ',' + VH, c } } g.imageSmoothingEnabled = false; g.fillStyle = '#0d0b1a'; g.fillRect(0, 0, VW, VH); g.drawImage(TH.wall.c, 0, 0, TH.wall.c.width * 2, TH.wall.c.height * 2);
-  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(pk, ...K.ART[h > w * .8 ? 'tall' : 'wide'], X, Y, w, h); { const lw = w * (tall ? .3 : .2); g.globalAlpha = .3; g.drawImage(IMG.cocoroom, ...Coco.LOGO, X + w / 2 - lw / 2, Y + h * (tall ? .69 : .63), lw, lw * .4); g.globalAlpha = 1 }
+  if (TH.wall?.k !== VW + ',' + VH) { const c = el('canvas', { width: Math.ceil(VW / 2), height: Math.ceil(VH / 2) }), q = c.getContext('2d'), v = tall ? 1 : Math.max(1, Math.ceil(c.height / 2 / 130)); Rooms.still({ q, r: Coco.room, d: GV.d, at: [570, 0, 0], k: v, y: (Y + D * .1) / 2 }); q.fillStyle = '#0d0b1a9c'; q.fillRect(0, 0, c.width, c.height); TH.wall = { k: VW + ',' + VH, c } } 
+  backdrop(['holdem', X, Y, w, h], q => { behind(q, TH.wall.c); q.drawImage(pk, ...K.ART[h > w * .8 ? 'tall' : 'wide'], X, Y, w, h); const lw = w * (tall ? .3 : .2); q.globalAlpha = .3; q.drawImage(IMG.cocoroom, ...Coco.LOGO, X + w / 2 - lw / 2, Y + h * (tall ? .69 : .63), lw, lw * .4) }); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   { const s = D / B.FOOT, p = B.ART[TH.pose], j = TH.pose === 'invite' ? (t.turn - TH.seat + 6) % 6 : 0; g.save(); g.translate(X + w / 2, Y + h * .02); if (j > 2) g.scale(-1, 1); g.drawImage(im, ...p, -p[2] * s / 2, -B.FOOT * s, p[2] * s, p[3] * s); g.restore() }
   const from = [X + w * .5, Y + h * .03], place = (key, x, y, W, dim) => { const c = TH.cards.get(key); if (!c || T < c.at) return; const u = Math.min(1, (T - c.at) / .3), e = 1 - (1 - u) ** 3, f = c.flip ? Math.min(1, (T - c.flip) / .3) : 1, show = c.c !== K.DOWN && u > .55 && f > .5, z = f < 1 ? Math.abs(1 - f * 2) : u < 1 && c.c !== K.DOWN ? Math.min(1, Math.abs(u - .55) * 4) : 1; if (z < .04) return; g.save(); if (dim) g.globalAlpha = .6; g.translate(lerp(from[0], x, e) + W / 2, lerp(from[1], y, e)); g.scale(z, 1); B.card(g, im, show ? c.c : K.DOWN, -W / 2, 0, W, dots); g.restore() }, there = key => { const c = TH.cards.get(key); return c && T > c.at + .3 && (!c.flip || T > c.flip + .3) };
   // the end of a hand: who won, and the five cards that did it
@@ -2522,7 +2536,7 @@ function crMenu() {
 const CRPAYS = [['Pass Line, Don\'t Pass and Come', '1 to 1'], ['Behind your Pass Line on 4 or 10', '2 to 1'], ['On 5 or 9', '3 to 2'], ['On 6 or 8', '6 to 5'], ['Number 4 or 10', '9 to 5'], ['Number 5 or 9', '7 to 5'], ['Number 6 or 8', '7 to 6'], ['Red Big 6 or Big 8', '1 to 1'], ['Field: 3, 4, 9, 10, 11', '1 to 1'], ['Field: 2', '2 to 1'], ['Field: 12', '3 to 1'], ['Hard 4 or 10, the pair before a 7 or any other 4 or 10', '7 to 1'], ['Hard 6 or 8, the same way', '9 to 1'], ['Craps: 2, 3 or 12 on the next roll', '7 to 1'], ['Eleven on the next roll', '15 to 1']];
 const crRules = () => [el('h3', {}, 'How to play'), el('p', { cls: 'soft' }, 'New to craps? Put a chip on the Pass Line and tap Roll. On the first roll, 7 or 11 wins and 2, 3 or 12 loses. Any other number becomes the point, and the ON marker shows it. Keep rolling: the point wins, and a 7 loses.'), el('p', { cls: 'soft' }, 'Don\'t Pass is the other way around, but a 12 on the first roll is a tie. Come is a Pass Line bet you can start once there\'s a point. Your chip moves to the number rolled, and wins if that number comes up again before a 7.'),
   el('p', { cls: 'soft' }, `Once there's a point, tap the Pass Line again to put more behind it, up to ${Craps.ODDS} times your bet. It's the fairest bet here. The numbers, red Big 6 and 8, and the pairs stay on the table and can win again and again, until a 7. The Field, Craps and Eleven are for one roll.`), el('p', { cls: 'soft' }, `Pick a chip, then tap the table, up to ${Craps.TOP} coins in all. Hold your finger down to see what a bet pays. Clear picks your chips back up, except Pass Line, Don't Pass and Come bets that are waiting for a number. If you leave the table, the dice finish those for you. If you close the game, they're lost.`),
-  el('h3', {}, 'What it pays'), el('div', { cls: 'rlpays' }, ...CRPAYS.map(([s, n]) => el('p', {}, el('span', {}, s), el('b', {}, n)))), el('p', { cls: 'soft' }, 'Payouts are rounded to the nearest coin.'), el('h3', {}, 'The odds'), el('p', { cls: 'soft' }, 'The dice are fair, and every roll is new, whatever came before. A 7 comes up 1 roll in 6, more than anything else. The Pass Line gives back about 99 of every 100 coins over time, the numbers 93 to 98, and the bets in the middle 83 to 91. Expect to lose a little the longer you play. These are game coins, and they can\'t be bought or cashed in.')];
+  el('h3', {}, 'What it pays'), el('div', { cls: 'rlpays' }, ...CRPAYS.map(([s, n]) => el('p', {}, el('span', {}, s), el('b', {}, n)))), el('p', { cls: 'soft' }, 'Payouts are rounded to the nearest coin.'), el('h3', {}, 'The odds'), el('p', { cls: 'soft' }, 'The dice are fair, and every roll is new, whatever came before. A 7 comes up 1 roll in 6, more than anything else. The Pass Line gives back about 99 of every 100 coins over time, the numbers 93 to 98, and the bets in the middle 89 to 91. Expect to lose a little the longer you play. These are game coins, and they can\'t be bought or cashed in.')];
 const crHelp = () => { if (panelKind || !crOn()) return; tone(520); show('craps', el('div', { cls: 'win' }, el('h2', {}, 'Craps'), ...crRules(), el('div', { cls: 'rowb' }, el('button', { on: hide }, 'Back to the table')))) };
 function crSit(o) {                                      // o: the friend who runs the table, or nobody when I do
   clearPool(); clearDarts(); Object.assign(CR, { on: true, host: !o, boss: o ? { id: o.id, name: o.name } : null, room: o ? o.joined : joined, no: o ? o.cr.no : 1 + Math.floor(Math.random() * 1e5), hand: o ? o.cr.hand : 1 + Math.floor(Math.random() * 1e4), ph: 0, at: T, point: o ? o.cr.point : 0, hist: [], bets: new Map(), order: [], ready: 0, res: null, show: null, clock: 0, late: false, lost: 0, who: [], hold: null, side: 0, mates: new Set() });
@@ -2746,8 +2760,8 @@ function pwStep(dt) {
 const PWWIDE = [{ p: [.24, .915], up: 1 }, { p: [.1, .6], up: 1 }, { p: [.2, .165], up: -1 }, { p: [.8, .165], up: -1 }, { p: [.9, .6], up: 1 }, { p: [.76, .915], up: 1 }], PWTALL = [{ p: [.22, .93], up: 1 }, { p: [.17, .61], up: 1 }, { p: [.17, .13], up: -1 }, { p: [.83, .13], up: -1 }, { p: [.83, .61], up: 1 }, { p: [.78, .93], up: 1 }], PWSHORT = PWTALL.map(q => ({ ...q, p: [q.p[0], q.p[1] === .61 ? .69 : q.p[1]] }));      // PWSHORT: a short phone, where only the plates fit
 function drawPW(dt) {
   pwStep(dt); if (!PW.t) return; const t = PW.t, b = thBox(), { k, tall, X, Y, w, h, D, pw } = b, im = IMG.blackjack, pg = IMG.paigow, B = Blackjack, K = PaiGow, dots = cv.width / VW, me = pwMe(), size = clamp(pw * .135, 11, 16), short = tall && h < w * .8, S = short ? PWSHORT : tall ? PWTALL : PWWIDE, mid = X + w / 2, u = T - PW.phAt, tell = t.ph === 2 && u > PWTELL, open = t.ph === 2 && !!t.dealer.length, betting = pwBetting(), setting = pwSetting(), H = 317 / 240;
-  if (PW.wall?.k !== VW + ',' + VH) { const c = el('canvas', { width: Math.ceil(VW / 2), height: Math.ceil(VH / 2) }), q = c.getContext('2d'), v = tall ? 1 : Math.max(1, Math.ceil(c.height / 2 / 130)); Rooms.still({ q, r: Coco.room, d: GV.d, at: [570, 0, 0], k: v, y: (Y + D * .1) / 2 }); q.fillStyle = '#0d0b1a9c'; q.fillRect(0, 0, c.width, c.height); PW.wall = { k: VW + ',' + VH, c } } g.imageSmoothingEnabled = false; g.fillStyle = '#0d0b1a'; g.fillRect(0, 0, VW, VH); g.drawImage(PW.wall.c, 0, 0, PW.wall.c.width * 2, PW.wall.c.height * 2);
-  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(pg, ...K.ART[h > w * .8 ? 'tall' : 'wide'], X, Y, w, h); if (tall || !t.ph) { const lw = w * (tall ? .3 : .2); g.globalAlpha = short && t.ph ? 0 : .3; g.drawImage(IMG.cocoroom, ...Coco.LOGO, mid - lw / 2, Y + h * (tall ? .74 : .59), lw, lw * .4); g.globalAlpha = 1 }
+  if (PW.wall?.k !== VW + ',' + VH) { const c = el('canvas', { width: Math.ceil(VW / 2), height: Math.ceil(VH / 2) }), q = c.getContext('2d'), v = tall ? 1 : Math.max(1, Math.ceil(c.height / 2 / 130)); Rooms.still({ q, r: Coco.room, d: GV.d, at: [570, 0, 0], k: v, y: (Y + D * .1) / 2 }); q.fillStyle = '#0d0b1a9c'; q.fillRect(0, 0, c.width, c.height); PW.wall = { k: VW + ',' + VH, c } } 
+  { const logo = (tall || !t.ph) && !(short && t.ph); backdrop(['paigow', X, Y, w, h, logo], q => { behind(q, PW.wall.c); q.drawImage(pg, ...K.ART[h > w * .8 ? 'tall' : 'wide'], X, Y, w, h); if (!logo) return; const lw = w * (tall ? .3 : .2); q.globalAlpha = .3; q.drawImage(IMG.cocoroom, ...Coco.LOGO, mid - lw / 2, Y + h * (tall ? .74 : .59), lw, lw * .4) }); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high' }
   // the monkey
   { const won = PW.won?.at ? PW.won.k : '', pose = t.ph === 1 && u < PWDEAL || t.ph === 2 && u < .5 ? 'reach' : won === 'win' ? 'cheer' : won === 'lose' && u < 4 ? 'shrug' : t.ph === 1 && u < PWDEAL + 1.5 || !t.ph && u < 2 ? 'invite' : T % 4.3 < .14 ? 'blink' : 'rest', s = D / K.FOOT, p = K.ART[pose]; g.save(); g.translate(mid, Y + h * .02); if (t.ph === 1 && u < PWDEAL && u % 1 > .5) g.scale(-1, 1); g.drawImage(pg, ...p, -p[2] * s / 2, -K.FOOT * s, p[2] * s, p[3] * s); g.restore() }
   // one card. n: how manieth to be dealt. up: its face shows once it's turned over
@@ -2923,7 +2937,7 @@ function golfScreen() {
     quiet && el('h3', {}, 'Against the computer'), quiet && el('div', { cls: 'rowb' }, ...Golf.LEVELS.map((q, i) => el('button', { cls: 'alt grow', on: () => golfCpu(i) }, q.n))),
     quiet && on && el('p', { cls: 'soft' }, 'Starting a new game ends this round.'),
     !on && !end && el('p', {}, 'Every round is a new course: nine holes out of 100, in three different places. Roll over a purple pad for a boost, pick up coins, and stop your first shot in the white ring on a par 3 for more. Two holes each round are wild.'),
-    !on && !end && el('p', { cls: 'soft' }, `Aim with ${l}. Hold ${h} and let go when the needle is in the green. Early goes short and left, late goes long and right. The brightest part is a perfect shot. The wind moves the ball, so aim against it. ${c} changes clubs. Now and then a swing just goes wrong, about 1 in 7, so leave room for a slice. Greens slope: watch which way the white specks slide, and aim your putt to the high side.`),
+    !on && !end && el('p', { cls: 'soft' }, `Aim with ${l}. Hold ${h} and let go when the needle is in the green. Early goes short and left, late goes long and right. The brightest part is a perfect shot. The wind moves the ball, so aim against it. ${c} changes clubs. Now and then a swing just goes wrong, about 1 in 6, so leave room for a slice. Greens slope: watch which way the white specks slide, and aim your putt to the high side.`),
     !on && !end && el('p', {}, `Coins: a birdie pays ${Golf.pay(3, 4, P.lvl)}, an eagle ${Golf.pay(2, 4, P.lvl)}, and a hole in one ${Golf.pay(1, 3, P.lvl)}. Finish at par or better for ${Golf.prize(Golf.PAR, P.lvl)} more, plus 2 for every stroke under. A scramble pays half of that. Finishing a round pays ${Earn.coins(P.lvl) * Earn.golf(1, 1)} coins at par or better, or ${Earn.coins(P.lvl) * Earn.golf(1, 0)} over par, and XP too.`),
     pals.length > 0 && !GF.vs && el('p', {}, 'On the course: ' + pals.map(o => `${o.name}, hole ${o.golf.i + 1}${o.golf.n ? ' (' + Golf.vs(o.golf.n) + ')' : ''}`).join(', ')),
     el('h3', {}, 'Best rounds'), top.length ? el('div', { cls: 'items' }, ...top.map((q, i) => el('div', { cls: 'rank' + (q.id === pid ? ' me' : '') }, el('span', { cls: 'n n' + (i + 1) }, i + 1), face(q.r), el('span', { cls: 'who' }, q.r.n), el('span', { cls: 'money' }, SCORE.g(q.v))))) : el('p', { cls: 'soft' }, 'Nobody has one yet.')));
@@ -3289,7 +3303,7 @@ function mark(p, a, foot, need, at) {
 const BTNART = ['dart', 'hook', 'yank', 'reel', 'talk', 'boat', 'flag', 'club', 'fish', 'door', 'brush', 'spin', 'deal', 'hit', 'stand', 'double', 'split', 'insure', 'nobet', 'cards', 'fold', 'pile', 'slot', 'pool', 'home', 'coin', 'odds', 'lines', 'wheel', 'undo', 'again', 'dice', 'wand', 'tick'];
 const padShow = on => { $('bb').hidden = !on; $('joy').className = $('bbs').className = ''; $('b1').hidden = $('b2').hidden = $('b3').hidden = false; $('b4').hidden = true }, padSet = (id, s, f, x, c) => { setText($(id).children[1], s); padIcon(id, f, x); $(id).className = c };
 const padRoom = () => innerWidth < 700 && innerHeight > innerWidth ? 196 : 92;      // how much of the screen's foot the round buttons need, where they'd cover the rider
-const padIcon = (id, f, extra) => { const key = P.av + f + extra; if ($(id).dataset.k === key) return; $(id).dataset.k = key; const c = $(id).firstElementChild, x = c.getContext('2d'), art = BTNART.indexOf(extra), [sx, sy, w, h] = HOOPER.jagger[f].r, k = 34 / Math.max(w, h); c.className = art < 0 ? '' : 'art'; c.width = c.height = art < 0 ? 40 : 160; if (art >= 0) return x.drawImage(IMG.buttons, art * 160, 0, 160, 160, 0, 0, 160, 160); x.clearRect(0, 0, 40, 40); x.globalCompositeOperation = 'source-over'; x.drawImage(IMG.hoop, sx, sy, w, h, 20 - w * k / 2, 38 - h * k, w * k, h * k); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, 40, 40); x.globalCompositeOperation = 'source-over'; for (const [a, b, c, d] of { ball: [[17, 0, 7, 5]], low: [[31, 27, 7, 7]], fast: [[0, 14, 8, 2], [0, 21, 6, 2], [0, 28, 8, 2]], hand: [[33, 12, 6, 3], [33, 18, 6, 3]], up: [[2, 4, 3, 10], [35, 4, 3, 10]], wall: [[36, 4, 3, 34]] }[extra]) x.fillRect(a, b, c, d) };
+const padIcon = (id, f, extra) => { const key = P.av + f + extra; if ($(id).dataset.k === key) return; const c = $(id).firstElementChild, x = c.getContext('2d'), art = BTNART.indexOf(extra); if (art < 0 && !Pics.have(['hoop'])) return Pics.get('hoop'); $(id).dataset.k = key; const [sx, sy, w, h] = HOOPER.jagger[f].r, k = 34 / Math.max(w, h); c.className = art < 0 ? '' : 'art'; c.width = c.height = art < 0 ? 40 : 160; if (art >= 0) return x.drawImage(IMG.buttons, art * 160, 0, 160, 160, 0, 0, 160, 160); x.clearRect(0, 0, 40, 40); x.globalCompositeOperation = 'source-over'; x.drawImage(IMG.hoop, sx, sy, w, h, 20 - w * k / 2, 38 - h * k, w * k, h * k); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, 40, 40); x.globalCompositeOperation = 'source-over'; for (const [a, b, c, d] of { ball: [[17, 0, 7, 5]], low: [[31, 27, 7, 7]], fast: [[0, 14, 8, 2], [0, 21, 6, 2], [0, 28, 8, 2]], hand: [[33, 12, 6, 3], [33, 18, 6, 3]], up: [[2, 4, 3, 10], [35, 4, 3, 10]], wall: [[36, 4, 3, 34]] }[extra]) x.fillRect(a, b, c, d) };
 // 21 and HORSE: a line for each player, with whose turn it is, and what's going on underneath
 function manyScore() {
   const m = HC.m, b = m.ball, at = b.by >= 0 ? b.by : horse() || m.ft ? b.who : -1, my = at === HC.i, n = at >= 0 && !my ? nameOf(at) : '', late = m.live && !m.over && b.st === 'held' && m.clock < 8;
@@ -3319,6 +3333,13 @@ function courtPrompt() {
 }
 
 // ---------- the loop ----------
+// the pictures of the place I'm in. They're usually here long before I am. If not, the place stands still under a few words until they are
+const needs = () => scene === 'garage' ? Pics.SETS[GV.id] || Pics.SETS.garage : scene === 'ride' ? [place().map, ...(place().boats ? ['boats', 'bassboat', 'pontoon'] : [])] : scene === 'lake' ? [...Pics.SETS[place().map], place().back] : Pics.SETS[scene] || [];
+let asked = '';
+function waitFor() {
+  const list = needs(); if (Pics.have(list)) { asked = ''; return false } const k = scene + here + (GV?.id || ''); if (asked !== k) { asked = k; Pics.all(list) }
+  g.fillStyle = '#141224'; g.fillRect(0, 0, VW, VH); text('Loading' + '.'.repeat(1 + Math.floor(T * 2.5) % 3), VW / 2, VH / 2, 26, '#fff3d6'); return true;
+}
 let last = 0, slowT = 0, full = 0, lonely = false, oldPage = false;
 function frame(ms) {
   requestAnimationFrame(frame);
@@ -3327,7 +3348,7 @@ function frame(ms) {
   const pw = Math.round(w * d), ph = Math.round(h * d); if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph }
   g.setTransform(pw / VW, 0, 0, ph / VH, 0, 0); g.imageSmoothingEnabled = false;
   if (!P) { if ((slowT += dt) > .12) { slowT = 0; Sound.at({}) } const p = T * .05; if (panelKind === 'help') helpPic(); return drawWorld(dt, 640 + Math.cos(p) * 330, 640 + Math.sin(p * 1.3) * 300) }
-  follow(dt); if (scene === 'ride') { const x = me.x, y = me.y; ride(dt); me.vx = (me.x - x) / (dt || 1); me.vy = (me.y - y) / (dt || 1); if (!me.mv || Math.hypot(me.vx, me.vy) > 600) me.vx = me.vy = 0; raceStep(dt); drawRide(dt) } else if (scene === 'court') { courtStep(dt); drawCourt(dt) } else if (scene === 'garage') drawGarage(dt); else if (scene === 'park') drawPark(dt); else if (scene === 'golf') drawGolf(dt); else { fishStep(dt); const j = still ? 0 : (F.st === 'bite' && F.t < .3 ? (.3 - F.t) * 26 : 0) + 9 * (F.shake || 0) + (F.st === 'fight' && F.big && F.mv === 'dash' ? 2 : 0); g.save(); g.translate(Math.sin(F.t * 70) * j, Math.cos(F.t * 55) * j * .5); drawLake(dt); g.restore() }
+  follow(dt); if (waitFor()) {} else if (scene === 'ride') { const x = me.x, y = me.y; ride(dt); me.vx = (me.x - x) / (dt || 1); me.vy = (me.y - y) / (dt || 1); if (!me.mv || Math.hypot(me.vx, me.vy) > 600) me.vx = me.vy = 0; raceStep(dt); drawRide(dt) } else if (scene === 'court') { courtStep(dt); drawCourt(dt) } else if (scene === 'garage') drawGarage(dt); else if (scene === 'park') drawPark(dt); else if (scene === 'golf') drawGolf(dt); else { fishStep(dt); const j = still ? 0 : (F.st === 'bite' && F.t < .3 ? (.3 - F.t) * 26 : 0) + 9 * (F.shake || 0) + (F.st === 'fight' && F.big && F.mv === 'dash' ? 2 : 0); g.save(); g.translate(Math.sin(F.t * 70) * j, Math.cos(F.t * 55) * j * .5); drawLake(dt); g.restore() }
   if (panelKind === 'help') helpPic();
   if (fade > 0) { g.globalAlpha = Math.min(1, fade * 1.4); g.fillStyle = '#141224'; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; fade -= dt * 1.7 }
   if (scene !== 'lake') me.sx = null;
@@ -3381,7 +3402,7 @@ async function start() {
   let d = null; try { d = JSON.parse(placeKeeper().getItem('gg-tab')) } catch {} setTab(null);
   requestAnimationFrame(frame); setTimeout(() => { slow = true; if (!Store.ready && !P) titleScreen() }, 12000);
   titleScreen(); await Store.start();
-  if (!Store.uid) return;
+  if (!Store.uid) return; try { await riding } catch { return show('title', el('div', { cls: 'start' }, titleArt, el('div', { cls: 'win' }, el('p', {}, 'Some pictures didn\'t load. Reload the page to try again.')))) }
   try {
     const [s] = d?.pid === Store.uid ? await Promise.all([Store.load(d.pid), Net.listen()]) : [];
     if (s && s.sess === d.sess) { if (await enter(d.pid, s, {}, d.sess)) { goTo(PLACES[d.here] && !shut(d.here) ? d.here : 0); if (open(d.x, d.y)) { me.x = d.x; me.y = d.y } else goTo(0); noShadows() } return }

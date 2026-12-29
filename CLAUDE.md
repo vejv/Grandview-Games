@@ -6,6 +6,7 @@ Plain HTML, CSS and JavaScript with no build step. `README.md` says what each fi
 - Several people work here. Fetch and merge the latest `main` first, keep everyone's work, and never force push. If a merge clashes, keep both sides.
 - Work on a branch and open a pull request. Merge only when "Check the game" is green.
 - Raise every `?v=` number in `index.html` whenever a file changes, so phones load the new version together.
+- After adding or changing a picture in `img/`, run `node tools/stamp.js`. Phones keep each picture until its number in `picver.js` changes. If a merge clashes in `picver.js`, run it again.
 
 ## Adding a fish, bait, award, achievement or saved setting
 You don't need Firebase. The database refuses names it doesn't know, but it already takes any id made of **`x` and one or two more small letters or numbers**, such as `x1`, `xg` or `xab`. Use one of those, and players can save it right away.

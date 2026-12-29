@@ -60,8 +60,10 @@ function shadow(q, r, Z, X, Y, x, z, w) { const p = at(r, Z, x, 0, z); q.fillSty
 // The room, its corner at X, Y. more: [z, draw], such as the riders. me: { x, z }, so whatever hides me can be seen through. s and slot as in base()
 function draw({ q, r, d, X = 0, Y = 0, Z, T = 0, s = 1, slot, more = [], me }) {
   const c = base(r, d, Z, s, slot), f = q.getTransform(), W = q.canvas.width / f.a, H = q.canvas.height / f.d, kx = c.width / wide(r, Z), ky = c.height / high(r, Z), x0 = Math.max(0, -X), y0 = Math.max(0, -Y), w = Math.min(wide(r, Z), W - X) - x0, h = Math.min(high(r, Z), H - Y) - y0;
-  // just the part that shows. It's already the right size, so it needs no careful shrinking
-  q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'low'; if (w > 0 && h > 0) q.drawImage(c, x0 * kx, y0 * ky, w * kx, h * ky, X + x0, Y + y0, w, h); q.imageSmoothingQuality = 'high'; r.live?.(penAt(q, r, Z, 0, X, Y), d, T);
+  // just the part that shows. It's already the right size, so it needs no careful shrinking. On the screen it's lined up with the screen's own dots, and then it's only copied, which is much less work
+  const same = Math.abs(kx - f.a) < .001 && Math.abs(ky - f.d) < .001 && !f.b && !f.c;
+  if (same) { const a = Math.round(f.e + X * f.a), b = Math.round(f.f + Y * f.d), sx = Math.max(0, -a), sy = Math.max(0, -b), sw = Math.min(c.width - sx, q.canvas.width - Math.max(0, a)), sh = Math.min(c.height - sy, q.canvas.height - Math.max(0, b)); if (sw > 0 && sh > 0) { q.save(); q.setTransform(1, 0, 0, 1, 0, 0); q.imageSmoothingEnabled = false; q.drawImage(c, sx, sy, sw, sh, Math.max(0, a), Math.max(0, b), sw, sh); q.restore() } }
+  q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'low'; if (!same && w > 0 && h > 0) q.drawImage(c, x0 * kx, y0 * ky, w * kx, h * ky, X + x0, Y + y0, w, h); q.imageSmoothingQuality = 'high'; r.live?.(penAt(q, r, Z, 0, X, Y), d, T);
   const list = more.map(([z, f]) => [z, f]);
   for (const t of r.things(d)) if (t.draw) list.push([t.z, () => {
     if (!t.flat) shadow(q, r, Z, X, Y, t.x, t.z - 2, t.w * 1.04); const over = me && me.z < t.z && Math.abs(me.x - t.x) < t.w / 2 + 12 && t.tall > 34 && at(r, Z, 0, 20, me.z).y > at(r, Z, 0, t.tall, t.z).y;

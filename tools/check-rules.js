@@ -28,4 +28,5 @@ if (bad) console.log('\nGive each new one an id of x and one or two more letters
 if (digit.length) console.log('\nStart each name shared online with a small letter, such as yj in place of 0j.');
 if (bare.length) console.log('\nAdd a picture for each in img/fish.webp and fishart.js, or img/gear.webp and gearart.js.');
 if (twice.length) console.log('\nGive one of the two another name, and change the places that call it.');
-if (twice.length || bad || digit.length || bare.length || differ) process.exit(1);
+const numbered = require('./stamp'); console.log(numbered ? 'ok   every picture has its number' : 'FAIL a picture changed: run node tools/stamp.js, so phones load the new one');
+if (twice.length || bad || digit.length || bare.length || differ || !numbered) process.exit(1);

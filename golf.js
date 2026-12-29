@@ -196,7 +196,7 @@ function club(s, by = 1) { if (s.st !== 'aim') return false; const l = s.lie ===
 function rolled(s, [x, y], a, d, n) { const c = Math.cos(a), e = Math.sin(a), [tx, ty] = s.hs[s.i].tilt, side = -tx * e + ty * c, b = side * d * (n / d) ** 1.8; return [x + c * n - e * b, y + e * n + c * b] }
 const bends = s => { const [tx, ty] = s.hs[s.i].tilt; return (-tx * Math.sin(s.a) + ty * Math.cos(s.a)) * s.D };       // how far to the right a putt ends up, in dots
 const bell = s => (s.rnd() + s.rnd() + s.rnd()) * 2 / 3 - 1;       // from -1 to 1, mostly near 0
-// now and then a full swing just goes wrong, however good it was: about 1 in 7, never two in a row, and never a putt. curve: how far it bends off to the right, as a part of its distance
+// now and then a full swing just goes wrong, however good it was: about 1 in 6, never two in a row, and never a putt. curve: how far it bends off to the right, as a part of its distance
 const OOPS = 1 / 6, WRONG = { slice: ['Sliced it!', .96, .19], hook: ['Hooked it!', .96, -.17], shank: ['Shanked it!', .6, 0], top: ['Topped it!', .5, 0], chunk: ['Chunked it!', .6, 0] };
 function mishap(s) { if (s.club === PUTT) return ''; if (s.bad || s.rnd() >= OOPS) { s.bad = ''; return '' } const r = s.rnd(); return s.bad = s.club === 3 ? r < .6 ? 'chunk' : 'shank' : r < .4 ? 'slice' : r < .65 ? 'hook' : r < .82 ? 'shank' : 'top' }
 function hit(s) {
