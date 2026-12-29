@@ -161,20 +161,27 @@ const setText = (el, s) => { if (el.textContent !== s) el.textContent = s };
 Store.onStatus = s => setText($('save'), s);
 
 function save() { if (!P) return; P.seen = Date.now(); P.at = [Math.round(me.x), Math.round(me.y)]; shareGarage(); return Store.save(pid, P).then(ok => { if (ok === false) setText($('save'), 'This device can\'t save right now. Switch player and sign in again.'); return ok }) }
-// a finished game of anything but fishing: earn.js says what it's worth. Returns the pay, to show with paidLine
-function payFor(kind, shares) { const w = Earn.pay(P.equip.xa, today1(), kind, shares, P.lvl); if (!w.coins) return w; P.equip.xa = w.s; P.coins += w.coins; gainXp(w.xp); hud(); save(); return w }
+// a finished game of anything but fishing: earn.js says what it's worth. did: what today's challenges should know about it. Returns the pay, to show with paidLine
+function payFor(kind, shares, did) { if (did && shares > 0) dailyDid(did); const w = Earn.pay(P.equip.xa, today1(), kind, shares, P.lvl); if (!w.coins) return w; P.equip.xa = w.s; P.coins += w.coins; gainXp(w.xp); hud(); save(); return w }
 const paidLine = (w, xp = 0) => w?.coins > 0 && el('p', { cls: 'goals' }, `+${w.coins} coins, +${w.xp + xp} XP.${w.last ? ` That's ${Earn.FULL} today, so the next ones pay less until midnight.` : w.k < 1 ? ' Full pay is back at midnight.' : ''}`);
+// at the last level it goes toward stars, see stars.js
 function gainXp(n) {
-  if (P.lvl >= TOP) return; P.xp += n; let up = false;
-  while (P.lvl < TOP && P.xp >= need(P.lvl)) { P.xp -= need(P.lvl); P.lvl++; up = true }
-  if (P.lvl >= TOP) P.xp = 0;
+  let up = false; if (P.lvl < TOP) { P.xp += n; n = 0; while (P.lvl < TOP && P.xp >= need(P.lvl)) { P.xp -= need(P.lvl); P.lvl++; up = true } }
+  const star = P.lvl >= TOP ? Stars.gain(P, n) : { got: 0 }, won = up || star.got ? Stars.claim(P) : [];
+  if (star.got) { tune([523, 659, 784, 1047, 1319, 1568], .1); App.buzz([40, 40, 80]); toast(`A new star! You have ${Stars.count(Stars.read(P.equip))} now. +${star.pay} coins`, 5000); hud(); onBoard(b => { saveBoard(); for (const m of Board.check(b, Date.now())) toast('Achievement: ' + m.n + '!', 5000) }) }
   if (up) {
-    tune([523, 659, 784, 1047, 1319], .1); toast('Level ' + P.lvl + '!' + (P.lvl === TOP ? ' That\'s the very top. Nobody goes higher.' : ''), 4000);
+    tune([523, 659, 784, 1047, 1319], .1); toast('Level ' + P.lvl + '!' + (P.lvl === TOP ? ' That\'s the last level. From here on, XP earns stars.' : ''), 4000);
     const f = Object.values(FISH).filter(f => f.lvl === P.lvl).map(f => f.name), n2 = Object.values(GEAR).flatMap(k => k.items).filter(i => i.lvl === P.lvl && !has(i.id) && !opened(i, P.lvl - 1, +P.equip.old || 0)).length;
     if (f.length) toast(f.join(' and ') + ' will bite now.', 5000);
     for (const p of PLACES) if (p.lvl === P.lvl) toast(`${p.water} is open! ${p.how}`, 6000);
     if (n2) toast(n2 + (n2 > 1 ? ' new items' : ' new item') + ' unlocked at the Market.', 5000);
   }
+  giftNews(won);
+}
+// prizes that were just handed over, and where to put them on
+function giftNews(l) {
+  if (!l.length) return; const bike = l.every(i => PAINTS.includes(i)), worn = l.every(i => !PAINTS.includes(i));
+  toast(`${l.length > 1 ? `${l.length} gifts` : 'A gift'} for you: ${list(l.map(i => i.name + (PAINTS.includes(i) ? ' for your bike' : '')), 3)}! ${bike ? 'June has it' : worn ? 'Coach Abbott has ' + (l.length > 1 ? 'them' : l[0].name.endsWith('s') ? 'them' : 'it') : 'Coach Abbott and June have them'} at the Market.`, 8000);
 }
 
 // ---------- small DOM builder: text always goes in as text ----------
@@ -258,7 +265,7 @@ function avatarScreen(id, d) {
   row.addEventListener('pointerup', e => { const by = from === null ? 0 : e.clientX - from; from = null; if (Math.abs(by) > 40) flip(by < 0 ? 1 : -1) });
   row.addEventListener('keydown', e => { const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (by) { e.preventDefault(); flip(by) } }); draw();
   const go = el('button', { on: async () => { go.disabled = true; d.av = pick; if (!await enter(id, d, err)) go.disabled = false } }, 'Start riding');
-  show('title', el('div', { cls: 'win' }, el('h2', { cls: 'mid' }, 'Select your avatar'), row, el('p', { cls: 'soft' }, `Level ${d.lvl}, ${d.coins} coins. Your gear, coins and level come with you whichever avatar you pick.`), err,
+  show('title', el('div', { cls: 'win' }, el('h2', { cls: 'mid' }, 'Select your avatar'), row, el('p', { cls: 'soft' }, `${Stars.say(Stars.whole(d))}, ${d.coins} coins. Your gear, coins and level come with you whichever avatar you pick.`), err,
     el('div', { cls: 'rowb' }, go, el('button', { cls: 'alt', on: () => leave() }, 'Back'))));
 }
 // whoever rides in someone else's pontoon goes where it goes
@@ -266,17 +273,18 @@ const playing = () => { const m = new Map(); for (const o of Net.others()) if (o
 // Erick made the game and has all of it, whatever gets added later too. Lost lures come back the next time
 function everything() {
   if (P.lvl < TOP) delete P.equip.paint; for (const k of ['pole', 'reel', 'box', 'boat']) { const it = GEAR[k].items.at(-1); if (!has(it.id)) P.equip[k] = it.id }      // the newest best is put to use once, and after that it's their choice
-  P.lvl = TOP; P.xp = 0; const all = [...Object.values(GEAR).flatMap(k => k.items.map(i => i.id)), ...PAINTS.map(p => p.id), ...HATS.map(h => h.id), ...Wear.all(), ...PLAQUES.map((_, i) => 'wall' + (i + 1)), ...Garage.all(), ...Aquarium.all()]; P.owned = [...new Set([...P.owned, ...all])];
+  if (P.lvl < TOP) { P.lvl = TOP; P.xp = 0 } const all = [...Object.values(GEAR).flatMap(k => k.items.map(i => i.id)), ...PAINTS.map(p => p.id), ...HATS.map(h => h.id), ...Wear.all(), ...PLAQUES.map((_, i) => 'wall' + (i + 1)), ...Garage.all(), ...Aquarium.all()]; P.owned = [...new Set([...P.owned, ...all])];
 }
 async function enter(id, d, err, resume) {
   pid = id;
   if (playing().length >= CROWD) { err.textContent = CROWDED + ' players are already out riding. Try again when someone leaves.'; pid = null; return false }
-  P = Object.assign(freshPlayer(d.name), JSON.parse(JSON.stringify(d))); P.equip = Object.assign(freshPlayer('').equip, d.equip); if (!d.equip?.t0) delete P.equip.t0; if (!d.equip?.old) P.equip.old = String(P.lvl); P.av = riderOf(P.av, id); if (id === CREATOR) everything(); fixPack(!d.equip?.box);
+  P = Object.assign(freshPlayer(d.name), JSON.parse(JSON.stringify(d))); P.equip = Object.assign(freshPlayer('').equip, d.equip); if (!d.equip?.t0) delete P.equip.t0; if (!d.equip?.old) P.equip.old = String(P.lvl); P.av = riderOf(P.av, id); if (id === CREATOR) everything(); fixPack(!d.equip?.box); const gifts = Stars.claim(P);
   const log = JSON.parse(JSON.stringify(P.log)); sess = P.sess = resume || uid(); if (!resume) P.turn = (P.turn || 0) + 1;   // the rules let only the newest turn save
   joined = Net.now(); Net.begin(sess);      // the server's clock: the rules refuse a made-up time
   const mine = sess; Promise.resolve(save()).then(() => { if (sess === mine) { Store.watch(id, mine); Store.watchWon(id); WON.at = T + 6; joinBoard(log) } }); remember();
   { const S = Season.of(Board.when(Date.now()).id.d), k = 'gg-season', v = S + new Date().getFullYear(); try { if (localStorage.getItem(k) !== v) { localStorage.setItem(k, v); setTimeout(() => P && toast(Season.LIST[S].hello, 8000), 2500) } } catch {} }
   if (!P.equip.santa) { P.equip.santa = '1'; save(); setTimeout(() => P && toast('You got a Santa hat! Put it on at the clothes counter in the Market.', 9000), 4000) }      // Erick's present to every player, said once
+  if (gifts.length) setTimeout(() => P && sess === mine && giftNews(gifts), 3000);
   goTo(0); Object.assign(me, { x: HOME[0], y: HOME[1], dir: 'down', mv: false }); catches = 0; lastFish = null; F.st = 'idle';
   C = R = lineup = null; said.clear(); emoted = 0; $('emotes').hidden = true; invited.clear(); called.clear(); const cup = Cup.load(P.equip.cup, Net.now()); if (cup) cupJoin(cup.at, cup.k, cup.s); else delete P.equip.cup;      // back in the one I was in
   scene = 'ride'; Net.unwatchOut(); $('hud').hidden = false; hide(); hud(); tune([392, 523, 659, 784]); if (!d.sess) helpScreen(0);      // the first time out
@@ -303,11 +311,11 @@ function readOwner() {
 }
 async function joinBoard(log) {
   const who = sess; LB.log = log; if (!await readBoard() || sess !== who || LB.me) return;
-  const was = LB.all[pid]?.g || {}; LB.me = LB.all[pid] = Board.join(LB.all[pid], P, sess, log, Date.now()); saveBoard();
+  const was = LB.all[pid]?.g || {}; LB.me = LB.all[pid] = Board.join(LB.all[pid], { ...P, lvl: Stars.whole(P) }, sess, log, Date.now()); saveBoard();
   const got = Board.MEDALS.filter(m => LB.me.g[m.id] && !was[m.id]); if (got.length) toast('Achievement: ' + list(got.map(m => m.n), 2) + '!', 5000);
   for (const f of LB.wait.splice(0)) f(LB.me); hangWall(); shareGarage();
 }
-function saveBoard() { LB.me.up = Date.now(); LB.me.lv = P.lvl; return Store.saveBoard(pid, LB.me) }
+function saveBoard() { LB.me.up = Date.now(); LB.me.lv = Stars.whole(P); return Store.saveBoard(pid, LB.me) }
 // do something to this player's record, now or as soon as it's here
 function onBoard(f) { if (LB.me) f(LB.me); else { LB.wait.push(f); if (LB.log && !LB.busy) joinBoard(LB.log) } }
 function boardCatch(f) {
@@ -322,7 +330,7 @@ const boardLose = (why, f) => onBoard(b => { Board.lose(b, why, f); saveBoard() 
 // ---------- HUD ----------
 function hud() {
   if (!P) return;
-  drawFace($('face'), P.av, lookNo()); setText($('hName'), P.name); setText($('hLvl'), 'Level ' + P.lvl); $('xp').firstChild.style.width = (P.lvl >= TOP ? 100 : Math.min(100, P.xp / need(P.lvl) * 100)) + '%'; $('xp').setAttribute('aria-label', P.lvl >= TOP ? `Level ${P.lvl}, the top level` : `Level ${P.lvl}, ${P.xp} of ${need(P.lvl)} experience`);
+  drawFace($('face'), P.av, lookNo()); setText($('hName'), P.name); const st = Stars.of(Stars.whole(P)), goal = P.lvl >= TOP ? Stars.XP : need(P.lvl); setText($('hLvl'), 'Level ' + P.lvl + (st ? ' ★' + st : '')); $('xp').firstChild.style.width = Math.min(100, P.xp / goal * 100) + '%'; $('xp').setAttribute('aria-label', `${Stars.say(Stars.whole(P))}, ${P.xp} of ${goal} experience`);
   setText($('hCoins'), P.coins + ' coins'); setText($('hBucket'), `Fish ${P.bucket.length}/${cap()}`);
 }
 function mini() {
@@ -362,7 +370,7 @@ function boardRows() {
   if (LB.err) { LB.err = false; return [el('p', {}, 'The Leader Board can\'t be reached right now. Your catches still count.'), el('button', { cls: 'alt', on: homeScreen }, 'Try again')] }
   if (!LB.at) return [el('p', {}, 'Loading the Leader Board…')];
   const all = Object.fromEntries(Object.entries(LB.all).map(([id, r]) => [id, id === pid ? r : Board.clean(r, Date.now())])), q = Board.BOARDS.find(b => b.id === LB.cat), rows = Board.rank(all, LB.cat, LB.per), P0 = Board.POINTS, at = rows.findIndex(r => r.id === pid), again = () => { tone(520); homeScreen() };
-  const line = (r, i) => el('button', { cls: 'rank' + (r.id === pid ? ' me' : ''), on: () => profileScreen(r.r) }, el('span', { cls: 'n n' + (i + 1) }, i + 1), face(r.r), el('span', { cls: 'who' }, r.r.n, badge(r.r), el('small', {}, r.k ? FISH[r.k].name : 'Level ' + r.r.lv)), el('span', { cls: 'money' }, SCORE[q.by](r.v)));
+  const line = (r, i) => el('button', { cls: 'rank' + (r.id === pid ? ' me' : ''), on: () => profileScreen(r.r) }, el('span', { cls: 'n n' + (i + 1) }, i + 1), face(r.r), el('span', { cls: 'who' }, r.r.n, badge(r.r), el('small', {}, r.k ? FISH[r.k].name : Stars.say(r.r.lv))), el('span', { cls: 'money' }, SCORE[q.by](r.v)));
   return [el('div', { cls: 'picks' }, pick('Leader board', Board.BOARDS.map(b => [b.id, b.n]), LB.cat, v => { LB.cat = v; again() }), pick('Time period', Object.entries(Board.PERIODS), 'tsg'.includes(q.by) ? 'a' : LB.per, v => { LB.per = v; again() })),
     ...(rows.length ? rows.slice(0, 10).map(line) : [el('p', {}, q.by === 't' ? 'Nobody has finished this race yet. Find it under Today, Races.' : q.by === 'g' ? 'Nobody has finished a round yet. The golf course is in the bottom right corner of the neighborhood.' : q.by === 's' ? 'Nobody has a score yet. Ride to the bike park and set one.' : LB.per === 'a' ? 'Nobody is on this board yet. Catch one and take first place.' : 'Nothing caught yet. Catch one and take first place.')]), at > 9 && line(rows[at], at),
     el('p', { cls: 'soft' }, LB.me?.test ? 'You made the game and have everything in it, so you aren\'t ranked here. Your achievements and fun awards still count.' : 'Tap a player to see their achievements.'),
@@ -379,7 +387,7 @@ function profile(r) {
     el('div', { cls: 'medals' }, ...Board.MEDALS.map(m => { const t = r.g[m.id], at = !t && m.at?.(r); return el('div', { cls: 'medal' + (t ? '' : ' locked') }, medal(m, t), el('div', {}, el('b', {}, m.n), el('p', { cls: 'soft' }, m.how), el('p', { cls: 'soft' }, t ? 'Earned ' + day(t) : at ? `${Math.min(...at)} of ${at[1]}` : 'Not yet'))) })),
     r.r.length && el('h3', {}, 'Latest catches'), ...r.r.map(c => el('div', { cls: 'it slim' }, icon('fish', c.k), el('div', {}, el('b', {}, FISH[c.k].name), el('p', { cls: 'soft' }, `${BAITS.find(b => b.id === c.b).name}, ${day(c.t)}`)), el('span', { cls: 'on' }, `${inches(c.k, c.lb)} in, ${c.lb.toFixed(2)} lb`)))].filter(Boolean);
 }
-function profileScreen(r, back = homeScreen, say = 'Back to the Leader Board') { tone(660); show('profile', el('div', { cls: 'win wide' }, el('div', { cls: 'rowb' }, face(r), el('h2', { cls: 'grow' }, r.n, badge(r)), el('span', { cls: 'money' }, 'Level ' + r.lv)), el('div', { cls: 'items' }, ...profile(r)), el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: back }, say)))) }
+function profileScreen(r, back = homeScreen, say = 'Back to the Leader Board') { tone(660); show('profile', el('div', { cls: 'win wide' }, el('div', { cls: 'rowb' }, face(r), el('h2', { cls: 'grow' }, r.n, badge(r)), el('span', { cls: 'money' }, Stars.say(r.lv))), el('div', { cls: 'items' }, ...profile(r)), el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: back }, say)))) }
 function icon(kind, it) {
   const c = el('canvas', { width: 64, height: 48 }), x = c.getContext('2d'); x.imageSmoothingEnabled = false;
   const px = (X, Y, w, h, col) => { x.fillStyle = col; x.fillRect(X, Y, w, h) };
@@ -445,12 +453,12 @@ const swatch = draw => { const c = el('canvas', { width: 128, height: 96 }), x =
 // Coach Abbott's counter: everything a rider can wear. Tapping pictures tries on a whole outfit, one piece from each list
 const RACKS = { tops: ['Tops', 'xt'], pants: ['Pants', 'xb'], shoes: ['Shoes', 'xs'], hats: ['Hats', 'hat'], glasses: ['Glasses', 'xg'] };
 function wearRows(slot) {
-  const mine = Wear.START[P.av][slot], bare = slot === 'hat' || slot === 'xg', now = Wear.worn(P, slot, has), done = () => { delete trying[slot]; Wear.need(P.av, lookNo()).then(hud); save(); hud(); homeScreen() }, wear = id => { if (id === mine) delete P.equip[slot]; else P.equip[slot] = id; tone(660); done() };
+  const mine = Wear.START[P.av][slot], bare = slot === 'hat' || slot === 'xg', now = Wear.worn(P, slot, has), rank = i => i.star ? 100 + i.star : i.gift || i.lvl || 1, done = () => { delete trying[slot]; Wear.need(P.av, lookNo()).then(hud); save(); hud(); homeScreen() }, wear = id => { if (id === mine) delete P.equip[slot]; else P.equip[slot] = id; tone(660); done() };
   const off = () => { if (mine) P.equip[slot] = 'none'; else delete P.equip[slot]; tone(520); done() };
-  return [el('p', { cls: 'soft' }, 'Just for looks. Everyone sees what you wear. Tap a picture to try it on.'), mirror(), ...Wear.SLOTS[slot].map((it, i) => [it, i]).sort(([a], [b]) => (a.lvl || 1) - (b.lvl || 1) || a.cost - b.cost).map(([it, i]) => {
-    const own = has(it.id) || it.id === mine, lock = !own && it.lvl && !unlocked(it), m = Wear.icon(it.f), k = Math.min(116 / m.width, 88 / m.height, 2.4), try1 = () => { trying = { ...trying, [slot]: i + 1 }; tone(520); homeScreen() };
+  return [el('p', { cls: 'soft' }, 'Just for looks. Everyone sees what you wear. Tap a picture to try it on. The last ones can\'t be bought: they\'re gifts for reaching a level, or for stars.'), mirror(), ...Wear.SLOTS[slot].map((it, i) => [it, i]).sort(([a], [b]) => rank(a) - rank(b) || a.cost - b.cost).map(([it, i]) => {
+    const own = has(it.id) || it.id === mine, prize = it.gift || it.star, lock = !own && (prize || it.lvl && !unlocked(it)), m = Wear.icon(it.f), k = Math.min(116 / m.width, 88 / m.height, 2.4), try1 = () => { trying = { ...trying, [slot]: i + 1 }; tone(520); homeScreen() };
     return el('div', { cls: 'it slim' + (trying[slot] === i + 1 ? ' try' : '') + (lock ? ' locked' : '') }, el('button', { cls: 'pic', 'aria-label': 'Try on ' + it.name, on: try1 }, swatch(x => { x.imageSmoothingEnabled = k < 1; x.drawImage(m, 64 - m.width * k / 2, 48 - m.height * k / 2, m.width * k, m.height * k) })), el('b', {}, it.name),
-      now === i + 1 ? bare ? el('button', { cls: 'alt', on: off }, 'Take off') : el('span', { cls: 'on' }, 'Wearing') : own ? el('button', { cls: 'alt', on: () => wear(it.id) }, 'Wear') : el('button', { disabled: lock || P.coins < it.cost, on: () => pay(it, () => { P.equip[slot] = it.id; delete trying[slot]; Wear.need(P.av, lookNo()).then(hud) }) }, lock ? 'Level ' + it.lvl : it.cost + ' coins'));
+      now === i + 1 ? bare ? el('button', { cls: 'alt', on: off }, 'Take off') : el('span', { cls: 'on' }, 'Wearing') : own ? el('button', { cls: 'alt', on: () => wear(it.id) }, 'Wear') : el('button', { disabled: lock || P.coins < it.cost, on: () => pay(it, () => { P.equip[slot] = it.id; delete trying[slot]; Wear.need(P.av, lookNo()).then(hud) }) }, prize ? Stars.needs(it) : lock ? 'Level ' + it.lvl : it.cost + ' coins'));
   })];
 }
 // June's "Show off" shelf: bike colors and the trophy wall
@@ -458,7 +466,7 @@ function styleRows() {
   const n = plaques(), next = PLAQUES[n], set = v => { if (v) P.equip.paint = v; else delete P.equip.paint; delete trying.paint; tone(660); save(); homeScreen() };
   return [el('p', { cls: 'soft' }, 'Just for looks. Everyone out riding sees them. Tap a picture to try it on.'), mirror(), el('h3', {}, 'Bike colors'), ...PAINTS.map((p, i) => { const own = has(p.id), on = own && P.equip.paint === p.id;
     return el('div', { cls: 'it slim' + (trying.paint === i + 1 ? ' try' : '') }, el('button', { cls: 'pic', 'aria-label': 'Try on ' + p.name, on: () => { trying = { ...trying, paint: i + 1 }; tone(520); homeScreen() } }, swatch(x => spr(x, P.av, 'side0', 64, 92, { paint: i + 1, look: lookNo(), k: 1.05 }))), el('b', {}, p.name),
-      on ? el('button', { cls: 'alt', on: () => set() }, 'Undo') : own ? el('button', { cls: 'alt', on: () => set(p.id) }, 'Use') : el('button', { disabled: P.coins < p.cost, on: () => pay(p, () => { P.equip.paint = p.id; delete trying.paint }) }, p.cost + ' coins')) }),
+      on ? el('button', { cls: 'alt', on: () => set() }, 'Undo') : own ? el('button', { cls: 'alt', on: () => set(p.id) }, 'Use') : el('button', { disabled: p.star || P.coins < p.cost, on: () => pay(p, () => { P.equip.paint = p.id; delete trying.paint }) }, p.star ? Stars.needs(p) : p.cost + ' coins')) }),
     el('h3', {}, 'Trophy wall'), el('p', { cls: 'soft' }, `Hang your best fish where everyone can see them. Your wall is under Achievements, and others find it by tapping your name on the Leader Board. It holds ${n} of ${PLAQUES.length} fish now.`),
     next ? el('button', { disabled: P.coins < next, on: () => pay({ id: 'wall' + (n + 1), name: 'A new plaque', cost: next }, () => hangWall()) }, `Add a plaque for ${next} coins`) : el('p', {}, 'Your wall is full.')];
 }
@@ -530,19 +538,34 @@ const COURSE_NAMES = Race.COURSES.map(c => c.n);
 function daily() {
   const e = P.equip, day = Board.when(Date.now()).id.d; if (e.day === day && e.d0) return [e.d0, e.d1, e.d2];
   const can = k => BAITS.some(b => b.takes[k] && (has(b.id) || unlocked(b) && b.cost <= 45));
-  const l = Daily.make(day, P.lvl, { can, lure: BAITS.some(b => b.lure && has(b.id)), race: Race.COURSES.filter(c => c.lvl <= P.lvl).length }); e.day = day; l.forEach((s, i) => e['d' + i] = s); return l;
+  const l = Daily.make(day, P.lvl, { can, lure: BAITS.some(b => b.lure && has(b.id)), race: Race.COURSES.filter(c => c.lvl <= P.lvl).length, darts: has('gd3') }); e.day = day; l.forEach((s, i) => e['d' + i] = s); return l;
 }
+const share = n => [Math.round(Earn.coins(P.lvl) * n), Math.round(Earn.xp(P.lvl) * n * Daily.XP)];      // coins and XP for this many shares
 function dailyHit(what) {                                // returns the challenges this moved along, as lines of text
   const l = daily(), was = l.filter(Daily.done).length, out = []; let won = 0;
   l.forEach((s, i) => { const n = Daily.hit(s, what); if (n === s) return; P.equip['d' + i] = n; const t = Daily.tell(n, COURSE_NAMES);
-    if (Daily.done(n)) { won += Daily.each(P.lvl); out.push(t.text + ': done!') } else if (t.of[1] > 1) out.push(`${t.text}: ${t.of[0]} of ${t.of[1]}${t.unit}`) });
-  if (won) { const all = was < 3 && daily().every(Daily.done); if (all) won += Daily.bonus(P.lvl); P.coins += won; setTimeout(() => { tune([784, 988, 1175, 1568, 1976], .07); toast(all ? `All three of today's challenges done! +${won} coins` : `Challenge done! +${won} coins`, 4200) }, 500) }
+    if (Daily.done(n)) { won += Daily.EACH; out.push(t.text + ': done!') } else if (t.of[1] > 1) out.push(`${t.text}: ${t.of[0].toLocaleString('en-US')} of ${t.of[1].toLocaleString('en-US')}${t.unit}`) });
+  if (won) {
+    const day = P.equip.day, all = was < 3 && daily().every(Daily.done) && !Daily.doneToday(P.equip.xk, day); let row = 0; if (all) { P.equip.xk = Daily.keep(P.equip.xk, day); row = Daily.row(P.equip.xk, day); won += Daily.bonus(row) }
+    const [c, x] = share(won); P.coins = Math.min(1e7, P.coins + c); setTimeout(() => { tune([784, 988, 1175, 1568, 1976], .07); toast(`${all ? 'All three of today\'s challenges done!' + (row > 1 ? ` That's ${row} days in a row.` : '') : 'Challenge done!'} +${c} coins, +${x} XP`, all ? 6000 : 4200) }, 500);
+    gainXp(x); if (all) onBoard(b => { const got = Board.check(b, Date.now(), { row }); saveBoard(); for (const m of got) toast('Achievement: ' + m.n + '!', 5000) });
+  }
   return out;
 }
+// the same for something other than a catch, which has no window of its own to say it in. The coins on the screen are left alone, because a table or a machine may not have shown yet what was won
+function dailyDid(what) { const had = daily().join(), out = dailyHit(what); if (daily().join() === had) return; save(); for (const s of out) if (!s.endsWith('done!')) toast(s, 2500) }
 function todayRows() {
-  const l = daily(), left = l.filter(s => !Daily.done(s)).length;
-  return [el('p', { cls: 'soft' }, left ? `Three challenges, new every day at midnight. Finish all three for ${Daily.bonus(P.lvl)} more coins.` : 'You finished all three. New ones come at midnight.'), ...l.map(s => { const t = Daily.tell(s, COURSE_NAMES), ok = Daily.done(s);
-    return el('div', { cls: 'it goal' }, el('div', {}, el('b', {}, t.text), el('div', { cls: 'track', role: 'img', 'aria-label': `${t.of[0]} of ${t.of[1]}` }, el('i', { style: `width:${Math.min(100, t.of[0] / t.of[1] * 100)}%` })), el('p', {}, ok ? 'Done!' : `${t.of[0]} of ${t.of[1]}${t.unit}`)), el('span', { cls: ok ? 'on' : 'money' }, ok ? 'Done' : Daily.each(P.lvl) + ' coins')) })];
+  const l = daily(), left = l.filter(s => !Daily.done(s)).length, day = P.equip.day, k = P.equip.xk, row = Daily.row(k, day), full = Daily.doneToday(k, day), week = row ? (row - 1) % 7 + 1 : 0, big = n => n.toLocaleString('en-US'), pays = n => { const [c, x] = share(n); return `${big(c)} coins and ${big(x)} XP` }, [c, x] = share(Daily.EACH);
+  return [el('p', { cls: 'soft' }, left ? `Three challenges, new every day at midnight. Finish all three for ${pays(Daily.bonus(Daily.today(k, day)))} more.` : 'You finished all three. New ones come at midnight.'), ...l.map(s => { const t = Daily.tell(s, COURSE_NAMES), ok = Daily.done(s);
+    return el('div', { cls: 'it goal' }, el('div', {}, el('b', {}, t.text), !ok && t.where && el('p', { cls: 'soft' }, t.where), el('div', { cls: 'track', role: 'img', 'aria-label': `${t.of[0]} of ${t.of[1]}` }, el('i', { style: `width:${Math.min(100, t.of[0] / t.of[1] * 100)}%` })), el('p', {}, ok ? 'Done!' : `${big(t.of[0])} of ${big(t.of[1])}${t.unit}`)), el('span', { cls: ok ? 'on' : 'money' }, ok ? 'Done' : `${big(c)} coins`, !ok && el('small', {}, `${big(x)} XP`))) }),
+    el('h3', {}, row > 1 ? `${row} days in a row` : 'Days in a row'), el('div', { cls: 'week', role: 'img', 'aria-label': `${week} of 7 days` }, ...Array.from({ length: 7 }, (_, i) => el('i', { cls: i < week ? 'on' : '' }, i === 6 ? '★' : i + 1))),
+    el('p', { cls: 'soft' }, `${full ? 'Come back tomorrow to keep it going.' : row ? 'Finish all three today to keep it going.' : 'Finish all three on days in a row, and the prize for it grows.'} Every seventh day pays ${big(share(Daily.WEEK)[0])} coins on top.`), ...nextPrize()];
+}
+// what's ahead: the next gift for a level, or the way to the next star
+function nextPrize() {
+  const it = Stars.next(P), st = Stars.read(P.equip), top = P.lvl >= TOP, n = v => v.toLocaleString('en-US'); if (!top && !it) return [];
+  return [el('h3', {}, top ? st ? `You have ${Stars.count(st)}` : 'Your first star' : 'Your next gift'), ...(top ? [el('div', { cls: 'track', role: 'img', 'aria-label': `${P.xp} of ${Stars.XP}` }, el('i', { style: `width:${P.xp / Stars.XP * 100}%` })), el('p', {}, `${n(P.xp)} of ${n(Stars.XP)} XP to the next star, which pays ${n(Stars.coins(st + 1))} coins.`)] : []),
+    el('p', { cls: 'soft' }, it ? `${top ? 'Next prize: ' : ''}${it.name}${PAINTS.includes(it) ? ' for your bike' : ''}, at ${Stars.needs(it).toLowerCase()}.${top ? '' : ' The levels go up to ' + TOP + ', and after that XP earns stars, with prizes of their own.'}` : 'You\'ve won every prize there is. Stars still pay coins, and everyone sees how many you have.')];
 }
 // ---------- hidden finds ----------
 // What they are and where they go is in finds.js. Everyone has the same ones, and each player picks up their own
@@ -666,7 +689,7 @@ const cupTable = () => Cup.table([{ id: pid, name: P.name, s: C.s }, ...[...C.se
 function cupJoin(at, k, s = 0) { C = { at, k, s, seen: new Map(), done: false, went: Net.now() >= at }; offer = null; P.equip.cup = Cup.keep(C); save() }
 function cupCatch(f) { if (!C || !Cup.running(C.at, Net.now())) return; C.s = Cup.add(C.k, C.s, f.lb); P.equip.cup = Cup.keep(C) }
 function cupStep() {
-  const now = Net.now(), os = playing(); offer = null;
+  const now = Net.now(), os = playing(); offer = null; starry.clear(); for (const o of os) starry.set(o.name, Stars.of(o.lv));
   if (C) {
     for (const o of os) if (o.cup && o.cup.at === C.at && o.cup.k === C.k) C.seen.set(o.id, { name: o.name, s: Math.max(o.cup.s, C.seen.get(o.id)?.s || 0) });
     if (!C.went && now >= C.at) { C.went = true; tune([523, 523, 784], .12); toast('The tournament is on! 10 minutes. ' + Cup.KINDS[C.k].n + ' wins.', 4500) }
@@ -806,7 +829,7 @@ App.onOffer = () => { if (scene === 'title' && panelKind === 'title' && !panel.q
 
 function menuScreen() {
   const os = playing();
-  show('menu', el('div', { cls: 'win' }, el('h2', {}, 'Menu'), el('p', {}, os.length ? 'Out riding with you: ' + os.map(o => `${o.name} (level ${o.lv})`).join(', ') : Net.on ? 'Nobody else is out riding right now. Up to ' + CROWD + ' can play together.' : 'You\'re offline. Other players show up when the connection is back.'),
+  show('menu', el('div', { cls: 'win' }, el('h2', {}, 'Menu'), el('p', {}, os.length ? 'Out riding with you: ' + os.map(o => `${o.name} (${Stars.say(o.lv).replace('Level', 'level').replace(',', ' with')})`).join(', ') : Net.on ? 'Nobody else is out riding right now. Up to ' + CROWD + ' can play together.' : 'You\'re offline. Other players show up when the connection is back.'),
     el('div', { cls: 'rowb' }, el('button', { on: hide }, 'Keep playing'), el('button', { cls: 'alt', on: () => helpScreen(0) }, 'How to play'), ...[['m', 'Music'], ['f', 'Sounds']].map(([k, n]) => el('button', { cls: 'alt', on: e => { Sound.set(k, !Sound.on(k)); e.currentTarget.textContent = `${n}: ${Sound.on(k) ? 'on' : 'off'}`; tone(660) } }, `${n}: ${Sound.on(k) ? 'on' : 'off'}`)), App.buzzes && el('button', { cls: 'alt', on: e => { App.buzzOn = !App.buzzOn; try { localStorage.setItem('gg-buzz', App.buzzOn ? 'on' : 'off') } catch {} App.buzz(60); e.currentTarget.textContent = App.buzzOn ? 'Buzz: on' : 'Buzz: off' } }, App.buzzOn ? 'Buzz: on' : 'Buzz: off'), el('button', { cls: 'alt', on: invite }, 'Invite'), canInstall() && el('button', { cls: 'alt', on: installScreen }, 'Put it on your home screen'), el('button', { cls: 'alt', on: pinScreen }, 'Change PIN'), el('button', { cls: 'alt', on: quitGame }, 'Save and quit'))));
 }
 function pinScreen() {
@@ -997,8 +1020,9 @@ function sailor(n, who, x, y, a, go, dir, flip) {
   rows.forEach((r, j) => { const ws = r.map(q => g.measureText(q[0]).width + 6); let X = x - ws.reduce((p, q) => p + q, 0) / 2; r.forEach(([s, col], i) => { text(s, X, y + 65 + j * 16, 15, col, 'left'); X += ws[i] }) });
 }
 // a rider's name, with their title above it (up -1) or, when they're standing (up 1), after it for a short one and under it for a long one. real: false for the computer's players
+const starry = new Map();                               // the stars of everyone else out riding, by name
 function tag(av, name, x, y, size, col, up, real = true) {
-  const t = real && titleOf(name, av), low = up > 0 && t?.fish; if (low) y -= 10; text(name, x, y, size, t ? t.name : col); if (!t) return;
+  const t = real && titleOf(name, av), low = up > 0 && t?.fish, st = real && up < 0 && (name === P.name ? Stars.read(P.equip) : starry.get(name)); if (low) y -= 10; text(st ? `${name} ★${st}` : name, x, y, size, t ? t.name : col); if (!t) return;
   const h = RIBBON, half = g.measureText(name).width / 2, Y = Math.round(up < 0 ? y - size - h - 3 : low ? y + 6 : y - 13), w = ribbonWide(t); let X = Math.round(up < 0 || low ? clamp(x - w / 2, 4, Math.max(4, VW - w - 4)) : x + half + 8); if (X + w > VW - 4) X = Math.round(x - half - 8 - w);
   ribbon(t, X, Y, w);
 }
@@ -1657,7 +1681,7 @@ function tankScreen() {
     el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: hide }, 'Back to the garage'))));
 }
 function visitScreen() {
-  const fill = () => { if (panelKind !== 'visit') return; const ids = Object.keys(LB.all).filter(id => id !== pid).sort((a, b) => LB.all[b].up - LB.all[a].up).slice(0, 30), out = playing(); list.replaceChildren(...(GV.id !== pid ? [el('button', { on: () => enterGarage(pid) }, 'Go back to mine')] : []), ...ids.map(id => { const r = LB.all[id], here = GV.id === id, on = out.some(o => o.id === id); return el('button', { cls: 'pl', disabled: here, on: () => enterGarage(id) }, face(r), el('span', {}, r.n, el('small', {}, here ? 'You\'re here' : on ? 'Playing now' : 'Level ' + r.lv))) }), ...(ids.length ? [] : [el('p', {}, LB.at ? 'Nobody else has a garage yet. Invite a friend from the menu.' : 'Loading…')])) };
+  const fill = () => { if (panelKind !== 'visit') return; const ids = Object.keys(LB.all).filter(id => id !== pid).sort((a, b) => LB.all[b].up - LB.all[a].up).slice(0, 30), out = playing(); list.replaceChildren(...(GV.id !== pid ? [el('button', { on: () => enterGarage(pid) }, 'Go back to mine')] : []), ...ids.map(id => { const r = LB.all[id], here = GV.id === id, on = out.some(o => o.id === id); return el('button', { cls: 'pl', disabled: here, on: () => enterGarage(id) }, face(r), el('span', {}, r.n, el('small', {}, here ? 'You\'re here' : on ? 'Playing now' : Stars.say(r.lv)))) }), ...(ids.length ? [] : [el('p', {}, LB.at ? 'Nobody else has a garage yet. Invite a friend from the menu.' : 'Loading…')])) };
   tone(520); const list = el('div', { cls: 'list' }); show('visit', el('div', { cls: 'win' }, el('h2', {}, 'Visit a garage'), el('p', { cls: 'soft' }, 'Look around anyone\'s garage, even when they\'re not playing. Only the owner can change things.'), list, el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: hide }, 'Back')))); fill(); if (Date.now() - LB.at > 10000) readBoard().then(fill);
 }
 
@@ -1781,7 +1805,7 @@ function dartsIn(dt) {
   const turned = s.turn !== m.turn, fresh = s.seq > m.seq && s.darts.length > 0; Object.assign(m, { score: s.score, marks: s.marks, seq: s.seq, turn: s.turn, darts: s.darts, bust: s.bust, wait: s.held ? 1 : 0, was: s.was, over: s.over, win: s.win }); if (turned) dartTurn(); if (fresh) { const d = s.darts.at(-1); dartLands(d.x, d.y) }
 }
 function dartsOver() {
-  const m = DG.m, kind = DG.kind, i = DG.i, won = m.win === i, host = DG.host, boss = DG.boss, cr = Darts.cricket(m), size = m.score.length, level = DG.level, alone = !dartsLive(), paid = payFor('darts', Earn.darts(won, !alone, level, kind > 0));
+  const m = DG.m, kind = DG.kind, i = DG.i, won = m.win === i, host = DG.host, boss = DG.boss, cr = Darts.cricket(m), size = m.score.length, level = DG.level, alone = !dartsLive(), paid = payFor('darts', Earn.darts(won, !alone, level, kind > 0), { play: 'darts', won });
   const list = m.score.map((s, j) => ({ n: j === i ? P.name : dName(j), s, j })).sort((a, b) => (b.j === m.win) - (a.j === m.win) || (cr ? b.s - a.s : a.s - b.s)); clearDarts();
   show('darts', el('div', { cls: 'win' }, el('h2', {}, won ? 'You win!' : list[0].n + ' wins'), el('p', {}, Darts.KINDS[kind].n), paidLine(paid), el('div', { cls: 'items' }, ...list.map((q, n) => el('div', { cls: 'rank' + (q.j === i ? ' me' : '') }, el('span', { cls: 'n n' + (n + 1) }, n + 1), el('span', { cls: 'who' }, q.n), el('span', { cls: 'money' }, cr ? q.s + ' points' : q.s ? q.s + ' left' : 'Zero!')))),
     el('div', { cls: 'rowb' }, el('button', { on: () => { if (host) { DG.size = size; return openDarts(kind) } const o = playing().find(o => o.id === boss.id); o && o.scene === 'garage' ? joinDarts(o, true) : (hide(), toast(`${boss.name} left ${roomName()}.`)) } }, 'Play again'), alone && won && level < 2 && el('button', { cls: 'alt', on: () => { DG.size = size; DG.level = level + 1; openDarts(kind) } }, `Try ${Darts.LEVELS[level + 1].n}`), el('button', { cls: 'alt', on: dartsMenu }, 'Other games'), el('button', { cls: 'alt', on: hide }, 'Back to ' + roomName()))));
@@ -1900,7 +1924,7 @@ function poolDone(e) {
   if (e.why) { poolSay(e.why, '#ffa24d', my ? 'Put the white ball anywhere' : `${PG.opp.name} places the white ball`, 2.4); tune([220, 175], .12, 'sawtooth') } else if (e.took) { const k = Pool.group(G, PG.i) === 'a' ? 'solids' : 'stripes'; poolSay(`You're ${k}!`, '#8df08a', k === 'solids' ? '1 to 7' : '9 to 15', 2.4); tune([659, 784, 1047], .08) } else if (e.again) { poolSay(e.down.length > 1 ? `${e.down.length} balls!` : 'Nice shot!', '#8df08a', mine ? Pool.onEight(G, PG.i) ? 'Now sink the 8' : 'Go again' : next); if (mine) tune([659, 880], .07) } else poolSay(next, my ? '#ffd23e' : '#fff3d6', my && Pool.onEight(G, PG.i) ? 'Sink the 8 to win' : '', 1.4);
 }
 function poolOver() {
-  const won = PG.g.win === PG.i, o = PG.opp, paid = payFor('pool', Earn.pool(won, !o.cpu, PG.level)), host = PG.host, left = Pool.left(PG.g, won ? 1 - PG.i : PG.i).length, level = PG.level, no = PG.no; clearPool(); PG.no = no;
+  const won = PG.g.win === PG.i, o = PG.opp, paid = payFor('pool', Earn.pool(won, !o.cpu, PG.level), { play: 'pool', won }), host = PG.host, left = Pool.left(PG.g, won ? 1 - PG.i : PG.i).length, level = PG.level, no = PG.no; clearPool(); PG.no = no;
   show('pool', el('div', { cls: 'win' }, el('h2', {}, won ? 'You win!' : `${o.name} wins`), el('p', {}, `${won ? o.name + ' had' : 'You had'} ${left ? `${left} ball${left > 1 ? 's' : ''} and the 8` : 'only the 8'} left.`), paidLine(paid), el('div', { cls: 'rowb' }, el('button', { on: () => { if (o.cpu) return playPool(); if (host) return openPool(); const q = playing().find(q => q.id === o.id); q && q.scene === 'garage' ? joinPool(q, true) : (hide(), toast(o.name + ' left Coco\'s.')) } }, 'Play again'), o.cpu && won && level < 2 && el('button', { cls: 'alt', on: () => { PG.level = level + 1; playPool() } }, `Try ${Pool.LEVELS[level + 1].n}`), el('button', { cls: 'alt', on: hide }, 'Back to Coco\'s'))));
 }
 function poolPrompt() { const on = !panelKind, my = poolMine(); padShow(on); $('b2').hidden = $('b3').hidden = true; $('joy').className = my && PG.ph !== 'pow' ? '' : 'dim'; padSet('b1', PG.ph === 'hand' ? 'Place' : 'Shoot', 0, 'pool', my ? PG.ph === 'pow' ? 'go' : '' : 'dim'); setText($('bBack'), 'Leave'); $('bBack').hidden = !on; $('bBox').hidden = true; setText($('hint'), '') }
@@ -1945,7 +1969,7 @@ function slotStep(dt) {
   if (s) {
     for (let i = 0; i < 3; i++) { const e = slotStops[i], d = s.to[i] - SL.from[i], u = SL.t / e; if (u < 1) SL.pos[i] = SL.from[i] + d * u; else { const b = Math.min(1, (SL.t - e) / .22); SL.pos[i] = s.to[i] - Math.sin(b * Math.PI) * .22 * (1 - b); if (s.down === i) { s.down++; tone(120, .07, .12, 'square', 0, 60); tone(900, .03, .04, 'triangle'); App.buzz(8) } } }
     if (Math.floor(SL.t * 14) !== Math.floor((SL.t - dt) * 14) && s.down < 3) tone(330 + Math.floor(SL.t * 14) % 4 * 60, .03, .025, 'triangle');
-    if (SL.t > slotStops[2] + .25) { SL.pos = s.stops.slice(); SL.spin = null; SL.t = 0; SL.next = T + .1; if (s.n) { SL.line = s.line; SL.won = { n: 0, of: s.n, x: s.x }; tune(s.x >= 100 ? [523, 659, 784, 1047, 784, 1047, 1319, 1568] : s.x >= 10 ? [523, 659, 784, 1047] : [659, 880], .08); App.buzz(s.x >= 25 ? [60, 40, 60, 40, 120] : 25); if (s.x >= 10) for (let i = 0; i < Math.min(70, 12 + s.x); i++) SL.rain.push({ x: Math.random(), y: -Math.random() * (s.x >= 100 ? 2.5 : .8), v: .5 + Math.random() * .4, s: Math.random() * 6 }) } else SL.shown = P.coins; hud() }
+    if (SL.t > slotStops[2] + .25) { SL.pos = s.stops.slice(); SL.spin = null; SL.t = 0; SL.next = T + .1; dailyDid({ play: 'slot' }); if (s.n) { SL.line = s.line; SL.won = { n: 0, of: s.n, x: s.x }; tune(s.x >= 100 ? [523, 659, 784, 1047, 784, 1047, 1319, 1568] : s.x >= 10 ? [523, 659, 784, 1047] : [659, 880], .08); App.buzz(s.x >= 25 ? [60, 40, 60, 40, 120] : 25); if (s.x >= 10) for (let i = 0; i < Math.min(70, 12 + s.x); i++) SL.rain.push({ x: Math.random(), y: -Math.random() * (s.x >= 100 ? 2.5 : .8), v: .5 + Math.random() * .4, s: Math.random() * 6 }) } else SL.shown = P.coins; hud() }
   } else if (SL.won) { const w = SL.won, was = w.n; w.n = Math.min(w.of, Math.ceil(w.of * Math.min(1, SL.t / Math.min(3, .3 + w.x * .03)))); SL.shown = P.coins - w.of + w.n; if (w.n !== was && Math.floor(SL.t * 18) !== Math.floor((SL.t - dt) * 18)) tone(1319, .04, .035, 'square', 0, 200) }
   for (const c of SL.rain) c.y += c.v * dt; SL.rain = SL.rain.filter(c => c.y < 1.1);
 }
@@ -1986,7 +2010,7 @@ function reelStep(dt) {
     for (let i = 0; i < 5; i++) { const e = fishStops[i], u = SL.t / e; if (u < 1) SL.reels[i] = SL.from[i] + (s.to[i] - SL.from[i]) * u; else { const b = Math.min(1, (SL.t - e) / .2); SL.reels[i] = s.to[i] - Math.sin(b * Math.PI) * .2 * (1 - b); if (s.down === i) { s.down++; tone(120, .07, .12, 'square', 0, 60); tone(760 + i * 60, .03, .04, 'triangle'); App.buzz(8) } } }
     if (tick && s.down < 5) tone(330 + Math.floor(SL.t * 14) % 4 * 60, .03, .025, 'triangle');
     // k: how many times the whole bet came back. Less than the bet gets only a small sound, because it's still a loss
-    if (SL.t > fishStops[4] + .22) { SL.reels = s.stops.slice(); SL.spin = null; SL.t = 0; SL.next = T + .1; if (s.shots) { SL.game = { shots: s.shots, i: 0, t: -2.6, all: fishCost(), coins: 0, free: 0 }; [0, .35, .7].forEach(a => tone(196, .26, .12, 'sawtooth', a, 185)); App.buzz([120, 80, 120, 80, 200]) } if (s.n) { SL.line = 0; SL.wins = s.wins.sort((a, b) => b.x - a.x); SL.won = { n: 0, of: s.n, x: s.k }; tune(s.k >= 50 ? [523, 659, 784, 1047, 784, 1047, 1319, 1568] : s.k >= 5 ? [523, 659, 784, 1047] : s.k > 1 ? [659, 880] : [587], .08); App.buzz(s.k >= 20 ? [60, 40, 60, 40, 120] : 25); if (s.k >= 5) for (let i = 0; i < Math.min(70, 12 + s.k); i++) SL.rain.push({ x: Math.random(), y: -Math.random() * (s.k >= 50 ? 2.5 : .8), v: .5 + Math.random() * .4, s: Math.random() * 6 }) } else SL.shown = P.coins - SL.held; if (!SL.game) hud() }
+    if (SL.t > fishStops[4] + .22) { SL.reels = s.stops.slice(); SL.spin = null; SL.t = 0; SL.next = T + .1; dailyDid({ play: 'slot' }); if (s.shots) { SL.game = { shots: s.shots, i: 0, t: -2.6, all: fishCost(), coins: 0, free: 0 }; [0, .35, .7].forEach(a => tone(196, .26, .12, 'sawtooth', a, 185)); App.buzz([120, 80, 120, 80, 200]) } if (s.n) { SL.line = 0; SL.wins = s.wins.sort((a, b) => b.x - a.x); SL.won = { n: 0, of: s.n, x: s.k }; tune(s.k >= 50 ? [523, 659, 784, 1047, 784, 1047, 1319, 1568] : s.k >= 5 ? [523, 659, 784, 1047] : s.k > 1 ? [659, 880] : [587], .08); App.buzz(s.k >= 20 ? [60, 40, 60, 40, 120] : 25); if (s.k >= 5) for (let i = 0; i < Math.min(70, 12 + s.k); i++) SL.rain.push({ x: Math.random(), y: -Math.random() * (s.k >= 50 ? 2.5 : .8), v: .5 + Math.random() * .4, s: Math.random() * 6 }) } else SL.shown = P.coins - SL.held; if (!SL.game) hud() }
   } else if (SL.won) { const w = SL.won, was = w.n; w.n = Math.min(w.of, Math.ceil(w.of * Math.min(1, SL.t / Math.min(3, .3 + w.x * .05)))); SL.shown = P.coins - SL.held - w.of + w.n; if (w.n !== was && tick) tone(1319, .04, .035, 'square', 0, 200) }
   if (SL.game) gameStep(dt); SL.peek = clamp(SL.peek + (SL.game ? dt : -dt) * 1.8, 0, 1);
   for (const c of SL.rain) c.y += c.v * dt; SL.rain = SL.rain.filter(c => c.y < 1.1);
@@ -2117,7 +2141,7 @@ function bjMoney() {
   if (BJ.round !== t.no || BJ.paid) return;
   if (s.bet !== BJ.bet || s.hands.length > 1 && !BJ.asked.split || s.dbl.some((d, h) => d && !BJ.asked['d' + h]) || s.ins && BJ.asked.ins !== 1) return;
   const due = Blackjack.stake(s) - BJ.staked; if (due > 0) { P.coins = Math.max(0, P.coins - due); BJ.staked += due; save(); hud(); tone(900, .04, .06, 'triangle'); tone(1200, .04, .05, 'triangle', .06) }
-  if (t.ph === 5 && t.open) { const r = Blackjack.settle(s, t.dealer); BJ.paid = true; BJ.won = { ...r, at: 0 }; BJ.pend = r.back; if (r.back) { P.coins = Math.min(1e7, P.coins + r.back); save() } }
+  if (t.ph === 5 && t.open) { const r = Blackjack.settle(s, t.dealer); BJ.paid = true; BJ.won = { ...r, at: 0 }; BJ.pend = r.back; if (r.back) { P.coins = Math.min(1e7, P.coins + r.back); save() } dailyDid({ play: 'card' }); }
 }
 const bjWant = o => { const n = { bj: 'Blackjack!', win: 'You win', push: 'Tie, bet returned', lose: 'Dealer wins', bust: 'Bust' }; return n[o] };
 function bjStep(dt) {
@@ -2319,7 +2343,7 @@ function thMoney() {
   if (TH.round !== t.no && !TH.paid) { TH.paid = true; TH.staked = 0; toast('That hand ended while you were away, so what you put in is gone.', 5000) }
   if (t.ph && t.ph < 5 && TH.round !== t.no && s.in) Object.assign(TH, { round: t.no, staked: 0, paid: false, won: null, cap: Poker.BIG });
   if (TH.round !== t.no || TH.paid || s.put > TH.cap) return; const due = s.put - TH.staked; if (due > 0) { P.coins = Math.max(0, P.coins - due); TH.staked += due; save(); hud(); tone(900, .04, .06, 'triangle'); tone(1200, .04, .05, 'triangle', .06) }
-  if (t.ph === 5 && TH.res) { const back = TH.res.r.back[i]; TH.paid = true; TH.won = { n: back - s.put, got: TH.res.r.won[i], fold: s.fold, at: 0 }; TH.pend = back; if (back) { P.coins = Math.min(1e7, P.coins + back); save() } }
+  if (t.ph === 5 && TH.res) { const back = TH.res.r.back[i]; TH.paid = true; TH.won = { n: back - s.put, got: TH.res.r.won[i], fold: s.fold, at: 0 }; TH.pend = back; if (back) { P.coins = Math.min(1e7, P.coins + back); save() } if (s.put) dailyDid({ play: 'card' }); }
 }
 // a seat's two cards as I may see them: mine, or anyone's at the showdown. The one running the table is never shown the rest
 const thHole = i => { const t = TH.t, s = t.seats[i], D = Poker.DOWN; return !s?.in || s.fold && s.id !== joined ? [] : s.open && !s.cards.includes(D) ? s.cards : s.id !== joined ? [D, D] : TH.host ? s.cards : TH.mineNo === t.no && TH.mine.length ? TH.mine : [D, D] };
@@ -2450,7 +2474,7 @@ function rlBegin(n) {
   if (stake) { P.coins = Math.min(1e7, P.coins - stake + back); RL.last = new Map(RL.bets); save(); hud() } tone(240, .25, .06, 'sawtooth', 0, 90);
 }
 function rlLand() {
-  RL.ph = 2; RL.at = T; RL.hist = [RL.num, ...RL.hist].slice(0, Roulette.HIST); RL.pend = 0; hud(); const w = RL.won; tone(900, .05, .08, 'triangle'); if (!w?.stake) return;
+  RL.ph = 2; RL.at = T; RL.hist = [RL.num, ...RL.hist].slice(0, Roulette.HIST); RL.pend = 0; hud(); const w = RL.won; tone(900, .05, .08, 'triangle'); if (!w?.stake) return; dailyDid({ play: 'table' }); hud();
   if (w.n > 0) { const big = w.n >= w.stake * 8; tune(big ? [523, 659, 784, 1047, 1319] : [523, 659, 784], .08); App.buzz(big ? [60, 40, 120] : 25) } else if (w.n < 0) tune([330, 262], .12); else tone(440, .15);
 }
 function rlHost(dt) {
@@ -2583,7 +2607,7 @@ function crBegin(dice) {
   const r = crPay(CR.bets, CR.point, ...dice); Object.assign(CR, { ph: 1, at: T, dice, hold: null, tick: 0, show: was, res: { ...r, stake, was: CR.point, out: CR.point > 0 && dice[0] + dice[1] === 7 } }); if (stake) save(); hud(); tone(240, .12, .06, 'sawtooth', 0, 90);
 }
 function crLand() {
-  CR.ph = 2; CR.at = T; CR.hist = [CR.dice, ...CR.hist].slice(0, Craps.HIST); CR.show = null; hud(); const w = CR.res; tone(900, .05, .08, 'triangle'); if (!w?.stake) return;
+  CR.ph = 2; CR.at = T; CR.hist = [CR.dice, ...CR.hist].slice(0, Craps.HIST); CR.show = null; hud(); const w = CR.res; tone(900, .05, .08, 'triangle'); if (!w?.stake) return; dailyDid({ play: 'table' }); hud();
   if (w.net > 0) { const big = w.net >= w.stake * 3 || w.was && !w.point; tune(big ? [523, 659, 784, 1047, 1319] : [523, 659, 784], .08); App.buzz(big ? [60, 40, 120] : 25) } else if (w.net < 0) tune([330, 262], .12); else tone(440, .15);
 }
 function crHost(dt) {
@@ -2747,7 +2771,7 @@ function pwGuest(dt) {
 function pwMoney() {
   const t = PW.t, s = pwMe(); if (!s) return; if (PW.round !== t.no && !PW.paid) { PW.paid = true; PW.staked = 0; toast('That hand ended while you were away, so its bet is gone.', 5000) }
   if (t.ph === 1 && PW.round !== t.no && s.cards.length && s.bet && s.bet === PW.bet && PW.ready === t.no) { Object.assign(PW, { round: t.no, staked: s.bet, paid: false, won: null }); P.coins = Math.max(0, P.coins - s.bet); save(); hud(); tone(900, .04, .06, 'triangle'); tone(1200, .04, .05, 'triangle', .06) }
-  if (PW.round !== t.no || PW.paid || t.ph !== 2 || !t.dealer.length) return; const r = PaiGow.settle({ ...s, bet: PW.staked }, t); PW.paid = true; PW.won = { ...r, at: 0 }; PW.pend = r.back; if (r.back) { P.coins = Math.min(1e7, P.coins + r.back); save() }
+  if (PW.round !== t.no || PW.paid || t.ph !== 2 || !t.dealer.length) return; const r = PaiGow.settle({ ...s, bet: PW.staked }, t); PW.paid = true; PW.won = { ...r, at: 0 }; PW.pend = r.back; if (r.back) { P.coins = Math.min(1e7, P.coins + r.back); save() } dailyDid({ play: 'card' });
 }
 function pwStep(dt) {
   PW.host ? pwHost(dt) : pwGuest(dt); const t = PW.t; if (!t) return; if (PW.no !== t.no || PW.ph !== t.ph) { if (t.ph === 1) { PW.pick = []; PW.tock = 0 } if (t.ph === 2) tone(520, .06, .06, 'triangle'); PW.no = t.no; PW.ph = t.ph; PW.phAt = T }
@@ -2848,7 +2872,7 @@ function drawPark(dt) {
     if (e.k === 'trick') { tune([523, 659, 784, 1047].slice(0, 2 + Math.min(2, e.m - 1)), .07); App.buzz(25); PK.pops.push({ t: 0, n: e.n + (e.clean ? ', perfect!' : ''), p: '+' + fine(e.p), c: '#ffd23e' }) }
     if (e.k === 'done') { tune([523, 659, 784, 1047, 1319], .09); PK.out = 1.6 }
   }
-  if (PK.out > 0 && (PK.out -= dt) <= 0) { const end = { score: s.score, tricks: s.tricks, falls: s.falls, best: s.best, was: myTrick(), paid: payFor('tricks', Earn.tricks(s.score)) }; if (s.score) onBoard(b => { const r = Board.trick(b, s.score, Date.now()); saveBoard(); for (const m of r.got) toast('Achievement: ' + m.n + '!', 5000) }); parkScreen(end) }
+  if (PK.out > 0 && (PK.out -= dt) <= 0) { const end = { score: s.score, tricks: s.tricks, falls: s.falls, best: s.best, was: myTrick(), paid: payFor('tricks', Earn.tricks(s.score), { score: s.score }) }; if (s.score) onBoard(b => { const r = Board.trick(b, s.score, Date.now()); saveBoard(); for (const m of r.got) toast('Achievement: ' + m.n + '!', 5000) }); parkScreen(end) }
   const cam = s.x - VW * (VW < 500 ? .26 : .3) / z, high = Math.max(0, (s.h + 120) * z - base + 110); PK.lift = lerp(PK.lift, high, Math.min(1, dt * 6)); const lift = PK.lift, X = x => (x - cam) * z, Y = h => base + lift - h * z;
   Tricks.draw({ pics: { strip: IMG.park, sky: IMG.parksky, ramps: IMG.ramps }, q: g, W: VW, Hh: VH, base, z, cam, lift, T, skin: { ...Season.now.trees, lawn: Season.id === 'fall' ? '#4f9a3f' : Season.now.ground, ...(Season.id === 'winter' ? { winter: 1, sky: ['#7fa6cc', '#a3c0dc', '#c4d8ea', '#e4eef6'] } : {}) }, words: (t, x, y, k) => text(t, x, y, k) }); falling(cam * z * .35);
   for (const o of playing()) if (o.scene === 'park') { const q = smooth(o, dt); q.tx = q.tx == null || Math.abs(q.tx - o.tx) > 400 ? o.tx : lerp(q.tx, o.tx, Math.min(1, dt * 9)); q.ty = q.ty == null || Math.abs(q.ty - o.ty) > 300 ? o.ty : lerp(q.ty, o.ty, Math.min(1, dt * 12)); const x = X(q.tx); if (x < -80 || x > VW + 80) continue; g.globalAlpha = .6; stunt(o.av, x, Y(q.ty), o.tr, o.ts, q.tx / 16, z, { paint: o.paint, look: o.look }); g.globalAlpha = 1; tag(o.av, o.name + (o.tp ? ' ' + fine(o.tp) : ''), x, Y(q.ty) - 104 * z, 15, AVATARS[o.av].c, -1); bubble(o.id, x, Y(q.ty) - 118 * z) }
@@ -2948,7 +2972,7 @@ function golfPrompt() {
 }
 function golfDone() {
   const s = GF.s, n = Golf.total(s), was = myGolf(), day = today1(), team = s.team; let coins = 0, xp = 0;      // a scramble isn't my own score, so it earns the day's coins but isn't a best round
-  delete P.equip.gbest; if (P.equip.golf !== day) { P.equip.golf = day; coins = Daily.bonus(P.lvl); P.coins += coins; xp = 10 + 2 * P.lvl; gainXp(xp) }
+  delete P.equip.gbest; if (P.equip.golf !== day) { P.equip.golf = day; coins = Earn.coins(P.lvl); P.coins += coins; xp = 10 + 2 * P.lvl; gainXp(xp) }
   if (!team) onBoard(b => { const r = Board.golf(b, n, Date.now()); saveBoard(); for (const m of r.got) toast('Achievement: ' + m.n + '!', 5000) }); const prize = Golf.prize(n, P.lvl, team); P.coins += prize; GF.end = { n, was, coins, prize, xp, won: GF.coins || 0, paid: payFor('golf', Earn.golf(n, Golf.PAR)) }; hud(); save(); golfScreen();
 }
 // what friends see: the match I'm in, which hole, where I'm standing, my ball, what I'm doing and my score
@@ -2981,7 +3005,7 @@ function drawGolf(dt) {
     if (e.k === 'boost') { tune([392, 523, 659, 880, 1175], .04); App.buzz([20, 20, 60]); golfSay('Boost!', '#c884ff') }
     if (e.k === 'coin' || e.k === 'near') { const n = Math.ceil((e.k === 'near' ? 4 + P.lvl * .4 : 1 + P.lvl * .1) * (Golf.wild(s) === 'gold' ? 3 : 1)); GF.coins = (GF.coins || 0) + n; P.coins += n; hud(); save(); if (e.k === 'coin') { tone(1319, .05, .08, 'square'); tone(1760, .12, .08, 'square', .05); if (GF.got?.t > T - 1.5) GF.got.n += n; else GF.got = { n }; GF.got.t = T; golfSay(`+${GF.got.n} coins`, '#ffd23e') } else { tune([784, 988, 1319], .07); golfSay('In the ring!', '#8df08a', `+${n} coins`) } }
     if (e.k === 'water') { tone(500, .4, .09, 'sine', 0, 120); App.buzz([30, 30, 60]); golfSay({ volcano: 'Into the lava!', candy: 'Into the chocolate!' }[Golf.world(s)] || 'Splash!', '#8fd0ff', 'One more stroke') } if (e.k === 'woods') golfSay('Lost in the woods', '#fff3d6', 'Free drop');
-    if (e.k === 'in') { tone(260, .08, .1, 'square'); const d = e.n - e.par, won = Golf.pay(e.n, e.par, P.lvl, s.team) * (Golf.wild(s) === 'gold' ? 3 : 1); GF.won = won; if (d < 0) GF.party = { t: T, big: d < -1 || e.n === 1 }; if (won) { GF.coins = (GF.coins || 0) + won; P.coins += won; hud(); save() } tune(d < 0 || e.n === 1 ? [523, 659, 784, 1047, 1319] : d === 0 ? [523, 659, 784] : [440, 392], .09); if (d <= 0) App.buzz([30, 30, 60]); if (e.n === 1 && !s.by) onBoard(b => { Board.add(b, 'ace'); const got = Board.check(b, Date.now()); saveBoard(); for (const m of got) toast('Achievement: ' + m.n + '!', 5000) }) }
+    if (e.k === 'in') { tone(260, .08, .1, 'square'); const d = e.n - e.par, won = Golf.pay(e.n, e.par, P.lvl, s.team) * (Golf.wild(s) === 'gold' ? 3 : 1); GF.won = won; if (d < 0) GF.party = { t: T, big: d < -1 || e.n === 1 }; if (won) { GF.coins = (GF.coins || 0) + won; P.coins += won; hud(); save() } if (d <= 0) { dailyDid({ par: 1 }); hud() } tune(d < 0 || e.n === 1 ? [523, 659, 784, 1047, 1319] : d === 0 ? [523, 659, 784] : [440, 392], .09); if (d <= 0) App.buzz([30, 30, 60]); if (e.n === 1 && !s.by) onBoard(b => { Board.add(b, 'ace'); const got = Board.check(b, Date.now()); saveBoard(); for (const m of got) toast('Achievement: ' + m.n + '!', 5000) }) }
     if (e.k === 'up') { GF.won = 0; tune([392, 330], .12) } if (e.k === 'done') golfDone();
   }
   const pals = golfPals(s, dt), [bx, by] = Golf.draw({ q: g, s, cam: GF.cam, VW, VH, T, dt, season: Season.id, words: text, others: pals, me: (x, y, k, up) => { Golf.golfer(g, spr, P.av, x, y, k, ...Golf.act(s), s.club, { look: lookNo(), up }); bubble(pid, x - Golf.REACH * k, y - 190 * k) }, top, foot }); if (Golf.world(s) === 'home') { calm = [[bx, by, 80], [bx + 96, by - 34, 120]]; falling(GF.cam.a * 300, 0); calm = [] } party();
@@ -3175,7 +3199,7 @@ function courtEvent(e) {
   if (e.k === 'win') { HC.end = T + 2.2; us ? tune([523, 659, 784, 1047, 1319], .1) : tune([392, 330, 262], .14); says(HC.duo && !m.kind ? us ? 'Your team wins!' : 'They win' : my ? 'You win!' : n + ' wins', c, 3) }
 }
 function courtOver() {
-  const m = HC.m, kind = HC.kind, me2 = Hoops.side(m, HC.i), won = m.win === me2, f = HC.foe, lv = HC.level, sc = `${m.score[me2]} to ${m.score[1 - me2]}`, duo = HC.duo && { host: HC.host, boss: HC.boss, list: kind && m.p.map((_, i) => [i === HC.i ? P.name : nameOf(i), m.score[i], i]).sort((a, b) => (b[2] === m.win) - (a[2] === m.win) || (kind === 2 ? a[1] - b[1] : b[1] - a[1])), mate: nameOf(Hoops.mate(m, HC.i)), them: them() }, paid = payFor('court', Earn.court(won, online(), lv, kind === 2 || m.score[me2] > 0)); HC.last = HC.i; shootAround();
+  const m = HC.m, kind = HC.kind, me2 = Hoops.side(m, HC.i), won = m.win === me2, f = HC.foe, lv = HC.level, sc = `${m.score[me2]} to ${m.score[1 - me2]}`, duo = HC.duo && { host: HC.host, boss: HC.boss, list: kind && m.p.map((_, i) => [i === HC.i ? P.name : nameOf(i), m.score[i], i]).sort((a, b) => (b[2] === m.win) - (a[2] === m.win) || (kind === 2 ? a[1] - b[1] : b[1] - a[1])), mate: nameOf(Hoops.mate(m, HC.i)), them: them() }, paid = payFor('court', Earn.court(won, online(), lv, kind === 2 || m.score[me2] > 0), { play: 'court', won }); HC.last = HC.i; shootAround();
   if (duo) return show('court', el('div', { cls: 'win' }, el('h2', {}, kind ? won ? 'You win!' : duo.list[0][0] + ' wins' : won ? 'Your team wins!' : 'They win'), kind ? el('div', { cls: 'items' }, ...duo.list.map((q, i) => el('div', { cls: 'rank' + (q[2] === HC.last ? ' me' : '') }, el('span', { cls: 'n n' + (i + 1) }, i + 1), el('span', { cls: 'who' }, q[0]), el('span', { cls: 'money' }, kind === 2 ? Hoops.WORD.slice(0, q[1]) || 'No letters' : q[1])))) : el('p', {}, `You and ${duo.mate} against ${duo.them}. The score was ${sc}.`), paidLine(paid),
     el('div', { cls: 'rowb' }, el('button', { on: () => { if (duo.host) return openDuo(kind); const o = playing().find(o => o.id === duo.boss.id); o ? joinDuo(o, true, kind) : (hide(), toast(duo.boss.name + ' stopped playing.')) } }, 'Play again'), el('button', { cls: 'alt', on: hide }, 'Free shooting'), el('button', { cls: 'alt', on: courtMenu }, 'Other games'))));
   show('court', el('div', { cls: 'win' }, el('h2', {}, won ? 'You win!' : (f ? f.name : 'Computer') + ' wins'), el('p', {}, `The score was ${sc}.`), paidLine(paid),
@@ -3353,7 +3377,7 @@ function frame(ms) {
   if (fade > 0) { g.globalAlpha = Math.min(1, fade * 1.4); g.fillStyle = '#141224'; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; fade -= dt * 1.7 }
   if (scene !== 'lake') me.sx = null;
   if ((slowT += dt) > .12) { slowT = 0; { const os = playing().filter(nearMe); lonely = !os.length; oldPage = os.some(o => !o.sv) } App.fit(); mini(); prompt(); invites(); golfStep(); dartInvites(); poolInvites(); bjInvites(); thInvites(); rlInvites(); crInvites(); pwInvites(); wonStep(); garageStep(); findStep(); errandStep(); skyStep(); emoteStep(); if (later.length && F.st !== 'yay' && !panelKind) for (const q of later.splice(0)) toast(...q); newsStep(); raftStep(); teamStep(); cupStep(); crowd(); listen() }
-  Net.share({ far: lonely, old: oldPage, calm: scene === 'garage' && !DG.m && !PG.g && !BJ.t && !TH.t && !RL.on && !CR.on && !PW.t || scene === 'lake' && !F.giant && !F.help && !TF.st, sv: 1, sx: scene === 'ride' && !me.cap ? Math.round(me.vx) : 0, sy: scene === 'ride' && !me.cap ? Math.round(me.vy) : 0, id: pid, n: P.name, a: P.av, l: P.lvl, j: joined, ...(me.cap ? { x: place().off[0], y: place().off[1], d: 'side', f: false, m: false } : { x: Math.round(me.x * 10) / 10, y: Math.round(me.y * 10) / 10, d: me.dir, f: me.flip, m: me.mv }), s: scene, wx: Math.round((GV ? GV.x : me.wx) || 0), gh: GV ? Garage.door(GV.id) : 0, yu: GV ? Math.round(GV.z) : 0, yv: GV ? GV.v : 0, st: GV ? GV.go ? 'walk' : 'idle' : F.walk ? 'walk' : F.st, c: Math.round(out() * 50) / 50, h: held, fx: GV ? GV.dir : F.walk ? F.walk : F.snag ? F.snag.fx : F.st === 'fight' ? Math.round(F.fx * 10) / 10 : F.st === 'lure' || F.st === 'bite' && luring() ? Math.round(F.lx * 20) / 20 : 0, bt: GEAR.bait.items.indexOf(eq('bait')),
+  Net.share({ far: lonely, old: oldPage, calm: scene === 'garage' && !DG.m && !PG.g && !BJ.t && !TH.t && !RL.on && !CR.on && !PW.t || scene === 'lake' && !F.giant && !F.help && !TF.st, sv: 1, sx: scene === 'ride' && !me.cap ? Math.round(me.vx) : 0, sy: scene === 'ride' && !me.cap ? Math.round(me.vy) : 0, id: pid, n: P.name, a: P.av, l: Stars.whole(P), j: joined, ...(me.cap ? { x: place().off[0], y: place().off[1], d: 'side', f: false, m: false } : { x: Math.round(me.x * 10) / 10, y: Math.round(me.y * 10) / 10, d: me.dir, f: me.flip, m: me.mv }), s: scene, wx: Math.round((GV ? GV.x : me.wx) || 0), gh: GV ? Garage.door(GV.id) : 0, yu: GV ? Math.round(GV.z) : 0, yv: GV ? GV.v : 0, st: GV ? GV.go ? 'walk' : 'idle' : F.walk ? 'walk' : F.st, c: Math.round(out() * 50) / 50, h: held, fx: GV ? GV.dir : F.walk ? F.walk : F.snag ? F.snag.fx : F.st === 'fight' ? Math.round(F.fx * 10) / 10 : F.st === 'lure' || F.st === 'bite' && luring() ? Math.round(F.lx * 20) / 20 : 0, bt: GEAR.bait.items.indexOf(eq('bait')),
     b: F.st === 'fight' ? Math.round((F.run ? .75 : .3 + F.ten / 300) * 100) / 100 : 0, p: GEAR.pole.items.indexOf(eq('pole')), re: GEAR.reel.items.indexOf(eq('reel')), nc: catches, fi: lastFish?.k ?? null, lb: lastFish?.lb ?? 0, fp: lastFish?.at || 0, mp: here, bo: me.boat, bc: me.cap, bk: me.seat, ...teamOut(), ct: C?.at || 0, ck: C?.k || 0, cs: C?.s || 0, em: said.get(pid)?.n || 0, et: emoted, pa: paintNo(), ha: hatNo(), yw: Math.floor(lookNo() / 32), la: +has('lantern'), rt: R?.at || 0, rc: R?.c || 0, rp: R?.gate || 0, rf: R?.done || 0, ...courtOut(), ...dartsOut(), ...poolOut(), ...bjOut(), ...thOut(), ...rlOut(), ...crOut(), ...pwOut(), ...(PK ? { tx: Math.round(PK.s.x), ty: Math.round(PK.s.h), tr: Math.round(PK.s.a * 20) / 20, ts: Math.round((PK.s.left > 0 ? 1 - PK.s.left % 1 : 0) * 20) / 20, tp: PK.s.score } : {}), ...golfOut() }, ms);
 }
 // can this player see me move? If nobody can, I share less often, which saves everyone data
@@ -3410,6 +3434,6 @@ async function start() {
   } catch {}
   Net.quit(); Store.signOut();
 }
-window.GG = { get T() { return T }, PW, openPW, joinPW, leavePW, pwPress, pwChip, pwMenu, CR, openCR, joinCR, leaveCR, crPress, crChip, crPut, crMenu, RL, openRL, joinRL, leaveRL, rlPress, rlChip, rlPut, rlMenu, TH, openTH, joinTH, leaveTH, thPress, thChip, thMenu, BJ, openBJ, joinBJ, leaveBJ, bjPress, bjChip, bjMenu, SL, openSlots, fishLines, fishBet, slotPull, DG, PG, playPool, openPool, poolMenu, openDarts, playDarts, throwDart, leaveDarts, dartsMenu, eq, lucky, mid, lake, get VW() { return VW }, get GF() { return GF }, enterGolf, runGolf, golfScreen, tankScreen, shareGarage, lives, talk, errands, errand, folkNear, lostAt, errandStep, pickFish, myth, PL: PLACES, IMG, goTo,  hide, me, spr, courtPose, F, HC, courtOut, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, get GV() { return GV }, enterGarage, get PK() { return PK }, finds, reachable, findStep, enterPark, runTricks, save, goTo, gainXp, fishPress, land, near, depth, lives, helpOut, TF, shove, tieUp, getOn, riders, rafts, myRaft, Boat,  dailyHit, get C() { return C }, get R() { return R }, FISH, open, playing };   // for testing in the console
+window.GG = { get T() { return T }, dailyDid, PW, openPW, joinPW, leavePW, pwPress, pwChip, pwMenu, CR, openCR, joinCR, leaveCR, crPress, crChip, crPut, crMenu, RL, openRL, joinRL, leaveRL, rlPress, rlChip, rlPut, rlMenu, TH, openTH, joinTH, leaveTH, thPress, thChip, thMenu, BJ, openBJ, joinBJ, leaveBJ, bjPress, bjChip, bjMenu, SL, openSlots, fishLines, fishBet, slotPull, DG, PG, playPool, openPool, poolMenu, openDarts, playDarts, throwDart, leaveDarts, dartsMenu, eq, lucky, mid, lake, get VW() { return VW }, get GF() { return GF }, enterGolf, runGolf, golfScreen, tankScreen, shareGarage, lives, talk, errands, errand, folkNear, lostAt, errandStep, pickFish, myth, PL: PLACES, IMG, goTo,  hide, me, spr, courtPose, F, HC, courtOut, LB, get P() { return P }, get scene() { return scene }, get here() { return here }, get GV() { return GV }, enterGarage, get PK() { return PK }, finds, reachable, findStep, enterPark, runTricks, save, goTo, gainXp, fishPress, land, near, depth, lives, helpOut, TF, shove, tieUp, getOn, riders, rafts, myRaft, Boat,  dailyHit, get C() { return C }, get R() { return R }, FISH, open, playing };   // for testing in the console
 start();
 }

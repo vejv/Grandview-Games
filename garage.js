@@ -35,6 +35,7 @@ function bike(av, paint, im) {
     const k = av === 'cj' ? 'ebike' : 'bike', [X, Y, w, h] = FURNISH[k], [FX, FY] = FURNISH[k + 'f'], c = document.createElement('canvas'), f = document.createElement('canvas'), q = c.getContext('2d'), r = f.getContext('2d'); c.width = f.width = w; c.height = f.height = h; q.drawImage(im, X, Y, w, h, 0, 0, w, h);
     let col = PAINTS[paint - 1]?.c || ({ cj: '', cole: '#4a34d8', erick: '#ffc21e' }[av] ?? '#3b6fc4'); if (!col) return c;
     if (col === 'rainbow') { col = r.createLinearGradient(w * .2, 0, w * .82, 0); for (let i = 0; i < 7; i++) col.addColorStop(i / 6, `hsl(${i * 50} 95% 60%)`) }
+    if (Array.isArray(col)) { const l = col; col = r.createLinearGradient(w * .2, 0, w * .82, 0); l.forEach((k, i) => col.addColorStop(i / (l.length - 1), k)) }
     r.fillStyle = col; r.fillRect(0, 0, w, h); r.globalCompositeOperation = 'multiply'; r.drawImage(im, FX, FY, w, h, 0, 0, w, h); r.globalCompositeOperation = 'destination-in'; r.drawImage(im, FX, FY, w, h, 0, 0, w, h); q.drawImage(f, 0, 0); return c;
   })();
 }

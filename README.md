@@ -22,14 +22,15 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | `boat.js` | Boats: what's for sale, how deep the water is, and how a boat is drawn. Fish marked `at: 3` in `catalog.js` live only in Autumn Lake, and those with `boat: 1` only in its deep water. Those with `night: 1` bite only after dark, and `lamp: 1` only by a lantern. |
 | `cover-art.js` | Where the cover pictures sit in `img/cover.webp`. |
 | `board.js` | Leader Board: points, time periods, fun awards and achievements. |
-| `daily.js` | Daily challenges: which three a player gets, how catches count toward them, what they pay. |
+| `daily.js` | Daily challenges: which three a player gets, what counts toward them (catches, and finished games through `dailyDid` in `game.js`), what they pay, and the days in a row. |
+| `stars.js` | Stars for XP earned at the last level, and the gifts at levels that open nothing else. The prizes are the pieces marked `gift` or `star` in `wardrobe.js` and `looks.js`. |
 | `earn.js` | What races, the bike park, basketball, darts and golf pay in coins and XP, and how many a day pay in full. Neighbors' pay is in `neighbors.js`. |
 | `cup.js` | Fishing tournaments: scoring, standings, and what is accepted from other players. Any player starts one, the rest join, and the winner's trophies are on the Leader Board. |
 | `race.js` | Bike races: the courses, who is ahead, and the shortest time that can be honest. |
 | `sky.js` | Time of day and weather, from the shared clock, and which fish bite more in each. A day takes 30 minutes. |
 | `sound.js` | The tune for each place, written out as notes, plus splashes, reel clicks, crowds and the mute button. Nothing is recorded: it is all made as the game runs. |
 | `wardrobe.js` | The riders and their clothes: every top, pair of pants, shoes and glasses with its price and level, what each rider starts in, and how a rider's picture is put together from pieces. Everyone shares one body. Add a new piece at the end of its list, because players' pages tell each other its place in the list. Coach Abbott sells them all in the Market. |
-| `wearart.js`, `img/wear/` | Erick's avatar and wardrobe art, one sheet for each piece and head, and where each pose is on them. Made by `wardrobe.py`, the bikes by `wearbikes.py` and the shop's small pictures by `wearicons.py`. |
+| `wearart.js`, `img/wear/` | Erick's avatar and wardrobe art, one sheet for each piece and head, and where each pose is on them. Made by `wardrobe.py`, the bikes by `wearbikes.py` and the shop's small pictures by `wearicons.py`. The prizes in other colors are made after those by `prizewear.py`. |
 | `looks.js` | Hats, bike colors and the trophy wall. `TITLES` gives a player a title by name. `CREATOR` is the one player who can ride as Erick, on the gold bike; `database.rules.json` holds the same id. |
 | `rooms.js` | Rooms to walk in: how one is seen, what's solid, and what's within reach. The garage (`garage.js`), Coco's (`pool.js`) and the Market (at the end of this file) are each a table for it, described at its top. To move something, change its place there. Walking and the buttons are under "garages, and the rooms to walk in" in `game.js`: `USE` says what each spot does. |
 | `garage.js` | Garages: what can go in them, how they're shared, and the room as a table for `rooms.js`. The windows are in `game.js`. |

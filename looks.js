@@ -9,7 +9,9 @@ const titleOf = (name, av) => { const k = String(name).normalize('NFKC').replace
 const PAINTS = [
   { id: 'p-red', name: 'Fire Red', cost: 120, c: '#ff3b3b' }, { id: 'p-orange', name: 'Pumpkin Orange', cost: 120, c: '#ff8f2b' }, { id: 'p-yellow', name: 'School Bus Yellow', cost: 120, c: '#ffd92e' }, { id: 'p-lime', name: 'Lime Green', cost: 150, c: '#7dea3c' },
   { id: 'p-green', name: 'Forest Green', cost: 150, c: '#2fae5a' }, { id: 'p-teal', name: 'Lake Teal', cost: 150, c: '#2fd3e0' }, { id: 'p-blue', name: 'Royal Blue', cost: 150, c: '#3f78ff' }, { id: 'p-purple', name: 'Grape Purple', cost: 200, c: '#a657ff' },
-  { id: 'p-pink', name: 'Bubblegum Pink', cost: 200, c: '#ff7ac8' }, { id: 'p-white', name: 'Snow White', cost: 250, c: '#ffffff' }, { id: 'p-gold', name: 'Solid Gold', cost: 1500, c: '#ffc61a' }, { id: 'p-rainbow', name: 'Rainbow', cost: 2500, c: 'rainbow' }
+  { id: 'p-pink', name: 'Bubblegum Pink', cost: 200, c: '#ff7ac8' }, { id: 'p-white', name: 'Snow White', cost: 250, c: '#ffffff' }, { id: 'p-gold', name: 'Solid Gold', cost: 1500, c: '#ffc61a' }, { id: 'p-rainbow', name: 'Rainbow', cost: 2500, c: 'rainbow' },
+  // won with stars, see stars.js. More than one color goes along the bike. The garage has room to share 14 colors and 14 hats (gar2 in garage.js), so another color needs more room there first
+  { id: 'p-aurora', name: 'Northern Lights', cost: 0, star: 1, c: ['#2bf5a0', '#19d3d3', '#3f78ff', '#a657ff'] }, { id: 'p-galaxy', name: 'Galaxy', cost: 0, star: 5, c: ['#ff5ad2', '#8a3cff', '#2f3cff', '#19c8ff', '#ff5ad2'] }
 ];
 // f: the hat's file in img/wear, see wardrobe.js. free: everyone has it. New ones go last, because the others hear a hat's place in this list
 const HATS = [
