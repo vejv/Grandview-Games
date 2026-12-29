@@ -272,7 +272,7 @@ async function enter(id, d, err, resume) {
   P = Object.assign(freshPlayer(d.name), JSON.parse(JSON.stringify(d))); P.equip = Object.assign(freshPlayer('').equip, d.equip); if (!d.equip?.t0) delete P.equip.t0; if (!d.equip?.old) P.equip.old = String(P.lvl); P.av = riderOf(P.av, id); if (id === CREATOR) everything(); fixPack(!d.equip?.box);
   const log = JSON.parse(JSON.stringify(P.log)); sess = P.sess = resume || uid(); if (!resume) P.turn = (P.turn || 0) + 1;   // the rules let only the newest turn save
   joined = Net.now(); Net.begin(sess);      // the server's clock: the rules refuse a made-up time
-  const mine = sess; Promise.resolve(save()).then(() => { if (sess === mine) { Store.watch(id, mine); joinBoard(log) } }); remember();
+  const mine = sess; Promise.resolve(save()).then(() => { if (sess === mine) { Store.watch(id, mine); Store.watchWon(id); WON.at = T + 6; joinBoard(log) } }); remember();
   { const S = Season.of(Board.when(Date.now()).id.d), k = 'gg-season', v = S + new Date().getFullYear(); try { if (localStorage.getItem(k) !== v) { localStorage.setItem(k, v); setTimeout(() => P && toast(Season.LIST[S].hello, 8000), 2500) } } catch {} }
   if (!P.equip.santa) { P.equip.santa = '1'; save(); setTimeout(() => P && toast('You got a Santa hat! Put it on at the clothes counter in the Market.', 9000), 4000) }      // Erick's present to every player, said once
   ['pondmap', 'pondback', 'pondbank', 'covemap', 'coveback', 'covebank', 'autumnmap', 'autumnback', 'autumnbank', 'heritagemap', 'heritageback', 'back', 'cover'].forEach((n, i) => setTimeout(() => IMG[n], 3000 + i * 600));      // paint the season onto the rest while nothing much is happening
@@ -282,7 +282,7 @@ async function enter(id, d, err, resume) {
   if (d.sess) toast(P.bucket.length ? 'Welcome back, ' + P.name + '!' : 'Ride to Grandview Pond and catch some fish, ' + P.name + '!', 4500);
   return true;
 }
-function leave(msg, cls = 'err') { if (P) remember(); Net.quit(); Store.signOut(); P = null; pid = sess = null; LB.me = null; LB.log = null; LB.wait = []; titleScreen(); if (msg) panel.querySelector('.win')?.prepend(el('p', { cls }, msg)) }
+function leave(msg, cls = 'err') { if (P) { remember(); if (TH.t) clearTH() } Net.quit(); Store.signOut(); P = null; pid = sess = null; LB.me = null; LB.log = null; LB.wait = []; titleScreen(); if (msg) panel.querySelector('.win')?.prepend(el('p', { cls }, msg)) }
 Store.onChange = () => { if (scene === 'title' && dressed) titleScreen() };
 // the same player started somewhere else: stop here, so two devices can't overwrite each other
 Store.onKick = () => { if (P) { Store.drop(); leave('You started playing on another device, so this one stopped. Your progress is safe there.') } };
@@ -2192,7 +2192,7 @@ function bjInvites() { if (BJ.t && (scene !== 'garage' || !atCoco())) clearBJ();
 // ---------- Texas Hold'em at Coco's ----------
 // poker.js has the rules, the computer players, the pictures and how hidden cards stay hidden. As at blackjack, whoever sits down first runs the table, friends share their choices, and everyone's own page
 // takes and pays their own coins, never more than they chose to put in. You play with your own coins, up to Poker.TOP a hand. If the one running it leaves, bets go back and the next friend runs it
-const TH = { t: null, host: true, boss: null, room: 0, cpu: false, seat: 0, key: null, safe: new Map(), hid: [], mine: [], mineFor: '', purse: {}, bid: 0, sure: 0, away: false, slow: 0, cap: 0, round: 0, staked: 0, paid: true, pend: 0, won: null, wait: 0, clock: 0, gone: new Map(), lost: 0, at: 0, step: 0, stepAt: 0, cards: new Map(), land: 0, hit: [], pose: 'rest', out: [0, 0, 0], bets: [], flew: [], ph: 0, res: null };
+const TH = { t: null, host: true, boss: null, room: 0, cpu: false, seat: 0, key: null, safe: new Map(), hid: [], mine: [], mineFor: '', purse: {}, wins: {}, bid: 0, sure: 0, away: false, slow: 0, cap: 0, round: 0, staked: 0, paid: true, pend: 0, won: null, wait: 0, clock: 0, gone: new Map(), lost: 0, at: 0, step: 0, stepAt: 0, cards: new Map(), land: 0, hit: [], pose: 'rest', out: [0, 0, 0], bets: [], flew: [], ph: 0, res: null };
 const thOn = () => scene === 'garage' && !!TH.t, thTable = o => o.scene === 'garage' && o.th.ph === 1 && o.th.room === o.joined, thMe = () => TH.t?.seats.find(s => s?.id === joined), thLive = () => !!TH.t?.seats.some(s => bjHuman(s) && s.id !== joined), thFull = t => t.seats.every(s => bjHuman(s) && s.id !== joined);
 const thLanded = () => T > TH.land + .12, thMyTurn = () => thOn() && thLanded() && TH.t.turn >= 0 && TH.t.seats[TH.t.turn]?.id === joined && TH.out[0] !== TH.t.step && TH.round === TH.t.no, thList = () => playing().filter(thTable).map(o => o.id + thFull(o.th.t)).join();
 const cardsOn = () => bjOn() || thOn(), cardPress = n => thOn() ? thPress(n) : bjPress(n), cardChip = i => thOn() ? thChip(i) : bjChip(i), leaveCards = () => thOn() ? leaveTH() : leaveBJ();
@@ -2204,19 +2204,43 @@ function thMenu() {
 const THORDER = [['Straight flush', 'five in a row, all one suit'], ['Four of a kind', ''], ['Full house', 'three of one and two of another'], ['Flush', 'five of one suit'], ['Straight', 'five in a row'], ['Three of a kind', ''], ['Two pair', ''], ['Pair', ''], ['High card', 'when nobody has any of these']];
 const thRules = () => [el('h3', {}, 'What beats what'), el('ol', { cls: 'beats' }, ...THORDER.map(([a, b]) => el('li', {}, a, b && el('small', {}, b)))), el('h3', {}, 'How to play'), el('p', { cls: 'soft' }, 'Everyone gets two cards only they can see. Five more go face up in the middle for everyone: three, then one, then one. The best five cards out of your seven win the pot.'),
   el('p', { cls: 'soft' }, `You bet before and after each time cards come out. Check costs nothing, Call matches the bet, and Raise makes it bigger: tap the chips to pick how much. Fold gives up the hand. If everyone else folds, you win without showing your cards. Two players start each hand by putting in ${Poker.SMALL} and ${Poker.BIG}, and the D shows whose turn it is to go last.`),
-  el('p', { cls: 'soft' }, `You play with your own coins, at most ${Poker.TOP} a hand. If you go all in with less than the others, you can only win that much from each of them. Leaving in the middle of a hand gives up what you put in. Everyone\'s cards are shuffled the same way, and the computer players can\'t see yours. These are game coins, and they can\'t be bought or cashed in.`)];
+  el('p', { cls: 'soft' }, `You play with your own coins, at most ${Poker.TOP} a hand. If you go all in with less than the others, you can only win that much from each of them. Leaving in the middle of a hand gives up what you put in. Everyone\'s cards are shuffled the same way, and the computer players can\'t see yours. A computer player with the name of a real player who isn\'t playing right now plays for them: they keep what it wins at your table, and never lose anything. These are game coins, and they can\'t be bought or cashed in.`)];
 const thHelp = () => { if (panelKind || !thOn()) return; tone(520); show('poker', el('div', { cls: 'win' }, el('h2', {}, 'Texas Hold\'em'), ...thRules(), el('div', { cls: 'rowb' }, el('button', { on: hide }, 'Back to the table')))) };
 function thSit(t, o) {                                      // o: the friend who runs the table, or nobody when I do
-  clearPool(); clearDarts(); Object.assign(TH, { t, host: !o, boss: o ? { id: o.id, name: o.name } : null, room: o ? o.joined : joined, key: null, safe: new Map(), hid: [], mine: [], mineFor: '', purse: {}, bid: 0, sure: 0, away: false, slow: 0, cap: 0, round: 0, staked: 0, paid: true, pend: 0, won: null, wait: 1, clock: 0, gone: new Map(), lost: 0, at: T, step: 0, stepAt: T, cards: new Map(), land: 0, out: [0, 0, 0], bets: [], flew: [], ph: t.ph, res: null });
+  clearPool(); clearDarts(); Object.assign(TH, { t, host: !o, boss: o ? { id: o.id, name: o.name } : null, room: o ? o.joined : joined, key: null, safe: new Map(), hid: [], mine: [], mineFor: '', purse: {}, wins: {}, bid: 0, sure: 0, away: false, slow: 0, cap: 0, round: 0, staked: 0, paid: true, pend: 0, won: null, wait: 1, clock: 0, gone: new Map(), lost: 0, at: T, step: 0, stepAt: T, cards: new Map(), land: 0, out: [0, 0, 0], bets: [], flew: [], ph: t.ph, res: null });
   standAt(Coco.SEATS6[0], Coco.POKERZ + 27); if (panelKind) hide(); $('toasts').replaceChildren(); Poker.keys().then(k => { if (TH.t) TH.key ??= k }).catch(() => {}); tune([523, 659, 784], .07);
 }
 function openTH(cpu) { if (!atCoco() || cardsOn()) return; if (P.coins < Poker.BIG) return thBroke(); TH.cpu = cpu; thSit(Poker.table(joined)); if (cpu) thFill() }
 function joinTH(o) { if (!atCoco() || cardsOn() || !thTable(o)) return; if (P.coins < Poker.BIG) return thBroke(); thSit(o.th.t, o) }
 function thBroke() { tone(180, .2); toast(`You need at least ${Poker.BIG} coins to play a hand. Catch some fish or play a game to earn more.`, 4500) }
-function clearTH() { Object.assign(TH, { t: null, boss: null, room: 0, key: null, safe: new Map(), hid: [], mine: [], hit: [], cards: new Map(), staked: 0, paid: true, pend: 0, won: null }) }
+function clearTH() { thKeep(true); Object.assign(TH, { t: null, wins: {}, boss: null, room: 0, key: null, safe: new Map(), hid: [], mine: [], hit: [], cards: new Map(), staked: 0, paid: true, pend: 0, won: null }) }
 function leaveTH(why, sure) {
   if (!TH.t) return; if (!why && !sure && TH.staked && !TH.paid && TH.t.ph < 5 && !thMe()?.fold) return show('poker', el('div', { cls: 'win' }, el('h2', {}, 'Leave in the middle of a hand?'), el('p', {}, `You'd lose the ${fine(TH.staked)} ${TH.staked === 1 ? 'coin' : 'coins'} you put in.`), el('div', { cls: 'rowb' }, el('button', { on: hide }, 'Keep playing'), el('button', { cls: 'alt', on: () => leaveTH('', true) }, 'Leave the table'))));
-  clearTH(); if (panelKind === 'poker') hide(); hud(); toast(why || 'You left the poker table.', 4000);
+  const up = Object.values(TH.wins).filter(w => w.id && thWon(w) > 0).map(w => `${w.name} won ${fine(thWon(w))}`); clearTH(); if (panelKind === 'poker') hide(); hud(); toast(why || 'You left the poker table.', 4000);
+  if (up.length) toast(`${up.length > 1 ? up.slice(0, -1).join(', ') + ' and ' + up.at(-1) : up[0]} ${up.length === 1 && up[0].endsWith(' 1') ? 'coin' : 'coins'}, waiting for them when they play next.`, 6000);
+}
+// A computer player whose rider has the name of a real player who's offline plays for them (Erick's ask, 2026-12-29). What it's ahead by when the match ends, not counting the coins it brought, is theirs.
+// If it's behind, nothing happens to them. A match lasts from when I sit down until I leave. It's written down after every hand, so closing the page doesn't lose it
+function thBring(id) {
+  const w = TH.wins[id] ??= { name: AVATARS[CREW[(id - 1) % CREW.length]].name, bot: id, id: null, brought: 0, n: 0, k: 0, place: 0, off: false, line: Promise.resolve() };
+  if (!w.brought) Store.owner(w.name).then(o => { if (o && o !== Store.uid && !Net._all[o]) w.id = o }); w.brought += 300 - (TH.purse[id] || 0); return TH.purse[id] = 300;
+}
+const thWon = w => clamp((TH.purse[w.bot] || 0) - w.brought, 0, 10000);      // the database takes no more than 10,000 a match
+function thKeep(end) {
+  if (!TH.host || !P) return; for (const w of Object.values(TH.wins)) {
+    const n = thWon(w); if (!w.id || w.off || !(n !== w.n || end && w.k)) continue; w.n = n; const c = { n, k: ++w.k, f: P.name, s: sess, ...(end ? { d: true } : {}) }, id = w.id;
+    // the first time, a place that's still taken is refused, so try another
+    w.line = w.line.then(async () => { if (w.off) return; for (let i = 0; i < (c.k === 1 ? 6 : 1); i++) { if (c.k === 1) w.place = Math.floor(Math.random() * 100); if (await Store.leaveCoins(id, w.place, c)) return } w.off = true });
+  }
+}
+// what computer players won for me while I was away. A match counts as over when its table said so, or when whoever ran it is gone or has done nothing for a while
+const WON = { at: 0, busy: false };
+async function wonStep() {
+  if (!P || WON.busy || T < WON.at || scene !== 'ride' || panelKind) return; WON.at = T + 3; const id = pid, got = [];
+  for (const [from, l] of Object.entries(Store.won)) for (const [place, w] of Object.entries(l || {})) { const age = Net.now() - w.t; if (w.d || age > 6e5 || age > 12e4 && !Net._all[from]?.[w.s]) got.push([from, place, w]) }
+  if (!got.length) return; WON.busy = true; let n = 0; const who = new Set();
+  try { for (const [from, place, w] of got) if (await Store.takeCoins(id, from, place) && pid === id) { const c = clamp(Math.floor(w.n) || 0, 0, 10000); P.coins = Math.min(1e7, P.coins + c); n += c; if (c) { who.add(Names.show(w.f)); save() } } } finally { WON.busy = false }
+  if (!n || pid !== id) return; hud(); tune([659, 784, 988, 1319]); toast(`While you were away, your computer player won ${fine(n)} ${n === 1 ? 'coin' : 'coins'} for you at ${who.size === 1 ? [...who][0] + '\'s Texas Hold\'em table' : 'Texas Hold\'em'}!`, 10000);
 }
 // computer players in the empty seats, no two alike. They bring 300 coins, and more when they run out
 function thFill() { const t = TH.t, used = new Set(t.seats.filter(Boolean).map(s => bjWho(s).av)); for (const i of [2, 4, 1, 5, 3, 0]) { if (t.seats[i]) continue; const l = CREW.map((_, n) => n).filter(n => !used.has(CREW[n])), n = l[Math.floor(Math.random() * l.length)]; if (n == null) return; used.add(CREW[n]); t.seats[i] = Poker.seat(n + 1) } }
@@ -2248,12 +2272,12 @@ function thHost(dt) {
   t.seats.forEach((s, i) => { if (!bjHuman(s) || s.id === joined) return; if (by(s.id)) return TH.gone.delete(s.id); const n = (TH.gone.get(s.id) || 0) + dt; TH.gone.set(s.id, n); if (n > 4 && t.ph === 0) { t.seats[i] = null; TH.gone.delete(s.id); if (TH.cpu) thFill() } });
   for (const o of all) if (!t.seats.some(s => s?.id === o.joined)) { let i = [3, 1, 5, 2, 4, 0].find(i => !t.seats[i]); if (i == null && t.ph === 0) i = [3, 1, 5, 2, 4, 0].find(i => !bjHuman(t.seats[i])); if (i != null) { t.seats[i] = Poker.seat(o.joined); toast(`${o.name} sat down.`); tone(620, .1); if (t.ph === 0) TH.wait = Math.max(TH.wait, .8) } }
   if (t.ph === 0) {
-    const chips = t.seats.map(s => !s ? 0 : s.id === joined ? thChips() : bjHuman(s) ? TH.safe.get(s.id)?.s && !(TH.gone.get(s.id) > 1) ? by(s.id)?.th.chips || 0 : 0 : TH.purse[s.id] >= 50 ? Math.min(Poker.TOP, TH.purse[s.id]) : TH.purse[s.id] = 300);
+    const chips = t.seats.map(s => !s ? 0 : s.id === joined ? thChips() : bjHuman(s) ? TH.safe.get(s.id)?.s && !(TH.gone.get(s.id) > 1) ? by(s.id)?.th.chips || 0 : 0 : TH.purse[s.id] >= 50 ? Math.min(Poker.TOP, TH.purse[s.id]) : thBring(s.id));
     if (chips.filter(n => n >= Poker.BIG).length < 2 || !t.seats.some((s, i) => bjHuman(s) && chips[i] >= Poker.BIG)) TH.wait = Math.max(TH.wait, .3); if (TH.wait > 0) return; Poker.deal(t, chips); TH.clock = 0; TH.hid = []; const no = t.no;
     t.seats.forEach((s, i) => { const k = s?.in && s.id !== joined && bjHuman(s) && TH.safe.get(s.id)?.s; if (k) { const c = s.cards; Poker.pad(k, joined, no, i).then(p => { if (TH.t === t && t.no === no) TH.hid[i] = Poker.hide(c, p) }).catch(() => {}) } }); return;
   }
   if (TH.wait > 0 || !thLanded()) return;
-  if (t.ph === 5) { t.seats.forEach((s, i) => { if (s && !bjHuman(s) && s.in) TH.purse[s.id] = s.left + TH.res.r.back[i] }); t.seats = t.seats.map(s => s && Poker.seat(s.id)); t.board = []; t.ph = 0; t.step++; t.high = 0; TH.wait = .5; return }
+  if (t.ph === 5) { t.seats = t.seats.map(s => s && Poker.seat(s.id)); t.board = []; t.ph = 0; t.step++; t.high = 0; TH.wait = .5; return }
   if (Poker.over(t)) { Poker.finish(t); TH.wait = Poker.lone(t) ? Poker.SHOW : Poker.SHOWDOWN; return }
   if (t.turn < 0) { const run = Poker.runout(t); if (run && Poker.still(t).some(s => !s.open)) { Poker.reveal(t); TH.wait = 1.4; return } Poker.street(t); TH.clock = 0; TH.wait = run ? 1.3 : t.turn < 0 ? .8 : 0; return }
   const s = t.seats[t.turn], step = t.step, o = by(s.id), done = () => { TH.clock = 0; if (t.turn < 0) TH.wait = .8 }; TH.clock += dt;
@@ -2286,7 +2310,7 @@ function thMoney() {
 // a seat's two cards as I may see them: mine, or anyone's at the showdown. The one running the table is never shown the rest
 const thHole = i => { const t = TH.t, s = t.seats[i], D = Poker.DOWN; return !s?.in || s.fold && s.id !== joined ? [] : s.open && !s.cards.includes(D) ? s.cards : s.id !== joined ? [D, D] : TH.host ? s.cards : TH.mineNo === t.no && TH.mine.length ? TH.mine : [D, D] };
 function thStep(dt) {
-  TH.host ? thHost(dt) : thGuest(dt); const t = TH.t; if (!t) return; if (t.ph !== 5) TH.res = null; else if (TH.res?.no !== t.no) TH.res = { no: t.no, r: Poker.settle(t) };
+  TH.host ? thHost(dt) : thGuest(dt); const t = TH.t; if (!t) return; if (t.ph !== 5) TH.res = null; else if (TH.res?.no !== t.no) { TH.res = { no: t.no, r: Poker.settle(t) }; if (TH.host) { t.seats.forEach((s, i) => { if (s?.in && !bjHuman(s)) TH.purse[s.id] += TH.res.r.back[i] - s.put }); thKeep() } }
   const i = t.seats.findIndex(s => s?.id === joined); if (i >= 0) { TH.seat = i; GV.x = Coco.SEATS6[i] } thMoney();
   // chips slide to the middle when a round of betting is over
   if (TH.ph !== t.ph) { if (t.ph > 1 || !t.ph) TH.bets.forEach((n, j) => { if (n && t.ph) TH.flew.push({ i: j, n, at: T }) }); TH.ph = t.ph } TH.bets = t.seats.map(s => s?.in && t.ph < 5 ? s.bet : 0); TH.flew = TH.flew.filter(f => T < f.at + .4);
@@ -2889,7 +2913,7 @@ function frame(ms) {
   if (panelKind === 'help') helpPic();
   if (fade > 0) { g.globalAlpha = Math.min(1, fade * 1.4); g.fillStyle = '#141224'; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; fade -= dt * 1.7 }
   if (scene !== 'lake') me.sx = null;
-  if ((slowT += dt) > .12) { slowT = 0; { const os = playing().filter(nearMe); lonely = !os.length; oldPage = os.some(o => !o.sv) } App.fit(); mini(); prompt(); invites(); golfStep(); dartInvites(); poolInvites(); bjInvites(); thInvites(); garageStep(); findStep(); errandStep(); skyStep(); emoteStep(); if (later.length && F.st !== 'yay' && !panelKind) for (const q of later.splice(0)) toast(...q); newsStep(); raftStep(); teamStep(); cupStep(); crowd(); listen() }
+  if ((slowT += dt) > .12) { slowT = 0; { const os = playing().filter(nearMe); lonely = !os.length; oldPage = os.some(o => !o.sv) } App.fit(); mini(); prompt(); invites(); golfStep(); dartInvites(); poolInvites(); bjInvites(); thInvites(); wonStep(); garageStep(); findStep(); errandStep(); skyStep(); emoteStep(); if (later.length && F.st !== 'yay' && !panelKind) for (const q of later.splice(0)) toast(...q); newsStep(); raftStep(); teamStep(); cupStep(); crowd(); listen() }
   Net.share({ far: lonely, old: oldPage, calm: scene === 'garage' && !DG.m && !PG.g && !BJ.t && !TH.t || scene === 'lake' && !F.giant && !F.help && !TF.st, sv: 1, sx: scene === 'ride' && !me.cap ? Math.round(me.vx) : 0, sy: scene === 'ride' && !me.cap ? Math.round(me.vy) : 0, id: pid, n: P.name, a: P.av, l: P.lvl, j: joined, ...(me.cap ? { x: place().off[0], y: place().off[1], d: 'side', f: false, m: false } : { x: Math.round(me.x * 10) / 10, y: Math.round(me.y * 10) / 10, d: me.dir, f: me.flip, m: me.mv }), s: scene, wx: Math.round((GV ? GV.x : me.wx) || 0), gh: GV ? Garage.door(GV.id) : 0, yu: GV ? Math.round(GV.z) : 0, yv: GV ? GV.v : 0, st: GV ? GV.go ? 'walk' : 'idle' : F.walk ? 'walk' : F.st, c: Math.round(out() * 50) / 50, h: held, fx: GV ? GV.dir : F.walk ? F.walk : F.snag ? F.snag.fx : F.st === 'fight' ? Math.round(F.fx * 10) / 10 : F.st === 'lure' || F.st === 'bite' && luring() ? Math.round(F.lx * 20) / 20 : 0, bt: GEAR.bait.items.indexOf(eq('bait')),
     b: F.st === 'fight' ? Math.round((F.run ? .75 : .3 + F.ten / 300) * 100) / 100 : 0, p: GEAR.pole.items.indexOf(eq('pole')), re: GEAR.reel.items.indexOf(eq('reel')), nc: catches, fi: lastFish?.k ?? null, lb: lastFish?.lb ?? 0, fp: lastFish?.at || 0, mp: here, bo: me.boat, bc: me.cap, bk: me.seat, ...teamOut(), ct: C?.at || 0, ck: C?.k || 0, cs: C?.s || 0, em: said.get(pid)?.n || 0, et: emoted, pa: paintNo(), ha: hatNo(), yw: Math.floor(lookNo() / 32), la: +has('lantern'), rt: R?.at || 0, rc: R?.c || 0, rp: R?.gate || 0, rf: R?.done || 0, ...courtOut(), ...dartsOut(), ...poolOut(), ...bjOut(), ...thOut(), ...(PK ? { tx: Math.round(PK.s.x), ty: Math.round(PK.s.h), tr: Math.round(PK.s.a * 20) / 20, ts: Math.round((PK.s.left > 0 ? 1 - PK.s.left % 1 : 0) * 20) / 20, tp: PK.s.score } : {}), ...golfOut() }, ms);
 }
