@@ -53,6 +53,8 @@ function string(leaf, W, H) {
   }
   return out;
 }
-return { LIST, HUES, OFF, set, show: k => { shown = k; set(today) }, paint, of, lit, fish, bulbs: name => lights ? BULBS[name] || [] : [], get id() { return id }, get now() { return LIST[id] }, get lights() { return lights }, get shown() { return shown } };
+// lets go of the painted copies of these pictures
+const drop = names => { for (const n of names) delete done[n + id] };
+return { LIST, HUES, OFF, set, drop, show: k => { shown = k; set(today) }, paint, of, lit, fish, bulbs: name => lights ? BULBS[name] || [] : [], get id() { return id }, get now() { return LIST[id] }, get lights() { return lights }, get shown() { return shown } };
 })();
 if (typeof module !== 'undefined') module.exports = Season;

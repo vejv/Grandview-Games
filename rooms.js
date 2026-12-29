@@ -60,8 +60,10 @@ function shadow(q, r, Z, X, Y, x, z, w) { const p = at(r, Z, x, 0, z); q.fillSty
 // The room, its corner at X, Y. more: [z, draw], such as the riders. me: { x, z }, so whatever hides me can be seen through. s and slot as in base()
 function draw({ q, r, d, X = 0, Y = 0, Z, T = 0, s = 1, slot, more = [], me }) {
   const c = base(r, d, Z, s, slot), f = q.getTransform(), W = q.canvas.width / f.a, H = q.canvas.height / f.d, kx = c.width / wide(r, Z), ky = c.height / high(r, Z), x0 = Math.max(0, -X), y0 = Math.max(0, -Y), w = Math.min(wide(r, Z), W - X) - x0, h = Math.min(high(r, Z), H - Y) - y0;
-  // just the part that shows. It's already the right size, so it needs no careful shrinking
-  q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'low'; if (w > 0 && h > 0) q.drawImage(c, x0 * kx, y0 * ky, w * kx, h * ky, X + x0, Y + y0, w, h); q.imageSmoothingQuality = 'high'; r.live?.(penAt(q, r, Z, 0, X, Y), d, T);
+  // just the part that shows. It's already the right size, so it needs no careful shrinking. On the screen it's lined up with the screen's own dots, and then it's only copied, which is much less work
+  const same = Math.abs(kx - f.a) < .001 && Math.abs(ky - f.d) < .001 && !f.b && !f.c;
+  if (same) { const a = Math.round(f.e + X * f.a), b = Math.round(f.f + Y * f.d), sx = Math.max(0, -a), sy = Math.max(0, -b), sw = Math.min(c.width - sx, q.canvas.width - Math.max(0, a)), sh = Math.min(c.height - sy, q.canvas.height - Math.max(0, b)); if (sw > 0 && sh > 0) { q.save(); q.setTransform(1, 0, 0, 1, 0, 0); q.imageSmoothingEnabled = false; q.drawImage(c, sx, sy, sw, sh, Math.max(0, a), Math.max(0, b), sw, sh); q.restore() } }
+  q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'low'; if (!same && w > 0 && h > 0) q.drawImage(c, x0 * kx, y0 * ky, w * kx, h * ky, X + x0, Y + y0, w, h); q.imageSmoothingQuality = 'high'; r.live?.(penAt(q, r, Z, 0, X, Y), d, T);
   const list = more.map(([z, f]) => [z, f]);
   for (const t of r.things(d)) if (t.draw) list.push([t.z, () => {
     if (!t.flat) shadow(q, r, Z, X, Y, t.x, t.z - 2, t.w * 1.04); const over = me && me.z < t.z && Math.abs(me.x - t.x) < t.w / 2 + 12 && t.tall > 34 && at(r, Z, 0, 20, me.z).y > at(r, Z, 0, t.tall, t.z).y;
@@ -104,7 +106,7 @@ const counter = (who, x, x0, x1, name, on) => [
     p.say(name, (x0 + x1) / 2, 117, 12, '#ffd23e'); for (const [id, x, w] of on) gear(p, id, x, 87.5, w) } }];
 const LURES = [['bait3', 'spoon', 'swim', 'bait4'], ['craw', 'minnow', 'cricket', 'corn']], SHELF = [['lantern', 404, 14], ['cooler2', 424, 24], ['gloves', 453, 20], ['box2', 494, 24], ['tires', 522, 18], ['box3', 543, 19]];
 // what hangs on Coach Abbott's rail, and a piece of clothing hanging from its top
-const RAIL = [['hoodie_navy', 644], ['sunshirt_rust', 677], ['hoodie_crimson', 764], ['golf_long_sleeve_forest', 797]], worn = (p, f, x, y, w) => { const m = Wear.icon(f); p.pic(m, null, x, y, w) };
+const hung = {}, RAIL = [['hoodie_navy', 644], ['sunshirt_rust', 677], ['hoodie_crimson', 764], ['golf_long_sleeve_forest', 797]], worn = (p, f, x, y, w) => { const m = hung[f] ??= Wear.icon(f); p.pic(m, null, x, y, w) };
 const board = (p, x, k, name) => { p.pic(art.im.rooms, ROOMTHINGS[k], x, 14, 110, 100); const w = Rooms.stretched(p.q, p, x + 55, 1.9); w.say(name, 0, 99.5, 11, '#fff3d6'); p.q.restore() };
 const room = { id: ID, W, D, door: [277, 363], start: [320, 52], tree: [252, 26],
   floor: () => ({ im: art.im.room, box: ROOMART.f[1], wide: ROOMART.f[1][4], loose: 1 }), walls: () => [[art.im.room, ROOMART.w[0], ROOMART.w[0][4], Rooms.WALL]], key: () => '',
