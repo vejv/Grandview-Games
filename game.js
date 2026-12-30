@@ -281,7 +281,7 @@ async function enter(id, d, err, resume) {
   P = Object.assign(freshPlayer(d.name), JSON.parse(JSON.stringify(d))); P.equip = Object.assign(freshPlayer('').equip, d.equip); if (!d.equip?.t0) delete P.equip.t0; if (!d.equip?.old) P.equip.old = String(P.lvl); P.av = riderOf(P.av, id); if (id === CREATOR) everything(); fixPack(!d.equip?.box); const gifts = Stars.claim(P);
   const log = JSON.parse(JSON.stringify(P.log)); sess = P.sess = resume || uid(); if (!resume) P.turn = (P.turn || 0) + 1;   // the rules let only the newest turn save
   joined = Net.now(); Net.begin(sess);      // the server's clock: the rules refuse a made-up time
-  const mine = sess; Promise.resolve(save()).then(() => { if (sess === mine) { Store.watch(id, mine); Store.watchWon(id); WON.at = T + 6; joinBoard(log) } }); remember();
+  const mine = sess; Promise.resolve(save()).then(() => { if (sess === mine) { Store.watch(id, mine); Store.watchWon(id); WON.at = T + 6; WON.left = CPUMOST; joinBoard(log) } }); remember();
   { const S = Season.of(Board.when(Date.now()).id.d), k = 'gg-season', v = S + new Date().getFullYear(); try { if (localStorage.getItem(k) !== v) { localStorage.setItem(k, v); setTimeout(() => P && toast(Season.LIST[S].hello, 8000), 2500) } } catch {} }
   if (!P.equip.santa) { P.equip.santa = '1'; save(); setTimeout(() => P && toast('You got a Santa hat! Put it on at the clothes counter in the Market.', 9000), 4000) }      // Erick's present to every player, said once
   if (gifts.length) setTimeout(() => P && sess === mine && giftNews(gifts), 3000);
@@ -2259,7 +2259,7 @@ function leaveTH(why, sure) {
 // A computer player whose rider has the name of a real player who's offline plays for them (Erick's ask: Hold'em 2026-12-29, the other tables a day later). What it's ahead by when the match ends is theirs, not counting coins it brought.
 // If it's behind, nothing happens to them. A match lasts from when I sit down until I leave. It's written down after every hand, spin or roll, so closing the page doesn't lose it.
 // G: the table (TH, BJ, PW, RL or CR). Only whoever runs it keeps count. G.wins: a computer player's name, and what it's ahead by (won)
-const cpuName = id => AVATARS[CREW[(id - 1) % CREW.length]].name, cpuAhead = w => clamp(w.won, 0, 10000);      // the database takes no more than 10,000 a match
+const cpuName = id => AVATARS[CREW[(id - 1) % CREW.length]].name, CPUMOST = 3000, cpuAhead = w => clamp(w.won, 0, CPUMOST);      // CPUMOST: the most that can wait for a player from all tables together, until they come and collect it (Erick's ask, 2026-12-30). The database takes up to 10,000 a match
 function cpuWon(G, name, n) {
   if (!G.host) return; let w = G.wins[name]; if (!w) { w = G.wins[name] = { name, id: null, won: 0, n: 0, k: 0, place: 0, off: false }; w.line = Store.owner(name).then(o => { if (o && o !== Store.uid && !Net._all[o]) w.id = o; else w.off = true }) } w.won += n;
 }
@@ -2272,15 +2272,16 @@ function cpuKeep(G, end) {
 }
 // what they won, to say when I leave. Ask before the table is cleared
 function cpuSay(G) { const up = Object.values(G.wins).filter(w => w.id && cpuAhead(w) > 0), l = up.map(w => `${w.name} won ${fine(cpuAhead(w))}`); return l.length ? `${l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l.at(-1) : l[0]} ${l.length === 1 && cpuAhead(up[0]) === 1 ? 'coin' : 'coins'}, waiting for them when they play next.` : '' }
-const cpuRule = () => el('p', { cls: 'soft' }, 'A computer player with the name of a real player who isn\'t playing right now plays for them: they keep what it wins at your table, and never lose anything.');
+const cpuRule = () => el('p', { cls: 'soft' }, 'A computer player with the name of a real player who isn\'t playing right now plays for them: they keep what it wins at your table, and never lose anything. Up to ' + fine(CPUMOST) + ' coins can wait for them, from all tables together, until they come back and collect them.');
 // what computer players won for me while I was away. A match counts as over when its table said so, or when whoever ran it is gone or has done nothing for a while
-const WON = { at: 0, busy: false };
+// Nobody else can see how much is waiting for me, so it's here that all of it together is held to CPUMOST. left: how much of that is still free. Once it's used up, whatever else is waiting goes, and once nothing is waiting it starts over
+const WON = { at: 0, busy: false, left: CPUMOST };
 async function wonStep() {
-  if (!P || WON.busy || T < WON.at || scene !== 'ride' || panelKind) return; WON.at = T + 3; const id = pid, got = [];
-  for (const [from, l] of Object.entries(Store.won)) for (const [place, w] of Object.entries(l || {})) { const age = Net.now() - w.t; if (w.d || age > 6e5 || age > 12e4 && !Net._all[from]?.[w.s]) got.push([from, place, w]) }
-  if (!got.length) return; WON.busy = true; let n = 0; const who = new Set();
-  try { for (const [from, place, w] of got) if (await Store.takeCoins(id, from, place) && pid === id) { const c = clamp(Math.floor(w.n) || 0, 0, 10000); P.coins = Math.min(1e7, P.coins + c); n += c; if (c) { who.add(Names.show(w.f)); save() } } } finally { WON.busy = false }
-  if (!n || pid !== id) return; hud(); tune([659, 784, 988, 1319]); toast(`While you were away, your computer player won ${fine(n)} ${n === 1 ? 'coin' : 'coins'} for you at ${who.size === 1 ? [...who][0] + '\'s table in Coco\'s' : 'Coco\'s'}!`, 10000);
+  if (!P || WON.busy || T < WON.at || scene !== 'ride' || panelKind) return; WON.at = T + 3; const id = pid, got = [], full = !WON.left, fresh = () => { if (!Object.keys(Store.won).length) WON.left = CPUMOST }; let n = 0; fresh();
+  for (const [from, l] of Object.entries(Store.won)) for (const [place, w] of Object.entries(l || {})) { const age = Net.now() - w.t; if (full || w.d || age > 6e5 || age > 12e4 && !Net._all[from]?.[w.s]) got.push([from, place, w]) }
+  if (!got.length) return; WON.busy = true; const who = new Set();
+  try { for (const [from, place, w] of got) if (await Store.takeCoins(id, from, place) && pid === id) { const c = clamp(Math.floor(w.n) || 0, 0, WON.left); WON.left -= c; P.coins = Math.min(1e7, P.coins + c); n += c; if (c) { who.add(Names.show(w.f)); save() } } } finally { WON.busy = false }
+  if (!n || pid !== id) return; hud(); tune([659, 784, 988, 1319]); toast(`While you were away, your computer player won ${fine(n)} ${n === 1 ? 'coin' : 'coins'} for you at ${who.size === 1 ? [...who][0] + '\'s table in Coco\'s' : 'Coco\'s'}!${WON.left ? '' : ` That's the most that can wait for you.`}`, 10000); fresh();
 }
 // computer players in the empty seats, no two alike. They bring 300 coins, and more when they run out
 function thFill() { const t = TH.t, used = new Set(t.seats.filter(Boolean).map(s => bjWho(s).av)); for (const i of [2, 4, 1, 5, 3, 0]) { if (t.seats[i]) continue; const l = CREW.map((_, n) => n).filter(n => !used.has(CREW[n])), n = l[Math.floor(Math.random() * l.length)]; if (n == null) return; used.add(CREW[n]); t.seats[i] = Poker.seat(n + 1) } }
