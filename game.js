@@ -291,7 +291,7 @@ async function enter(id, d, err, resume) {
   if (d.sess) toast(P.bucket.length ? 'Welcome back, ' + P.name + '!' : 'Ride to Grandview Pond and catch some fish, ' + P.name + '!', 4500);
   return true;
 }
-function leave(msg, cls = 'err') { if (P) { remember(); if (TH.t) clearTH() } Net.quit(); Store.signOut(); P = null; pid = sess = null; LB.me = null; LB.log = null; LB.wait = []; titleScreen(); if (msg) panel.querySelector('.win')?.prepend(el('p', { cls }, msg)) }
+function leave(msg, cls = 'err') { if (P) { remember(); if (TH.t) clearTH(); if (BJ.t) clearBJ(); if (RL.on) clearRL(); if (CR.on) clearCR(); if (PW.t) clearPW() } Net.quit(); Store.signOut(); P = null; pid = sess = null; LB.me = null; LB.log = null; LB.wait = []; titleScreen(); if (msg) panel.querySelector('.win')?.prepend(el('p', { cls }, msg)) }
 Store.onChange = () => { if (scene === 'title' && dressed) titleScreen() };
 // the same player started somewhere else: stop here, so two devices can't overwrite each other
 Store.onKick = () => { if (P) { Store.drop(); leave('You started playing on another device, so this one stopped. Your progress is safe there.') } };
@@ -2052,7 +2052,7 @@ function fishPrompt() { const on = !panelKind, free = freeSpins(), left = (free?
 // ---------- blackjack at Coco's ----------
 // blackjack.js has the cards, the rules and the pictures. Whoever sits down first runs the table: they deal, play the computer players and the dealer, and share it all but the hidden card.
 // Friends share their bet and their choices. Everyone's own page takes and pays their own coins, from the cards on the table. If the one running it leaves, bets go back and the next friend runs it
-const BJ = { t: null, host: true, boss: null, room: 0, cpu: false, seat: 1, bet: 0, last: 0, ready: 0, say: 0, asked: {}, round: 0, staked: 0, paid: true, pend: 0, won: null, wait: 0, clock: 0, went: [], gone: new Map(), lost: 0, at: 0, step: 0, stepAt: 0, cards: new Map(), land: 0, hit: [], pose: '', poseAt: 0, told: new Set(), out: [0, 0] };
+const BJ = { t: null, wins: {}, host: true, boss: null, room: 0, cpu: false, seat: 1, bet: 0, last: 0, ready: 0, say: 0, asked: {}, round: 0, staked: 0, paid: true, pend: 0, won: null, wait: 0, clock: 0, went: [], gone: new Map(), lost: 0, at: 0, step: 0, stepAt: 0, cards: new Map(), land: 0, hit: [], pose: '', poseAt: 0, told: new Set(), out: [0, 0] };
 const bjOn = () => scene === 'garage' && !!BJ.t, bjTable = o => o.scene === 'garage' && o.bj.ph === 1 && o.bj.room === o.joined, bjMe = () => BJ.t?.seats.find(s => s?.id === joined), bjHuman = s => !!s && s.id > 99, bjLive = () => !!BJ.t?.seats.some(s => bjHuman(s) && s.id !== joined);
 const bjWho = s => { if (!s) return null; if (s.id === joined) return { name: 'You', me: true, av: P.av }; if (!bjHuman(s)) { const av = CREW[(s.id - 1) % CREW.length]; return { name: AVATARS[av].name, av, cpu: true } } const o = playing().find(o => o.joined === s.id); return { name: o?.name || 'Player', av: o?.av } };
 const bjLanded = () => T > BJ.land + .12, bjMyTurn = () => bjOn() && bjLanded() && BJ.t.ph === 3 && BJ.t.seats[BJ.t.turn]?.id === joined && BJ.out[0] !== BJ.t.step, bjSure = () => bjOn() && bjLanded() && BJ.t.ph === 2 && bjMe()?.bet > 1 && !BJ.asked.ins && P.coins >= Blackjack.cover(bjMe().bet), bjBetting = () => bjOn() && BJ.t.ph === 0 && BJ.ready !== BJ.t.no && !!bjMe();
@@ -2063,19 +2063,19 @@ function bjMenu() {
     open.length > 0 && el('h3', {}, 'Start another table'), el('div', { cls: 'rowb' }, el('button', { cls: 'grow' + (open.length ? ' alt' : ''), on: () => openBJ(false) }, 'Sit down'), el('button', { cls: 'alt grow', on: () => openBJ(true) }, 'With computer players')), el('p', { cls: 'soft' }, 'The table seats four. Friends can sit down at any time, and one takes a computer player\'s seat if it\'s full.'), ...bjRules(), el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: hide }, 'Back to Coco\'s'))));
 }
 const bjRules = () => [el('h3', {}, 'How to play'), el('p', { cls: 'soft' }, `Get closer to 21 than the dealer without going over. Jack, Queen and King count 10, and an ace counts 1 or 11. Tap the chips to bet up to ${Blackjack.TOP}, then Deal. Hit takes a card and Stand stops.`), el('p', { cls: 'soft' }, 'Double doubles your bet for exactly one more card. Split turns two cards of the same value into two hands. Insurance is offered when the dealer shows an ace. It costs half your bet and pays 2 to 1 if the dealer has blackjack.'),
-  el('h3', {}, 'The odds'), el('p', { cls: 'soft' }, `An ace with a 10 or a face card is blackjack, and pays 3 to 2. The dealer takes cards until ${Blackjack.STAND} or more, then stops. If you tie the dealer, you get your bet back. The six decks are shuffled for every hand. With good play you win about 43 of every 100 hands, lose 48 and tie the rest. Blackjacks and doubling make up most of the difference, so about 99 of every 100 coins bet come back over time. Expect to lose a little the longer you play. These are game coins, and they can\'t be bought or cashed in.`)];
+  el('h3', {}, 'The odds'), el('p', { cls: 'soft' }, `An ace with a 10 or a face card is blackjack, and pays 3 to 2. The dealer takes cards until ${Blackjack.STAND} or more, then stops. If you tie the dealer, you get your bet back. The six decks are shuffled for every hand. With good play you win about 43 of every 100 hands, lose 48 and tie the rest. Blackjacks and doubling make up most of the difference, so about 99 of every 100 coins bet come back over time. Expect to lose a little the longer you play. These are game coins, and they can\'t be bought or cashed in.`), cpuRule()];
 const bjHelp = () => { if (panelKind || !bjOn()) return; tone(520); show('bj', el('div', { cls: 'win' }, el('h2', {}, 'Blackjack'), ...bjRules(), el('div', { cls: 'rowb' }, el('button', { on: hide }, 'Back to the table')))) };
 function bjSit(t, o) {                                      // o: the friend who runs the table, or nobody when I do
-  clearPool(); clearDarts(); Object.assign(BJ, { t, host: !o, boss: o ? { id: o.id, name: o.name } : null, room: o ? o.joined : joined, bet: 0, ready: 0, asked: {}, round: 0, staked: 0, paid: true, pend: 0, won: null, wait: 0, clock: 0, went: [], gone: new Map(), lost: 0, at: T, step: 0, stepAt: T, cards: new Map(), land: 0, out: [0, 0] });
+  clearPool(); clearDarts(); Object.assign(BJ, { t, wins: {}, host: !o, boss: o ? { id: o.id, name: o.name } : null, room: o ? o.joined : joined, bet: 0, ready: 0, asked: {}, round: 0, staked: 0, paid: true, pend: 0, won: null, wait: 0, clock: 0, went: [], gone: new Map(), lost: 0, at: T, step: 0, stepAt: T, cards: new Map(), land: 0, out: [0, 0] });
   standAt(Coco.STOOLS[1], Coco.CARDZ + 25); if (panelKind) hide(); $('toasts').replaceChildren(); bjAgain();
 }
 function openBJ(cpu) { if (!atCoco() || bjOn()) return; BJ.cpu = cpu; bjSit(Blackjack.table(joined)); if (cpu) bjFill(); tune([523, 659, 784], .07) }
 function joinBJ(o) { if (!atCoco() || bjOn() || !bjTable(o)) return; bjSit(o.bj.t, o); tune([523, 659, 784], .07) }
-function clearBJ() { Object.assign(BJ, { t: null, boss: null, room: 0, hit: [], cards: new Map(), staked: 0, paid: true, pend: 0 }) }
+function clearBJ() { cpuKeep(BJ, true); Object.assign(BJ, { t: null, wins: {}, boss: null, room: 0, hit: [], cards: new Map(), staked: 0, paid: true, pend: 0 }) }
 // leaving in the middle of a hand gives up the bet, so nobody can walk away from a bad one
 function leaveBJ(why, sure) {
   if (!BJ.t) return; if (!why && !sure && BJ.staked && !BJ.paid && BJ.t.ph < 5) return show('bj', el('div', { cls: 'win' }, el('h2', {}, 'Leave in the middle of a hand?'), el('p', {}, `You'd lose the ${fine(BJ.staked)} ${BJ.staked === 1 ? 'coin' : 'coins'} you bet.`), el('div', { cls: 'rowb' }, el('button', { on: hide }, 'Keep playing'), el('button', { cls: 'alt', on: () => leaveBJ('', true) }, 'Leave the table'))));
-  clearBJ(); if (panelKind === 'bj') hide(); hud(); toast(why || 'You left the blackjack table.', 4000);
+  const up = cpuSay(BJ); clearBJ(); if (panelKind === 'bj') hide(); hud(); toast(why || 'You left the blackjack table.', 4000); if (up) toast(up, 6000);
 }
 // computer players in the empty seats, no two alike
 function bjFill() { const t = BJ.t, used = new Set(t.seats.filter(Boolean).map(s => bjWho(s).av)); t.seats.forEach((s, i) => { if (s) return; const l = CREW.map((_, i) => i).filter(i => !used.has(CREW[i])), n = l[Math.floor(Math.random() * l.length)]; if (n == null) return; used.add(CREW[n]); t.seats[i] = Blackjack.seat(n + 1) }) }
@@ -2118,7 +2118,7 @@ function bjHost(dt) {
     const s = t.seats[t.turn], o = by(s.id), step = t.step; if (!bjHuman(s)) { if (BJ.clock += dt, BJ.clock > 1.1 && bjLanded()) { BJ.clock = 0; Blackjack.act(t, Blackjack.book(s.hands[t.hand], t.dealer[0], Blackjack.can(s, t.hand, 1e9))) } return }
     if (o && o.bj.act < 5) bjTake(o.joined, o.bj.step, o.bj.act, Infinity); if (t.step !== step) return; BJ.clock += dt; if ((BJ.gone.get(s.id) || 0) > 4 || many && BJ.clock > Blackjack.TURN + 1.5) { Blackjack.act(t, 2); BJ.clock = 0 } return;
   }
-  if (t.ph === 4) { if (!t.open) { if (bjLanded()) bjReveal(); return } if (Blackjack.needs(t)) { t.dealer.push(t.shoe.pop()); t.step++; BJ.wait = .95; return } t.ph = 5; t.step++; BJ.wait = Blackjack.SHOW; return }
+  if (t.ph === 4) { if (!t.open) { if (bjLanded()) bjReveal(); return } if (Blackjack.needs(t)) { t.dealer.push(t.shoe.pop()); t.step++; BJ.wait = .95; return } t.ph = 5; t.step++; BJ.wait = Blackjack.SHOW; for (const s of t.seats) if (s?.bet && !bjHuman(s)) cpuWon(BJ, cpuName(s.id), Blackjack.settle(s, t.dealer).won); cpuKeep(BJ); return }
   if (t.ph === 5) { Blackjack.fresh(t); if (BJ.cpu) bjFill(); bjAgain(); BJ.clock = 0 }
 }
 function bjReveal() { BJ.t.ph = 4; BJ.t.turn = -1; BJ.t.open = true; BJ.t.step++; BJ.wait = 1.15; BJ.clock = 0 }
@@ -2242,7 +2242,7 @@ function thMenu() {
 const THORDER = [['Straight flush', 'five in a row, all one suit'], ['Four of a kind', ''], ['Full house', 'three of one and two of another'], ['Flush', 'five of one suit'], ['Straight', 'five in a row'], ['Three of a kind', ''], ['Two pair', ''], ['Pair', ''], ['High card', 'when nobody has any of these']];
 const thRules = () => [el('h3', {}, 'What beats what'), el('ol', { cls: 'beats' }, ...THORDER.map(([a, b]) => el('li', {}, a, b && el('small', {}, b)))), el('h3', {}, 'How to play'), el('p', { cls: 'soft' }, 'Everyone gets two cards only they can see. Five more go face up in the middle for everyone: three, then one, then one. The best five cards out of your seven win the pot.'),
   el('p', { cls: 'soft' }, `You bet before and after each time cards come out. Check costs nothing, Call matches the bet, and Raise makes it bigger: tap the chips to pick how much. Fold gives up the hand. If everyone else folds, you win without showing your cards. Two players start each hand by putting in ${Poker.SMALL} and ${Poker.BIG}, and the D shows whose turn it is to go last.`),
-  el('p', { cls: 'soft' }, `You play with your own coins, at most ${Poker.TOP} a hand. If you go all in with less than the others, you can only win that much from each of them. Leaving in the middle of a hand gives up what you put in. Everyone\'s cards are shuffled the same way, and the computer players can\'t see yours. A computer player with the name of a real player who isn\'t playing right now plays for them: they keep what it wins at your table, and never lose anything. These are game coins, and they can\'t be bought or cashed in.`)];
+  el('p', { cls: 'soft' }, `You play with your own coins, at most ${Poker.TOP} a hand. If you go all in with less than the others, you can only win that much from each of them. Leaving in the middle of a hand gives up what you put in. Everyone\'s cards are shuffled the same way, and the computer players can\'t see yours. These are game coins, and they can\'t be bought or cashed in.`), cpuRule()];
 const thHelp = () => { if (panelKind || !thOn()) return; tone(520); show('poker', el('div', { cls: 'win' }, el('h2', {}, 'Texas Hold\'em'), ...thRules(), el('div', { cls: 'rowb' }, el('button', { on: hide }, 'Back to the table')))) };
 function thSit(t, o) {                                      // o: the friend who runs the table, or nobody when I do
   clearPool(); clearDarts(); Object.assign(TH, { t, host: !o, boss: o ? { id: o.id, name: o.name } : null, room: o ? o.joined : joined, key: null, safe: new Map(), hid: [], mine: [], mineFor: '', purse: {}, wins: {}, bid: 0, sure: 0, away: false, slow: 0, cap: 0, round: 0, staked: 0, paid: true, pend: 0, won: null, wait: 1, clock: 0, gone: new Map(), lost: 0, at: T, step: 0, stepAt: T, cards: new Map(), land: 0, out: [0, 0, 0], bets: [], flew: [], ph: t.ph, res: null });
@@ -2251,26 +2251,28 @@ function thSit(t, o) {                                      // o: the friend who
 function openTH(cpu) { if (!atCoco() || cardsOn()) return; if (P.coins < Poker.BIG) return thBroke(); TH.cpu = cpu; thSit(Poker.table(joined)); if (cpu) thFill() }
 function joinTH(o) { if (!atCoco() || cardsOn() || !thTable(o)) return; if (P.coins < Poker.BIG) return thBroke(); thSit(o.th.t, o) }
 function thBroke() { tone(180, .2); toast(`You need at least ${Poker.BIG} coins to play a hand. Catch some fish or play a game to earn more.`, 4500) }
-function clearTH() { thKeep(true); Object.assign(TH, { t: null, wins: {}, boss: null, room: 0, key: null, safe: new Map(), hid: [], mine: [], hit: [], cards: new Map(), staked: 0, paid: true, pend: 0, won: null }) }
+function clearTH() { cpuKeep(TH, true); Object.assign(TH, { t: null, wins: {}, boss: null, room: 0, key: null, safe: new Map(), hid: [], mine: [], hit: [], cards: new Map(), staked: 0, paid: true, pend: 0, won: null }) }
 function leaveTH(why, sure) {
   if (!TH.t) return; if (!why && !sure && TH.staked && !TH.paid && TH.t.ph < 5 && !thMe()?.fold) return show('poker', el('div', { cls: 'win' }, el('h2', {}, 'Leave in the middle of a hand?'), el('p', {}, `You'd lose the ${fine(TH.staked)} ${TH.staked === 1 ? 'coin' : 'coins'} you put in.`), el('div', { cls: 'rowb' }, el('button', { on: hide }, 'Keep playing'), el('button', { cls: 'alt', on: () => leaveTH('', true) }, 'Leave the table'))));
-  const up = Object.values(TH.wins).filter(w => w.id && thWon(w) > 0).map(w => `${w.name} won ${fine(thWon(w))}`); clearTH(); if (panelKind === 'poker') hide(); hud(); toast(why || 'You left the poker table.', 4000);
-  if (up.length) toast(`${up.length > 1 ? up.slice(0, -1).join(', ') + ' and ' + up.at(-1) : up[0]} ${up.length === 1 && up[0].endsWith(' 1') ? 'coin' : 'coins'}, waiting for them when they play next.`, 6000);
+  const up = cpuSay(TH); clearTH(); if (panelKind === 'poker') hide(); hud(); toast(why || 'You left the poker table.', 4000); if (up) toast(up, 6000);
 }
-// A computer player whose rider has the name of a real player who's offline plays for them (Erick's ask, 2026-12-29). What it's ahead by when the match ends, not counting the coins it brought, is theirs.
-// If it's behind, nothing happens to them. A match lasts from when I sit down until I leave. It's written down after every hand, so closing the page doesn't lose it
-function thBring(id) {
-  const w = TH.wins[id] ??= { name: AVATARS[CREW[(id - 1) % CREW.length]].name, bot: id, id: null, brought: 0, n: 0, k: 0, place: 0, off: false, line: Promise.resolve() };
-  if (!w.brought) Store.owner(w.name).then(o => { if (o && o !== Store.uid && !Net._all[o]) w.id = o }); w.brought += 300 - (TH.purse[id] || 0); return TH.purse[id] = 300;
+// A computer player whose rider has the name of a real player who's offline plays for them (Erick's ask: Hold'em 2026-12-29, the other tables a day later). What it's ahead by when the match ends is theirs, not counting coins it brought.
+// If it's behind, nothing happens to them. A match lasts from when I sit down until I leave. It's written down after every hand, spin or roll, so closing the page doesn't lose it.
+// G: the table (TH, BJ, PW, RL or CR). Only whoever runs it keeps count. G.wins: a computer player's name, and what it's ahead by (won)
+const cpuName = id => AVATARS[CREW[(id - 1) % CREW.length]].name, cpuAhead = w => clamp(w.won, 0, 10000);      // the database takes no more than 10,000 a match
+function cpuWon(G, name, n) {
+  if (!G.host) return; let w = G.wins[name]; if (!w) { w = G.wins[name] = { name, id: null, won: 0, n: 0, k: 0, place: 0, off: false }; w.line = Store.owner(name).then(o => { if (o && o !== Store.uid && !Net._all[o]) w.id = o; else w.off = true }) } w.won += n;
 }
-const thWon = w => clamp((TH.purse[w.bot] || 0) - w.brought, 0, 10000);      // the database takes no more than 10,000 a match
-function thKeep(end) {
-  if (!TH.host || !P) return; for (const w of Object.values(TH.wins)) {
-    const n = thWon(w); if (!w.id || w.off || !(n !== w.n || end && w.k)) continue; w.n = n; const c = { n, k: ++w.k, f: P.name, s: sess, ...(end ? { d: true } : {}) }, id = w.id;
+function cpuKeep(G, end) {
+  if (!G.host || !P) return; for (const w of Object.values(G.wins)) {
+    const n = cpuAhead(w); if (w.off || !(n !== w.n || end && w.k)) continue; w.n = n; const c = { n, k: ++w.k, f: P.name, s: sess, ...(end ? { d: true } : {}) };
     // the first time, a place that's still taken is refused, so try another
-    w.line = w.line.then(async () => { if (w.off) return; for (let i = 0; i < (c.k === 1 ? 6 : 1); i++) { if (c.k === 1) w.place = Math.floor(Math.random() * 100); if (await Store.leaveCoins(id, w.place, c)) return } w.off = true });
+    w.line = w.line.then(async () => { if (w.off) return; for (let i = 0; i < (c.k === 1 ? 6 : 1); i++) { if (c.k === 1) w.place = Math.floor(Math.random() * 100); if (await Store.leaveCoins(w.id, w.place, c)) return } w.off = true });
   }
 }
+// what they won, to say when I leave. Ask before the table is cleared
+function cpuSay(G) { const up = Object.values(G.wins).filter(w => w.id && cpuAhead(w) > 0), l = up.map(w => `${w.name} won ${fine(cpuAhead(w))}`); return l.length ? `${l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l.at(-1) : l[0]} ${l.length === 1 && cpuAhead(up[0]) === 1 ? 'coin' : 'coins'}, waiting for them when they play next.` : '' }
+const cpuRule = () => el('p', { cls: 'soft' }, 'A computer player with the name of a real player who isn\'t playing right now plays for them: they keep what it wins at your table, and never lose anything.');
 // what computer players won for me while I was away. A match counts as over when its table said so, or when whoever ran it is gone or has done nothing for a while
 const WON = { at: 0, busy: false };
 async function wonStep() {
@@ -2278,7 +2280,7 @@ async function wonStep() {
   for (const [from, l] of Object.entries(Store.won)) for (const [place, w] of Object.entries(l || {})) { const age = Net.now() - w.t; if (w.d || age > 6e5 || age > 12e4 && !Net._all[from]?.[w.s]) got.push([from, place, w]) }
   if (!got.length) return; WON.busy = true; let n = 0; const who = new Set();
   try { for (const [from, place, w] of got) if (await Store.takeCoins(id, from, place) && pid === id) { const c = clamp(Math.floor(w.n) || 0, 0, 10000); P.coins = Math.min(1e7, P.coins + c); n += c; if (c) { who.add(Names.show(w.f)); save() } } } finally { WON.busy = false }
-  if (!n || pid !== id) return; hud(); tune([659, 784, 988, 1319]); toast(`While you were away, your computer player won ${fine(n)} ${n === 1 ? 'coin' : 'coins'} for you at ${who.size === 1 ? [...who][0] + '\'s Texas Hold\'em table' : 'Texas Hold\'em'}!`, 10000);
+  if (!n || pid !== id) return; hud(); tune([659, 784, 988, 1319]); toast(`While you were away, your computer player won ${fine(n)} ${n === 1 ? 'coin' : 'coins'} for you at ${who.size === 1 ? [...who][0] + '\'s table in Coco\'s' : 'Coco\'s'}!`, 10000);
 }
 // computer players in the empty seats, no two alike. They bring 300 coins, and more when they run out
 function thFill() { const t = TH.t, used = new Set(t.seats.filter(Boolean).map(s => bjWho(s).av)); for (const i of [2, 4, 1, 5, 3, 0]) { if (t.seats[i]) continue; const l = CREW.map((_, n) => n).filter(n => !used.has(CREW[n])), n = l[Math.floor(Math.random() * l.length)]; if (n == null) return; used.add(CREW[n]); t.seats[i] = Poker.seat(n + 1) } }
@@ -2310,7 +2312,7 @@ function thHost(dt) {
   t.seats.forEach((s, i) => { if (!bjHuman(s) || s.id === joined) return; if (by(s.id)) return TH.gone.delete(s.id); const n = (TH.gone.get(s.id) || 0) + dt; TH.gone.set(s.id, n); if (n > 4 && t.ph === 0) { t.seats[i] = null; TH.gone.delete(s.id); if (TH.cpu) thFill() } });
   for (const o of all) if (!t.seats.some(s => s?.id === o.joined)) { let i = [3, 1, 5, 2, 4, 0].find(i => !t.seats[i]); if (i == null && t.ph === 0) i = [3, 1, 5, 2, 4, 0].find(i => !bjHuman(t.seats[i])); if (i != null) { t.seats[i] = Poker.seat(o.joined); toast(`${o.name} sat down.`); tone(620, .1); if (t.ph === 0) TH.wait = Math.max(TH.wait, .8) } }
   if (t.ph === 0) {
-    const chips = t.seats.map(s => !s ? 0 : s.id === joined ? thChips() : bjHuman(s) ? TH.safe.get(s.id)?.s && !(TH.gone.get(s.id) > 1) ? by(s.id)?.th.chips || 0 : 0 : TH.purse[s.id] >= 50 ? Math.min(Poker.TOP, TH.purse[s.id]) : thBring(s.id));
+    const chips = t.seats.map(s => !s ? 0 : s.id === joined ? thChips() : bjHuman(s) ? TH.safe.get(s.id)?.s && !(TH.gone.get(s.id) > 1) ? by(s.id)?.th.chips || 0 : 0 : TH.purse[s.id] >= 50 ? Math.min(Poker.TOP, TH.purse[s.id]) : TH.purse[s.id] = 300);
     if (chips.filter(n => n >= Poker.BIG).length < 2 || !t.seats.some((s, i) => bjHuman(s) && chips[i] >= Poker.BIG)) TH.wait = Math.max(TH.wait, .3); if (TH.wait > 0) return; Poker.deal(t, chips); TH.clock = 0; TH.hid = []; const no = t.no;
     t.seats.forEach((s, i) => { const k = s?.in && s.id !== joined && bjHuman(s) && TH.safe.get(s.id)?.s; if (k) { const c = s.cards; Poker.pad(k, joined, no, i).then(p => { if (TH.t === t && t.no === no) TH.hid[i] = Poker.hide(c, p) }).catch(() => {}) } }); return;
   }
@@ -2348,7 +2350,7 @@ function thMoney() {
 // a seat's two cards as I may see them: mine, or anyone's at the showdown. The one running the table is never shown the rest
 const thHole = i => { const t = TH.t, s = t.seats[i], D = Poker.DOWN; return !s?.in || s.fold && s.id !== joined ? [] : s.open && !s.cards.includes(D) ? s.cards : s.id !== joined ? [D, D] : TH.host ? s.cards : TH.mineNo === t.no && TH.mine.length ? TH.mine : [D, D] };
 function thStep(dt) {
-  TH.host ? thHost(dt) : thGuest(dt); const t = TH.t; if (!t) return; if (t.ph !== 5) TH.res = null; else if (TH.res?.no !== t.no) { TH.res = { no: t.no, r: Poker.settle(t) }; if (TH.host) { t.seats.forEach((s, i) => { if (s?.in && !bjHuman(s)) TH.purse[s.id] += TH.res.r.back[i] - s.put }); thKeep() } }
+  TH.host ? thHost(dt) : thGuest(dt); const t = TH.t; if (!t) return; if (t.ph !== 5) TH.res = null; else if (TH.res?.no !== t.no) { TH.res = { no: t.no, r: Poker.settle(t) }; if (TH.host) { t.seats.forEach((s, i) => { if (s?.in && !bjHuman(s)) { const n = TH.res.r.back[i] - s.put; TH.purse[s.id] += n; cpuWon(TH, cpuName(s.id), n) } }); cpuKeep(TH) } }
   const i = t.seats.findIndex(s => s?.id === joined); if (i >= 0) { TH.seat = i; GV.x = Coco.SEATS6[i] } thMoney();
   // chips slide to the middle when a round of betting is over
   if (TH.ph !== t.ph) { if (t.ph > 1 || !t.ph) TH.bets.forEach((n, j) => { if (n && t.ph) TH.flew.push({ i: j, n, at: T }) }); TH.ph = t.ph } TH.bets = t.seats.map(s => s?.in && t.ph < 5 ? s.bet : 0); TH.flew = TH.flew.filter(f => T < f.at + .4);
@@ -2426,7 +2428,7 @@ function thInvites() { if (TH.t && (scene !== 'garage' || !atCoco())) clearTH();
 // roulette.js has the bets, the wheel, the computer players and the pictures. Whoever starts a table runs the wheel: their page picks the number, which is shared as the ball starts rolling so everyone sees the same spin.
 // Everyone's own page takes and pays their own coins, for the chips they put down themselves. That happens as the ball starts rolling and is saved at once, so nothing is lost if someone leaves or drops off. The coins on the screen wait for the ball.
 // If the one running the wheel leaves, a friend's page takes over
-const RL = { on: false, host: true, boss: null, room: 0, cpu: false, no: 1, ph: 0, at: 0, num: 0, hist: [], bets: new Map(), order: [], last: null, ready: 0, chip: 2, won: null, pend: 0, staked: false, clock: 0, late: false, lost: 0, who: [], hold: null, hit: [], b: null, tick: 0, bw: 204, mates: new Set(), heard: new Map() };
+const RL = { on: false, wins: {}, host: true, boss: null, room: 0, cpu: false, no: 1, ph: 0, at: 0, num: 0, hist: [], bets: new Map(), order: [], last: null, ready: 0, chip: 2, won: null, pend: 0, staked: false, clock: 0, late: false, lost: 0, who: [], hold: null, hit: [], b: null, tick: 0, bw: 204, mates: new Set(), heard: new Map() };
 const rlOn = () => scene === 'garage' && RL.on, rlTable = o => o.scene === 'garage' && o.rl.ph === 1 && o.rl.room === o.joined, rlMates = () => playing().filter(o => o.scene === 'garage' && o.rl.ph && o.rl.room === RL.room), rlList = () => playing().filter(rlTable).map(o => o.id).join(), rlBetting = () => rlOn() && !RL.ph && !RL.ready, rlHas = () => Roulette.total(RL.bets);
 function rlMenu() {
   if (panelKind && panelKind !== 'roulette' || !atCoco() || cardsOn()) return; if (!panelKind) tone(520); const open = playing().filter(rlTable); RL.list = rlList();
@@ -2435,18 +2437,18 @@ function rlMenu() {
 }
 const RLPAYS = [['Red or black, even or odd, 1 to 18 or 19 to 36', 1], ['Twelve numbers, or a whole line (2 to 1)', 2], ['Six numbers', 5], ['Four numbers', 8], ['Three numbers', 11], ['Two numbers', 17], ['One number', 35]];
 const rlRules = () => [el('h3', {}, 'How to play'), el('p', { cls: 'soft' }, `Guess where the ball will stop. Pick a chip, then tap the board to put it down, as many as you like up to ${Roulette.TOP} coins a spin. Tap a line between numbers to bet on all the numbers it touches. Keep your finger down to see what you're about to pick, and slide off the board to change your mind.`), el('p', { cls: 'soft' }, 'With friends at the table, tap Ready when you\'re done. The others then have a few seconds to finish. Chips on the board count as soon as the wheel turns.'),
-  el('h3', {}, 'What it pays'), el('div', { cls: 'rlpays' }, ...RLPAYS.map(([s, n]) => el('p', {}, el('span', {}, s), el('b', {}, `${n} to 1`)))), el('h3', {}, 'The odds'), el('p', { cls: 'soft' }, 'The wheel has the numbers 0 to 36, and each comes up as often as any other, whatever came before. Red or black wins 18 times in 37, and a single number once in 37. The green 0 loses every bet that isn\'t on it, so about 97 of every 100 coins bet come back over time. Expect to lose a little the longer you play. These are game coins, and they can\'t be bought or cashed in.')];
+  el('h3', {}, 'What it pays'), el('div', { cls: 'rlpays' }, ...RLPAYS.map(([s, n]) => el('p', {}, el('span', {}, s), el('b', {}, `${n} to 1`)))), el('h3', {}, 'The odds'), el('p', { cls: 'soft' }, 'The wheel has the numbers 0 to 36, and each comes up as often as any other, whatever came before. Red or black wins 18 times in 37, and a single number once in 37. The green 0 loses every bet that isn\'t on it, so about 97 of every 100 coins bet come back over time. Expect to lose a little the longer you play. These are game coins, and they can\'t be bought or cashed in.'), cpuRule()];
 const rlHelp = () => { if (panelKind || !rlOn()) return; tone(520); show('roulette', el('div', { cls: 'win' }, el('h2', {}, 'Roulette'), ...rlRules(), el('div', { cls: 'rowb' }, el('button', { on: hide }, 'Back to the table')))) };
 function rlSit(o) {                                      // o: the friend who runs the wheel, or nobody when I do
-  clearPool(); clearDarts(); Object.assign(RL, { on: true, host: !o, boss: o ? { id: o.id, name: o.name } : null, room: o ? o.joined : joined, no: o ? o.rl.no : 1 + Math.floor(Math.random() * 1e5), ph: 0, at: T, hist: [], bets: new Map(), order: [], ready: 0, won: null, pend: 0, staked: false, clock: 0, late: false, lost: 0, who: [], hold: null, mates: new Set() });
+  clearPool(); clearDarts(); Object.assign(RL, { on: true, wins: {}, host: !o, boss: o ? { id: o.id, name: o.name } : null, room: o ? o.joined : joined, no: o ? o.rl.no : 1 + Math.floor(Math.random() * 1e5), ph: 0, at: T, hist: [], bets: new Map(), order: [], ready: 0, won: null, pend: 0, staked: false, clock: 0, late: false, lost: 0, who: [], hold: null, mates: new Set() });
   const taken = guests().filter(q => q.rl.ph), x = Coco.RSPOTS.find(x => !taken.some(q => Math.abs(q.wx - x) < 12)) ?? Coco.RSPOTS[0]; standAt(x, Coco.ROULZ + 14); if (panelKind) hide(); $('toasts').replaceChildren(); tune([523, 659, 784], .07);
 }
 function openRL(cpu) { if (!atCoco() || cardsOn()) return; rlSit(); RL.cpu = cpu }
 function joinRL(o) { if (!atCoco() || cardsOn() || !rlTable(o)) return; RL.cpu = o.rl.cpu; rlSit(o) }
-function clearRL() { Object.assign(RL, { on: false, boss: null, room: 0, bets: new Map(), order: [], who: [], hold: null, hit: [], won: null, pend: 0, ph: 0, ready: 0 }) }
+function clearRL() { cpuKeep(RL, true); Object.assign(RL, { on: false, wins: {}, boss: null, room: 0, bets: new Map(), order: [], who: [], hold: null, hit: [], won: null, pend: 0, ph: 0, ready: 0 }) }
 function leaveRL(why) {
-  if (!RL.on) return; const w = RL.ph === 1 && RL.staked && RL.won, n = RL.num; clearRL(); if (panelKind === 'roulette') hide(); hud(); toast(why || 'You left the roulette table.', 4000);
-  if (w) toast(`The ball stopped on ${n}. ${w.n > 0 ? `You won ${fine(w.n)}.` : w.n < 0 ? `You lost ${fine(-w.n)}.` : 'You broke even.'}`, 6000);
+  if (!RL.on) return; const w = RL.ph === 1 && RL.staked && RL.won, n = RL.num, up = cpuSay(RL); clearRL(); if (panelKind === 'roulette') hide(); hud(); toast(why || 'You left the roulette table.', 4000);
+  if (w) toast(`The ball stopped on ${n}. ${w.n > 0 ? `You won ${fine(w.n)}.` : w.n < 0 ? `You lost ${fine(-w.n)}.` : 'You broke even.'}`, 6000); if (up) toast(up, 6000);
 }
 function rlOut() { if (scene !== 'garage' || !RL.on) return { 'n0': 0 }; const o = { ...RL, ready: !!RL.ready }; return RL.host ? Roulette.pack(o) : Roulette.guest(o) }
 // putting chips down
@@ -2474,7 +2476,7 @@ function rlBegin(n) {
   if (stake) { P.coins = Math.min(1e7, P.coins - stake + back); RL.last = new Map(RL.bets); save(); hud() } tone(240, .25, .06, 'sawtooth', 0, 90);
 }
 function rlLand() {
-  RL.ph = 2; RL.at = T; RL.hist = [RL.num, ...RL.hist].slice(0, Roulette.HIST); RL.pend = 0; hud(); const w = RL.won; tone(900, .05, .08, 'triangle'); if (!w?.stake) return; dailyDid({ play: 'table' }); hud();
+  RL.ph = 2; RL.at = T; RL.hist = [RL.num, ...RL.hist].slice(0, Roulette.HIST); RL.pend = 0; hud(); for (const o of RL.who) if (o.cpu) cpuWon(RL, o.name, Roulette.won(o.bets, RL.num) - Roulette.total(o.bets)); cpuKeep(RL); const w = RL.won; tone(900, .05, .08, 'triangle'); if (!w?.stake) return; dailyDid({ play: 'table' }); hud();
   if (w.n > 0) { const big = w.n >= w.stake * 8; tune(big ? [523, 659, 784, 1047, 1319] : [523, 659, 784], .08); App.buzz(big ? [60, 40, 120] : 25) } else if (w.n < 0) tune([330, 262], .12); else tone(440, .15);
 }
 function rlHost(dt) {
@@ -2496,7 +2498,7 @@ function rlGuest(dt) {
 // who else is at the table and what they bet. Kept from the start of a spin, because friends clear their chips as soon as it's over for them
 function rlWho() {
   if (RL.ph && T - RL.at > (RL.ph === 1 ? 1.5 : 0) && RL.who.length) return; const was = new Map(RL.who.map(w => [w.id, w])), l = rlMates().map(o => ({ id: o.id, name: o.name, c: AVATARS[o.av].c, bets: RL.ph && !(o.rl.bets.size && o.rl.no === RL.no) && was.get(o.id)?.bets || o.rl.bets, ready: o.rl.ready && o.rl.no === RL.no }));
-  if (RL.cpu) { const used = new Set([P.av, ...rlMates().map(o => o.av)]), crew = CREW.filter(a => !used.has(a)), start = RL.room % crew.length, n = clamp(3 - l.length, 0, Math.min(3, crew.length)); for (let i = 0; i < n; i++) { const av = crew[(start + i) % crew.length], on = RL.ph || T - RL.at > .8 + i * .9; l.push({ id: 'cpu' + i, name: AVATARS[av].name, c: AVATARS[av].c, bets: on ? Roulette.bot(RL.no, i, RL.room) : new Map(), ready: on }) } }
+  if (RL.cpu) { const used = new Set([P.av, ...rlMates().map(o => o.av)]), crew = CREW.filter(a => !used.has(a)), start = RL.room % crew.length, n = clamp(3 - l.length, 0, Math.min(3, crew.length)); for (let i = 0; i < n; i++) { const av = crew[(start + i) % crew.length], on = RL.ph || T - RL.at > .8 + i * .9; l.push({ id: 'cpu' + i, cpu: true, name: AVATARS[av].name, c: AVATARS[av].c, bets: on ? Roulette.bot(RL.no, i, RL.room) : new Map(), ready: on }) } }
   RL.who = l;
 }
 // where everything goes. tall: a phone held upright, with the board on end
@@ -2550,7 +2552,7 @@ function rlInvites() { if (RL.on && (scene !== 'garage' || !atCoco())) clearRL()
 // craps.js has the bets, what they pay, the computer players and the pictures. Whoever starts a table runs it: their page rolls the dice, which are shared as they're thrown so everyone sees the same roll.
 // Everyone's own page takes and pays their own coins, as the dice are thrown, and saves at once. Chips that could still be picked up (all but the Pass Line, Don't Pass and Come bets that wait for a number) are only set aside: they stay in P.coins until they lose.
 // Waiting bets are taken out of P.coins. Leaving the table rolls the dice until they're settled (crFinish), so nobody can walk away from a bad point. If the one running the table leaves, a friend's page takes over
-const CR = { on: false, host: true, boss: null, room: 0, cpu: false, no: 1, hand: 1, ph: 0, at: 0, dice: [1, 1], point: 0, hist: [], bets: new Map(), order: [], last: null, ready: 0, chip: 1, res: null, show: null, clock: 0, late: false, lost: 0, who: [], hold: null, hit: [], L: null, tick: 0, side: 0, bw: 204, mates: new Set(), heard: new Map() };
+const CR = { on: false, wins: {}, host: true, boss: null, room: 0, cpu: false, no: 1, hand: 1, ph: 0, at: 0, dice: [1, 1], point: 0, hist: [], bets: new Map(), order: [], last: null, ready: 0, chip: 1, res: null, show: null, clock: 0, late: false, lost: 0, who: [], hold: null, hit: [], L: null, tick: 0, side: 0, bw: 204, mates: new Set(), heard: new Map() };
 const crOn = () => scene === 'garage' && CR.on, crTable = o => o.scene === 'garage' && o.cr.ph === 1 && o.cr.room === o.joined, crMates = () => playing().filter(o => o.scene === 'garage' && o.cr.ph && o.cr.room === CR.room), crList = () => playing().filter(crTable).map(o => o.id).join(), crBetting = () => crOn() && !CR.ph && !CR.ready, crHas = () => Craps.total(CR.bets), crStuck = () => Craps.stuck(CR.bets, CR.point), crLoose = () => crHas() - crStuck(), crPlural = n => `${fine(n)} coin${n === 1 ? '' : 's'}`;
 function crMenu() {
   if (panelKind && panelKind !== 'craps' || !atCoco() || cardsOn()) return; if (!panelKind) tone(520); const open = playing().filter(crTable); CR.list = crList();
@@ -2560,15 +2562,15 @@ function crMenu() {
 const CRPAYS = [['Pass Line, Don\'t Pass and Come', '1 to 1'], ['Behind your Pass Line on 4 or 10', '2 to 1'], ['On 5 or 9', '3 to 2'], ['On 6 or 8', '6 to 5'], ['Number 4 or 10', '9 to 5'], ['Number 5 or 9', '7 to 5'], ['Number 6 or 8', '7 to 6'], ['Red Big 6 or Big 8', '1 to 1'], ['Field: 3, 4, 9, 10, 11', '1 to 1'], ['Field: 2', '2 to 1'], ['Field: 12', '3 to 1'], ['Hard 4 or 10, the pair before a 7 or any other 4 or 10', '7 to 1'], ['Hard 6 or 8, the same way', '9 to 1'], ['Craps: 2, 3 or 12 on the next roll', '7 to 1'], ['Eleven on the next roll', '15 to 1']];
 const crRules = () => [el('h3', {}, 'How to play'), el('p', { cls: 'soft' }, 'New to craps? Put a chip on the Pass Line and tap Roll. On the first roll, 7 or 11 wins and 2, 3 or 12 loses. Any other number becomes the point, and the ON marker shows it. Keep rolling: the point wins, and a 7 loses.'), el('p', { cls: 'soft' }, 'Don\'t Pass is the other way around, but a 12 on the first roll is a tie. Come is a Pass Line bet you can start once there\'s a point. Your chip moves to the number rolled, and wins if that number comes up again before a 7.'),
   el('p', { cls: 'soft' }, `Once there's a point, tap the Pass Line again to put more behind it, up to ${Craps.ODDS} times your bet. It's the fairest bet here. The numbers, red Big 6 and 8, and the pairs stay on the table and can win again and again, until a 7. The Field, Craps and Eleven are for one roll.`), el('p', { cls: 'soft' }, `Pick a chip, then tap the table, up to ${Craps.TOP} coins in all. Hold your finger down to see what a bet pays. Clear picks your chips back up, except Pass Line, Don't Pass and Come bets that are waiting for a number. If you leave the table, the dice finish those for you. If you close the game, they're lost.`),
-  el('h3', {}, 'What it pays'), el('div', { cls: 'rlpays' }, ...CRPAYS.map(([s, n]) => el('p', {}, el('span', {}, s), el('b', {}, n)))), el('p', { cls: 'soft' }, 'Payouts are rounded to the nearest coin.'), el('h3', {}, 'The odds'), el('p', { cls: 'soft' }, 'The dice are fair, and every roll is new, whatever came before. A 7 comes up 1 roll in 6, more than anything else. The Pass Line gives back about 99 of every 100 coins over time, the numbers 93 to 98, and the bets in the middle 89 to 91. Expect to lose a little the longer you play. These are game coins, and they can\'t be bought or cashed in.')];
+  el('h3', {}, 'What it pays'), el('div', { cls: 'rlpays' }, ...CRPAYS.map(([s, n]) => el('p', {}, el('span', {}, s), el('b', {}, n)))), el('p', { cls: 'soft' }, 'Payouts are rounded to the nearest coin.'), el('h3', {}, 'The odds'), el('p', { cls: 'soft' }, 'The dice are fair, and every roll is new, whatever came before. A 7 comes up 1 roll in 6, more than anything else. The Pass Line gives back about 99 of every 100 coins over time, the numbers 93 to 98, and the bets in the middle 89 to 91. Expect to lose a little the longer you play. These are game coins, and they can\'t be bought or cashed in.'), cpuRule()];
 const crHelp = () => { if (panelKind || !crOn()) return; tone(520); show('craps', el('div', { cls: 'win' }, el('h2', {}, 'Craps'), ...crRules(), el('div', { cls: 'rowb' }, el('button', { on: hide }, 'Back to the table')))) };
 function crSit(o) {                                      // o: the friend who runs the table, or nobody when I do
-  clearPool(); clearDarts(); Object.assign(CR, { on: true, host: !o, boss: o ? { id: o.id, name: o.name } : null, room: o ? o.joined : joined, no: o ? o.cr.no : 1 + Math.floor(Math.random() * 1e5), hand: o ? o.cr.hand : 1 + Math.floor(Math.random() * 1e4), ph: 0, at: T, point: o ? o.cr.point : 0, hist: [], bets: new Map(), order: [], ready: 0, res: null, show: null, clock: 0, late: false, lost: 0, who: [], hold: null, side: 0, mates: new Set() });
+  clearPool(); clearDarts(); Object.assign(CR, { on: true, wins: {}, host: !o, boss: o ? { id: o.id, name: o.name } : null, room: o ? o.joined : joined, no: o ? o.cr.no : 1 + Math.floor(Math.random() * 1e5), hand: o ? o.cr.hand : 1 + Math.floor(Math.random() * 1e4), ph: 0, at: T, point: o ? o.cr.point : 0, hist: [], bets: new Map(), order: [], ready: 0, res: null, show: null, clock: 0, late: false, lost: 0, who: [], hold: null, side: 0, mates: new Set() });
   const taken = guests().filter(q => q.cr.ph), x = Coco.DSPOTS.find(x => !taken.some(q => Math.abs(q.wx - x) < 12)) ?? Coco.DSPOTS[0]; standAt(x, Coco.DICEZ + 14); if (panelKind) hide(); $('toasts').replaceChildren(); tune([523, 659, 784], .07);
 }
 function openCR(cpu) { if (!atCoco() || cardsOn()) return; crSit(); CR.cpu = cpu }
 function joinCR(o) { if (!atCoco() || cardsOn() || !crTable(o)) return; CR.cpu = o.cr.cpu; crSit(o) }
-function clearCR() { Object.assign(CR, { on: false, boss: null, room: 0, bets: new Map(), order: [], who: [], hold: null, hit: [], res: null, show: null, ph: 0, ready: 0, point: 0 }) }
+function clearCR() { cpuKeep(CR, true); Object.assign(CR, { on: false, wins: {}, boss: null, room: 0, bets: new Map(), order: [], who: [], hold: null, hit: [], res: null, show: null, ph: 0, ready: 0, point: 0 }) }
 // Coins for one roll of my bets: whatever is still loose stays in P.coins, and whatever now waits for a number is taken out. Returns what settle() did
 function crPay(bets, point, a, b) { const r = Craps.settle(bets, point, a, b), loose = Craps.total(bets) - Craps.stuck(bets, point); P.coins = Math.min(1e7, Math.max(0, P.coins - loose + r.back + Craps.total(r.left) - Craps.stuck(r.left, r.point))); return r }
 // Leaving with bets that wait for a number: the dice are rolled until they're settled. Everything else goes back in my pocket
@@ -2577,8 +2579,8 @@ function crFinish() {
   const sums = []; while (bets.size) { const [a, b] = Craps.roll(), r = crPay(bets, point, a, b); net += r.net; sums.push(a + b); point = r.point; bets = new Map([...r.left].filter(([i]) => Craps.locked(i, point) || i === Craps.ODD)) } return { net, sums };
 }
 function leaveCR(why) {
-  if (!CR.on) return; const w = CR.ph === 1 && CR.res?.stake ? CR.res : null, d = CR.dice, f = crFinish(); clearCR(); if (f) save(); if (panelKind === 'craps') hide(); hud(); toast(why || 'You left the craps table.', 4000); const say = n => n > 0 ? `You won ${fine(n)}.` : n < 0 ? `You lost ${fine(-n)}.` : 'You broke even.';
-  if (w && (w.net || !f)) toast(`The dice came up ${d[0] + d[1]}. ${say(w.net)}`, 6000); if (f) toast(`The dice finished your bets and ended on ${f.sums.at(-1)}. ${say(f.net)}`, 6000);
+  if (!CR.on) return; const w = CR.ph === 1 && CR.res?.stake ? CR.res : null, d = CR.dice, f = crFinish(), up = cpuSay(CR); clearCR(); if (f) save(); if (panelKind === 'craps') hide(); hud(); toast(why || 'You left the craps table.', 4000); const say = n => n > 0 ? `You won ${fine(n)}.` : n < 0 ? `You lost ${fine(-n)}.` : 'You broke even.';
+  if (w && (w.net || !f)) toast(`The dice came up ${d[0] + d[1]}. ${say(w.net)}`, 6000); if (f) toast(`The dice finished your bets and ended on ${f.sums.at(-1)}. ${say(f.net)}`, 6000); if (up) toast(up, 6000);
 }
 function crOut() { if (scene !== 'garage' || !CR.on) return { 'm0': 0 }; const o = { ...CR, ready: !!CR.ready }; return CR.host ? Craps.pack(o) : Craps.guest(o) }
 // putting chips down
@@ -2607,7 +2609,7 @@ function crBegin(dice) {
   const r = crPay(CR.bets, CR.point, ...dice); Object.assign(CR, { ph: 1, at: T, dice, hold: null, tick: 0, show: was, res: { ...r, stake, was: CR.point, out: CR.point > 0 && dice[0] + dice[1] === 7 } }); if (stake) save(); hud(); tone(240, .12, .06, 'sawtooth', 0, 90);
 }
 function crLand() {
-  CR.ph = 2; CR.at = T; CR.hist = [CR.dice, ...CR.hist].slice(0, Craps.HIST); CR.show = null; hud(); const w = CR.res; tone(900, .05, .08, 'triangle'); if (!w?.stake) return; dailyDid({ play: 'table' }); hud();
+  CR.ph = 2; CR.at = T; CR.hist = [CR.dice, ...CR.hist].slice(0, Craps.HIST); CR.show = null; hud(); for (const o of CR.who) if (o.cpu) cpuWon(CR, o.name, Craps.settle(o.bets, CR.point, ...CR.dice).net); cpuKeep(CR); const w = CR.res; tone(900, .05, .08, 'triangle'); if (!w?.stake) return; dailyDid({ play: 'table' }); hud();
   if (w.net > 0) { const big = w.net >= w.stake * 3 || w.was && !w.point; tune(big ? [523, 659, 784, 1047, 1319] : [523, 659, 784], .08); App.buzz(big ? [60, 40, 120] : 25) } else if (w.net < 0) tune([330, 262], .12); else tone(440, .15);
 }
 function crHost(dt) {
@@ -2637,7 +2639,7 @@ function crGuest(dt) {
 // who else is at the table and what they bet. Kept from the start of a roll, because friends' chips change as soon as it's over for them
 function crWho() {
   if (CR.ph && T - CR.at > (CR.ph === 1 ? 1.2 : 0) && CR.who.length) return; const was = new Map(CR.who.map(w => [w.id, w])), l = crMates().map(o => ({ id: o.id, name: o.name, at: o.joined, c: AVATARS[o.av].c, bets: CR.ph && o.cr.no !== CR.no && was.get(o.id)?.bets || o.cr.bets, ready: o.cr.ready && o.cr.no === CR.no }));
-  if (CR.cpu) { const used = new Set([P.av, ...crMates().map(o => o.av)]), crew = CREW.filter(a => !used.has(a)), start = CR.room % crew.length, n = clamp(3 - l.length, 0, Math.min(3, crew.length)); for (let i = 0; i < n; i++) { const av = crew[(start + i) % crew.length], on = CR.ph || T - CR.at > .5 + i * .5; l.push({ id: 'cpu' + i, name: AVATARS[av].name, at: 1e16 + i, c: AVATARS[av].c, bets: Craps.bot(CR.hand, i, CR.room, CR.point, CR.no), ready: on }) } }
+  if (CR.cpu) { const used = new Set([P.av, ...crMates().map(o => o.av)]), crew = CREW.filter(a => !used.has(a)), start = CR.room % crew.length, n = clamp(3 - l.length, 0, Math.min(3, crew.length)); for (let i = 0; i < n; i++) { const av = crew[(start + i) % crew.length], on = CR.ph || T - CR.at > .5 + i * .5; l.push({ id: 'cpu' + i, cpu: true, name: AVATARS[av].name, at: 1e16 + i, c: AVATARS[av].c, bets: Craps.bot(CR.hand, i, CR.room, CR.point, CR.no), ready: on }) } }
   const all = [{ id: joined, at: joined }, ...l].sort((a, b) => a.at - b.at), up = all[CR.hand % all.length].id; CR.mine = up === joined; for (const o of l) o.up = o.id === up; CR.who = l;      // everyone takes a turn as the shooter, until they seven out
 }
 // where everything goes. tall: a phone held upright
@@ -2690,7 +2692,7 @@ function crInvites() { if (CR.on && (scene !== 'garage' || !atCoco())) leaveCR()
 // ---------- pai gow poker at Coco's ----------
 // paigow.js has the cards, the rules, how the dealer sets a hand and the pictures. As at blackjack, whoever sits down first runs the table: they deal, play the computer players, and share it all but the dealer's cards until the end.
 // Everyone sets their seven cards at the same time. Everyone's own page takes and pays their own coins, for the bet they made themselves. If the one running it leaves, bets go back and the next friend runs it
-const PW = { t: null, host: true, boss: null, room: 0, cpu: false, seat: 0, bet: 0, last: 0, ready: 0, pick: [], mine: [0, 0], round: 0, staked: 0, paid: true, pend: 0, won: null, wait: 0, clock: 0, gone: new Map(), lost: 0, at: 0, no: 0, ph: 0, phAt: 0, tock: 0, hit: [], tap: [], heard: new Map() };
+const PW = { t: null, wins: {}, host: true, boss: null, room: 0, cpu: false, seat: 0, bet: 0, last: 0, ready: 0, pick: [], mine: [0, 0], round: 0, staked: 0, paid: true, pend: 0, won: null, wait: 0, clock: 0, gone: new Map(), lost: 0, at: 0, no: 0, ph: 0, phAt: 0, tock: 0, hit: [], tap: [], heard: new Map() };
 const pwOn = () => scene === 'garage' && !!PW.t, pwTable = o => o.scene === 'garage' && o.pw.ph === 1 && o.pw.room === o.joined, pwMe = () => PW.t?.seats.find(s => s?.id === joined), pwLive = () => !!PW.t?.seats.some(s => bjHuman(s) && s.id !== joined), pwFull = t => t.seats.every(s => bjHuman(s) && s.id !== joined), pwList = () => playing().filter(pwTable).map(o => o.id + pwFull(o.pw.t)).join();
 const PWDEAL = 1.6, PWTELL = 1.5, pwLanded = () => T > PW.phAt + PWDEAL, pwBetting = () => pwOn() && !PW.t.ph && PW.ready !== PW.t.no && !!pwMe(), pwSetting = () => pwOn() && PW.t.ph === 1 && pwLanded() && !!pwMe()?.cards.length && !pwMe().set && PW.mine[0] !== PW.t.no;      // PWDEAL: how long the cards take to come out. PWTELL: from the dealer's cards turning over until it says who won
 function pwMenu() {
@@ -2701,18 +2703,18 @@ function pwMenu() {
 const pwRules = () => [el('h3', {}, 'How to play'), el('p', { cls: 'soft' }, `Tap the chips to bet up to ${PaiGow.TOP}, then Deal. You get seven cards. Tap two of them for your small hand, and the other five are your big hand. The big hand has to be the better one of the two.`), el('p', { cls: 'soft' }, 'Not sure which two? Tap Set for me, and your cards are set the way the dealer would do it. You can still change them before you tap Done.'),
   el('p', { cls: 'soft' }, 'Then your small hand plays the dealer\'s small hand, and your big hand plays the dealer\'s big hand. Win both and you win as much as you bet. Win one and you get your bet back. Lose both and the bet is gone. If a hand is exactly the same as the dealer\'s, the dealer wins that one.'),
   el('h3', {}, 'What beats what'), el('ol', { cls: 'beats' }, el('li', {}, 'Five aces', el('small', {}, 'with the joker')), ...THORDER.map(([a, b]) => el('li', {}, a, b && el('small', {}, b)))), el('p', { cls: 'soft' }, 'A small hand is only a pair or two high cards. The joker is an ace, or any card that finishes a straight or a flush.'),
-  el('h3', {}, 'The odds'), el('p', { cls: 'soft' }, 'About 41 of every 100 hands end in a tie, so your coins last a long time. If you set your cards like the dealer, you win about 29 and lose about 30, so about 99 of every 100 coins bet come back over time. Nothing is taken off what you win. Expect to lose a little the longer you play. These are game coins, and they can\'t be bought or cashed in.')];
+  el('h3', {}, 'The odds'), el('p', { cls: 'soft' }, 'About 41 of every 100 hands end in a tie, so your coins last a long time. If you set your cards like the dealer, you win about 29 and lose about 30, so about 99 of every 100 coins bet come back over time. Nothing is taken off what you win. Expect to lose a little the longer you play. These are game coins, and they can\'t be bought or cashed in.'), cpuRule()];
 const pwHelp = () => { if (panelKind || !pwOn()) return; tone(520); show('paigow', el('div', { cls: 'win' }, el('h2', {}, 'Pai gow poker'), ...pwRules(), el('div', { cls: 'rowb' }, el('button', { on: hide }, 'Back to the table')))) };
 function pwSit(t, o) {                                      // o: the friend who runs the table, or nobody when I do
-  clearPool(); clearDarts(); Object.assign(PW, { t, host: !o, boss: o ? { id: o.id, name: o.name } : null, room: o ? o.joined : joined, bet: 0, ready: 0, pick: [], mine: [0, 0], round: 0, staked: 0, paid: true, pend: 0, won: null, wait: 0, clock: 0, gone: new Map(), lost: 0, at: T, no: t.no, ph: t.ph, phAt: T - 9 });
+  clearPool(); clearDarts(); Object.assign(PW, { t, wins: {}, host: !o, boss: o ? { id: o.id, name: o.name } : null, room: o ? o.joined : joined, bet: 0, ready: 0, pick: [], mine: [0, 0], round: 0, staked: 0, paid: true, pend: 0, won: null, wait: 0, clock: 0, gone: new Map(), lost: 0, at: T, no: t.no, ph: t.ph, phAt: T - 9 });
   standAt(Coco.PSTOOLS[0], Coco.PAIZ + 27); if (panelKind) hide(); $('toasts').replaceChildren(); pwAgain(); tune([523, 659, 784], .07);
 }
 function openPW(cpu) { if (!atCoco() || cardsOn()) return; PW.cpu = cpu; pwSit(PaiGow.table(joined, 1 + Math.floor(Math.random() * 1e5))); if (cpu) pwFill() }
 function joinPW(o) { if (!atCoco() || cardsOn() || !pwTable(o)) return; pwSit(o.pw.t, o) }
-function clearPW() { Object.assign(PW, { t: null, boss: null, room: 0, hit: [], tap: [], staked: 0, paid: true, pend: 0, won: null }) }
+function clearPW() { cpuKeep(PW, true); Object.assign(PW, { t: null, wins: {}, boss: null, room: 0, hit: [], tap: [], staked: 0, paid: true, pend: 0, won: null }) }
 function leavePW(why, sure) {
   if (!PW.t) return; if (!why && !sure && PW.staked && !PW.paid) return show('paigow', el('div', { cls: 'win' }, el('h2', {}, 'Leave in the middle of a hand?'), el('p', {}, `You'd lose the ${fine(PW.staked)} ${PW.staked === 1 ? 'coin' : 'coins'} you bet.`), el('div', { cls: 'rowb' }, el('button', { on: hide }, 'Keep playing'), el('button', { cls: 'alt', on: () => leavePW('', true) }, 'Leave the table'))));
-  clearPW(); if (panelKind === 'paigow') hide(); hud(); toast(why || 'You left the pai gow table.', 4000);
+  const up = cpuSay(PW); clearPW(); if (panelKind === 'paigow') hide(); hud(); toast(why || 'You left the pai gow table.', 4000); if (up) toast(up, 6000);
 }
 // computer players in the empty seats, no two alike. One seat stays open, so a friend sees there's room
 function pwFill() { const t = PW.t, used = new Set(t.seats.filter(Boolean).map(s => bjWho(s).av)); for (const i of [2, 4, 1, 5]) { if (t.seats[i]) continue; const l = CREW.map((_, n) => n).filter(n => !used.has(CREW[n])), n = l[Math.floor(Math.random() * l.length)]; if (n == null) return; used.add(CREW[n]); t.seats[i] = PaiGow.seat(n + 1) } }
@@ -2752,7 +2754,7 @@ function pwHost(dt) {
   if (t.ph === 1) {
     if (T < PW.phAt + PWDEAL || PW.ph !== 1) return; PW.clock += dt;
     t.seats.forEach((s, i) => { if (!s?.bet || s.set) return; const o = by(s.id), late = (PW.gone.get(s.id) || 0) > 4 || many && PW.clock > PaiGow.SET + (s.id === joined ? 0 : 1.5); if (o && o.pw.hand === t.no && PaiGow.legal(s.cards, o.pw.set)) s.set = o.pw.set; else if (late || !bjHuman(s) && PW.clock > .8 + i * .7) s.set = PaiGow.house(s.cards) });
-    if (!PaiGow.ready(t)) PW.wait = .7; else if (PW.wait <= 0) { PaiGow.finish(t); PW.wait = PaiGow.SHOW } return;
+    if (!PaiGow.ready(t)) PW.wait = .7; else if (PW.wait <= 0) { PaiGow.finish(t); PW.wait = PaiGow.SHOW; for (const s of t.seats) if (s?.bet && !bjHuman(s)) cpuWon(PW, cpuName(s.id), PaiGow.settle(s, t).won); cpuKeep(PW) } return;
   }
   if (PW.wait <= 0) { PaiGow.fresh(t); if (PW.cpu) pwFill(); PW.clock = 0; pwAgain() }
 }
