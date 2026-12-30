@@ -63,7 +63,7 @@ const Store = {
   },
   // A name belongs to one player. True when names/<key> says someone else has it, or one that looks the same
   async taken(id, name) { const s = await fb.get(fb.ref(D, 'names/' + Names.key(name))).catch(() => null); return !!s?.exists() && s.val() !== id },
-  // Coins a computer player won at Hold'em for the real player it's named after, kept under won/<who they're for>/<who ran the table>/<one of 100 places>
+  // Coins a computer player won at one of Coco's tables for the real player it's named after, kept under won/<who they're for>/<who ran the table>/<one of 100 places>
   // until that player comes to play. n: how many, k: counts the changes, so a match can't go on after its coins were taken, d: the match is over
   won: {}, _won: null,
   async owner(name) { const s = await fb.get(fb.ref(D, 'names/' + Names.key(name))).catch(() => null); return s?.val() || null },
