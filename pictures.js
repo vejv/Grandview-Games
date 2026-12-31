@@ -8,7 +8,7 @@ const SETS = {
   market: ['rooms', 'room', 'furnish', 'bassboat'], court: ['court', 'courthoop', 'hoop'], lake: LAKE, garage: ['room', 'rooms', 'furnish', 'tanks', 'decor', 'dartboard', 'darts'],
   cocos: ['cocoroom', 'room', 'pooltable', 'poolballs', 'slots', 'fishslot', 'hoopslot', 'blackjack', 'poker', 'roulette', 'craps', 'paigow'],
   park: ['park', 'parksky', 'ramps'], golf: ['golfart', 'golfball'],
-  pondmap: ['pondmap', 'pondback', 'pondbank', ...LAKE], covemap: ['covemap', 'coveback', 'covebank', ...LAKE], autumnmap: ['autumnmap', 'autumnback', 'autumnbank', ...LAKE, ...BOATS], heritagemap: ['heritagemap', 'heritageback', 'autumnbank', ...LAKE, ...BOATS], map: LAKE
+  pondmap: ['pondmap', 'pondback', 'pondbank', ...LAKE], covemap: ['covemap', 'coveback', 'covebank', ...LAKE], autumnmap: ['autumnmap', 'autumnback', 'autumnbank', ...LAKE, ...BOATS], heritagemap: ['heritagemap', 'heritageback', 'autumnbank', ...LAKE, ...BOATS], pioneermap: ['pioneermap'], sport: ['golfart', 'ground-home', 'sky-home'], map: LAKE
 };
 const IMG = {}, jobs = {}, FILE = { back: 'lakeback' }, url = n => `img/${FILE[n] || n}.webp?v=${PICVER[FILE[n] || n]}`;
 for (const n of new Set([...START, ...RIDE, ...Object.values(SETS).flat()])) IMG[n] = new Image();
@@ -19,7 +19,7 @@ const once = (i, src) => new Promise(ok => { i.onload = () => ok(true); i.onerro
 const get = (n, tries = 1e9) => jobs[n] ??= (async () => { for (let k = 1; ; k++) { if (await once(raw[n], url(n))) return raw[n].here = true; if (k >= tries) { delete jobs[n]; throw new Error(n) } await wait(Math.min(20000, 1000 * k)) } })();
 const all = (list, tries) => Promise.all(list.map(n => get(n, tries))), have = list => list.every(n => raw[n].here);
 // the rest, one place after the other. Not for someone who has asked their phone to save data: they get each place when they go there
-async function rest() { if (navigator.connection?.saveData) return; for (const k of ['market', 'lake', 'court', 'garage', 'cocos', 'golf', 'park', 'pondmap', 'covemap', 'autumnmap', 'heritagemap']) await all(SETS[k]) }
+async function rest() { if (navigator.connection?.saveData) return; for (const k of ['market', 'lake', 'court', 'garage', 'cocos', 'golf', 'park', 'pondmap', 'covemap', 'autumnmap', 'heritagemap', 'pioneermap', 'sport']) await all(SETS[k]) }
 // sw.js keeps the pictures and a copy of the game on the phone, so it also opens without a connection. It's told which pictures the game still uses, and which are here already
 const V = document.currentScript?.src.match(/v=(\d+)/)?.[1], full = u => new URL(u, location.href).href, every = () => Object.keys(PICVER).map(n => full(url(n)));
 function keep(more = []) {

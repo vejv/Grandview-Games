@@ -3,7 +3,7 @@
 // The first is about how much you catch, the second about which fish or where, and the third is something else to do in the neighborhood.
 const Daily = (() => {
 const GROUPS = { cats: ['catfish or bullhead', ['catfish', 'yellowbull', 'brownbull', 'flathead', 'bluecat']], sun: ['sunfish', ['bluegill', 'greensun', 'redear', 'pumpkin', 'hybrid', 'warmouth']], crap: ['crappie', ['crappie', 'whitecrap']], bass: ['bass', ['bass', 'smallmouth', 'whitebass']] };
-const WATER = [, 'Nana\'s Pond', 'Keegan\'s Cove', 'Autumn Lake', 'Heritage Lake'];
+const WATER = [, 'Nana\'s Pond', 'Keegan\'s Cove', 'Autumn Lake', 'Heritage Lake', 'Pioneer Park'];
 const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); return (h ^ h >>> 13) >>> 0 };
 // the pay, in shares, see earn.js: one share is about a minute of fishing. A challenge pays EACH, and all three pay ALL more, plus one for every day in a row after the first, up to ROW. Every seventh day in a row pays WEEK on top. XP comes at half as many shares
 const EACH = 2, ALL = 4, ROW = 4, WEEK = 10, XP = .5, bonus = row => ALL + Math.min(ROW, Math.max(1, row) - 1) + (row > 0 && row % 7 === 0 ? WEEK : 0);
@@ -15,6 +15,9 @@ const PLAY = {
   court: { from: 1, m: [2, n => `Finish ${n} basketball games`], y: 'Win a basketball game', where: 'The court is out west. Playing the computer counts.' },
   darts: { from: 1, m: [2, n => `Finish ${n} games of darts`], y: 'Win a game of darts', where: 'Your dart board is in your garage. Playing the computer counts.' },
   pool: { from: 1, m: [1, () => 'Finish a game of pool'], y: 'Win a game of pool', where: 'The table is in Coco\'s. Playing the computer counts.' },
+  derby: { from: 1, m: [1, () => 'Bat in a home run derby'], y: 'Win a home run derby', where: 'The ball field is at Pioneer Park, on its east side. Playing the computer counts.' },
+  soccer: { from: 1, m: [1, () => 'Finish a game of soccer'], y: 'Win a game of soccer', where: 'The field is at Pioneer Park, on its far east side. Playing the computer counts.' },
+  pickle: { from: 1, m: [1, () => 'Finish a game of pickleball'], y: 'Win a game of pickleball', where: 'The courts are at Pioneer Park, down the dead end street at the far west of the neighborhood. Playing the computer counts.' },
   card: { from: 4, m: [5, n => `Play ${n} hands of cards`], where: 'Blackjack, Texas Hold\'em or pai gow at Coco\'s. Any bet counts, even 1 coin.' },
   table: { from: 4, m: [5, n => `Bet on ${n} spins or rolls`], where: 'Roulette or craps at Coco\'s. Any bet counts, even 1 coin.' },
   slot: { from: 4, m: [10, n => `Spin the slot machines ${n} times`], where: 'They\'re in Coco\'s. Any bet counts, even 1 coin.' }
@@ -32,7 +35,7 @@ function make(day, lvl, { can = () => true, lure = false, race = 0, darts = fals
   const rare = Object.keys(FISH).filter(k => FISH[k].rare >= 1 && !FISH[k].boat && !FISH[k].lamp && !FISH[k].season && FISH[k].lvl <= lvl && can(k));      // the special fish, where two or more kinds can be caught from the bank
   if (rare.filter(k => FISH[k].night).length > 1) b.push(['e', '', lvl < 20 ? 1 : 2]); for (const p of [3, 4]) if (rare.filter(k => FISH[k].at === p).length > 1) b.push(['u', p, lvl < 20 ? 1 : 2]);
   const c = [['o', '', lvl < 5 ? 2 : 3], ['z', '', lvl < 5 ? 3000 : lvl < 20 ? 6000 : 10000]]; if (race) c.push(['r', hash(day + 'c') % race, 1]);
-  for (const k of ['court', 'darts', 'pool']) if (k !== 'darts' || darts) c.push(hash(day + k) % 2 ? ['m', k, PLAY[k].m[0]] : ['y', k, 1]);
+  for (const k of ['court', 'darts', 'pool', 'derby', 'soccer', 'pickle']) if (k !== 'darts' || darts) c.push(hash(day + k) % 2 ? ['m', k, PLAY[k].m[0]] : ['y', k, 1]);
   if (lvl >= PLAY.card.from) { const k = pick('coco', ['card', 'table', 'slot']); c.push(['m', k, PLAY[k].m[0]]) }
   return [a, b, c].map((l, i) => write({ t: '', ...Object.fromEntries(['t', 'a', 'n'].map((q, j) => [q, pick('slot' + i, l)[j]])), d: 0, x: '' }));
 }
