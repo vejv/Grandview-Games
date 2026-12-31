@@ -100,7 +100,7 @@ const loading = Promise.all([Pics.all(Pics.START, 3), Promise.all((box('gg-known
 loading.then(() => { dressed = true }, () => {});
 // what riding needs besides: it's fetched while someone types their name and PIN. Then the other places, see pictures.js
 const riding = loading.then(() => Promise.all([Pics.all(Pics.RIDE, 3), ...Wear.first().map(f => Wear.get(f).done.then(ok => { if (!ok) throw new Error(f) }))]));
-riding.then(() => { Pics.keep(Wear.here()); return Pics.rest() }).then(() => Pics.keep(Wear.here()), () => {});
+riding.then(() => { Pics.keep(Wear.here()); return Pics.rest() }).then(() => { Pics.keep(Wear.here()); return Pics.getAll() }).catch(() => {});
 Season.set(Board.when(Date.now()).id.d);
 for (const n of ['map', 'spots', 'markethouse', 'golfmap', 'pondmap', 'covemap', 'back', 'pondback', 'coveback', 'pondbank', 'covebank', 'autumnmap', 'autumnback', 'autumnbank', 'heritagemap', 'heritageback', 'cover', 'court', 'park']) { const i = IMG[n]; Object.defineProperty(IMG, n, { get: () => i.complete && i.width ? Season.paint(n, i) : i }) }      // the season's own look
 
@@ -166,7 +166,7 @@ function toast(msg, ms = 2600) { if (P && scene === 'lake' && F.st === 'yay' && 
 const setText = (el, s) => { if (el.textContent !== s) el.textContent = s };
 Store.onStatus = s => setText($('save'), s);
 
-function save() { if (!P) return; P.seen = Date.now(); P.at = [Math.round(me.x), Math.round(me.y)]; shareGarage(); return Store.save(pid, P).then(ok => { if (ok === false) setText($('save'), 'This device can\'t save right now. Switch player and sign in again.'); return ok }) }
+function save() { if (!P) return; P.seen = Date.now(); P.at = [Math.round(me.x), Math.round(me.y)]; shareGarage(); const mine = sess; return Store.save(pid, P).then(ok => { if (ok === false && sess === mine) setText($('save'), 'This device can\'t save right now. Switch player and sign in again.'); return ok }) }
 // a finished game of anything but fishing: earn.js says what it's worth. did: what today's challenges should know about it. Returns the pay, to show with paidLine
 function payFor(kind, shares, did) { if (did && shares > 0) dailyDid(did); const w = Earn.pay(P.equip.xa, today1(), kind, shares, P.lvl); if (!w.coins) return w; P.equip.xa = w.s; P.coins += w.coins; gainXp(w.xp); hud(); save(); return w }
 const paidLine = (w, xp = 0) => w?.coins > 0 && el('p', { cls: 'goals' }, `+${w.coins} coins, +${w.xp + xp} XP.${w.last ? ` That's ${Earn.FULL} today, so the next ones pay less until midnight.` : w.k < 1 ? ' Full pay is back at midnight.' : ''}`);
@@ -207,8 +207,8 @@ function drawFace(c, av, look) { const x = c.getContext('2d'); x.clearRect(0, 0,
 const VERSION = document.currentScript?.src.match(/v=(\d+)/)?.[1];      // the ?v= number in index.html, so it's always the version this page really has
 // under the sign-in screens: how many are playing right now, and the version
 const outLine = el('p', { id: 'out', role: 'status' }), startFoot = () => { Net.watchOut(); showOut(); return el('div', { cls: 'foot' }, outLine, VERSION && el('p', {}, 'Version ' + VERSION)) };
-function showOut() { const n = Net.on ? Net.out : null; setText(outLine, n === null ? '' : !n ? 'Nobody is playing right now' : n >= CROWD ? `Full, ${CROWD} of ${CROWD} playing` : `${n} of ${CROWD} playing right now`); outLine.classList.toggle('some', n > 0) }
-Net.onOut = () => { if (scene === 'title') showOut() };
+function showOut() { const n = Net.on ? Net.out : null; setText(outLine, n === null ? navigator.onLine === false ? 'You\'re offline' : '' : !n ? 'Nobody is playing right now' : n >= CROWD ? `Full, ${CROWD} of ${CROWD} playing` : `${n} of ${CROWD} playing right now`); outLine.classList.toggle('some', n > 0) }
+Net.onOut = () => { if (scene === 'title') showOut() }; for (const e of ['online', 'offline']) addEventListener(e, () => Net.onOut());
 // Erick's title picture, with the logo in it. One element for every sign-in screen, so it never blinks when a screen is drawn again
 const titleArt = el('h1', { cls: 'art' }, el('img', { src: 'img/title.webp?v=' + VERSION, width: 1241, height: 679, alt: 'Grandview Games' }));
 let slow = false;
@@ -247,10 +247,10 @@ function nameForm(isNew, known) {
     go.disabled = true; err.textContent = '';
     try {
       const id = await Store.signIn(n, pin.value, isNew);
-      let d; try { [d] = await Promise.all([Store.load(id), Net.listen()]) } catch { Net.quit(); Store.signOut(); throw new Error('Can\'t reach your saved progress. Check the connection and try again.') }
+      let d; try { d = await openSave(id) } catch { Net.quit(); Store.signOut(); throw new Error('Can\'t reach your saved progress. Check the connection and try again.') }
       try { await riding } catch { Net.quit(); Store.signOut(); throw new Error('Some pictures didn\'t load. Reload the page to try again.') }
-      if (!d && await Store.taken(id, n)) { Net.quit(); await Store.undo(); throw new Error('Someone already plays as ' + n + ', or a name that looks the same. Pick another name.') }
-      return avatarScreen(id, d || freshPlayer(n));
+      if (Store._new === id && await Store.taken(id, n)) { Net.quit(); await Store.undo(); throw new Error('Someone already plays as ' + n + ', or a name that looks the same. Pick another name.') }
+      return Store.clash ? clashScreen(id, Store.clash, d => avatarScreen(id, d)) : avatarScreen(id, d || freshPlayer(n));
     } catch (e) { err.textContent = e.message; pin.value = ''; pin.focus() }
     go.disabled = false;
   } }, el('h2', {}, isNew ? 'New player' : known ? 'Hi, ' + known : 'Welcome back'), name && el('label', {}, 'Name', name), el('label', {}, isNew ? 'Make up a PIN, 4 to 8 numbers' : 'Your PIN', pin),
@@ -259,6 +259,17 @@ function nameForm(isNew, known) {
   (name || pin).focus();
 }
 const signInScreen = name => nameForm(false, name), newScreen = () => nameForm(true);
+// a player's save, and who else is out
+async function openSave(id) { const l = Store.local || Net.listen(), d = await Store.load(id); if (Store.local) Net.quit(); else await l; return d }
+// The same player went on without a connection here and somewhere else too. Two saves can't be put together, so they pick one. done gets the one they keep
+function clashScreen(id, w, done) {
+  const err = el('p', { cls: 'err', role: 'alert' }), far = p => [Stars.whole(p), p.xp, p.coins], a = far(w.here), b = far(w.there), i = a.findIndex((v, n) => v !== b[n]), best = i < 0 || a[i] > b[i];
+  const row = (d, here) => el('div', { cls: 'it goal' + (here === best ? ' try' : '') }, el('div', {}, el('b', {}, here ? 'This device, offline' : 'Your other device'), el('p', {}, `${Stars.say(Stars.whole(d))}, ${fine(d.coins)} coins`), el('p', { cls: 'soft' }, `${here === best ? 'Further along. ' : ''}Last played ${new Date(d.seen).toLocaleString('en-US', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}.`)),
+    el('button', { cls: here === best ? '' : 'alt', on: async () => { const l = [...panel.querySelectorAll('button')]; for (const q of l) q.disabled = true; try { await done(await Store.choose(id, here), here) } catch { err.textContent = 'Can\'t connect right now. Nothing was changed. Try again in a moment.'; for (const q of l) q.disabled = false } } }, 'Keep this'));
+  const l = [row(w.here, true), row(w.there, false)]; if (!best) l.reverse(); if (P) tone(520); $('toasts').replaceChildren();
+  show('menu', el('div', { cls: 'win clash' }, el('h2', {}, 'Which progress do you want to keep?'), el('p', {}, `${w.there.name} was played on this device without a connection, and on another device too. The two can't be added together, so the one you don't keep is replaced.`), ...l, err,
+    el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: () => P ? hide() : leave() }, P ? 'Decide later' : 'Back'))));
+}
 function avatarScreen(id, d) {
   // one at a time, so any number of riders fits. Arrows, arrow keys or a swipe go to the next one, and around at the ends
   const creator = id === CREATOR, all = creator ? [...CREW, 'erick'] : CREW; let pick = creator && d.lvl < TOP ? 'erick' : riderOf(d.av, id), from = null; d.av = pick; const mine = Wear.outfit(d, i => d.owned.includes(i) || HATS.some(h => h.free && h.id === i)); Wear.need(pick, mine).then(() => draw()); const err = el('p', { cls: 'err', role: 'alert' });
@@ -285,9 +296,9 @@ async function enter(id, d, err, resume) {
   pid = id;
   if (playing().length >= CROWD) { err.textContent = CROWDED + ' players are already out riding. Try again when someone leaves.'; pid = null; return false }
   P = Object.assign(freshPlayer(d.name), JSON.parse(JSON.stringify(d))); P.equip = Object.assign(freshPlayer('').equip, d.equip); if (!d.equip?.t0) delete P.equip.t0; if (!d.equip?.old) P.equip.old = String(P.lvl); P.av = riderOf(P.av, id); if (id === CREATOR) everything(); fixPack(!d.equip?.box); const gifts = Stars.claim(P);
-  const log = JSON.parse(JSON.stringify(P.log)); sess = P.sess = resume || uid(); if (!resume) P.turn = (P.turn || 0) + 1;   // the rules let only the newest turn save
+  const log = JSON.parse(JSON.stringify(P.log)); sess = P.sess = resume || uid(); if (!Store.local && Store._last !== sess) P.turn = (P.turn || 0) + 1;   // the rules let only the newest turn save, one higher than the last. Without a connection it waits for backStep
   joined = Net.now(); Net.begin(sess);      // the server's clock: the rules refuse a made-up time
-  const mine = sess; Promise.resolve(save()).then(() => { if (sess === mine) { Store.watch(id, mine); Store.watchWon(id); WON.at = T + 6; WON.left = CPUMOST; joinBoard(log) } }); remember();
+  const mine = sess; Object.assign(BACK, { at: 0, wait: 5, log, told: false }); if (Store.local) { save(); setTimeout(() => P && sess === mine && Store.local && toast('You\'re offline. Your progress stays on this device and is saved when the connection is back.', 7000), 1500) } else goOnline(log); remember();
   { const S = Season.of(Board.when(Date.now()).id.d), k = 'gg-season', v = S + new Date().getFullYear(); try { if (localStorage.getItem(k) !== v) { localStorage.setItem(k, v); setTimeout(() => P && toast(Season.LIST[S].hello, 8000), 2500) } } catch {} }
   if (!P.equip.santa) { P.equip.santa = '1'; save(); setTimeout(() => P && toast('You got a Santa hat! Put it on at the clothes counter in the Market.', 9000), 4000) }      // Erick's present to every player, said once
   if (gifts.length) setTimeout(() => P && sess === mine && giftNews(gifts), 3000);
@@ -297,10 +308,32 @@ async function enter(id, d, err, resume) {
   if (d.sess) toast(P.bucket.length ? 'Welcome back, ' + P.name + '!' : 'Ride to Grandview Pond and catch some fish, ' + P.name + '!', 4500);
   return true;
 }
+// saves, then listens for this player starting somewhere else, coins that are waiting and the Leader Board
+function goOnline(log) { const id = pid, mine = sess; return Promise.resolve(save()).then(ok => { if (sess !== mine) return false; Store.watch(id, mine); Store.watchWon(id); WON.at = T + 6; WON.left = CPUMOST; joinBoard(log); return ok !== false }) }
+// Playing without a connection, this waits for it to come back. Then whatever happened here is saved, unless the same player went on somewhere else too: then they choose, once they're on the bike with nothing open
+const BACK = { at: 0, wait: 5, busy: false, log: null, told: false };
+async function backStep() {
+  if (!P || !Store.local || !Net.on || BACK.busy || T < BACK.at) return; BACK.busy = true; const id = pid, mine = sess;
+  const go = w => {
+    Store.join(w); P.turn = w.there ? w.there.turn + (w.there.sess === sess ? 0 : 1) : 1; if (!w.there) P.made = Net.now(); const now = Net.now(); if (joined > now || joined < P.made) joined = now;      // a phone's own clock can be wrong
+    Net.begin(sess); Net.listen(); return goOnline(BACK.log).then(ok => { if (ok && sess === mine) toast('You\'re back online. Your progress is saved.', 5000) });
+  };
+  try {
+    save(); const w = await Store.back(); if (!w || pid !== id || sess !== mine) return;
+    if (w.kind === 'mine' || w.kind === 'new' && w.d) return void go(w);
+    if (w.kind === 'new') return;
+    if (scene !== 'ride' || panelKind || me.boat || racing() || waiting()) { if (!BACK.told) { BACK.told = true; toast('You\'re back online, but you also played on another device. Get back on your bike to sort out your progress.', 9000) } BACK.wait = 3; return }
+    // who's out is asked first, so from join to enter nothing can come in between and save the old progress over the new
+    await Net.listen(); if (pid !== id || sess !== mine) return;
+    if (w.kind === 'theirs') { const v = await Store.back(); if (v?.kind === 'theirs' && pid === id && sess === mine && scene === 'ride' && !panelKind) { const err = {}; Store.join(v); if (await enter(id, v.d, err)) toast('You\'re back online. This is your progress from your other device.', 6000); else leave(err.textContent) } return }
+    BACK.told = true; BACK.wait = 120; clashScreen(id, w, async (d, here) => { if (pid !== id || sess !== mine) return; if (here) { hide(); return go({ kind: 'mine', there: { sess: Store._last, turn: d.turn } }) } Store.join({ kind: 'theirs', d, there: d }); const err = {}; if (!await enter(id, d, err)) leave(err.textContent) });
+  } catch (e) { if (e.message === 'pin' && pid === id) { BACK.wait = 1e9; toast('You\'re back online, but your PIN didn\'t work. Tap Save and quit in the menu, then sign in again.', 12000) } }
+  finally { BACK.busy = false; BACK.at = T + BACK.wait; BACK.wait = Math.min(BACK.wait * 1.5, BACK.wait > 1e6 ? 1e9 : 30) }
+}
 function leave(msg, cls = 'err') { if (P) { remember(); if (TH.t) clearTH(); if (BJ.t) clearBJ(); if (RL.on) clearRL(); if (CR.on) clearCR(); if (PW.t) clearPW() } Net.quit(); Store.signOut(); P = null; pid = sess = null; LB.me = null; LB.log = null; LB.wait = []; titleScreen(); if (msg) panel.querySelector('.win')?.prepend(el('p', { cls }, msg)) }
 Store.onChange = () => { if (scene === 'title' && dressed) titleScreen() };
 // the same player started somewhere else: stop here, so two devices can't overwrite each other
-Store.onKick = () => { if (P) { Store.drop(); leave('You started playing on another device, so this one stopped. Your progress is safe there.') } };
+Store.onKick = () => { if (P) { const ahead = Store.ahead(pid); Store.drop(); leave(ahead ? 'You played on another device while this one had no connection. Sign in to pick which progress to keep.' : 'You started playing on another device, so this one stopped. Your progress is safe there.') } };
 
 // ---------- Leader Board ----------
 // me: this player's record. all: everyone's, as last read. wait: what happened before the record was here
@@ -532,7 +565,7 @@ async function invite() {
 }
 // a web page can't close itself, so quitting saves, signs out and says it's safe to close
 async function quitGame(e) {
-  const b = e.currentTarget, who = sess; let refused = false;
+  const b = e.currentTarget, who = sess; let refused = false; if (Store.local) { save(); return leave('Your progress is kept on this device. To save it for your other devices too, sign in here when you have a connection.', 'done') }
   b.disabled = true; b.textContent = 'Saving…'; save().then(ok => { refused = ok === false }); await Store.flush(4000);
   if (!P || sess !== who) return;
   if (refused) leave('This device couldn\'t save your latest progress. Sign in again to check it.');
@@ -810,7 +843,7 @@ function helpPic() {
     joypad = (X, Y, side, lit) => { disc(X, Y, 45, '#141224'); disc(X, Y, 41, '#e9dfc4'); if (lit) { x.fillStyle = '#ffd23e'; x.beginPath(); x.arc(X, Y, 41, side > 0 ? -Math.PI / 2 : Math.PI / 2, side > 0 ? Math.PI / 2 : Math.PI * 1.5); x.fill() } disc(X + side * 18, Y, 21, '#141224'); disc(X + side * 18, Y, 18, '#3b6fc4') };
   if (k === 'ride') { const X = 940 + Math.sin(t * .9) * 60, right = Math.cos(t * .9) > 0; map(X, 420); spr(x, av, 'side' + Math.floor(t * 10) % 8, 240, 138, { flip: !right, k: .9 }); if (touch) joypad(62, 178, right ? 1 : -1) }
   else if (k === 'market') { map(440, 112); spr(x, av, 'side' + Math.floor(t * 8) % 8, 196, 196, { k: 1.4 }); for (let i = 0; i < 3; i++) thing(x, ['bluegill', 'bass', 'crappie'][i], 62, 50 + i * 62, 92); const a = t * 1.2 % 1; x.globalAlpha = 1 - a; say('+36 coins', 330, 56 - a * 24, 30, '#ffd23e'); x.globalAlpha = 1 }
-  else if (k === 'more') { map(182, 330); const all = CREW; all.forEach((a, i) => spr(x, a, i < 2 ? 'side' + (Math.floor(t * 9) + i * 3) % 8 : ['cheer0', 'drib0' + Math.floor(t * 8) % 6, 'ready1'][i - 2], [66, 158, 256, 342, 428][i], 214, { k: i < 2 ? 1.05 : .75 })) }
+  else if (k === 'more') { map(182, 330); CREW.slice(0, 5).forEach((a, i) => spr(x, a, i < 2 ? 'side' + (Math.floor(t * 9) + i * 3) % 8 : ['cheer0', 'drib0' + Math.floor(t * 8) % 6, 'ready1'][i - 2], [66, 158, 256, 342, 428][i], 214, { k: i < 2 ? 1.05 : .75 })) }
   else {                                                 // the water
     const B = IMG.back; x.drawImage(B, 0, 0, B.width, B.height, 0, 84 - B.height * W / B.width, W, B.height * W / B.width); PLACES[0].deep.forEach((q, i) => { x.fillStyle = q; x.fillRect(0, 84 + i * 16, W, 200) }); x.fillStyle = '#b37443'; x.fillRect(0, 196, W, 44); x.fillStyle = '#6d4020'; for (let i = 0; i < 9; i++) x.fillRect(i * 60 - 20, 196, 3, 44); x.fillStyle = '#c98d58'; x.fillRect(0, 196, W, 4);
     const u = t % 3, st = k === 'cast' ? u < 1.2 ? 'throw' + Math.min(4, 1 + Math.floor(u * 5)) : u < 1.6 ? 'throw6' : 'wait1' : k === 'yank' ? u < 1.8 ? 'wait' + (1 + Math.floor(u * 3) % 6) : 'pull2' : 'pull' + (2 + Math.floor(t * 6) % 3), f = pose(st), z = .86, X = 170, Y = 232, side = Math.sin(t * 1.3) > 0 ? 1 : -1;
@@ -829,14 +862,20 @@ function installScreen() {
   const ask = async e => { const o = App.offer; e.currentTarget.disabled = true; App.offer = null; try { await o.prompt() } catch {} back() };
   show('install', el('div', { cls: 'win' }, el('h2', {}, 'Put it on your home screen'), el('p', {}, 'You get an icon like any other app, and the game fills the whole screen.'),
     App.offer ? el('button', { on: ask }, 'Add the icon') : App.ios ? li('Open this page in Safari, if it isn\'t already.', 'Tap Share, the square with an arrow pointing up. If you don\'t see it, tap the three dots first.', 'Scroll down and tap Add to Home Screen, then Add.') : li('Open this page in Chrome, if it isn\'t already.', 'Tap the three dots in the corner.', 'Tap Add to Home screen or Install app, and follow along.'),
-    el('p', { cls: 'soft' }, 'The first time you open the icon, sign in with your name and PIN. After that you stay signed in on this phone until you tap Save and quit.'), el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: back }, 'Back'))));
+    el('p', { cls: 'soft' }, 'The first time you open the icon, sign in with your name and PIN. After that you stay signed in on this phone until you tap Save and quit, and you can play without a connection.'), el('div', { cls: 'rowb' }, el('button', { cls: 'alt', on: back }, 'Back'))));
 }
 App.onOffer = () => { if (scene === 'title' && panelKind === 'title' && !panel.querySelector('form, .avs')) titleScreen() };
 
+// can this phone play without a connection yet? Fills in by itself while the menu is open
+function offlineLine() {
+  const line = el('p', { cls: 'soft', role: 'status' }), b = el('button', { cls: 'alt', hidden: true, on: () => { b.hidden = true; Pics.getAll(true) } }, 'Download the game');
+  const look = async () => { const k = await Pics.kept(); if (k === null) return; setText(line, k >= 1 ? 'This device can play without a connection.' : `Getting ready to play without a connection: ${Math.floor(k * 100)}%`); b.hidden = k >= 1 || !Pics.saver() || b.dataset.on === '1'; if (k < 1 && line.isConnected) setTimeout(look, 1500) };
+  b.addEventListener('click', () => { b.dataset.on = '1' }); setTimeout(look); return [line, b];
+}
 function menuScreen() {
-  const os = playing();
-  show('menu', el('div', { cls: 'win' }, el('h2', {}, 'Menu'), el('p', {}, os.length ? 'Out riding with you: ' + os.map(o => `${o.name} (${Stars.say(o.lv).replace('Level', 'level').replace(',', ' with')})`).join(', ') : Net.on ? 'Nobody else is out riding right now. Up to ' + CROWD + ' can play together.' : 'You\'re offline. Other players show up when the connection is back.'),
-    el('div', { cls: 'rowb' }, el('button', { on: hide }, 'Keep playing'), el('button', { cls: 'alt', on: () => helpScreen(0) }, 'How to play'), ...[['m', 'Music'], ['f', 'Sounds']].map(([k, n]) => el('button', { cls: 'alt', on: e => { Sound.set(k, !Sound.on(k)); e.currentTarget.textContent = `${n}: ${Sound.on(k) ? 'on' : 'off'}`; tone(660) } }, `${n}: ${Sound.on(k) ? 'on' : 'off'}`)), App.buzzes && el('button', { cls: 'alt', on: e => { App.buzzOn = !App.buzzOn; try { localStorage.setItem('gg-buzz', App.buzzOn ? 'on' : 'off') } catch {} App.buzz(60); e.currentTarget.textContent = App.buzzOn ? 'Buzz: on' : 'Buzz: off' } }, App.buzzOn ? 'Buzz: on' : 'Buzz: off'), el('button', { cls: 'alt', on: invite }, 'Invite'), canInstall() && el('button', { cls: 'alt', on: installScreen }, 'Put it on your home screen'), el('button', { cls: 'alt', on: pinScreen }, 'Change PIN'), el('button', { cls: 'alt', on: quitGame }, 'Save and quit'))));
+  const os = playing(), [offline, download] = offlineLine();
+  show('menu', el('div', { cls: 'win' }, el('h2', {}, 'Menu'), el('p', {}, os.length ? 'Out riding with you: ' + os.map(o => `${o.name} (${Stars.say(o.lv).replace('Level', 'level').replace(',', ' with')})`).join(', ') : Net.on ? 'Nobody else is out riding right now. Up to ' + CROWD + ' can play together.' : 'You\'re offline. Other players show up when the connection is back.'), offline,
+    el('div', { cls: 'rowb' }, el('button', { on: hide }, 'Keep playing'), el('button', { cls: 'alt', on: () => helpScreen(0) }, 'How to play'), ...[['m', 'Music'], ['f', 'Sounds']].map(([k, n]) => el('button', { cls: 'alt', on: e => { Sound.set(k, !Sound.on(k)); e.currentTarget.textContent = `${n}: ${Sound.on(k) ? 'on' : 'off'}`; tone(660) } }, `${n}: ${Sound.on(k) ? 'on' : 'off'}`)), App.buzzes && el('button', { cls: 'alt', on: e => { App.buzzOn = !App.buzzOn; try { localStorage.setItem('gg-buzz', App.buzzOn ? 'on' : 'off') } catch {} App.buzz(60); e.currentTarget.textContent = App.buzzOn ? 'Buzz: on' : 'Buzz: off' } }, App.buzzOn ? 'Buzz: on' : 'Buzz: off'), el('button', { cls: 'alt', on: invite }, 'Invite'), canInstall() && el('button', { cls: 'alt', on: installScreen }, 'Put it on your home screen'), download, el('button', { cls: 'alt', on: pinScreen }, 'Change PIN'), el('button', { cls: 'alt', on: quitGame }, 'Save and quit'))));
 }
 function pinScreen() {
   tone(520); const err = el('p', { cls: 'err', role: 'alert' }), old = pinField('pinOld'), pin = pinField('pinNew'), again = pinField('pinAgain'), go = el('button', { type: 'submit' }, 'Change PIN');
@@ -3392,7 +3431,7 @@ function frame(ms) {
   if (panelKind === 'help') helpPic();
   if (fade > 0) { g.globalAlpha = Math.min(1, fade * 1.4); g.fillStyle = '#141224'; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; fade -= dt * 1.7 }
   if (scene !== 'lake') me.sx = null;
-  if ((slowT += dt) > .12) { slowT = 0; { const os = playing().filter(nearMe); lonely = !os.length; oldPage = os.some(o => !o.sv) } App.fit(); mini(); prompt(); invites(); golfStep(); dartInvites(); poolInvites(); bjInvites(); thInvites(); rlInvites(); crInvites(); pwInvites(); wonStep(); garageStep(); findStep(); errandStep(); skyStep(); emoteStep(); if (later.length && F.st !== 'yay' && !panelKind) for (const q of later.splice(0)) toast(...q); newsStep(); raftStep(); teamStep(); cupStep(); crowd(); listen() }
+  if ((slowT += dt) > .12) { slowT = 0; { const os = playing().filter(nearMe); lonely = !os.length; oldPage = os.some(o => !o.sv) } App.fit(); mini(); prompt(); invites(); golfStep(); dartInvites(); poolInvites(); bjInvites(); thInvites(); rlInvites(); crInvites(); pwInvites(); wonStep(); backStep(); garageStep(); findStep(); errandStep(); skyStep(); emoteStep(); if (later.length && F.st !== 'yay' && !panelKind) for (const q of later.splice(0)) toast(...q); newsStep(); raftStep(); teamStep(); cupStep(); crowd(); listen() }
   Net.share({ far: lonely, old: oldPage, calm: scene === 'garage' && !DG.m && !PG.g && !BJ.t && !TH.t && !RL.on && !CR.on && !PW.t || scene === 'lake' && !F.giant && !F.help && !TF.st, sv: 1, sx: scene === 'ride' && !me.cap ? Math.round(me.vx) : 0, sy: scene === 'ride' && !me.cap ? Math.round(me.vy) : 0, id: pid, n: P.name, a: P.av, l: Stars.whole(P), j: joined, ...(me.cap ? { x: place().off[0], y: place().off[1], d: 'side', f: false, m: false } : { x: Math.round(me.x * 10) / 10, y: Math.round(me.y * 10) / 10, d: me.dir, f: me.flip, m: me.mv }), s: scene, wx: Math.round((GV ? GV.x : me.wx) || 0), gh: GV ? Garage.door(GV.id) : 0, yu: GV ? Math.round(GV.z) : 0, yv: GV ? GV.v : 0, st: GV ? GV.go ? 'walk' : 'idle' : F.walk ? 'walk' : F.st, c: Math.round(out() * 50) / 50, h: held, fx: GV ? GV.dir : F.walk ? F.walk : F.snag ? F.snag.fx : F.st === 'fight' ? Math.round(F.fx * 10) / 10 : F.st === 'lure' || F.st === 'bite' && luring() ? Math.round(F.lx * 20) / 20 : 0, bt: GEAR.bait.items.indexOf(eq('bait')),
     b: F.st === 'fight' ? Math.round((F.run ? .75 : .3 + F.ten / 300) * 100) / 100 : 0, p: GEAR.pole.items.indexOf(eq('pole')), re: GEAR.reel.items.indexOf(eq('reel')), nc: catches, fi: lastFish?.k ?? null, lb: lastFish?.lb ?? 0, fp: lastFish?.at || 0, mp: here, bo: me.boat, bc: me.cap, bk: me.seat, ...teamOut(), ct: C?.at || 0, ck: C?.k || 0, cs: C?.s || 0, em: said.get(pid)?.n || 0, et: emoted, pa: paintNo(), ha: hatNo(), yw: Math.floor(lookNo() / 32), la: +has('lantern'), rt: R?.at || 0, rc: R?.c || 0, rp: R?.gate || 0, rf: R?.done || 0, ...courtOut(), ...dartsOut(), ...poolOut(), ...bjOut(), ...thOut(), ...rlOut(), ...crOut(), ...pwOut(), ...(PK ? { tx: Math.round(PK.s.x), ty: Math.round(PK.s.h), tr: Math.round(PK.s.a * 20) / 20, ts: Math.round((PK.s.left > 0 ? 1 - PK.s.left % 1 : 0) * 20) / 20, tp: PK.s.score } : {}), ...golfOut() }, ms);
 }
@@ -3444,7 +3483,8 @@ async function start() {
   titleScreen(); await Store.start();
   if (!Store.uid) return; try { await riding } catch { return show('title', el('div', { cls: 'start' }, titleArt, el('div', { cls: 'win' }, el('p', {}, 'Some pictures didn\'t load. Reload the page to try again.')))) }
   try {
-    const [s] = d?.pid === Store.uid ? await Promise.all([Store.load(d.pid), Net.listen()]) : [];
+    const s = d?.pid === Store.uid ? await openSave(d.pid) : null;
+    if (s && Store.clash) return clashScreen(d.pid, Store.clash, s => avatarScreen(d.pid, s));
     if (s && s.sess === d.sess) { if (await enter(d.pid, s, {}, d.sess)) { goTo(PLACES[d.here] && !shut(d.here) ? d.here : 0); if (open(d.x, d.y)) { me.x = d.x; me.y = d.y } else goTo(0); noShadows() } return }
     if (s && App.alone) return avatarScreen(d.pid, s);      // the icon stays signed in, even after a ride on another device
   } catch {}
