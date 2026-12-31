@@ -323,8 +323,10 @@ async function backStep() {
     if (w.kind === 'mine' || w.kind === 'new' && w.d) return void go(w);
     if (w.kind === 'new') return;
     if (scene !== 'ride' || panelKind || me.boat || racing() || waiting()) { if (!BACK.told) { BACK.told = true; toast('You\'re back online, but you also played on another device. Get back on your bike to sort out your progress.', 9000) } BACK.wait = 3; return }
-    if (w.kind === 'theirs') { Store.join(w); await Net.listen(); if (pid === id && sess === mine) { const err = {}; if (await enter(id, w.d, err)) toast('You\'re back online. This is your progress from your other device.', 6000); else leave(err.textContent) } return }
-    BACK.told = true; BACK.wait = 120; clashScreen(id, w, async (d, here) => { if (pid !== id || sess !== mine) return; if (here) { hide(); return go({ kind: 'mine', there: { sess: Store._last, turn: d.turn } }) } Store.join({ kind: 'theirs', d, there: d }); await Net.listen(); const err = {}; if (!await enter(id, d, err)) leave(err.textContent) });
+    // who's out is asked first, so from join to enter nothing can come in between and save the old progress over the new
+    await Net.listen(); if (pid !== id || sess !== mine) return;
+    if (w.kind === 'theirs') { const v = await Store.back(); if (v?.kind === 'theirs' && pid === id && sess === mine && scene === 'ride' && !panelKind) { const err = {}; Store.join(v); if (await enter(id, v.d, err)) toast('You\'re back online. This is your progress from your other device.', 6000); else leave(err.textContent) } return }
+    BACK.told = true; BACK.wait = 120; clashScreen(id, w, async (d, here) => { if (pid !== id || sess !== mine) return; if (here) { hide(); return go({ kind: 'mine', there: { sess: Store._last, turn: d.turn } }) } Store.join({ kind: 'theirs', d, there: d }); const err = {}; if (!await enter(id, d, err)) leave(err.textContent) });
   } catch (e) { if (e.message === 'pin' && pid === id) { BACK.wait = 1e9; toast('You\'re back online, but your PIN didn\'t work. Tap Save and quit in the menu, then sign in again.', 12000) } }
   finally { BACK.busy = false; BACK.at = T + BACK.wait; BACK.wait = Math.min(BACK.wait * 1.5, BACK.wait > 1e6 ? 1e9 : 30) }
 }
