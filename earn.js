@@ -4,7 +4,7 @@
 // Saved as equip.xa: the day, then how many of each kind were played, one digit each in the order of KINDS. Add new kinds at the end.
 const Earn = (() => {
 const KINDS = ['race', 'tricks', 'court', 'darts', 'golf', 'pool'], FULL = 5, AFTER = .25;
-const coins = lvl => 10 + 3 * lvl, xp = lvl => 30 + 7 * lvl;            // one share
+const coins = lvl => Math.round(10 + 3 * lvl + .025 * lvl * lvl), xp = lvl => 30 + 7 * lvl;            // one share
 const BEAT = [1.5, 2.5, 4], FRIENDS = 3, LOST = 1;                      // a won game against an easy, medium or hard computer, one with friends in it, and a lost one
 const versus = (won, friends, level) => !won ? LOST : friends ? FRIENDS : BEAT[level] ?? BEAT[0];
 // how many shares a finished game is worth

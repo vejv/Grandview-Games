@@ -16,11 +16,12 @@ const cpus = (used, turn = 0) => { const roll = l => l.map((_, i) => l[(i + turn
 const CPUID = ['jagger', 'cj', 'cole', 'jeff', 'keegan', 'kyle', 'kyla', 'erick'], cpuRider = id => CPUID[(id - 1) % CPUID.length];
 // fish, bait, lures and tackle boxes are in catalog.js
 // hold: lb of fish the line is made for (pole and reel add up). react: seconds to follow a fish that turns.
-// yank: ft of line per yank. cast: how far out. spd: how soon fish bite. hook: chance to keep a fish that shakes the hook
+// yank: ft of line per yank. cast: how far out. spd: how soon fish bite. hook: chance to keep a fish that shakes the hook. big: how much bigger a middling fish is on this lure
 const ATTR = {
   hold: { n: 'Strength', max: 24, f: v => '+' + v + ' lb' }, react: { n: 'Reaction', max: .95, f: v => v.toFixed(2) + ' s' }, cast: { n: 'Casting', max: 1, f: v => Math.round(12 + v * 32) + ' ft' },
   speed: { n: 'Speed', max: 150, f: v => Math.round(v / 4) + ' mph' }, holds: { n: 'Holds', max: 16, f: v => v + ' baits' },
-  yank: { n: 'Yank', max: 5, f: v => v + ' ft' }, spd: { n: 'Bites', max: 1.6, f: v => Math.round(v * 100) + '%' }, hook: { n: 'Hook', max: .5, f: v => Math.round(v * 100) + '%' }
+  yank: { n: 'Yank', max: 5, f: v => v + ' ft' }, spd: { n: 'Bites', max: 1.6, f: v => Math.round(v * 100) + '%' }, hook: { n: 'Hook', max: .5, f: v => Math.round(v * 100) + '%' },
+  big: { n: 'Fish size', max: 1.6, f: v => v > 1 ? '+' + Math.round((1 - 2 * .5 ** v) * 100) + '%' : 'usual' }
 };
 const GEAR = {
   pole: { tab: 'Poles', items: RODS },
@@ -39,16 +40,16 @@ const GEAR = {
 // HOME is the first Market, where riders start. Each place has its own, listed under market below
 const HOME = [455, 129], RIDE = 118, ZOOM = 1.7, SMALL = .55, MAPW = 1287, MAPH = 1222;       // ZOOM: how big the map is drawn. SMALL: how big riders are on it, so they fit the houses and roads
 // The places to ride, all drawn at the same size. ways: ride within r of x,y and you come out at to, in place go. bank: the water's edge, where a bike can stop to fish.
-// lvl: the level it opens at. rare: how many times as many of the less common fish live there. big: the smallest the common fish get there, from 0 to 1 of their size range. pier: a box to fish from, out over the water. reach: how near the water's edge you can fish. market: where to stop to go in, in front of the door. shop: the middle of the building and the foot of its wall, see SPOTS
+// lvl: the level it opens at. had: the level it opened at before, see opened in catalog.js. rare: how many times as many of the less common fish live there. big: the smallest the common fish get there, from 0 to 1 of their size range. pier: a box to fish from, out over the water. reach: how near the water's edge you can fish. market: where to stop to go in, in front of the door. shop: the middle of the building and the foot of its wall, see SPOTS
 const PLACES = [
   { map: 'map', market: HOME, shop: [462, 120], tree: [540, 138], runs: MASK_RUNS, bank: BANK, fish: [700, 822], sign: [728, 884], water: 'Grandview Pond', leave: 'Leave the pond', back: 'back', sky: '#23a2fb', ways: [{ x: 6, y: 366, r: 17, go: 1, to: [985, 44], dir: 'down', label: 'Nana\'s Pond', at: [34, 340] }, { x: 20, y: 1056, r: 16, go: 2, to: [1236, 327], dir: 'side', flip: true, label: 'Keegan\'s Cove', at: [70, 1004] }, { x: 1264, y: 569, r: 15, go: 3, to: [50, 1669], dir: 'side', label: 'Autumn Lake', at: [1196, 622] }, { x: 511, y: 1166, r: 16, go: 4, to: [1786, 1857], dir: 'side', flip: true, label: 'Heritage Lake', at: [511, 1100] }],
     deep: ['#0d5c99', '#0a5390', '#084b86', '#07437a', '#063b6d', '#053461'], glint: '#3f8fce', waves: [] },
   { map: 'pondmap', market: [338, 305], shop: [345, 296], tree: [278, 330], runs: POND_RUNS, bank: POND_BANK, fish: [896, 520], sign: [800, 560], water: 'Nana\'s Pond', lvl: 3, rare: 2.5, back: 'pondback', ways: [{ x: 990, y: 6, r: 22, go: 0, to: [44, 366], dir: 'side', label: 'Grandview', at: [985, 60] }, { x: 24, y: 1204, r: 24, go: 0, to: [44, 366], dir: 'side', label: 'Grandview', at: [66, 1150] }],
     deep: ['#256b5c', '#1d5f55', '#17534e', '#124746', '#0e3b3d', '#0a3034'], glint: '#5fa890', waves: ['#07282a', '#134c48', '#2a7565', '#7cc4a4'], shore: 'pondbank', wide: 1700, reach: 24, sky: '#1c3109', rays: 1, leave: 'Leave the pond', how: 'Take the road out the west side.' },
-  { map: 'covemap', market: [648, 195], shop: [655, 185], tree: [600, 199], runs: COVE_RUNS, bank: COVE_BANK, pier: [410, 918, 540, 942], fish: [720, 376], sign: [720, 420], water: 'Keegan\'s Cove', blind: 1.2, lvl: 6, rare: 5, big: .4, reach: 50, back: 'coveback', ways: [{ x: 1284, y: 330, r: 24, go: 0, to: [66, 1056], dir: 'side', label: 'Grandview', at: [1200, 392] }],
+  { map: 'covemap', market: [648, 195], shop: [655, 185], tree: [600, 199], runs: COVE_RUNS, bank: COVE_BANK, pier: [410, 918, 540, 942], fish: [720, 376], sign: [720, 420], water: 'Keegan\'s Cove', blind: 1.6, lvl: 6, rare: 6, big: .5, reach: 50, back: 'coveback', ways: [{ x: 1284, y: 330, r: 24, go: 0, to: [66, 1056], dir: 'side', label: 'Grandview', at: [1200, 392] }],
     deep: ['#2482a8', '#1d739c', '#1a6494', '#165687', '#124776', '#0e3b68'], glint: '#8fd8ec', waves: ['#0b3560', '#17608f', '#2f92b8', '#9fe4f0'], shore: 'covebank', wide: 2204, rim: 30, sky: '#2f8fe8', leave: 'Leave the cove', how: 'Take the short road in the southwest corner.' },
   // the big one. w and h: its size, where it isn't MAPW by MAPH. boats: where a boat can go. wet: where there's water. z: how much bigger its Market is. dock: where you get in and out of a boat, off: where the boat waits. best: the deepest spot. blind: no fish can be seen, so it takes the right choices and some luck. The higher the number, the kinder the luck
-  { map: 'autumnmap', w: AUTUMN_W, h: AUTUMN_H, market: [232, 768], shop: [237, 748], z: 1.4, tree: [140, 752], runs: AUTUMN_RUNS, boats: AUTUMN_BOAT, wet: AUTUMN_WATER, bank: AUTUMN_BANK, pier: [368, 752, 436, 792], dock: [462, 772], off: [508, 772], best: [602, 1070], fish: [410, 772], sign: [410, 806], water: 'Autumn Lake', blind: 1, lvl: 15, rare: 4, big: .5, reach: 26, back: 'autumnback', ways: [{ x: 5, y: 1669, r: 20, go: 0, to: [1226, 569], dir: 'side', flip: true, label: 'Grandview', at: [70, 1630] }],
+  { map: 'autumnmap', w: AUTUMN_W, h: AUTUMN_H, market: [232, 768], shop: [237, 748], z: 1.4, tree: [140, 752], runs: AUTUMN_RUNS, boats: AUTUMN_BOAT, wet: AUTUMN_WATER, bank: AUTUMN_BANK, pier: [368, 752, 436, 792], dock: [462, 772], off: [508, 772], best: [602, 1070], fish: [410, 772], sign: [410, 806], water: 'Autumn Lake', blind: 1.2, lvl: 18, had: 15, rare: 5, big: .55, reach: 26, back: 'autumnback', ways: [{ x: 5, y: 1669, r: 20, go: 0, to: [1226, 569], dir: 'side', flip: true, label: 'Grandview', at: [70, 1630] }],
     deep: ['#2a6fae', '#1f619f', '#18548f', '#12477e', '#0d3b6c', '#092f5a'], glint: '#8fc4ee', waves: ['#07264d', '#134a82', '#2f74b4', '#9accf2'], shore: 'autumnbank', wide: 1700, rim: 30, sky: '#2490ff', leave: 'Leave the lake', how: 'Take the short road on the east side.' },
   // free: a pontoon anyone can take out, see boat.js. garage: where to stop to go into your own garage. ft: how deep the deepest water is. Ways that lead to the same place are roads that meet again past the edge of the map
   { map: 'heritagemap', w: HERITAGE_W, h: HERITAGE_H, market: [1235, 1604], shop: [1240, 1580], z: 1.4, tree: [1130, 1590], garage: { x: 1465, y: 1604, sign: [1465, 1500] }, runs: HERITAGE_RUNS, boats: HERITAGE_BOAT, wet: HERITAGE_WATER, bank: HERITAGE_BANK, free: 1, ft: 120, shoal: [252, 1634, 300], pier: [150, 1617, 234, 1650], dock: [252, 1634], off: [312, 1634], best: [342, 1312], fish: [215, 1634], sign: [215, 1690], water: 'Heritage Lake', blind: 1.1, lvl: 13, rare: 4.5, big: .45, reach: 30, back: 'heritageback',
@@ -80,9 +81,9 @@ function useBait(id) {
   if (!p.includes(id)) { if (room() > 0) p.push(id); else { p[p.indexOf(old.id)] = id; toast(old.name + ' went back on your shelf at the Market.') } }
   P.equip.bait = id; setPack(p);
 }
-const unlocked = it => opened(it, P.lvl, +P.equip.old || 0);      // equip.old is the level this player had when the levels went from 10 to 40
+const openTo = (it, lvl = P.lvl) => opened(it, lvl, +P.equip.old || 0, +P.equip.xn || 0), unlocked = it => openTo(it);      // equip.old is the level this player had when the levels went from 10 to 40, and equip.xn when the game was rebalanced on 2026-12-31
 const cap = () => has('cooler2') ? 20 : has('cooler') ? 10 : 5;
-const freshPlayer = name => ({ name, av: 'jagger', coins: 0, xp: 0, lvl: 1, owned: ['pole0', 'reel0', 'bait0', 'box0'], equip: { pole: 'pole0', reel: 'reel0', bait: 'bait0', box: 'box0', t0: 'bait0', old: '0' }, bucket: [], log: {}, sess: '', turn: 0, made: Net.now(), seen: Date.now() });
+const freshPlayer = name => ({ name, av: 'jagger', coins: 0, xp: 0, lvl: 1, owned: ['pole0', 'reel0', 'bait0', 'box0'], equip: { pole: 'pole0', reel: 'reel0', bait: 'bait0', box: 'box0', t0: 'bait0', old: '0', xn: '0' }, bucket: [], log: {}, sess: '', turn: 0, made: Net.now(), seen: Date.now() });
 
 const CROWD = 6, CROWDED = 'Six';                        // how many can be out at once. Each game in the game (basketball, darts, golf) is still for up to four
 let P = null, pid = null, sess = null, joined = 0;      // the signed-in player
@@ -177,9 +178,9 @@ function gainXp(n) {
   if (star.got) { tune([523, 659, 784, 1047, 1319, 1568], .1); App.buzz([40, 40, 80]); toast(`A new star! You have ${Stars.count(Stars.read(P.equip))} now. +${star.pay} coins`, 5000); hud(); onBoard(b => { saveBoard(); for (const m of Board.check(b, Date.now())) toast('Achievement: ' + m.n + '!', 5000) }) }
   if (up) {
     tune([523, 659, 784, 1047, 1319], .1); toast('Level ' + P.lvl + '!' + (P.lvl === TOP ? ' That\'s the last level. From here on, XP earns stars.' : ''), 4000);
-    const f = Object.values(FISH).filter(f => f.lvl === P.lvl).map(f => f.name), n2 = Object.values(GEAR).flatMap(k => k.items).filter(i => i.lvl === P.lvl && !has(i.id) && !opened(i, P.lvl - 1, +P.equip.old || 0)).length;
+    const f = Object.values(FISH).filter(f => f.lvl === P.lvl && !openTo(f, P.lvl - 1)).map(f => f.name), n2 = Object.values(GEAR).flatMap(k => k.items).filter(i => i.lvl === P.lvl && !has(i.id) && !openTo(i, P.lvl - 1)).length;
     if (f.length) toast(f.join(' and ') + ' will bite now.', 5000);
-    for (const p of PLACES) if (p.lvl === P.lvl) toast(`${p.water} is open! ${p.how}`, 6000);
+    for (const p of PLACES) if (p.lvl === P.lvl && !openTo(p, P.lvl - 1)) toast(`${p.water} is open! ${p.how}`, 6000);
     if (n2) toast(n2 + (n2 > 1 ? ' new items' : ' new item') + ' unlocked at the Market.', 5000);
   }
   giftNews(won);
@@ -295,7 +296,7 @@ function everything() {
 async function enter(id, d, err, resume) {
   pid = id;
   if (playing().length >= CROWD) { err.textContent = CROWDED + ' players are already out riding. Try again when someone leaves.'; pid = null; return false }
-  P = Object.assign(freshPlayer(d.name), JSON.parse(JSON.stringify(d))); P.equip = Object.assign(freshPlayer('').equip, d.equip); if (!d.equip?.t0) delete P.equip.t0; if (!d.equip?.old) P.equip.old = String(P.lvl); P.av = riderOf(P.av, id); if (id === CREATOR) everything(); fixPack(!d.equip?.box); const gifts = Stars.claim(P);
+  P = Object.assign(freshPlayer(d.name), JSON.parse(JSON.stringify(d))); P.equip = Object.assign(freshPlayer('').equip, d.equip); if (!d.equip?.t0) delete P.equip.t0; if (!d.equip?.old) P.equip.old = String(P.lvl); if (!d.equip?.xn) P.equip.xn = String(P.lvl); P.av = riderOf(P.av, id); if (id === CREATOR) everything(); fixPack(!d.equip?.box); const gifts = Stars.claim(P);
   const log = JSON.parse(JSON.stringify(P.log)); sess = P.sess = resume || uid(); if (!Store.local && Store._last !== sess) P.turn = (P.turn || 0) + 1;   // the rules let only the newest turn save, one higher than the last. Without a connection it waits for backStep
   joined = Net.now(); Net.begin(sess);      // the server's clock: the rules refuse a made-up time
   const mine = sess; Object.assign(BACK, { at: 0, wait: 5, log, told: false }); if (Store.local) { save(); setTimeout(() => P && sess === mine && Store.local && toast('You\'re offline. Your progress stays on this device and is saved when the connection is back.', 7000), 1500) } else goOnline(log); remember();
@@ -462,7 +463,7 @@ const ABOUT = {
   pole: 'Strength is the size of fish your line can fight. Reaction is how long you have to follow a fish when it turns. A rod is a quarter stronger against the fish it\'s best for.',
   reel: 'Yank is how fast you bring in line, with a yank or by reeling a lure. Reel strength adds to your pole\'s, and a reel is a quarter stronger against the fish it\'s best for.',
   live: 'Live and prepared bait sits under a bobber. Yank when it goes under. Bites is how soon fish go for it, and Hook is how well it holds on.',
-  lures: 'Lures have no bobber. Cast one out, hold Reel, and steer it past the fish. Bites is how soon they go for it, and Hook is how well it holds on.',
+  lures: 'Lures have no bobber. Cast one out, hold Reel, and steer it past the fish. Bites is how soon they go for it, Hook is how well it holds on, and Fish size is how much bigger they run than on live bait.',
   boat: 'A boat takes you out to deep water at Autumn Lake, where the giants are. It waits for you at the end of the dock there. You can use it at Heritage Lake too, where the pontoon is free for everyone.',
   box: 'Only what\'s in your tackle box goes fishing with you. Everything else you own waits here on your shelf.' };
 // what's in the tackle box and what's on the shelf, with a button to move each one
@@ -532,7 +533,7 @@ function homeScreen() {
   else if (RACKS[tab]) items.append(...wearRows(RACKS[tab][1]));
   else if (tab === 'board') items.append(...boardRows().flat());
   else if (tab === 'medals') items.append(...(LB.me ? profile(LB.me) : [el('p', {}, 'Loading your achievements…')]));
-  else items.append(...(ABOUT[tab] ? [el('p', { cls: 'soft' }, ABOUT[tab] + (tab !== 'pole' && tab !== 'reel' ? '' : ` Right now your pole and reel hold ${setup().hold} lb.`))] : []), ...(tab === 'box' ? boxRows() : []), ...GEAR[kind].items.filter(it => kind !== 'bait' || !!it.lure === (tab === 'lures')).sort((a, b) => kind === 'pole' || kind === 'reel' ? a.lvl - b.lvl : 0).map(it => {
+  else items.append(...(ABOUT[tab] ? [el('p', { cls: 'soft' }, ABOUT[tab] + (tab !== 'pole' && tab !== 'reel' ? '' : ` Right now your pole and reel hold ${setup().hold} lb.`))] : []), ...(tab === 'box' ? boxRows() : []), ...GEAR[kind].items.filter(it => kind !== 'bait' || !!it.lure === (tab === 'lures')).sort((a, b) => kind === 'pole' || kind === 'reel' || kind === 'bait' ? a.lvl - b.lvl : 0).map(it => {
     const own = has(it.id), on = own && (kind === 'extra' || P.equip[kind] === it.id), lock = !unlocked(it), small = kind === 'box' && it.holds < eq('box').holds || it.id === 'cooler' && has('cooler2');
     const buy = () => {
       if (P.coins < it.cost || has(it.id)) return; P.coins -= it.cost; P.owned.push(it.id); let msg = it.name + ' is yours!';
@@ -643,7 +644,7 @@ function findRows() {
 const today1 = () => Board.when(Date.now()).id.d, chores = () => Folk.read(P.equip.nb), shine = (x, y) => { const s = Math.sin(T * 3) * 4 + 5; g.fillStyle = '#fffbe0'; g.fillRect(x - s, y - 1, s * 2, 2); g.fillRect(x - 1, y - s, 2, s * 2) };
 // what neighbor i wants now: { q: the errand, on: said yes, got: found or carrying it, small: a daily one, shut: the level it opens at } or nothing left for today
 function errand(i) {
-  const s = chores()[i], p = Folk.LIST[i]; if (s.n < Folk.DONE) { const q = p.jobs[s.n]; return { i, q, on: s.st > 0, got: s.st > 1 || q.t === 'take' && s.st > 0, shut: P.lvl < q.lvl ? q.lvl : 0 } }
+  const s = chores()[i], p = Folk.LIST[i]; if (s.n < Folk.DONE) { const q = p.jobs[s.n]; return { i, q, on: s.st > 0, got: s.st > 1 || q.t === 'take' && s.st > 0, shut: openTo(q) ? 0 : q.lvl } }
   const d = today1(), t = Folk.today(P.equip.nbd, d); const on = !!Folk.bit(t.yes, i), kept = on ? Object.keys(FISH)[parseInt(String(P.equip.nbk || '')[i], 36)] : ''; return Folk.bit(t.done, i) ? null : { i, q: smalls[d + i + P.lvl + kept] ??= Folk.small(i, d, P.lvl, canCatch, kept), on, small: 1 };
 }
 const smalls = {}, canCatch = k => (!FISH[k].boat || !!P.equip.boat || PLACES[FISH[k].at].free) && BAITS.some(b => b.takes[k] && (has(b.id) || unlocked(b) && b.cost <= 45));
@@ -951,7 +952,7 @@ function dress(i) {
   [PLACES[i].back, PLACES[i].shore, 'cover'].forEach((n, k) => n && setTimeout(() => { if (P && here === i) IMG[n] }, 3000 + k * 600));
 }
 function goTo(i) { if (P) dress(i); here = i; me.boat = me.cap = me.seat = 0; me.crew = []; F.help = F.mate = null; Bank.COVER = Bank.LAKES[i]; F.st = 'idle' }
-const shut = i => P.lvl < (PLACES[i].lvl || 1); let told = 0;
+const shut = i => !!PLACES[i].lvl && !openTo(PLACES[i]); let told = 0;
 // ride into a way out and you're in the next place
 function ways() {
   const w = me.mv && !racing() && !me.boat && place().ways.find(w => Math.hypot(me.x - w.x, me.y - w.y) < w.r); if (!w) return;
@@ -1246,7 +1247,7 @@ const LOST = { tore: 'It jumped and tore the hook out. When a fish leaps, let go
 function fishRelease() { if (F.st === 'charge') { F.pow = charge(); F.cast = Math.max(.08, F.pow * eq('pole').cast); F.st = 'cast'; F.t = 0; if (!F.hit.length) F.heat = Math.max(0, F.heat - 1); F.hit = []; onBoard(b => { if (Board.cast(b, Date.now())) saveBoard() }); Sound.fx('whip') } }
 const charge = () => Math.min(1, F.t / 1.4);           // the longer it's held, the farther it goes
 // can this kind be hooked here, by me? Some are only in one lake, and some of those only out in deep water
-const lives = k => { const f = FISH[k]; return f.lvl <= P.lvl && (!f.at || f.at === here) && (!f.boat || !!me.boat && depth() > .4) && (!f.night || sky.part === 'night' && (!f.lamp || has('lantern'))) };
+const lives = k => { const f = FISH[k]; return openTo(f) && (!f.at || f.at === here) && (!f.boat || !!me.boat && depth() > .4) && (!f.night || sky.part === 'night' && (!f.lamp || has('lantern'))) };
 // out in a boat the deep water kinds take over as it gets deeper, and the small ones stay behind
 const outThere = k => { if (!me.boat || FISH[k].night) return 1; const d = depth(), f = FISH[k]; return f.boat ? .4 + 2.2 * d : f.at ? 1 + .8 * d : f.rare > 2 ? 1 - .85 * d : 1 - .4 * d };
 // which fish turns up depends on what's on the line. at: how far out, or nothing to pick for the whole lake
