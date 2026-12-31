@@ -1,8 +1,8 @@
 // Boats, for lakes that have a map of where one can go. The rules and the drawing of the boat itself; game.js does the rest.
 // speed: map dots a second. L, W and H: half its length, half its width and how high its sides are, in screen dots. line: its outline seen from above, bow at 1
 const BOATS = [
-  { id: 'boat1', name: 'Jon Boat', cost: 4000, lvl: 15, speed: 66, L: 33, W: 14, H: 9, c: '#6f8f4a', dark: '#4a6431', trim: '#cfd8b4', floor: '#a58a5c', art: 1, line: [[-1, -.9], [.7, -.9], [1, -.6], [1, .6], [.7, .9], [-1, .9]], about: 'Flat, steady and simple. It gets you out to the deep water.' },
-  { id: 'boat2', name: 'Bass Boat', cost: 25000, lvl: 28, speed: 140, L: 41, W: 15, H: 10, c: '#dd1322', dark: '#8e0c18', trim: '#fff3d6', floor: '#5b6170', art: 2, line: [[-1, -.82], [.2, -.95], [.7, -.62], [1, 0], [.7, .62], [.2, .95], [-1, .82]], about: 'Twice as fast, with a big motor and room to cast.' }
+  { id: 'boat1', name: 'Jon Boat', cost: 5000, lvl: 17, had: 15, speed: 66, L: 33, W: 14, H: 9, c: '#6f8f4a', dark: '#4a6431', trim: '#cfd8b4', floor: '#a58a5c', art: 1, line: [[-1, -.9], [.7, -.9], [1, -.6], [1, .6], [.7, .9], [-1, .9]], about: 'Flat, steady and simple. It gets you out to the deep water.' },
+  { id: 'boat2', name: 'Bass Boat', cost: 20000, lvl: 26, speed: 140, L: 41, W: 15, H: 10, c: '#dd1322', dark: '#8e0c18', trim: '#fff3d6', floor: '#5b6170', art: 2, line: [[-1, -.82], [.2, -.95], [.7, -.62], [1, 0], [.7, .62], [.2, .95], [-1, .82]], about: 'Twice as fast, with a big motor and room to cast.' }
 ];
 // the pontoon at Heritage Lake isn't for sale: anyone may take one out, and up to four ride in it. Where each stands on the map is in pontoonart.js. deck: how wide it is up close, and spots: where they fish from there
 const PONTOON = { id: 'pontoon', name: 'Pontoon', speed: 95, L: 56, W: 25, H: 10, c: '#1f4f9e', art: 3, deck: 586, spots: [-142, -46, 50, 146] }, RAFT = 9;      // RAFT: its number when it's shared, far from the ones for sale

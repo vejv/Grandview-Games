@@ -27,7 +27,7 @@ function make(day, lvl, { can = () => true, lure = false, race = 0, darts = fals
   const usual = k => (FISH[k].lb[0] + FISH[k].lb[1] * .5) * .7, middling = kinds.reduce((a, k) => a + usual(k) * FISH[k].rare, 0) / kinds.reduce((a, k) => a + FISH[k].rare, 0), tops = kinds.map(k => FISH[k].lb[1]).sort((a, b) => b - a);
   const a = [['n', '', 5 + hash(day + 'n') % 4], ['w', '', round(middling * 7)]]; if (kinds.length > 4) a.push(['v', '', lvl > 2 ? 4 : 3]);
   const some = kinds.filter(k => FISH[k].rare >= 5), b = [['k', pick('k', some), 0]]; b[0][2] = few(b[0][1]);
-  const g = Object.keys(GROUPS).filter(q => GROUPS[q][1].some(k => some.includes(k))); b.push(['g', pick('g', g), 3]); for (const p of [1, 2, 3, 4]) if (lvl >= [, 3, 6, 15, 13][p]) b.push(['p', p, 3]);
+  const g = Object.keys(GROUPS).filter(q => GROUPS[q][1].some(k => some.includes(k))); b.push(['g', pick('g', g), 3]); for (const p of [1, 2, 3, 4]) if (lvl >= [, 3, 6, 18, 13][p]) b.push(['p', p, 3]);
   a.push(['b', '', round((tops[1] || tops[0]) * (lvl < 3 ? .6 : .35))], ['s', '', 2]); if (lure) a.push(['l', '', 3]);
   const rare = Object.keys(FISH).filter(k => FISH[k].rare >= 1 && !FISH[k].boat && !FISH[k].lamp && !FISH[k].season && FISH[k].lvl <= lvl && can(k));      // the special fish, where two or more kinds can be caught from the bank
   if (rare.filter(k => FISH[k].night).length > 1) b.push(['e', '', lvl < 20 ? 1 : 2]); for (const p of [3, 4]) if (rare.filter(k => FISH[k].at === p).length > 1) b.push(['u', p, lvl < 20 ? 1 : 2]);
