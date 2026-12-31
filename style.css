@@ -269,8 +269,8 @@ input::placeholder{color:#8fa6cf;opacity:1}
 @media(orientation:portrait) and (max-width:700px){.roulette #bb{--s:.94}}@media(orientation:portrait) and (max-height:760px){.roulette #right>div:has(#bMute){display:none}}
 /* picking a card table, and the list of what beats what */
 .beats{margin:4px 0 10px;padding-left:1.6em}.beats li{padding:1px 0}.beats small{margin-left:8px;opacity:.75}
-/* on a short phone held upright, the wave and sound buttons go down by the coins, so they don't cover a seat at the poker table */
-@media(orientation:portrait) and (max-height:760px){.bj #right>div:has(#bMute){position:fixed;left:16px;right:auto;bottom:calc(112px + var(--sb))}}
+/* on a short phone held upright, the wave and sound buttons go down by the coins, so they don't cover a seat at a card table. The slot machines have no room for them there */
+@media(orientation:portrait) and (max-height:760px){.bj:not(.slotm) #right>div:has(#bMute){position:fixed;left:16px;right:auto;bottom:calc(112px + var(--sb))}}
 /* the sign-in screens, in Erick's title art: title.webp is the scene and logo, frame.webp the panel's border, btn.webp and btnalt.webp the buttons'. All cut by title.py. --u is the size of everything in the panel */
 #panel.title{--u:21px;padding:var(--st) var(--sr) var(--sb) var(--sl);background:linear-gradient(#0b2350a6,#02184de6)}
 .start{margin:auto;display:grid;width:min(100%,1200px,max(460px,(100vh - var(--st) - var(--sb) - 375px)*1.83))}
