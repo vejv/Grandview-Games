@@ -8,6 +8,12 @@ const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), b => b.t
 // avatars: add a row, a head in img/wear and what they start in, see START in wardrobe.js
 window.AVATARS = { jagger: { name: 'Jagger', c: '#ff5a5f' }, cj: { name: 'CJ', c: '#5cb0ff' }, cole: { name: 'Cole', c: '#ffd23e' }, jeff: { name: 'Jeff', c: '#8fe08a' }, keegan: { name: 'Keegan', c: '#c98a3c' }, kyle: { name: 'Kyle', c: '#ff8a3d' }, kyla: { name: 'Kyla', c: '#3fd6c4' }, erick: { name: 'Erick', c: '#ffc21e' } };
 const CREW = Object.keys(AVATARS).filter(a => a !== 'erick');          // the riders anyone can pick. Erick is only for CREATOR, see looks.js
+// Computer players are Keegan, Jagger, Jeff and Erick first, and the others only when those are taken (Erick's ask, 2026-12-31). used: riders already in the game.
+// cpus: everyone left, best first. turn: which of them starts, the same number on every page. cpuNext: one of them at random
+const FIRST = ['keegan', 'jagger', 'jeff', 'erick'], CPUS = [...FIRST, ...CREW.filter(a => !FIRST.includes(a))];
+const cpus = (used, turn = 0) => { const roll = l => l.map((_, i) => l[(i + turn) % l.length]), free = CPUS.filter(a => !used.includes(a)); return [...roll(free.filter(a => FIRST.includes(a))), ...roll(free.filter(a => !FIRST.includes(a)))] }, cpuNext = (...used) => cpus(used, Math.floor(Math.random() * 840))[0];
+// at the card tables a computer player is shared as a number, its place in this list and one more. Only add at the end
+const CPUID = ['jagger', 'cj', 'cole', 'jeff', 'keegan', 'kyle', 'kyla', 'erick'], cpuRider = id => CPUID[(id - 1) % CPUID.length];
 // fish, bait, lures and tackle boxes are in catalog.js
 // hold: lb of fish the line is made for (pole and reel add up). react: seconds to follow a fish that turns.
 // yank: ft of line per yank. cast: how far out. spd: how soon fish bite. hook: chance to keep a fish that shakes the hook
@@ -1738,7 +1744,7 @@ function playDarts(l, o) {
 // who is in each place now. If someone leaves, the computer takes over, and a friend can take a computer's place
 function dartLine(line, fresh) {
   const os = playing(), old = DG.who, n = DG.m.score.length; DG.line = [...line]; const people = line.slice(0, n).map((j, i) => i === DG.i || !j ? null : old[i]?.j === j && old[i].id ? old[i] : (o => o ? { id: o.id, name: o.name, av: o.av, j, lost: 0 } : { name: 'Player', av: 'jagger', j, lost: 0 })(os.find(o => o.joined === j)));
-  const free = CREW.filter(a => a !== P.av && !people.some(w => w?.av === a)); DG.who = people.map((w, i) => w || i === DG.i ? w : (a => ({ cpu: true, av: a, name: AVATARS[a].name }))(free.shift() || CREW[i])); DG.cpu = null;
+  const free = cpus([P.av, ...people.map(w => w?.av)]); DG.who = people.map((w, i) => w || i === DG.i ? w : (a => ({ cpu: true, av: a, name: AVATARS[a].name }))(free.shift() || CPUS[i])); DG.cpu = null;
   if (!fresh) DG.who.forEach((w, i) => { if (!w || !old[i] || w.j === old[i].j) return; if (w.cpu) toast(`${old[i].name} left. ${w.name} is a computer player.`, 4000); else if (w.id) { toast(`${w.name} is in the game!`, 3000); tune([659, 784]) } });
 }
 // runs in every scene: invites, the list of who's in, and friends coming and going
@@ -1869,7 +1875,7 @@ function poolLobby() {
   const l = PG.lob; show('pool', el('div', { cls: 'win' }, el('h2', {}, '8-ball pool'), el('p', {}, l.host ? 'Waiting for a friend to join. The game starts by itself when someone does.' : l.again ? `Waiting for ${l.name} to pick Play again.` : `Joining ${l.name}'s table…`), l.host && !playing().length && el('p', { cls: 'soft' }, 'Nobody else is out riding right now.'), el('p', { cls: 'soft' }, POOLHOW()), el('p', { cls: 'soft' }, POOLRULES),
     el('div', { cls: 'rowb' }, l.host && el('button', { on: () => playPool() }, 'Play the computer instead'), el('button', { cls: 'alt', on: () => { clearPool(); l.host ? poolMenu() : hide() } }, l.host ? 'Cancel' : 'Never mind'))));
 }
-const poolBot = () => { const av = CREW.find(a => a !== P.av && a !== PG.opp?.av) || 'jagger'; return { cpu: true, av, name: AVATARS[av].name } };
+const poolBot = () => { const av = cpuNext(P.av, PG.opp?.av); return { cpu: true, av, name: AVATARS[av].name } };
 // o: the friend I'm playing, or nobody for the computer. host: I opened the table
 function playPool(o, host = true, no = 1 + Math.floor(Math.random() * 1e6)) {
   clearPool(); clearDarts(); PG.no = no; PG.host = host; PG.i = host ? 0 : 1; PG.room = o && !host ? o.joined : joined; PG.pal = o && host ? o.joined : 0; PG.opp = o ? { id: o.id, name: o.name, av: o.av, j: o.joined, lost: 0, seen: false } : poolBot(); PG.g = Pool.start(no); if (panelKind) hide(); $('toasts').replaceChildren(); poolSay('8-ball', '#ffd23e', PG.g.turn === PG.i ? 'You break' : `${PG.opp.name} breaks`, 2.4); tune([523, 659, 784, 1047]); poolTurn();
@@ -2054,7 +2060,7 @@ function fishPrompt() { const on = !panelKind, free = freeSpins(), left = (free?
 // Friends share their bet and their choices. Everyone's own page takes and pays their own coins, from the cards on the table. If the one running it leaves, bets go back and the next friend runs it
 const BJ = { t: null, wins: {}, host: true, boss: null, room: 0, cpu: false, seat: 1, bet: 0, last: 0, ready: 0, say: 0, asked: {}, round: 0, staked: 0, paid: true, pend: 0, won: null, wait: 0, clock: 0, went: [], gone: new Map(), lost: 0, at: 0, step: 0, stepAt: 0, cards: new Map(), land: 0, hit: [], pose: '', poseAt: 0, told: new Set(), out: [0, 0] };
 const bjOn = () => scene === 'garage' && !!BJ.t, bjTable = o => o.scene === 'garage' && o.bj.ph === 1 && o.bj.room === o.joined, bjMe = () => BJ.t?.seats.find(s => s?.id === joined), bjHuman = s => !!s && s.id > 99, bjLive = () => !!BJ.t?.seats.some(s => bjHuman(s) && s.id !== joined);
-const bjWho = s => { if (!s) return null; if (s.id === joined) return { name: 'You', me: true, av: P.av }; if (!bjHuman(s)) { const av = CREW[(s.id - 1) % CREW.length]; return { name: AVATARS[av].name, av, cpu: true } } const o = playing().find(o => o.joined === s.id); return { name: o?.name || 'Player', av: o?.av } };
+const bjWho = s => { if (!s) return null; if (s.id === joined) return { name: 'You', me: true, av: P.av }; if (!bjHuman(s)) { const av = cpuRider(s.id); return { name: AVATARS[av].name, av, cpu: true } } const o = playing().find(o => o.joined === s.id); return { name: o?.name || 'Player', av: o?.av } };
 const bjLanded = () => T > BJ.land + .12, bjMyTurn = () => bjOn() && bjLanded() && BJ.t.ph === 3 && BJ.t.seats[BJ.t.turn]?.id === joined && BJ.out[0] !== BJ.t.step, bjSure = () => bjOn() && bjLanded() && BJ.t.ph === 2 && bjMe()?.bet > 1 && !BJ.asked.ins && P.coins >= Blackjack.cover(bjMe().bet), bjBetting = () => bjOn() && BJ.t.ph === 0 && BJ.ready !== BJ.t.no && !!bjMe();
 const bjFull = t => t.seats.every(s => bjHuman(s) && s.id !== joined), bjList = () => playing().filter(bjTable).map(o => o.id + bjFull(o.bj.t)).join();
 function bjMenu() {
@@ -2078,7 +2084,7 @@ function leaveBJ(why, sure) {
   const up = cpuSay(BJ); clearBJ(); if (panelKind === 'bj') hide(); hud(); toast(why || 'You left the blackjack table.', 4000); if (up) toast(up, 6000);
 }
 // computer players in the empty seats, no two alike
-function bjFill() { const t = BJ.t, used = new Set(t.seats.filter(Boolean).map(s => bjWho(s).av)); t.seats.forEach((s, i) => { if (s) return; const l = CREW.map((_, i) => i).filter(i => !used.has(CREW[i])), n = l[Math.floor(Math.random() * l.length)]; if (n == null) return; used.add(CREW[n]); t.seats[i] = Blackjack.seat(n + 1) }) }
+function bjFill() { const t = BJ.t, used = new Set(t.seats.filter(Boolean).map(s => bjWho(s).av)); t.seats.forEach((s, i) => { if (s) return; const av = cpuNext(...used); if (!av) return; used.add(av); t.seats[i] = Blackjack.seat(CPUID.indexOf(av) + 1) }) }
 const bjAgain = () => { BJ.won = null; if (BJ.pend) { BJ.pend = 0; hud() } BJ.bet = Math.min(BJ.last, P.coins, Blackjack.TOP); BJ.asked = {} };
 const bjSame = (s, d) => Math.max(1, Math.min(s, d));
 // what my bet and choices are called when they're shared: the round my bet is for, and the step my choice is for
@@ -2165,8 +2171,11 @@ function backdrop(key, paint) {
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(scenery.c, 0, 0); g.restore();
 }
 const behind = (q, wall) => { q.imageSmoothingEnabled = false; q.fillStyle = '#0d0b1a'; q.fillRect(0, 0, VW, VH); q.drawImage(wall, 0, 0, wall.width * 2, wall.height * 2); q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high' };
+// On a phone held upright: how much of the screen's foot the round buttons take, as big as style.css makes them, and where the table has to stop on the right.
+// A closed iPhone Duo keeps a strip free there for the clock, which hangs down twice as far as the strip is wide
+const cardFoot = () => 236 * (innerWidth <= 400 ? 1.04 : innerWidth <= 560 && innerHeight <= 760 ? .92 : 1.16) * (App.zoom() > 1.3 ? 1.2 : 1), cardEdge = k => VW - App.safe.right * k, clockEnd = k => App.safe.right * 2 * k;
 function bjBox() {
-  const k = VH / innerHeight, tall = innerHeight > innerWidth, st = App.safe.top * k, sb = App.safe.bottom * k; if (tall) { const room = VH - st - sb - 236 * k * (innerWidth <= 400 ? 1.04 : 1.16), D = clamp(room * .23, 84, 150), w = Math.min(VW - 6, (room - D - 96) / Blackjack.ART.table[3] * 1200), h = w * .6375, Z = clamp(room - D - h, 80, 210), y = st + D + Math.max(0, (room - D - h - Z) * .5); return { k, tall, st, sb, D, w, h, X: (VW - w) / 2, Y: y, cw: w * .076, Z, zy: y + h } }
+  const k = VH / innerHeight, tall = innerHeight > innerWidth, st = App.safe.top * k, sb = App.safe.bottom * k; if (tall) { const room = VH - st - sb - cardFoot() * k, D = clamp(room * .23, 84, 150), w = Math.min(VW - 6, (room - D - 96) / Blackjack.ART.table[3] * 1200), h = w * .6375, Z = clamp(room - D - h, 80, 210), y = st + D + Math.max(0, (room - D - h - Z) * .5); return { k, tall, st, sb, D, w, h, X: (VW - w) / 2, Y: y, cw: w * .076, Z, zy: y + h } }
   const D = clamp(VH * .25, 110, 140), side = Math.max(96, 128 * Math.min(1, k)), edge = innerHeight >= 560 && innerHeight <= 820 && innerWidth / innerHeight <= 1.75 ? VW - (App.safe.right + $('bbs').offsetWidth + 20) * k : VW * 2, w = Math.min((VH - st - sb - D - 6) / .6375, VW - side * 2, (edge - side) / .93), h = w * .6375; return { k, tall, st, sb, D, w, h, X: Math.min((VW - w) / 2, edge - w * .93), Y: Math.max(st + D, VH - sb - h - 4 - Math.max(0, (VH - st - sb - D - h - 6) / 2)), cw: w * .076, Z: 0, zy: 0 };
 }
 const BJSEAT = [[.175, .25], [.385, .52], [.615, .52], [.825, .25]];
@@ -2174,7 +2183,11 @@ const bjTell = c => { const { n, soft } = Blackjack.total(c); return soft && n <
 function bjFit(s, x, y, size, c, wide, al) { g.font = `400 ${Math.round(size * 1.22)}px 'Jersey 20','Trebuchet MS',sans-serif`; const w = g.measureText(s).width; text(s, x, y, w > wide ? size * wide / w : size, c, al) }
 // what a hand adds up to, always in a dark box so it can't be taken for a bet. y: its top. Bets are gold, with the chips
 function bjTotal(s, x, y, size, hot, wide) { g.font = `400 ${Math.round(size * 1.22)}px 'Jersey 20','Trebuchet MS',sans-serif`; const w = Math.min(wide, Math.max(size * 1.9, g.measureText(s).width + size)), h = size + 8; g.fillStyle = hot ? '#ffd23e' : '#fff3d6'; g.fillRect(x - w / 2, y, w, h); g.fillStyle = '#141224'; g.fillRect(x - w / 2 + 2, y + 2, w - 4, h - 4); bjFit(s, x, y + size + 1.5, size, hot ? '#ffd23e' : '#ffffff', w - 8); return h }
-function bjSign(n, s, x, y, w, c = '#fff3d6') { const [, , a, b] = Blackjack.ART[n], h = w * b / a, m = { big: .60, win: .5, bust: .4, push: .56, turn: .43 }[n]; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; Blackjack.pic(g, IMG.blackjack, n, x - w / 2, y - h / 2, w); const z = w * (n === 'big' ? .1 : .135); bjFit(s, x, y - h / 2 + h * m + z * .42, z, c, w * (n === 'big' ? .56 : .66)) }
+// words on a sign, in the middle of its panel whatever size they end up. m: how far down the picture the middle of the panel is
+function bjSign(n, s, x, y, w, c = '#fff3d6') {
+  const [, , a, b] = Blackjack.ART[n], h = w * b / a, m = { big: .635, win: .4, bust: .4, push: .485, turn: .375 }[n], z = w * (n === 'big' ? .1 : .135), wide = w * (n === 'big' ? .56 : .66); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; Blackjack.pic(g, IMG.blackjack, n, x - w / 2, y - h / 2, w);
+  const font = z => { g.font = `400 ${Math.round(z * 1.22)}px 'Jersey 20','Trebuchet MS',sans-serif` }; font(z); const fit = z * Math.min(1, wide / g.measureText(s).width); font(fit); text(s, x, y - h / 2 + h * m + g.measureText('H').actualBoundingBoxAscent / 2, fit, c);
+}
 function drawBJ(dt) {
   bjStep(dt); if (!BJ.t) return; const t = BJ.t, b = bjBox(), { k, tall, X, Y, w, h, cw, D } = b, im = IMG.blackjack, B = Blackjack, dots = cv.width / VW, me = bjMe(), big = 1.18, cards = (x, y, c, W) => B.card(g, im, c, x, y, W, dots);
   g.imageSmoothingEnabled = false; if (BJ.wall?.k !== VW + ',' + VH) { const c = el('canvas', { width: Math.ceil(VW / 2), height: Math.ceil(VH / 2) }), q = c.getContext('2d'), v = tall ? 1 : Math.max(1, Math.ceil(c.height / 2 / 130)); Rooms.still({ q, r: Coco.room, d: GV.d, at: [570, 0, 0], k: v, y: (Y + D * .1) / 2 }); q.fillStyle = '#0d0b1a9c'; q.fillRect(0, 0, c.width, c.height); BJ.wall = { k: VW + ',' + VH, c } } 
@@ -2259,7 +2272,7 @@ function leaveTH(why, sure) {
 // A computer player whose rider has the name of a real player who's offline plays for them (Erick's ask: Hold'em 2026-12-29, the other tables a day later). What it's ahead by when the match ends is theirs, not counting coins it brought.
 // If it's behind, nothing happens to them. A match lasts from when I sit down until I leave. It's written down after every hand, spin or roll, so closing the page doesn't lose it.
 // G: the table (TH, BJ, PW, RL or CR). Only whoever runs it keeps count. G.wins: a computer player's name, and what it's ahead by (won)
-const cpuName = id => AVATARS[CREW[(id - 1) % CREW.length]].name, CPUMOST = 3000, cpuAhead = w => clamp(w.won, 0, CPUMOST);      // CPUMOST: the most that can wait for a player from all tables together, until they come and collect it (Erick's ask, 2026-12-30). The database takes up to 10,000 a match
+const cpuName = id => AVATARS[cpuRider(id)].name, CPUMOST = 3000, cpuAhead = w => clamp(w.won, 0, CPUMOST);      // CPUMOST: the most that can wait for a player from all tables together, until they come and collect it (Erick's ask, 2026-12-30). The database takes up to 10,000 a match
 function cpuWon(G, name, n) {
   if (!G.host) return; let w = G.wins[name]; if (!w) { w = G.wins[name] = { name, id: null, won: 0, n: 0, k: 0, place: 0, off: false }; w.line = Store.owner(name).then(o => { if (o && o !== Store.uid && !Net._all[o]) w.id = o; else w.off = true }) } w.won += n;
 }
@@ -2284,7 +2297,7 @@ async function wonStep() {
   if (!n || pid !== id) return; hud(); tune([659, 784, 988, 1319]); toast(`While you were away, your computer player won ${fine(n)} ${n === 1 ? 'coin' : 'coins'} for you at ${who.size === 1 ? [...who][0] + '\'s table in Coco\'s' : 'Coco\'s'}!${WON.left ? '' : ` That's the most that can wait for you.`}`, 10000); fresh();
 }
 // computer players in the empty seats, no two alike. They bring 300 coins, and more when they run out
-function thFill() { const t = TH.t, used = new Set(t.seats.filter(Boolean).map(s => bjWho(s).av)); for (const i of [2, 4, 1, 5, 3, 0]) { if (t.seats[i]) continue; const l = CREW.map((_, n) => n).filter(n => !used.has(CREW[n])), n = l[Math.floor(Math.random() * l.length)]; if (n == null) return; used.add(CREW[n]); t.seats[i] = Poker.seat(n + 1) } }
+function thFill() { const t = TH.t, used = new Set(t.seats.filter(Boolean).map(s => bjWho(s).av)); for (const i of [2, 4, 1, 5, 3, 0]) { if (t.seats[i]) continue; const av = cpuNext(...used); if (!av) return; used.add(av); t.seats[i] = Poker.seat(CPUID.indexOf(av) + 1) } }
 // what I share. While I'm in a hand my coins count what I have in it, so the number doesn't change until the hand is over
 const thChips = () => TH.away ? 0 : Math.min(Poker.TOP, P.coins + (TH.paid ? 0 : TH.staked));
 function thOut() { if (scene !== 'garage' || !TH.t) return { 'i0': 0 }; return TH.host ? Poker.pack(TH.t, joined, TH.key?.pub, TH.hid) : Poker.guest(TH.room, TH.key?.pub, TH.out, thChips(), TH.t.no) }
@@ -2372,7 +2385,7 @@ const THWIDE = [{ p: [.29, .915], b: [.45, .735], d: [.165, .8] }, { p: [.085, .
 const THTALL = [{ p: [.22, .93], b: [.4, .82], d: [.42, .905] }, { p: [.145, .625], b: [.39, .625], d: [.33, .55] }, { p: [.16, .175], b: [.39, .2], d: [.36, .12] }, { p: [.84, .175], b: [.61, .2], d: [.64, .12] }, { p: [.855, .625], b: [.61, .625], d: [.67, .55] }, { p: [.78, .93], b: [.6, .82], d: [.58, .905] }];
 function thBox() {
   const k = VH / innerHeight, tall = innerHeight > innerWidth, st = App.safe.top * k, sb = App.safe.bottom * k;
-  if (tall) { const room = VH - st - sb - 236 * k * (innerWidth <= 400 ? 1.04 : 1.16), D = clamp(room * .19, 66, 140), Z = clamp(room * .2, 84, 150), w = Math.min(VW - 8, 620), h = Math.min(room - D - Z, w * 1.12), y = st + D + Math.max(0, (room - D - Z - h) * .4); return { k, tall, st, sb, D, w, h, X: (VW - w) / 2, Y: y, cw: Math.min(w * .118, h * .115), Z, zy: y + h, pw: w * .285, S: THTALL } }
+  if (tall) { const room = VH - st - sb - cardFoot() * k, D = clamp(room * .19, 66, 140), Z = clamp(room * .2, 100, 150), edge = cardEdge(k), w = Math.min(edge - 8, 620), h = Math.min(room - D - Z, w * 1.12), y = st + D + Math.max(0, (room - D - Z - h) * .4); return { k, tall, st, sb, D, w, h, X: (edge - w) / 2, Y: y, cw: Math.min(w * .118, h * .115), Z, zy: y + h, pw: w * .285, S: THTALL } }
   const D = clamp(VH * .19, 66, 140), right = (App.safe.right + $('bbs').offsetWidth + 18) * k, left = Math.max(App.safe.left * k + 104 * Math.min(1.3, k), VW * .11), w = Math.min((VH - st - sb - D - 6) / .58, VW - left - right), h = w * .58; return { k, tall, st, sb, D, w, h, X: left + (VW - left - right - w) / 2, Y: Math.max(st + D, VH - sb - h - 4 - Math.max(0, (VH - st - sb - D - h - 6) / 2)), cw: w * .07, Z: 0, zy: 0, pw: w * .165, S: THWIDE };
 }
 const THDID = ['', 'Check', 'Fold', 'Call', 'Bet', 'Raise', 'All in', ''];
@@ -2499,13 +2512,13 @@ function rlGuest(dt) {
 // who else is at the table and what they bet. Kept from the start of a spin, because friends clear their chips as soon as it's over for them
 function rlWho() {
   if (RL.ph && T - RL.at > (RL.ph === 1 ? 1.5 : 0) && RL.who.length) return; const was = new Map(RL.who.map(w => [w.id, w])), l = rlMates().map(o => ({ id: o.id, name: o.name, c: AVATARS[o.av].c, bets: RL.ph && !(o.rl.bets.size && o.rl.no === RL.no) && was.get(o.id)?.bets || o.rl.bets, ready: o.rl.ready && o.rl.no === RL.no }));
-  if (RL.cpu) { const used = new Set([P.av, ...rlMates().map(o => o.av)]), crew = CREW.filter(a => !used.has(a)), start = RL.room % crew.length, n = clamp(3 - l.length, 0, Math.min(3, crew.length)); for (let i = 0; i < n; i++) { const av = crew[(start + i) % crew.length], on = RL.ph || T - RL.at > .8 + i * .9; l.push({ id: 'cpu' + i, cpu: true, name: AVATARS[av].name, c: AVATARS[av].c, bets: on ? Roulette.bot(RL.no, i, RL.room) : new Map(), ready: on }) } }
+  if (RL.cpu) { const crew = cpus([P.av, ...rlMates().map(o => o.av)], RL.room % 840), n = clamp(3 - l.length, 0, Math.min(3, crew.length)); for (let i = 0; i < n; i++) { const av = crew[i], on = RL.ph || T - RL.at > .8 + i * .9; l.push({ id: 'cpu' + i, cpu: true, name: AVATARS[av].name, c: AVATARS[av].c, bets: on ? Roulette.bot(RL.no, i, RL.room) : new Map(), ready: on }) } }
   RL.who = l;
 }
 // where everything goes. tall: a phone held upright, with the board on end
 function rlBox() {
   const k = VH / innerHeight, tall = innerHeight > innerWidth, st = App.safe.top * k, sb = App.safe.bottom * k, bw = RL.bw = $('bbs').offsetWidth || RL.bw, bh = $('bbs').offsetHeight || RL.bh || 192; RL.bh = bh; const b = { k, tall, st, sb };
-  if (tall) { const rail = 19, foot = VH - sb - (bh + 46) * k, most = foot - st - 46 - rail * 2.4 - 8, D = clamp(most - 14 * 31, innerHeight < 760 ? 64 : 140, 170), u = Math.min(38, (most - D) / 14), W = Math.min(VW - 8, 14 * u * 1.1), w = W - rail * 2 - 10; return Object.assign(b, { D, rail, u, a: w / 4.56, b: w / 4.56 * .78, X: (VW - W) / 2, Y: st + D, w: W, h: 14 * u + rail * 2 + 10, foot }) }
+  if (tall) { const rail = 19, foot = VH - sb - Math.max((bh + 46) * k, 174), most = foot - st - 46 - rail * 2.4 - 8, D = clamp(most - 14 * 31, innerHeight < 760 ? 64 : 140, 170), u = Math.min(38, (most - D) / 14), W = Math.min(VW - 8, 14 * u * 1.1), w = W - rail * 2 - 10; return Object.assign(b, { D, rail, u, a: w / 4.56, b: w / 4.56 * .78, X: (VW - W) / 2, Y: st + D, w: W, h: 14 * u + rail * 2 + 10, foot }) }
   const D = clamp(VH * .2, 84, 112), rail = 24, side = Math.max(112, 132 * Math.min(1, k)), right = (bw + 26 + App.safe.right) * k, W = VW - side - right, H = VH - st - sb - D - 44 - rail * .3, u = Math.min(56, (W - rail * 2 - 12) / 14), a = Math.min(u * 1.35, (H - rail * 2 - 12) / 4.7), w = 14 * u + rail * 2 + 12, h = 4.7 * a + rail * 2 + 12; return Object.assign(b, { D, rail, u, a, b: a * .85, X: side + (W - w) / 2, Y: st + D + Math.max(0, (H - h) * .45), w, h, foot: 0 });
 }
 const rlPill = (n, x, y, w, h) => { g.fillStyle = '#141224'; g.fillRect(x - 1.5, y - 1.5, w + 3, h + 3); g.fillStyle = Roulette.C[Roulette.color(n)]; g.fillRect(x, y, w, h); g.fillStyle = '#ffffff'; g.font = `400 ${Math.round(h * 1.02)}px 'Jersey 20','Trebuchet MS',sans-serif`; g.textAlign = 'center'; g.fillText(n, x + w / 2, y + h * .82) };
@@ -2640,13 +2653,13 @@ function crGuest(dt) {
 // who else is at the table and what they bet. Kept from the start of a roll, because friends' chips change as soon as it's over for them
 function crWho() {
   if (CR.ph && T - CR.at > (CR.ph === 1 ? 1.2 : 0) && CR.who.length) return; const was = new Map(CR.who.map(w => [w.id, w])), l = crMates().map(o => ({ id: o.id, name: o.name, at: o.joined, c: AVATARS[o.av].c, bets: CR.ph && o.cr.no !== CR.no && was.get(o.id)?.bets || o.cr.bets, ready: o.cr.ready && o.cr.no === CR.no }));
-  if (CR.cpu) { const used = new Set([P.av, ...crMates().map(o => o.av)]), crew = CREW.filter(a => !used.has(a)), start = CR.room % crew.length, n = clamp(3 - l.length, 0, Math.min(3, crew.length)); for (let i = 0; i < n; i++) { const av = crew[(start + i) % crew.length], on = CR.ph || T - CR.at > .5 + i * .5; l.push({ id: 'cpu' + i, cpu: true, name: AVATARS[av].name, at: 1e16 + i, c: AVATARS[av].c, bets: Craps.bot(CR.hand, i, CR.room, CR.point, CR.no), ready: on }) } }
+  if (CR.cpu) { const crew = cpus([P.av, ...crMates().map(o => o.av)], CR.room % 840), n = clamp(3 - l.length, 0, Math.min(3, crew.length)); for (let i = 0; i < n; i++) { const av = crew[i], on = CR.ph || T - CR.at > .5 + i * .5; l.push({ id: 'cpu' + i, cpu: true, name: AVATARS[av].name, at: 1e16 + i, c: AVATARS[av].c, bets: Craps.bot(CR.hand, i, CR.room, CR.point, CR.no), ready: on }) } }
   const all = [{ id: joined, at: joined }, ...l].sort((a, b) => a.at - b.at), up = all[CR.hand % all.length].id; CR.mine = up === joined; for (const o of l) o.up = o.id === up; CR.who = l;      // everyone takes a turn as the shooter, until they seven out
 }
 // where everything goes. tall: a phone held upright
 function crBox() {
   const k = VH / innerHeight, tall = innerHeight > innerWidth, st = App.safe.top * k, sb = App.safe.bottom * k, bw = CR.bw = $('bbs').offsetWidth || CR.bw, bh = CR.bh = $('bbs').offsetHeight || CR.bh || 192, b = { k, tall, st, sb };
-  if (tall) { const foot = VH - sb - (bh + 46) * k, most = foot - st - 46 - 8, D = clamp(most - 430, innerHeight < 760 ? 60 : 120, 170), L = Craps.layout(Math.min(VW - 8, 620), most - D, true); return Object.assign(b, { D, L, X: (VW - L.w) / 2, Y: st + D + Math.max(0, (most - D - L.h) * .5), w: L.w, h: L.h, foot }) }
+  if (tall) { const foot = VH - sb - Math.max((bh + 46) * k, 174), most = foot - st - 46 - 8, D = clamp(most - 430, innerHeight < 760 ? 60 : 120, 170), L = Craps.layout(Math.min(VW - 8, 620), most - D, true); return Object.assign(b, { D, L, X: (VW - L.w) / 2, Y: st + D + Math.max(0, (most - D - L.h) * .5), w: L.w, h: L.h, foot }) }
   const D = clamp(VH * .19, 66, 118), side = Math.max(112, 132 * Math.min(1, k)), right = (bw + 26 + App.safe.right) * k, W = VW - side - right, H = VH - st - sb - D - 46, L = Craps.layout(W, H, false, 1 / k); return Object.assign(b, { D, L, X: side + (W - L.w) / 2, Y: st + D + Math.max(0, (H - L.h) * .45), w: L.w, h: L.h, foot: 0 });
 }
 function crPill(d, x, y, w, h) { const n = d[0] + d[1]; g.fillStyle = '#141224'; g.fillRect(x - 1.5, y - 1.5, w + 3, h + 3); g.fillStyle = n === 7 ? '#c0141f' : '#0f6f68'; g.fillRect(x, y, w, h); g.fillStyle = '#ffffff'; g.font = `400 ${Math.round(h * 1.02)}px 'Jersey 20','Trebuchet MS',sans-serif`; g.textAlign = 'center'; g.fillText(n, x + w / 2, y + h * .82) }
@@ -2718,7 +2731,7 @@ function leavePW(why, sure) {
   const up = cpuSay(PW); clearPW(); if (panelKind === 'paigow') hide(); hud(); toast(why || 'You left the pai gow table.', 4000); if (up) toast(up, 6000);
 }
 // computer players in the empty seats, no two alike. One seat stays open, so a friend sees there's room
-function pwFill() { const t = PW.t, used = new Set(t.seats.filter(Boolean).map(s => bjWho(s).av)); for (const i of [2, 4, 1, 5]) { if (t.seats[i]) continue; const l = CREW.map((_, n) => n).filter(n => !used.has(CREW[n])), n = l[Math.floor(Math.random() * l.length)]; if (n == null) return; used.add(CREW[n]); t.seats[i] = PaiGow.seat(n + 1) } }
+function pwFill() { const t = PW.t, used = new Set(t.seats.filter(Boolean).map(s => bjWho(s).av)); for (const i of [2, 4, 1, 5]) { if (t.seats[i]) continue; const av = cpuNext(...used); if (!av) return; used.add(av); t.seats[i] = PaiGow.seat(CPUID.indexOf(av) + 1) } }
 const pwAgain = () => { PW.won = null; PW.pick = []; if (PW.pend) { PW.pend = 0; hud() } PW.bet = Math.min(PW.last, P.coins, PaiGow.TOP) };
 function pwOut() { if (scene !== 'garage' || !PW.t) return { 'j0': 0 }; return PW.host ? PaiGow.pack(PW.t, joined) : PaiGow.guest(PW.room, PW.ready, PW.ready === PW.t.no ? PW.bet : 0, ...PW.mine) }
 // the four round buttons. n: 1 the red one, then 2, 3 and 4
@@ -2821,7 +2834,7 @@ function drawPW(dt) {
   if (PW.won?.at && t.ph === 2) { const o = PW.won, v = Math.min(1, (T - o.at) / .25), s = { win: `You win +${fine(o.won)}`, push: 'Tie, bet returned', lose: `Dealer wins −${fine(-o.won)}` }[o.k]; bjSign({ win: 'win', push: 'push', lose: 'bust' }[o.k], s, mid, ny - 6, (tall ? w * .43 : w * .3) * (.6 + .4 * (1 - (1 - v) ** 3))) }
   // setting my hand: my two hands, big, on top of the table
   PW.tap = []; PW.hit = []; if (setting) {
-    const L = tall ? 6 : X + w * .02, R = tall ? VW - 6 : X + w * .98, top = Y + 4, foot = tall ? b.zy + b.Z - 2 : Y + h - 2, pad = 10, z = tall ? 17 : 18, room = foot - top, W = Math.min((R - L - pad * 2) / 5.25, (room - z * 4.9 - pad) / (H * 2), 104), five = me.cards.map((_, i) => i).filter(i => !PW.pick.includes(i)), Hh = W * H, need = z * 4.9 + Hh * 2 + pad, y0 = top + Math.max(0, (room - need) / 2) + z * 1.35, k0 = pwSet(), r = k0 ? K.rate(me.cards, k0) : null, fair = !k0 || K.legal(me.cards, k0), cx = (L + R) / 2;
+    const L = tall ? 6 : X + w * .02, R = tall ? VW - 6 : X + w * .98, top = Math.max(Y + 4, tall ? clockEnd(k) : 0), foot = tall ? b.zy + b.Z - 2 : Y + h - 2, pad = 10, z = tall ? 17 : 18, room = foot - top, W = Math.min((R - L - pad * 2) / 5.25, (room - z * 4.9 - pad) / (H * 2), 104), five = me.cards.map((_, i) => i).filter(i => !PW.pick.includes(i)), Hh = W * H, need = z * 4.9 + Hh * 2 + pad, y0 = top + Math.max(0, (room - need) / 2) + z * 1.35, k0 = pwSet(), r = k0 ? K.rate(me.cards, k0) : null, fair = !k0 || K.legal(me.cards, k0), cx = (L + R) / 2;
     g.fillStyle = '#141224'; g.fillRect(L, y0 - z * 1.35, R - L, need); g.strokeStyle = '#ffd23e'; g.lineWidth = 3; g.strokeRect(L + 1.5, y0 - z * 1.35 + 1.5, R - L - 3, need - 3);
     const head = (a, s, y, c) => { text(a, L + pad, y, z, '#fff3d6', 'left'); g.font = `400 ${Math.round(z * 1.22)}px 'Jersey 20','Trebuchet MS',sans-serif`; const aw = g.measureText(a).width; bjFit(s, R - pad, y, z, c, R - L - pad * 3 - aw, 'right') }, show = (i, x, y) => { K.card(g, im, pg, me.cards[i], x, y, W, dots); PW.tap.push({ i, x, y, w: W, h: Hh }) };
     head('Small hand', r ? K.say2(r.L) : PW.pick.length ? 'Tap one more card' : 'Tap two cards', y0 + 2, r ? fair ? '#ffd23e' : '#ff9a8a' : '#ffd23e'); const yl = y0 + z * .55, xl = cx - W * 1.05; for (let n = 0; n < 2; n++) { const i = [...PW.pick].sort((a, b) => a - b)[n], x = xl + n * W * 1.1; if (i == null) { g.setLineDash([6, 5]); g.strokeStyle = '#fff3d6a0'; g.lineWidth = 2; g.strokeRect(x + 2, yl + 2, W - 4, Hh - 4); g.setLineDash([]) } else show(i, x, yl) }
@@ -2898,7 +2911,7 @@ const myGolf = () => LB.me?.x.golf?.v || 0;
 function enterGolf() { fade = .6; scene = 'golf'; GF ||= { s: null, cam: {} }; GF.pops = []; stopInput(); $('toasts').replaceChildren(); tone(523, .25, .08, 'triangle', 0, 784); golfScreen(); golfStep(); if (Date.now() - LB.at > 20000 && !LB.busy) readBoard().then(() => { if (panelKind === 'golf' && !GF.end && !GF.lob && !GF.ask) golfScreen() }) }
 function leaveGolf() { if (scene !== 'golf') return; stopInput(); if (GF.vs && !GF.end) { toast('You left the match.'); GF = null } else if (GF.s?.st === 'done' || GF.vs) GF = null; else { GF.end = GF.lob = GF.ask = null; if (GF.s) toast('Your round is waiting. Come back and pick up where you left off, any time before you quit the game.', 5000) } scene = 'ride'; held = false; fade = .6; if (panelKind === 'golf') hide(); cv.focus({ preventScroll: true }) }
 function runGolf(more = {}) { GF = { s: Golf.start(Math.random, more.seed), cam: {}, pops: [], ...more }; $('toasts').replaceChildren(); hide(); fade = .5; tune([523, 659, 784], .08); cv.focus({ preventScroll: true }) }
-const golfCpu = l => { const av = P.av === 'cj' ? 'cole' : 'cj', seed = Math.floor(Math.random() * 1e6); GF_LAST.level = l; runGolf({ seed, cpu: { s: Golf.start(Math.random, seed), m: {}, level: l, name: AVATARS[av].name, av, card: [] } }) }, GF_LAST = { level: 1, team: false };
+const golfCpu = l => { const av = cpuNext(P.av), seed = Math.floor(Math.random() * 1e6); GF_LAST.level = l; runGolf({ seed, cpu: { s: Golf.start(Math.random, seed), m: {}, level: l, name: AVATARS[av].name, av, card: [] } }) }, GF_LAST = { level: 1, team: false };
 const golfClub = by => { if (scene === 'golf' && !panelKind && GF.s && Golf.club(GF.s, by)) tone(520, .06, .05) };
 // ---- a match with friends. Whoever opens it starts it, and after that everyone keeps their own score, so it goes on if someone leaves ----
 const golfOpen = () => playing().filter(o => o.scene === 'golf' && o.golf.mode === 1 && o.golf.room === o.joined);
@@ -3042,7 +3055,7 @@ const movesOf = o => ({ z: o.q.qz, j: o.q.qj, l: o.q.ql, c: o.q.qc, x: o.q.q6, p
 function shootAround() { HC.m = Hoops.start(false); HC.i = 0; HC.foe = null; HC.who = []; HC.duo = false; HC.kind = 0; HC.boss = null; HC.line = []; HC.room = 0; HC.news = []; HC.calls = {}; HC.host = true; HC.end = 0; HC.say = null }
 function enterCourt() { scene = 'court'; HC.wait = HC.lob = null; $('toasts').replaceChildren(); shootAround(); tone(440, .2, .08, 'triangle', 0, 880); courtMenu(); invites() }
 function leaveCourt() { if (HC.foe) toast('You left the game with ' + HC.foe.name + '.'); else if (HC.duo) toast('You left the game.'); HC.wait = HC.ask = HC.lob = null; shootAround(); HC.m = null; HC.no = 0; scene = 'ride'; held = false; HC.tb = false; HC.cam = null; if (panelKind === 'court') hide(); cv.focus({ preventScroll: true }) }
-function playCpu(level) { HC.wait = HC.lob = null; shootAround(); HC.level = level; HC.m = Hoops.start(true, Math.random() < .5 ? 0 : 1); HC.m.ai = { level }; HC.cpu = P.av === 'cj' ? 'cole' : 'cj'; hide(); says('First to ' + Hoops.WIN + '!', '#ffd23e', 1.6); tune([523, 659, 784]) }
+function playCpu(level) { HC.wait = HC.lob = null; shootAround(); HC.level = level; HC.m = Hoops.start(true, Math.random() < .5 ? 0 : 1); HC.m.ai = { level }; HC.cpu = cpuNext(P.av); hide(); says('First to ' + Hoops.WIN + '!', '#ffd23e', 1.6); tune([523, 659, 784]) }
 function playFoe(o) {                                     // the one who has been in the game longest runs the match, the other follows it
   HC.wait = HC.ask = HC.lob = null; $('toasts').replaceChildren(); shootAround(); HC.foe = { id: o.id, name: o.name, av: o.av, j: o.joined, seen: movesOf(o), lost: 0 }; HC.host = joined < o.joined || joined === o.joined && pid < o.id; HC.i = HC.host ? 0 : 1; HC.who[1 - HC.i] = HC.foe; HC.m = Hoops.start(true, HC.host && Math.random() < .5 ? 0 : 1); HC.m.far = HC.host ? 2 : 1; HC.m.resets = HC.host ? 1 : 0;
   HC.seen = { e: HC.host ? 0 : o.q.qe, r: 0, ball: '' }; HC.hush = 0; HC.end = 0; if (panelKind) hide(); says(`You against ${o.name}. First to ${Hoops.WIN}!`, '#ffd23e', 2); tune([523, 659, 784, 1047]);
@@ -3083,7 +3096,7 @@ function playDuo(line, o) {
 // who is in each place now. Someone can leave, and the computer takes over, or ride up and take the computer's place
 function setLine(line, fresh) {
   const os = playing(), old = HC.who; HC.line = [...line]; const people = line.slice(0, HC.m.p.length).map((j, i) => i === HC.i || !j ? null : old[i]?.j === j && old[i].id ? old[i] : (o => o ? { id: o.id, name: o.name, av: o.av, j, seen: movesOf(o), lost: 0 } : { name: 'Player', av: 'jagger', j, lost: 0 })(os.find(o => o.joined === j)));
-  const free = CREW.filter(a => a !== P.av && !people.some(w => w?.av === a)); HC.who = people.map((w, i) => w || i === HC.i ? w : (a => ({ cpu: true, av: a, name: AVATARS[a].name }))(free.shift() || CREW[i]));
+  const free = cpus([P.av, ...people.map(w => w?.av)]); HC.who = people.map((w, i) => w || i === HC.i ? w : (a => ({ cpu: true, av: a, name: AVATARS[a].name }))(free.shift() || CPUS[i]));
   HC.m.far = HC.host ? HC.who.reduce((a, w, i) => a | (w && !w.cpu ? 1 << i : 0), 0) : (1 << HC.m.p.length) - 1 & ~(1 << HC.i); if (HC.host) HC.m.ai = { level: HC.level, on: HC.who.flatMap((w, i) => w?.cpu ? [i] : []), minds: HC.m.ai?.minds };
   if (!fresh) HC.who.forEach((w, i) => { if (!w || !old[i] || w.j === old[i].j) return; HC.m.p[i].pow = null; if (w.cpu) toast(`${old[i].name} left. ${w.name} is a computer player.`, 4000); else if (w.id) { toast(`${w.name} is in the game!`, 3000); tune([659, 784]) } });
 }

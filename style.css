@@ -260,6 +260,8 @@ input::placeholder{color:#8fa6cf;opacity:1}
 .pays{display:flex;align-items:center;gap:12px;padding:6px 0}.pays .reels{width:108px;height:21px;flex:none;image-rendering:auto}.pays span{flex:1;min-width:0}.pays small{display:block;opacity:.75}.pays b{color:var(--sun);font-weight:400}#joy.gone{display:none}.slots #right{margin-left:auto}.slots #bBack{left:16px;right:auto;top:16px}
 /* the blackjack table has room for bigger buttons. --big: bigger still when the page is zoomed out, set in app.js. On a screen that's nearly square they stand in a column, clear of the last seat (bjBox in game.js has the same sizes) */
 .bj #bb{--s:calc(1.18*var(--big,1))}@media(max-height:480px){.bj #bb{--s:.98}}@media(max-width:400px){.bj #bb{--s:1.04}}
+/* wide but short and held upright, like a closed iPhone Duo (cardFoot in game.js has the same sizes) */
+@media(orientation:portrait) and (min-width:401px) and (max-width:560px) and (max-height:760px){.bj #bb{--s:.92}}
 @media(orientation:landscape) and (min-height:560px) and (max-height:820px) and (max-aspect-ratio:7/4){.bj #bbs{width:calc(104px*var(--s));height:calc(404px*var(--s))}.bj #bbs #b2,.bj #bbs #b3,.bj #bbs #b4{left:auto;right:calc(7px*var(--s));top:auto}.bj #bbs #b2{bottom:calc(114px*var(--s))}.bj #bbs #b3{bottom:calc(214px*var(--s))}.bj #bbs #b4{bottom:calc(314px*var(--s))}}
 @media(orientation:landscape) and (min-height:560px) and (max-height:640px) and (max-aspect-ratio:7/4){.bj #bb{--s:1.02}}
 /* roulette: smaller buttons on a phone held upright, so the board can be as big as it can. On a short one the wave and sound buttons make room for it too */
@@ -268,7 +270,7 @@ input::placeholder{color:#8fa6cf;opacity:1}
 /* picking a card table, and the list of what beats what */
 .beats{margin:4px 0 10px;padding-left:1.6em}.beats li{padding:1px 0}.beats small{margin-left:8px;opacity:.75}
 /* on a short phone held upright, the wave and sound buttons go down by the coins, so they don't cover a seat at the poker table */
-@media(orientation:portrait) and (max-height:760px){.holdem #right>div:has(#bMute){position:fixed;left:16px;right:auto;bottom:calc(112px + var(--sb))}}
+@media(orientation:portrait) and (max-height:760px){.bj #right>div:has(#bMute){position:fixed;left:16px;right:auto;bottom:calc(112px + var(--sb))}}
 /* the sign-in screens, in Erick's title art: title.webp is the scene and logo, frame.webp the panel's border, btn.webp and btnalt.webp the buttons'. All cut by title.py. --u is the size of everything in the panel */
 #panel.title{--u:21px;padding:var(--st) var(--sr) var(--sb) var(--sl);background:linear-gradient(#0b2350a6,#02184de6)}
 .start{margin:auto;display:grid;width:min(100%,1200px,max(460px,(100vh - var(--st) - var(--sb) - 375px)*1.83))}
