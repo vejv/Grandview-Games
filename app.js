@@ -61,6 +61,7 @@ const TIPS = [
   ['With friends', 'Up to 6 can ride together. Tap Invite in the menu to send the link. The hand button sends a wave, a cheer and more.'],
   ['Team up on a giant', 'When a friend hooks a giant, a Help button appears. Tap it to ride straight over, then lean the way the fish swims and yank along with them. If you hooked it, tap Wait for help and the fish holds still for a while. When it comes in, you both get the fish, the coins and the points.'],
   ['Show off', 'June has hats, bike colors and plaques for your trophy wall at the Market, under Show off.'],
+  ['Without a connection', 'Once you\'ve signed in on a phone and the Menu says it\'s ready, you can open the game there with no signal and play by yourself or against the computer. Your progress stays on that phone, and it\'s saved for your other devices when the connection is back. If you played on another device in the meantime, the game asks which progress to keep. On an iPhone, use the icon on your home screen, because Safari clears what it keeps after about a week.'],
   ['Your garage', 'Ride to the Garage in the middle of the neighborhood, or the one at Heritage Lake. It\'s the same garage inside. Your trophies, biggest fish, bikes and hats are on show there, and Decorate has more to buy. Walk any way you like with the stick, and up to something to use it. To go out, walk into the door. Tap Visit to look around a friend\'s, even when they\'re away.']
 ];
 

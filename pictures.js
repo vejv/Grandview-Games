@@ -20,10 +20,23 @@ const get = (n, tries = 1e9) => jobs[n] ??= (async () => { for (let k = 1; ; k++
 const all = (list, tries) => Promise.all(list.map(n => get(n, tries))), have = list => list.every(n => raw[n].here);
 // the rest, one place after the other. Not for someone who has asked their phone to save data: they get each place when they go there
 async function rest() { if (navigator.connection?.saveData) return; for (const k of ['market', 'lake', 'court', 'garage', 'cocos', 'golf', 'park', 'pondmap', 'covemap', 'autumnmap', 'heritagemap']) await all(SETS[k]) }
-// sw.js keeps the pictures on the phone. It's told which ones the game still uses, and which are here already
+// sw.js keeps the pictures and a copy of the game on the phone, so it also opens without a connection. It's told which pictures the game still uses, and which are here already
+const V = document.currentScript?.src.match(/v=(\d+)/)?.[1], full = u => new URL(u, location.href).href, every = () => Object.keys(PICVER).map(n => full(url(n)));
 function keep(more = []) {
-  if (!('serviceWorker' in navigator)) return; const full = u => new URL(u, location.href).href;
-  navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => r.active?.postMessage({ use: Object.keys(PICVER).map(n => full(url(n))), have: [...Object.keys(raw).filter(n => raw[n].here), ...more].map(n => full(url(n))) })).catch(() => {});
+  if (!('serviceWorker' in navigator)) return; const tell = () => navigator.serviceWorker.ready.then(r => r.active?.postMessage({ v: V, use: every(), have: [...Object.keys(raw).filter(n => raw[n].here), ...more].map(n => full(url(n))), more: ['app', 'auth', 'database'].map(m => SDK + m + '.js') })).catch(() => {});
+  navigator.serviceWorker.register('sw.js').then(tell).catch(() => {}); navigator.serviceWorker.oncontrollerchange = tell;      // a newer sw.js just took over
 }
-return { IMG, SETS, START, RIDE, url, get, all, have, rest, keep };
+// How much of the game is on this phone, from 0 to 1. At 1 it can be played without a connection. null: this browser can't keep it
+async function kept() {
+  try { const l = new Set((await (await caches.open('grandview-pictures')).keys()).map(r => r.url)), all = every(), page = (await caches.keys()).some(k => k.startsWith('grandview-page-')); return navigator.serviceWorker ? (all.filter(u => l.has(u)).length + page) / (all.length + 1) : null } catch { return null }
+}
+// Fetches the pictures no place has asked for yet, such as clothes nobody here wears, so nothing is missing without a connection. asked: the player wants it, even with their phone set to save data
+let getting = null;
+const saver = () => !!navigator.connection?.saveData;
+const getAll = asked => getting ??= (async () => {
+  if (!('serviceWorker' in navigator) || saver() && !asked) return; await navigator.serviceWorker.ready; const box = await caches.open('grandview-pictures'), l = [];
+  for (const u of every()) if (!await box.match(u)) l.push(u);
+  await Promise.all([1, 2, 3].map(async () => { while (l.length) await (await fetch(l.shift())).arrayBuffer() }));
+})().catch(() => {}).finally(() => { getting = null });
+return { IMG, SETS, START, RIDE, url, get, all, have, rest, keep, kept, getAll, saver };
 })();

@@ -2,11 +2,15 @@
 // The game only uses Store and Net, so moving to another host means replacing this file alone.
 const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-';
 const box = (k, v) => { try { return v === undefined ? JSON.parse(localStorage.getItem(k)) : v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)) } catch { return null } };
+const within = (job, ms) => Promise.race([job, new Promise((_, no) => setTimeout(() => no(new Error('offline')), ms))]);
+const cut = e => e?.code === 'auth/network-request-failed' || /offline|network|disconnect/i.test(e?.message || '');      // it failed because there's no connection
 let fb = null, A = null, D = null;                       // sdk functions, auth, database
 
 const Store = {
   ready: false, error: '', uid: null, onChange() {}, onStatus() {}, onKick() {},
   _busy: false, _next: null, _out: null, _off: null,
+  // local: playing without a connection. Everything stays on this device until back() has looked at the player's save in Firebase
+  local: false, _pass: null, _last: '',
 
   async start() {
     try {
@@ -15,7 +19,7 @@ const Store = {
       const a = app.initializeApp(firebaseConfig);
       // each tab signs in by itself, and a reload keeps it signed in. From a home screen icon it stays signed in until Save and quit
       A = fb.initializeAuth(a, { persistence: App.alone ? fb.browserLocalPersistence : fb.browserSessionPersistence }); D = fb.getDatabase(a);
-      await A.authStateReady(); this.uid = A.currentUser?.uid || null;
+      await within(A.authStateReady(), 8000).catch(() => {}); this.uid = A.currentUser?.uid || null;
       Net.start(); this.ready = true;
     } catch { this.error = 'Can\'t connect right now. Check the connection, then reload the page.' }
     this.onChange();
@@ -28,22 +32,30 @@ const Store = {
     return [Array.from(new Uint8Array(d).slice(0, 16), b => b.toString(16).padStart(2, '0')).join('') + '@' + firebaseConfig.authDomain, 'gg-' + pin];
   },
   async signIn(name, pin, isNew) {
-    await this._out;
-    const [mail, pass] = await this._keys(name, pin);
-    try { this.uid = (await fb[isNew ? 'createUserWithEmailAndPassword' : 'signInWithEmailAndPassword'](A, mail, pass)).user.uid }
-    catch (e) {
+    await this._out; this.local = false; this._pass = null;
+    const [mail, pass] = await this._keys(name, pin), who = isNew ? null : (box('gg-who') || {})[mail], here = who && this._copy(who.id);
+    try {
+      if (navigator.onLine === false) throw new Error('offline');
+      const job = fb[isNew ? 'createUserWithEmailAndPassword' : 'signInWithEmailAndPassword'](A, mail, pass); this.uid = (await (here ? within(job, 10000) : job)).user.uid;
+    } catch (e) {
       const c = e?.code || '';
+      if (here && cut(e)) { if (await this._byte(who.s + pass) !== who.h) throw new Error('That name and PIN don\'t match. Try again.'); this.local = true; this._pass = [mail, pass]; return this.uid = who.id }
+      if (navigator.onLine === false) throw new Error(isNew ? 'You\'re offline. Making a new player needs a connection.' : 'You\'re offline. Until the connection is back, only players who have signed in on this device before can play.');
       throw new Error(c === 'auth/email-already-in-use' ? 'Someone already plays as ' + name + '. Pick another name, or go back and sign in.'
         : /invalid-credential|wrong-password|user-not-found/.test(c) ? 'That name and PIN don\'t match. Try again.'
         : c === 'auth/too-many-requests' ? 'Too many tries. Wait a few minutes and try again.'
         : 'Can\'t connect right now. Check the connection and try again.');
     }
-    return this.uid;
+    await this._know(mail, pass, this.uid); return this.uid;
   },
+  // Signing in without a connection. This device remembers one byte made from the PIN: enough to stop somebody else in the house from playing as you, but not to tell what the PIN is, because many PINs make the same one.
+  // Firebase checks the whole PIN before anything offline is saved there
+  async _byte(s) { return new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))[0] },
+  async _know(mail, pass, id) { const s = crypto.randomUUID?.() || String(Math.random()); box('gg-who', { ...box('gg-who'), [mail]: { id, s, h: await this._byte(s + pass) } }) },
   // asks for the current PIN again, so nobody can change it on a phone left signed in. The save belongs to the account, so it isn't touched
   async changePin(old, pin) {
     const u = A.currentUser;
-    try { await fb.reauthenticateWithCredential(u, fb.EmailAuthProvider.credential(u.email, 'gg-' + old)); await fb.updatePassword(u, 'gg-' + pin) }
+    try { await fb.reauthenticateWithCredential(u, fb.EmailAuthProvider.credential(u.email, 'gg-' + old)); await fb.updatePassword(u, 'gg-' + pin); await this._know(u.email, 'gg-' + pin, u.uid) }
     catch (e) {
       const c = e?.code || '';
       throw new Error(/invalid-credential|wrong-password/.test(c) ? 'That isn\'t your current PIN. Try again.'
@@ -52,22 +64,50 @@ const Store = {
     }
   },
   // finishes saving first, then signs out
-  signOut() { this._won?.(); this._won = null; this.won = {}; return this._out = (async () => { await this.flush(4000); this._off?.(); this._off = this._live = null; this._next = null; this.uid = null; this.onStatus(''); await fb.signOut(A).catch(() => {}) })() },
+  signOut() { this._won?.(); this._won = null; this.won = {}; return this._out = (async () => { if (!this.local) await this.flush(4000); this.local = false; this._pass = null; this._off?.(); this._off = this._live = null; this._next = null; this.uid = null; this.onStatus(''); await fb.signOut(A).catch(() => {}) })() },
 
-  async load(id) {
-    const s = await Promise.race([fb.get(fb.ref(D, 'players/' + id)), new Promise((_, no) => setTimeout(() => no(new Error('offline')), 10000))]);
-    const d = s.val(), kept = box('gg-save-' + id);
-    // this device closed before its last save went through, and nobody has played since
-    this._new = d ? null : id;
-    return kept && d && kept.sess === d.sess && kept.turn === d.turn && kept.seen > d.seen ? kept : d;
+  // Each player's newest save stays on this device (gg-save-<id>), so they can play without a connection. gg-base-<id> says how it relates to the one in Firebase:
+  // s, t: the sess and turn Firebase had when they last agreed. m: how far along that was. own: sessions played here since. at: when this device got ahead, or 0
+  _copy(id) { const save = box('gg-save-' + id), base = box('gg-base-' + id); return save && base && Array.isArray(base.own) ? { save, base } : null },
+  _agree(id, d) { box('gg-save-' + id, d); box('gg-base-' + id, { s: d.sess, t: d.turn, m: this._far(d), own: [], at: 0 }) },
+  _far: d => [d.lvl, d.xp, d.coins, d.equip?.xr || 0, Object.keys(d.bucket || {}).length, Object.values(d.log || {}).reduce((n, f) => n + (f?.n || 0), 0)].join(),
+  // has something been earned or spent here that Firebase doesn't have?
+  ahead(id) { const c = this._copy(id); return !!c && !!c.base.at && this._far(c.save) !== c.base.m },
+  _fetch(id) { return within(fb.get(fb.ref(D, 'players/' + id)), 10000).then(s => s.val()) },
+  // Which save goes on? d is Firebase's. new: Firebase has none yet. mine: this device's, which only adds to d. clash: both went on without the other, so the player has to choose. theirs: d.
+  // Two saves are never put together, because that could double coins
+  _weigh(id, d) {
+    const c = this._copy(id), old = box('gg-save-' + id);
+    if (!d) return { kind: 'new', d: c && !c.base.t ? { ...c.save, made: Net.now(), turn: 0 } : null };
+    if (c ? c.base.at && (d.sess === c.base.s || c.base.own.includes(d.sess)) : old && old.sess === d.sess && old.turn === d.turn && old.seen > d.seen) return { kind: 'mine', d: { ...old, turn: d.turn }, there: d };      // the second: from before gg-base
+    return this.ahead(id) ? { kind: 'clash', d, here: c.save, there: d } : { kind: 'theirs', d, there: d };
   },
+  // the player's save. clash: set when they have to choose first, see choose()
+  clash: null, _new: null,
+  async load(id) {
+    this.clash = this._new = null; let d;
+    if (!this.local) try { if (navigator.onLine === false) throw new Error('offline'); d = await this._fetch(id) } catch (e) { if (!cut(e) || !this._copy(id)) throw e; this.local = true }
+    if (this.local) return this._copy(id).save;
+    const w = this._weigh(id, d); this._last = d?.sess || ''; if (w.kind === 'new') this._new = id; if (w.kind === 'theirs') this._agree(id, d); if (w.kind === 'mine' && !this._copy(id)) box('gg-base-' + id, { s: d.sess, t: d.turn, m: this._far(d), own: [], at: Date.now() }); if (w.kind === 'clash') this.clash = w; return w.d;
+  },
+  // The player chose: here, this device's save, or the one in Firebase, read again because it may have moved on. The other one is kept on this device as gg-spare-<id>, so a mistake can be put right by hand
+  async choose(id, here) {
+    const d = await this._fetch(id), c = this._copy(id); if (!d || !c) throw new Error('offline'); this.clash = null; this._last = d.sess; box('gg-spare-' + id, here ? d : c.save);
+    if (!here) { this._agree(id, d); return d } box('gg-base-' + id, { ...c.base, s: d.sess, t: d.turn, at: c.base.at || Date.now() }); return { ...c.save, turn: d.turn };
+  },
+  // The connection is back after playing without one. Signs in and says which save goes on, but changes nothing: join() does, once the game is ready
+  async back() {
+    const id = this.uid; if (A.currentUser?.uid !== id) { if (!this._pass) throw new Error('pin'); try { await within(fb.signInWithEmailAndPassword(A, ...this._pass), 10000) } catch (e) { throw /invalid-credential|wrong-password|user-not-found/.test(e?.code || '') ? new Error('pin') : e } }
+    const d = await this._fetch(id); return this.uid === id && this.local ? this._weigh(id, d) : null;
+  },
+  join(w) { this.local = false; this._last = w.there?.sess || ''; this._new = w.kind === 'new' ? this.uid : null; if (w.kind === 'theirs') this._agree(this.uid, w.d) },
   // A name belongs to one player. True when names/<key> says someone else has it, or one that looks the same
   async taken(id, name) { const s = await fb.get(fb.ref(D, 'names/' + Names.key(name))).catch(() => null); return !!s?.exists() && s.val() !== id },
   // Coins a computer player won at one of Coco's tables for the real player it's named after, kept under won/<who they're for>/<who ran the table>/<one of 100 places>
   // until that player comes to play. n: how many, k: counts the changes, so a match can't go on after its coins were taken, d: the match is over
   won: {}, _won: null,
-  async owner(name) { const s = await fb.get(fb.ref(D, 'names/' + Names.key(name))).catch(() => null); return s?.val() || null },
-  leaveCoins(id, place, coins) { return fb.set(fb.ref(D, `won/${id}/${this.uid}/${place}`), { ...coins, t: fb.serverTimestamp() }).then(() => true, () => false) },
+  async owner(name) { if (this.local) return null; const s = await fb.get(fb.ref(D, 'names/' + Names.key(name))).catch(() => null); return s?.val() || null },
+  leaveCoins(id, place, coins) { if (this.local) return Promise.resolve(false); return fb.set(fb.ref(D, `won/${id}/${this.uid}/${place}`), { ...coins, t: fb.serverTimestamp() }).then(() => true, () => false) },
   watchWon(id) { this._won?.(); this.won = {}; this._won = fb.onValue(fb.ref(D, 'won/' + id), s => { this.won = s.val() || {} }, () => {}) },
   // true only once, even if two devices ask
   takeCoins(id, from, place) { return fb.remove(fb.ref(D, `won/${id}/${from}/${place}`)).then(() => true, () => false) },
@@ -79,8 +119,12 @@ const Store = {
 
   // one write at a time; a newer save replaces one still waiting. A copy stays on this device until Firebase has it.
   // resolves false only when the rules refused it
-  save(id, data) { data = JSON.parse(JSON.stringify(data)); this._next = [id, data]; box('gg-save-' + id, data); return this._pump() },
-  drop() { if (this._next) box('gg-save-' + this._next[0], null); this._next = null },
+  save(id, data) {
+    data = JSON.parse(JSON.stringify(data)); box('gg-save-' + id, data);
+    const b = this._copy(id)?.base || { s: '', t: 0, m: '', own: [], at: 0 }; if (data.sess !== b.s && !b.own.includes(data.sess)) b.own.push(data.sess); b.at ||= Date.now(); box('gg-base-' + id, b);
+    if (this.local) return Promise.resolve(true); this._next = [id, data]; return this._pump();
+  },
+  drop() { this._next = null },
   async flush(ms) { const end = Date.now() + ms; while ((this._busy || this._next) && Date.now() < end) await new Promise(r => setTimeout(r, 50)) },
   async _pump() {
     if (this._busy || !this._next) return;
@@ -93,7 +137,7 @@ const Store = {
     // a new player's first save takes the name in the same write. The rules refuse one without the other, or a name someone has
     try { await (this._new === id ? fb.update(fb.ref(D), { ['players/' + id]: data, ['names/' + Names.key(data.name)]: id }).catch(plain) : plain()); this._new = null } catch { ok = false }
     clearTimeout(wait); this._busy = false;
-    if (ok) { this.onStatus(''); if (!this._next) box('gg-save-' + id, null) }
+    if (ok) { this.onStatus(''); const s = box('gg-save-' + id); box('gg-base-' + id, { s: data.sess, t: data.turn, m: this._far(data), own: [], at: s?.sess === data.sess && s.seen === data.seen ? 0 : Date.now() }) }
     if (this._next) { const later = await this._pump(); return ok && later }
     this._check();
     return ok;
@@ -101,12 +145,13 @@ const Store = {
 
   // Leader Board records: everyone's can be read, each player writes only their own. A copy waits on this device, like a save
   async board() {
+    if (this.local) throw new Error('offline');
     const s = await Promise.race([fb.get(fb.ref(D, 'board')), new Promise((_, no) => setTimeout(() => no(new Error('offline')), 10000))]), all = s.val() || {}, kept = this.uid && box('gg-board-' + this.uid), mine = all[this.uid];
     if (kept && (!mine || kept.s === mine.s && kept.up > mine.up)) all[this.uid] = { ...kept, ...(mine?.test ? { test: true } : {}) };
     return all;
   },
   // just one player's record, for their garage: a small part of what everyone's would take
-  async record(id) { return (await Promise.race([fb.get(fb.ref(D, 'board/' + id)), new Promise((_, no) => setTimeout(() => no(new Error('offline')), 10000))])).val() },
+  async record(id) { if (this.local) throw new Error('offline'); return (await Promise.race([fb.get(fb.ref(D, 'board/' + id)), new Promise((_, no) => setTimeout(() => no(new Error('offline')), 10000))])).val() },
   async saveBoard(id, data) {
     data = JSON.parse(JSON.stringify(data)); box('gg-board-' + id, data);
     try { await fb.set(fb.ref(D, 'board/' + id), data); if (box('gg-board-' + id)?.up === data.up) box('gg-board-' + id, null); return true } catch { return false }
@@ -153,7 +198,7 @@ const Net = {
   // far: nobody can see me move, so moves go out every 2 seconds. calm: no live game here, so 4 times a second will do. old: someone near has a page from before speeds were shared
   // On the map my speed goes along (sx, sy, dots a second). The others move me on by it, so nothing is sent until that would be wrong
   share(state, now) {
-    if (!this.on || !Store.uid || document.hidden || now - this._at < (state.far ? 500 : 120)) return;
+    if (!this.on || Store.local || !Store.uid || document.hidden || now - this._at < (state.far ? 500 : 120)) return;
     const { id, far, calm, old, ...s } = state, at = 'online/' + id + '/' + this._key, diff = {};
     for (const k in s) if (!this._sent || this._sent[k] !== s[k]) diff[k] = s[k];
     const news = Object.keys(diff), o = this._sent, wait = now - this._at; if (!news.length) return;
