@@ -20,6 +20,14 @@ function pay(s, day, kind, shares, lvl) {
   const i = KINDS.indexOf(kind), l = played(s, day), k = l[i] < FULL ? 1 : AFTER; if (!(shares > 0) || i < 0) return { coins: 0, xp: 0, k, last: false, s };
   l[i] = Math.min(9, l[i] + 1); return { coins: Math.max(1, Math.round(coins(lvl) * shares * k)), xp: Math.max(1, Math.round(xp(lvl) * shares * k)), k, last: l[i] === FULL, s: day + ':' + l.join('') };
 }
-return { KINDS, FULL, AFTER, BEAT, FRIENDS, LOST, RACEWIN, coins, xp, race, tricks, court, darts, golf, pool, played, pay };
+// ---------- time spent playing ----------
+// Every full minute of really playing brings XP too, on top of what a catch or a finished game pays. It's how the tables and slot machines at Coco's pay XP at all, so a minute there
+// is worth more than one in a game that pays at the end. Never coins. IDLE: seconds without pressing anything before it stops counting. TABLEREST: seconds between two bets that still count.
+// The first HOURS of a day pay in full, and the rest pay AFTER of that until midnight. Saved as equip.xm: the day, then the minutes so far.
+const TABLE = .25, PLAY = .1, IDLE = 45, TABLEREST = 12, HOURS = 3;
+const minutes = (s, day) => { const [d, n] = String(s || '').split(':'); return d === day ? Math.max(0, Math.min(1440, Math.floor(+n) || 0)) : 0 };
+// one more minute. shares: TABLE, PLAY, or something between when it was a bit of both
+function minute(s, day, shares, lvl) { const n = minutes(s, day) + 1, k = n <= HOURS * 60 ? 1 : AFTER; return { xp: Math.max(1, Math.round(xp(lvl) * shares * k)), k, last: n === HOURS * 60, s: day + ':' + Math.min(1440, n) } }
+return { TABLE, PLAY, IDLE, TABLEREST, HOURS, minutes, minute, KINDS, FULL, AFTER, BEAT, FRIENDS, LOST, RACEWIN, coins, xp, race, tricks, court, darts, golf, pool, played, pay };
 })();
 if (typeof module !== 'undefined') module.exports = Earn;

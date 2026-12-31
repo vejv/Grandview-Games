@@ -24,7 +24,7 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | `board.js` | Leader Board: points, time periods, fun awards and achievements. |
 | `daily.js` | Daily challenges: which three a player gets, what counts toward them (catches, and finished games through `dailyDid` in `game.js`), what they pay, and the days in a row. |
 | `stars.js` | Stars for XP earned at the last level, and the gifts at levels that open nothing else. The prizes are the pieces marked `gift` or `star` in `wardrobe.js` and `looks.js`. |
-| `earn.js` | What races, the bike park, basketball, darts and golf pay in coins and XP, and how many a day pay in full. Neighbors' pay is in `neighbors.js`. |
+| `earn.js` | What races, the bike park, basketball, darts and golf pay in coins and XP, and how many a day pay in full. Also the XP for each minute of really playing, at Coco's too (`playStep` in `game.js` counts it, and `equip.xm` keeps the day's minutes). Neighbors' pay is in `neighbors.js`. |
 | `cup.js` | Fishing tournaments: scoring, standings, and what is accepted from other players. Any player starts one, the rest join, and the winner's trophies are on the Leader Board. |
 | `race.js` | Bike races: the courses, who is ahead, and the shortest time that can be honest. |
 | `sky.js` | Time of day and weather, from the shared clock, and which fish bite more in each. A day takes 30 minutes. |
