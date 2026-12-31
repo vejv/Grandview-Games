@@ -1,5 +1,5 @@
 'use strict';
-// The basketball slot machine at Coco's: five reels, three rows and 1, 5 or 10 lines, by the same line rules as the fishing one (rules in fishslots.js). Only game coins, which can't be bought or cashed in.
+// The basketball slot machine at Coco's: five reels, three rows and 1, 5, 10 or 15 lines, by the same line rules as the fishing one (rules in fishslots.js). Only game coins, which can't be bought or cashed in.
 // What's different: three or more Buzzer Beaters anywhere start a game in the arena on top of the machine. The ball comes from the left and the right in turn, and each shot is pure luck. A make pays
 // free spins or coins, and three makes in a row are a Hot Streak, HOT coins whatever the bet. The whole thing is decided the moment the reels start; the arena only shows it.
 // check() counts every way it can go, so the odds shown to players are always the true ones. If you change anything here, look at back() for small and large bets. It's well over the other machines' 1.02, because Erick wants the game about once in 50 spins with its prizes as they are (2026-12-28)
@@ -27,7 +27,7 @@ function spin(lines, bet, roll = chance) {
   return { ...r, shots, line, n: line + (shots || []).reduce((s, q) => s + coins(q, lines * bet), 0), free: (shots || []).reduce((s, q) => s + (q.free || 0), 0) };
 }
 // free spins still to play are kept in the save as equip.xh, "how many,lines,bet" with places in LINES and BETS, so closing the page doesn't lose them
-const read = s => { const m = /^(\d{1,3}),([0-2]),([0-3])$/.exec(s || ''); return m && +m[1] ? { n: +m[1], lines: +m[2], per: +m[3] } : null }, write = f => f?.n ? [Math.min(999, f.n), f.lines, f.per].join() : '';
+const read = s => { const m = /^(\d{1,3}),([0-3]),([0-3])$/.exec(s || ''); return m && +m[1] ? { n: +m[1], lines: +m[2], per: +m[3] } : null }, write = f => f?.n ? [Math.min(999, f.n), f.lines, f.per].join() : '';
 // back(bet): how much comes back in the long run with that many coins on a spin. It's more for a small bet, because a Hot Streak pays the same on all of them
 let known; function check() {
   if (known) return known; const seen = REELS.map((r, i) => r.filter((_, s) => [1, 0, -1].some(d => at(i, s + d) === BUZZER)).length / STOPS), find = [0, 0, 0, 0, 0, 0];
