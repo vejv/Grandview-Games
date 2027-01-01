@@ -23,7 +23,7 @@ const lim = v => v < 0 ? 0 : v > 1 ? 1 : v;
 // parts of a picture that aren't trees and keep their color: Autumn Lake's cabins and Heritage Lake's, the cove's lighthouse and its house, and on its map the lighthouse, canoe, tents, fire, bridge and dock. On the Market, the two fish signs
 const STILL = { markethouse: [[118, 56, 187, 91], [266, 101, 306, 126]], autumnback: [[226, 212, 318, 271], [410, 216, 496, 271], [596, 222, 670, 266], [886, 211, 974, 271]], heritageback: [[149, 258, 294, 351], [557, 287, 649, 346], [1449, 295, 1524, 340], [1876, 268, 2006, 349]], coveback: [[860, 50, 1030, 286]],
   covemap: [[674, 560, 714, 674], [552, 906, 604, 936], [556, 118, 614, 170], [778, 92, 834, 144], [744, 144, 788, 188], [944, 206, 1028, 268], [416, 912, 544, 946]],
-  pioneermap: [[1086, 384, 1172, 466], [1108, 484, 1180, 564], [918, 538, 1014, 618], [924, 628, 1026, 708], [176, 464, 304, 536], [456, 86, 532, 132], [436, 122, 612, 292]] };      // Pioneer Park: the infields, the playground and the pool
+  pioneermap: [[1086, 384, 1172, 466], [1108, 484, 1180, 564], [918, 538, 1014, 618], [924, 628, 1026, 708], [176, 464, 304, 536], [456, 86, 532, 132], [436, 122, 612, 292]], roundmap: [[618, 496, 848, 722]] };      // Pioneer Park: the infields, the playground and the pool. The roundabout: its bricks and flowers
 const done = {}, BULBS = {}, HUES = ['#fc121b', '#fdde14', '#67d922', '#0b8ffe', '#fd7b01'], OFF = ['#940614', '#a27405', '#305718', '#20327c', '#9b3801'];
 function paint(name, img) {
   if (id === 'fall') return img; const key = name + id; if (done[key]) return done[key]; for (const k in done) if (!k.endsWith(id)) delete done[k];

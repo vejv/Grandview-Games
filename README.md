@@ -19,6 +19,7 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | `cove.js` | Keegan's Cove, the same for the third place to ride. It opens at level 6. |
 | `autumn.js` | Autumn Lake, the big place for the best anglers, open at level 18: its size, the water's edge, where a bike and a boat can go, and where there's water. |
 | `heritage.js` | Heritage Lake, the fifth place, open at level 13: the same kinds of tables as `autumn.js`. Anyone may take the pontoon out there, and up to four ride and fish in one (`PONTOON` in `boat.js`, and "the pontoon" in `game.js`). |
+| `roundabout.js` | The roundabout west of the neighborhood, where the roads to Nana's Pond, Pioneer Park and Heritage Lake meet: its size and where a bike can go, made by `roundabout.py`. It has no Market and no water. The green road signs on every map are `roadSign()` in `game.js`. |
 | `pioneer.js` | Pioneer Park, the sixth place, open to everyone: its size and where a bike can go, made by `pioneer.py`. It has no water (`dry` in `PLACES`), a Market, and three games. |
 | `boat.js` | Boats: what's for sale, how deep the water is, and how a boat is drawn. Fish marked `at: 3` in `catalog.js` live only in Autumn Lake, and those with `boat: 1` only in its deep water. Those with `night: 1` bite only after dark, and `lamp: 1` only by a lantern. |
 | `cover-art.js` | Where the cover pictures sit in `img/cover.webp`. |
