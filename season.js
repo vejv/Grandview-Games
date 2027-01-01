@@ -44,14 +44,15 @@ function paint(name, img) {
     }
     a[i] = (r * (1 - k) + R * k) * 255; a[i + 1] = (g * (1 - k) + G * k) * 255; a[i + 2] = (b * (1 - k) + B * k) * 255;
   }
-  x.putImageData(D, 0, 0); if (leaf) BULBS[name] = string(leaf, W, H); return done[key] = c;
+  x.putImageData(D, 0, 0); if (leaf) BULBS[name] = string(leaf, W, H, name === 'map' ? 2 : 1); return done[key] = c;
 }
 // where to hang lights: trees, which are leafy and have dark gaps between the leaves, unlike lawns
-function string(leaf, W, H) {
+// z: how many dots of the picture are one on the map. Grandview's own map is drawn at twice the size
+function string(leaf, W, H, z) {
   const out = [], rnd = n => { const v = Math.sin(n * 127.1) * 43758.5; return v - Math.floor(v) }; let n = 0;
-  for (let y = 14; y < H - 14; y += 24) for (let x = 14; x < W - 14; x += 24) {
-    n++; const X = x + rnd(n) * 14 - 7 | 0, Y = y + rnd(n + .5) * 14 - 7 | 0; let on = 0, dark = 0; for (let j = -7; j <= 7; j += 2) for (let i = -7; i <= 7; i += 2) { const q = leaf[(Y + j) * W + X + i]; if (q) on++; if (q === 1) dark++ }
-    if (on < 34 || dark < 4 || dark > 26 || rnd(n + .2) < .45) continue; for (let i = 0; i < 7; i++) out.push([X - 6 + i * 2, Y - 3 + Math.round(Math.sin(i / 6 * Math.PI) * 4) + (n % 2 ? 0 : i - 3 >> 1), (i + n) % 5]);
+  for (let y = 14; y < H / z - 14; y += 24) for (let x = 14; x < W / z - 14; x += 24) {
+    n++; const X = x + rnd(n) * 14 - 7 | 0, Y = y + rnd(n + .5) * 14 - 7 | 0; let on = 0, dark = 0; for (let j = -7; j <= 7; j += 2) for (let i = -7; i <= 7; i += 2) { const q = leaf[(Y + j) * z * W + (X + i) * z]; if (q) on++; if (q === 1) dark++ }
+    if (on < 34 || dark < 4 || dark > 26 || rnd(n + .2) < .45) continue; for (let i = 0; i < 7; i++) out.push([(X - 6 + i * 2) * z, (Y - 3 + Math.round(Math.sin(i / 6 * Math.PI) * 4) + (n % 2 ? 0 : i - 3 >> 1)) * z, (i + n) % 5]);
   }
   return out;
 }

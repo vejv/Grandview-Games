@@ -862,7 +862,7 @@ function tipScreen() { tone(520); show('tips', el('div', { cls: 'win' }, el('h2'
 function helpPic() {
   const c = $('helpPic'); if (!c) return; const x = c.getContext('2d'), k = HELP[helpAt].pic, av = P ? P.av : 'jagger', t = T, W = 480, H = 240; x.imageSmoothingEnabled = false;
   const say = (s, X, Y, size, col = '#fff3d6') => { x.font = `400 ${size}px 'Jersey 20','Trebuchet MS',sans-serif`; x.textAlign = 'center'; x.lineJoin = 'round'; x.lineWidth = size / 4; x.strokeStyle = '#141224'; x.strokeText(s, X, Y); x.fillStyle = col; x.fillText(s, X, Y) };
-  const map = (X, Y) => x.drawImage(IMG.map, X - 120, Y - 60, 240, 120, 0, 0, W, H) || drawSpots(x, 0, (120 - X) * 2, (60 - Y) * 2, 2), disc = (X, Y, r, c) => { x.fillStyle = c; x.beginPath(); x.arc(X, Y, r, 0, 7); x.fill() }, button = (s, X, Y, on) => { disc(X, Y, 36, '#141224'); disc(X, Y, 32, on ? '#ff6b6b' : '#dd1322'); say(s, X, Y + 7, 21, '#fff') },
+  const map = (X, Y) => x.drawImage(IMG.map, ...[X - 120, Y - 60, 240, 120].map(v => v * IMG.map.width / PLACES[0].w), 0, 0, W, H) || drawSpots(x, 0, (120 - X) * 2, (60 - Y) * 2, 2), disc = (X, Y, r, c) => { x.fillStyle = c; x.beginPath(); x.arc(X, Y, r, 0, 7); x.fill() }, button = (s, X, Y, on) => { disc(X, Y, 36, '#141224'); disc(X, Y, 32, on ? '#ff6b6b' : '#dd1322'); say(s, X, Y + 7, 21, '#fff') },
     joypad = (X, Y, side, lit) => { disc(X, Y, 45, '#141224'); disc(X, Y, 41, '#e9dfc4'); if (lit) { x.fillStyle = '#ffd23e'; x.beginPath(); x.arc(X, Y, 41, side > 0 ? -Math.PI / 2 : Math.PI / 2, side > 0 ? Math.PI / 2 : Math.PI * 1.5); x.fill() } disc(X + side * 18, Y, 21, '#141224'); disc(X + side * 18, Y, 18, '#3b6fc4') };
   if (k === 'ride') { const X = 940 + Math.sin(t * .9) * 60, right = Math.cos(t * .9) > 0; map(X, 420); spr(x, av, 'side' + Math.floor(t * 10) % 8, 240, 138, { flip: !right, k: .9 }); if (touch) joypad(62, 178, right ? 1 : -1) }
   else if (k === 'market') { map(440, 112); spr(x, av, 'side' + Math.floor(t * 8) % 8, 196, 196, { k: 1.4 }); for (let i = 0; i < 3; i++) thing(x, ['bluegill', 'bass', 'crappie'][i], 62, 50 + i * 62, 92); const a = t * 1.2 % 1; x.globalAlpha = 1 - a; say('+36 coins', 330, 56 - a * 24, 30, '#ffd23e'); x.globalAlpha = 1 }
@@ -971,7 +971,7 @@ document.addEventListener('contextmenu', e => { if (e.target.tagName !== 'INPUT'
 
 // The season's look is painted onto a place's pictures when someone gets there, the ones by the water a little later while nothing much is happening. The last place's are let go, because each takes a lot of a phone's memory
 function dress(i) {
-  const mine = Pics.SETS[PLACES[i].map]; Season.drop(PLACES.flatMap((p, n) => n === i ? [] : [p.map, p.back, p.shore]).filter(n => n && !mine.includes(n) && !(PLACES[i].back === n)));
+  const mine = Pics.SETS[PLACES[i].map]; Season.drop(PLACES.flatMap((p, n) => n === i ? [] : [p.map, p.back, p.shore]).filter(n => n && n !== 'map' && !mine.includes(n) && !(PLACES[i].back === n)));
   [PLACES[i].back, PLACES[i].shore, 'cover'].forEach((n, k) => n && setTimeout(() => { if (P && here === i) IMG[n] }, 3000 + k * 600));
 }
 function goTo(i) { if (P) dress(i); here = i; me.boat = me.cap = me.seat = 0; me.crew = []; F.help = F.mate = null; Bank.COVER = Bank.LAKES[i]; F.st = 'idle' }
@@ -1171,7 +1171,7 @@ function xmas(x, y, k = 1) {
 }
 // the lights on the map: in the trees, and on the places to go
 function drawLights() {
-  if (!Season.lights) return; for (const [x, y, c] of Season.bulbs(place().map)) { if (!here && (x > 1146 && y > 1106 && x < 1264 && y < 1188 || x > 786 && y > 262 && x < 927 && y < 342 || x > 430 && y > 228 && x < 522 && y < 288)) continue; const X = x * place().w / IMG[place().map].width * ZOOM - cam.x, Y = y * place().w / IMG[place().map].width * ZOOM - cam.y; if (X > -4 && X < VW && Y > -4 && Y < VH) bulb(X + 1, Y, c, 3) }
+  if (!Season.lights) return; const K = place().w / IMG[place().map].width; for (const [a, b, c] of Season.bulbs(place().map)) { const x = a * K, y = b * K; if (!here && (x > 1146 && y > 1106 && x < 1264 && y < 1188 || x > 786 && y > 262 && x < 927 && y < 342 || x > 430 && y > 228 && x < 522 && y < 288)) continue; const X = x * ZOOM - cam.x, Y = y * ZOOM - cam.y; if (X > -4 && X < VW && Y > -4 && Y < VH) bulb(X + 1, Y, c, 3) }
   const w = (a, b, c, d, s) => { const [x, y] = scr(a, b), [X, Y] = scr(c, d); if (Math.max(x, X) > 0 && Math.min(x, X) < VW && Math.max(y, Y) > 0 && Math.min(y, Y) < VH) wire(x, y, X, Y, s, 14, 6) };
   if (!place().shop) return; const [mx, fy] = place().shop, my = fy - (here === 4 ? 6 : 0), z = place().z; w(mx - 40 * z, my - 21 * z, mx, my - 35 * z, 1); w(mx, my - 35 * z, mx + 20 * z, my - 24 * z, 1); w(mx - 25 * z, my - 14 * z, mx + 21 * z, my - 14 * z, 1);
   if (!here) { w(466, 249, 490, 240, 1); w(490, 240, 514, 247, 1); w(712, 311, 738, 311, 3); w(673, 308, 703, 308, 2); w(159, 302, 212, 302, 5) }
