@@ -47,7 +47,7 @@ const PICVER = {
   'hoopslot': 'dfbc5847',
   'lakeback': '89f6210b',
   'lakedock': '13df1992',
-  'map': '2acc45ed',
+  'map': '4dea2cd0',
   'markethouse': 'f71ec3e0',
   'paigow': '53a5bdde',
   'park': '032d2fa3',
