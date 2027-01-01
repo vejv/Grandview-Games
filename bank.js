@@ -40,5 +40,5 @@ const Bank = {
   // The first time is rare, and doing it over and over soon isn't. slip: bait made to slide through
   risk(c, heat, slip) { const k = this.KINDS[c.t]; return Math.min(.6, k.risk + .09 * heat) * (slip ? .4 : 1) }
 };
-Bank.LAKES = [Bank.COVER, Bank.POND, Bank.COVE, Bank.AUTUMN, Bank.HERITAGE, []];          // the lake, the pond, the cove, Autumn Lake, Heritage Lake, and nothing at Pioneer Park. COVER is the one in use
+Bank.LAKES = [Bank.COVER, Bank.POND, Bank.COVE, Bank.AUTUMN, Bank.HERITAGE, [], []];          // the lake, the pond, the cove, Autumn Lake, Heritage Lake, and nothing at Pioneer Park or the roundabout. COVER is the one in use
 if (typeof module !== 'undefined') module.exports = Bank;
