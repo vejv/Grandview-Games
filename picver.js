@@ -52,7 +52,7 @@ const PICVER = {
   'paigow': '53a5bdde',
   'park': '032d2fa3',
   'parksky': '0f64eaaf',
-  'pioneermap': '956ccda3',
+  'pioneermap': '32a1ff08',
   'poker': '52885adf',
   'pondback': 'c0470fc2',
   'pondbank': '488659a3',

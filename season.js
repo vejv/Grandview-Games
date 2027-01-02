@@ -23,8 +23,8 @@ const lim = v => v < 0 ? 0 : v > 1 ? 1 : v;
 // parts of a picture that aren't trees and keep their color: Autumn Lake's cabins and Heritage Lake's, the cove's lighthouse and its house, and on its map the lighthouse, canoe, tents, fire, bridge and dock. On the Market, the two fish signs
 const STILL = { markethouse: [[118, 56, 187, 91], [266, 101, 306, 126]], autumnback: [[226, 212, 318, 271], [410, 216, 496, 271], [596, 222, 670, 266], [886, 211, 974, 271]], heritageback: [[149, 258, 294, 351], [557, 287, 649, 346], [1449, 295, 1524, 340], [1876, 268, 2006, 349]], coveback: [[860, 50, 1030, 286]],
   covemap: [[804, 668, 852, 804], [659, 1081, 721, 1117], [664, 141, 733, 203], [929, 110, 995, 172], [888, 172, 940, 224], [1127, 246, 1227, 320], [496, 1088, 649, 1129]],
-  pioneermap: [[1086, 384, 1172, 466], [1108, 484, 1180, 564], [918, 538, 1014, 618], [924, 628, 1026, 708], [176, 464, 304, 536], [456, 86, 532, 132], [436, 122, 612, 292]], roundmap: [[685, 550, 940, 800]] };      // Pioneer Park: the infields, the playground and the pool. The roundabout: its bricks and flowers
-const DOTS = { map: 2, pondmap: 2.03, covemap: 1.92, autumnmap: 1.08, heritagemap: 1.08, pioneermap: 1.19, roundmap: 1.82 };      // how many dots of each map's picture are one on the map
+  pioneermap: [[2002, 708, 2160, 859], [2042, 892, 2175, 1040], [1692, 992, 1869, 1139], [1703, 1157, 1891, 1305], [324, 855, 560, 988], [840, 159, 981, 243], [804, 225, 1128, 538]], roundmap: [[685, 550, 940, 800]] };      // Pioneer Park: the infields, the playground and the pool. The roundabout: its bricks and flowers
+const DOTS = { map: 2, pondmap: 2.03, covemap: 1.92, autumnmap: 1.08, heritagemap: 1.08, pioneermap: 2.19, roundmap: 1.82 };      // how many dots of each map's picture are one on the map
 const done = {}, BULBS = {}, HUES = ['#fc121b', '#fdde14', '#67d922', '#0b8ffe', '#fd7b01'], OFF = ['#940614', '#a27405', '#305718', '#20327c', '#9b3801'];
 function paint(name, img) {
   if (id === 'fall') return img; const key = name + id; if (done[key]) return done[key]; for (const k in done) if (!k.endsWith(id)) delete done[k];
@@ -32,7 +32,7 @@ function paint(name, img) {
   for (let i = 0, p = 0; i < a.length; i += 4, p++) {
     if (!a[i + 3]) continue; const r = a[i] / 255, g = a[i + 1] / 255, b = a[i + 2] / 255, X = p % W, Y = p / W | 0, kept = still.some(q => X >= q[0] && X < q[2] && Y >= q[1] && Y < q[3]) && !(name === 'autumnback' && r > (Y < 246 ? .2 : .52) && b < r * .4);      // (leaves behind a cabin's roof do change)
     if (name === 'autumnback' && Y < 165 && b > .3 && g > r * .7 && r + g + b > 1.5) continue;      // the glow in the sky stays
-    if (name === 'pioneermap' && X > 1310 && Y > 692 && X < 1512 && Y < 1005) continue;      // the soccer field is swept
+    if (name === 'pioneermap' && X > 2414 && Y > 1297 && X < 2787 && Y < 1840) continue;      // the soccer field is swept
     const rosy = red && !kept ? lim((r - Math.max(g, b) * 1.6) * 6) : 0, mx = Math.max(r, g, b); if (mx < .05) continue; const s = (mx - Math.min(r, g, b)) / mx, v = .3 * r + .59 * g + .11 * b;
     const haze = id === 'winter' && name === 'heritageback' && Y > 235 ? lim((g * 1.12 - b) * 12) * lim((g - r * 1.5) * 6) : 0, green = kept && name === 'markethouse' ? 0 : Math.max(haze, lim((g - Math.max(r * .96, b * 1.02)) * 9)), warm = tree * lim((r - g * 1.12) * 4) * (name === 'park' || name === 'back' ? 1 : lim((g - b * 1.25) * 6)) * lim((s - (soil ? .8 : .62)) * 5) * (kept ? 0 : 1), yellow = (kept ? 0 : 1) * (name === 'court' ? lim((g - r * .8) * 9) : tree) * lim((Math.min(r, g) - b * 1.9) * 5) * lim((s - .55) * 5); let k, R, G, B;
     if (id === 'winter') {                               // shadows go blue, and everything else to snow
