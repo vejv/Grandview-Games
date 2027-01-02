@@ -42,7 +42,7 @@ const PICVER = {
   'ground-night': '24c070f9',
   'ground-volcano': 'db334e27',
   'heritageback': '699727b9',
-  'heritagemap': '824ad97c',
+  'heritagemap': 'd8607d16',
   'hoop': '83cc4061',
   'hoopslot': 'dfbc5847',
   'lakeback': '89f6210b',

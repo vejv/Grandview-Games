@@ -24,7 +24,7 @@ const lim = v => v < 0 ? 0 : v > 1 ? 1 : v;
 const STILL = { markethouse: [[118, 56, 187, 91], [266, 101, 306, 126]], autumnback: [[226, 212, 318, 271], [410, 216, 496, 271], [596, 222, 670, 266], [886, 211, 974, 271]], heritageback: [[149, 258, 294, 351], [557, 287, 649, 346], [1449, 295, 1524, 340], [1876, 268, 2006, 349]], coveback: [[860, 50, 1030, 286]],
   covemap: [[804, 668, 852, 804], [659, 1081, 721, 1117], [664, 141, 733, 203], [929, 110, 995, 172], [888, 172, 940, 224], [1127, 246, 1227, 320], [496, 1088, 649, 1129]],
   pioneermap: [[2002, 708, 2160, 859], [2042, 892, 2175, 1040], [1692, 992, 1869, 1139], [1703, 1157, 1891, 1305], [324, 855, 560, 988], [840, 159, 981, 243], [804, 225, 1128, 538]], roundmap: [[685, 550, 940, 800]] };      // Pioneer Park: the infields, the playground and the pool. The roundabout: its bricks and flowers
-const DOTS = { map: 2, pondmap: 2.03, covemap: 1.92, autumnmap: 1.08, heritagemap: 1.08, pioneermap: 2.19, roundmap: 1.82 };      // how many dots of each map's picture are one on the map
+const DOTS = { map: 2, pondmap: 2.03, covemap: 1.92, autumnmap: 1.08, heritagemap: 1.96, pioneermap: 2.19, roundmap: 1.82 };      // how many dots of each map's picture are one on the map
 const done = {}, BULBS = {}, HUES = ['#fc121b', '#fdde14', '#67d922', '#0b8ffe', '#fd7b01'], OFF = ['#940614', '#a27405', '#305718', '#20327c', '#9b3801'];
 function paint(name, img) {
   if (id === 'fall') return img; const key = name + id; if (done[key]) return done[key]; for (const k in done) if (!k.endsWith(id)) delete done[k];
