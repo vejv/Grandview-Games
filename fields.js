@@ -2,7 +2,7 @@
 // The rules are in derby.js, soccer.js and pickle.js, and the part that ties them to the screen and the buttons is in game.js under "the games at Pioneer Park".
 const Fields = (() => {
 // where to stop on the map to play, and where its sign goes. c: its color on the small map
-const AT = { derby: { x: 1611, y: 722, sign: [1744, 566], c: '#ffb02e' }, soccer: { x: 1950, y: 1038, sign: [2115, 1022], c: '#4fd04a' }, pickle: { x: 393, y: 1194, sign: [447, 1372], c: '#78a6ee' } };
+const AT = { derby: { x: 902, y: 404, sign: [977, 317], c: '#ffb02e' }, soccer: { x: 1092, y: 581, sign: [1184, 572], c: '#4fd04a' }, pickle: { x: 220, y: 669, sign: [250, 768], c: '#78a6ee' } };
 const LIST = [
   { id: 'derby', n: 'Home run derby', short: 'home run derby', act: 'Bat', pic: 'club', sizes: [2, 3, 4], team: false, back: 'the ball field' },
   { id: 'soccer', n: 'Soccer', short: 'soccer', act: 'Play', pic: 'ball', sizes: [4], team: true, back: 'the soccer field' },

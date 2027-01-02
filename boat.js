@@ -9,13 +9,13 @@ const PONTOON = { id: 'pontoon', name: 'Pontoon', speed: 95, L: 56, W: 25, H: 10
 const craft = n => n === RAFT ? PONTOON : BOATS[n - 1];
 const Boat = (() => {
 const FAR = 130, DEEP = .6;                              // map dots from shore where it's as deep as it gets, and how deep counts as deep water
-// how deep it is everywhere, 0 to 1, from how far each spot is from shore. water: 1 where there's water, w wide, at half map size. shoal: a spot on the map, and how far around it the water stays shallower
-function depths(water, w, shoal) {
+// how deep it is everywhere, 0 to 1, from how far each spot is from shore. water: 1 where there's water, w wide, at half map size. shoal: a spot on the map, and how far around it the water stays shallower. far: how far from shore it's as deep as it gets, on a smaller lake
+function depths(water, w, shoal, far = FAR) {
   const d = new Float32Array(water.length), n = water.length; for (let i = 0; i < n; i++) d[i] = water[i] ? 1e4 : 0;
   const near = (i, j, c) => { if (j >= 0 && j < n && d[j] + c < d[i]) d[i] = d[j] + c };
   for (let i = 0; i < n; i++) if (d[i]) { near(i, i - 1, 1); near(i, i - w, 1); near(i, i - w - 1, 1.41); near(i, i - w + 1, 1.41) }
   for (let i = n - 1; i >= 0; i--) if (d[i]) { near(i, i + 1, 1); near(i, i + w, 1); near(i, i + w + 1, 1.41); near(i, i + w - 1, 1.41) }
-  for (let i = 0; i < n; i++) d[i] = Math.min(1, d[i] * 2 / FAR);
+  for (let i = 0; i < n; i++) d[i] = Math.min(1, d[i] * 2 / far);
   if (shoal) for (let i = 0; i < n; i++) if (d[i]) d[i] *= Math.min(1, .25 + .75 * Math.hypot(i % w * 2 - shoal[0], Math.floor(i / w) * 2 - shoal[1]) / shoal[2]);
   return d;
 }

@@ -69,7 +69,7 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves this fold
 | `finds.js` | Hidden finds: the 15 kinds, and where the day's are. The same for everyone, from the date. |
 | `neighbors.js` | The neighbors: who they are, their stories and errands, the daily ones, and how it is saved. Their pictures are `img/folk.webp`, cut by `folk.py`, with the places in `folkart.js`. Talking to them is under "the neighbors" in `game.js`. |
 | `spotart.js` | Where the bike park and court are in `img/spots.webp`, and the sizes of the garage (`img/garagehouse.webp`, cut by `mapbuildings.py`) and the Market (`img/markethouse.webp`, cut by `mapmarket.py`). |
-| `season.js` | The seasons, by date: how the maps are painted, what falls from the sky, holiday lights (the Christmas tree is `img/xmas.webp`, made by `xmas.py`, and drawn by `xmas()` in `game.js`), and the season's own fish. Add `?season=spring` to the address to look ahead. |
+| `season.js` | The seasons, by date: how the maps are painted, what falls from the sky, holiday lights (the Christmas tree is `img/xmas.webp`, made by `xmas.py`, and drawn by `xmas()` in `game.js`), and the season's own fish. Add `?season=spring` to the address to look ahead. Every map is drawn to one scale (a road with its curbs is about 28 map units), whatever the size of its picture: `DOTS` says how many dots of each map picture make one map unit, so change it when a map picture of another size goes in. |
 | `emotes.js` | The six quick emotes. There is still nothing to type. |
 | `app.js`, `manifest.webmanifest` | The home screen icon (opens full screen and stays signed in), buzzing on phones that allow it, and the text of How to play. |
 | `names.js` | Which names are refused, and how other players' names are shown. |
