@@ -2,7 +2,7 @@
 const PICVER = {
   'autumnback': 'dec00afc',
   'autumnbank': 'cb617c76',
-  'autumnmap': 'a8ab8f54',
+  'autumnmap': '1131b935',
   'bassboat': '8e1232f9',
   'blackjack': 'b6a3946f',
   'boats': '1e4466e1',
